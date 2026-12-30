@@ -3126,7 +3126,7 @@ export function realm({
   const rear = (all, allied) => {
     const n = behind(rule, all, allied);
     return n
-      ? `<p class="why">${icon(Users, 14)} Pelean ${rule(26, 0)} a la vez. ${n === 1 ? "El otro espera atrás y entra cuando cae alguno" : `Los otros ${fmt(n)} esperan atrás y van entrando cuando caen los de adelante`}.</p>`
+      ? `<p class="why">Pelean ${rule(26, 0)} a la vez. ${n === 1 ? "El otro espera atrás y entra cuando cae alguno" : `Los otros ${fmt(n)} esperan atrás y van entrando cuando caen los de adelante`}.</p>`
       : "";
   };
   /** Whoever chooses troops wants to know that there will be trees. */
