@@ -84,11 +84,8 @@ fn lode(kind: u64, size: u64) -> f64 { tidy(dug(kind,size,999.0)*24.0*LASTS,100.
 /// the fewest hands and 12 the part that has to be there to begin.
 const REST_OF: [f64; 13] = [30.0,45.0,4.0,8.0,8.0,24.0,120.0,12.0,6.0,3.0,90.0,4.0,0.25]
 
-/// The mines and quarries of a town, each one over a vein of its own. It is told
-/// in days of work of a mine of level 1: a higher one gets much more out of it,
-/// and ends it a little sooner. The best picks and whoever is hired get more out
-/// of the same vein. Once it is over there is nothing left, and gold and stone
-/// come from trade or from the veins of the map.
+/// Town mines decline linearly. Each level extends the time to the floor
+/// and raises it. Rest restores the same fraction at every level.
 const LODE: f64 = 70.0
 /// How many times longer the ones in the middle of the sierra last.
 const SIERRA: f64 = 2.0
@@ -104,15 +101,13 @@ fn seam(x: f64, y: f64, place: f64) -> f64 {
     let luck = if place < 0.0 { 0.5 } else { ((omens(x,y,60+place.to_u64())/65536)%1000).to_f64()/1000.0 }
     tidy(LODE*(1.0+(SIERRA-1.0)*ore(x,y))*(0.88+0.24*luck),1.0)
 }
-/// Days that a day of work takes at a level.
-fn worn(level: f64) -> f64 { power(WEAR,std.num.max(0.0,level-1.0)) }
-/// 0 the part of a vein that is left when it is told for the first time, and 1
-/// the days of the second.
-const TOLD: [f64; 2] = [0.25,3.0]
+fn lode_time(level: f64) -> f64 { power(WEAR,std.num.max(0.0,level-1.0)) }
+fn minimum_yield(level: f64) -> f64 { (20.0+3.0*(level-1.0))/100.0 }
+const RECOVERY: f64 = 30.0
 
 fn veins(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 397 { return seam(a,b,c) }
-    if op == 398 { return if a < 0.0 { TOLD[if b > 0.0 { 1u64 } else { 0u64 }] } else { worn(a) } }
+    if op == 398 { return if b == 1.0 { minimum_yield(a) } else if b == 2.0 { RECOVERY } else { lode_time(a) } }
     if op == 390 { return lucky(a,b,c) }
     if op == 395 { return if a >= 0.0 && a < 13.0 { REST_OF[a.to_u64()] } else { 0.0 } }
     if op == 399 { return grandest(a,b,c) }
@@ -172,7 +167,7 @@ test "The great ones are for whoever has more people, and nobody is left out" {
     }
 }
 
-test "Every mine ends, much later in the sierras, and a better one is worth it" {
+test "Town mines reach a higher floor later with each level and last longer in the sierras" {
     let plains: f64 = 0.0
     let hills: f64 = 0.0
     let flat: f64 = 0.0
@@ -188,10 +183,10 @@ test "Every mine ends, much later in the sierras, and a better one is worth it" 
         }
     }
     assert hills/high > 1.7*plains/flat
-    // The best mine of the plains lasts for weeks. Each level gives more in all.
-    assert LODE*0.88/worn(TOP) > 25.0 && worn(1.0) == 1.0 && worn(0.0) == 1.0
+    assert LODE*lode_time(TOP) > 165.0 && lode_time(1.0) == 1.0
+    assert minimum_yield(1.0) == 0.2 && minimum_yield(TOP) == 0.47
     for l in 1..10u64 {
         let v = l.to_f64()
-        assert harvest(2.0,v+1.0,9.0,0.0,0.0)/worn(v+1.0) > 1.2*harvest(2.0,v,9.0,0.0,0.0)/worn(v)
+        assert lode_time(v+1.0) > lode_time(v) && minimum_yield(v+1.0) > minimum_yield(v)
     }
 }

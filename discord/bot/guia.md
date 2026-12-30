@@ -53,7 +53,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Producción por hora de cada obra según el nivel, con todos sus peones: nivel 1, 70; 2, 98; 3, 137; 4, 192; 5, 268; 6, 376; 7, 527; 8, 737; 9, 1033; 10, 1446. Nivel 0, 25.
 - El galpón limita cuánto guardás de cada recurso. Entre paréntesis, lo que esconde de los saqueos: sin galpón 900 (120); nivel 1, 1300 (160); 2, 1900 (220); 3, 2750 (290); 4, 4000 (390); 5, 5750 (520); 6, 8350 (690); 7, 12150 (930); 8, 17600 (1250); 9, 25500 (1670); 10, 37000 (2240). Lo que no entra se pierde.
 - Si falta algo: mercado, traer de otro pueblo tuyo, un trato o un lugar rico.
-- Las minas y canteras del pueblo se agotan y no dan más nada. En la pampa duran 70 días a nivel 1 y 30 a nivel 10; en la sierra, el doble; en el mundo x2, la mitad. Al tocarlas ves cuánto queda, y qué da y dura cada nivel. Después, oro y piedra salen del mercado, de tratos, de las ciudades o de vetas del mapa. Madera, campos y ganado no se agotan.
+- Minas y canteras del pueblo bajan del 100 % al 20 % en 70 días de trabajo a nivel 1 (pampa). Cada nivel suma 3 puntos al piso, 10 % al plazo y 40 % a la base. En sierra duran el doble. Partes al 50 % y al piso. «Dejar descansar» libera peones y recupera todo en 30 días sin producir. En x2, tiempos a la mitad.
 
 # Gente
 

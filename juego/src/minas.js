@@ -1,140 +1,93 @@
-// The mines and quarries of a town, which end some day: how long is left, what a
-// better one changes and what to do later. How long each vein lasts is decided by
-// reglas/vetas.blood, and the server tells when it ends as things are now.
-import { workOf } from "./plano.js";
-
-const GOLD = 2,
-  STONE = 3;
 const DAY = 86_400_000;
-const MOST = 10;
-/** Each work that ends, by its number. */
-const NAMES = { 3: "mina", 4: "cantera" };
-export const ends = (kind) => kind === GOLD || kind === STONE;
-/** Whether the vein of a place has nothing left. */
-export const isOver = (t, n) => t.minas?.[n] === 0;
-/** Levels of a town, without those that are over an empty vein. */
+const names = { 3: "mina", 4: "cantera" };
+export const mineral = (kind) => kind === 2 || kind === 3;
+export const paused = (t, n) => Boolean(t.minas?.[n]?.[2]);
 export const manned = (t, levels = t.levels) =>
-  t.minas ? levels.map((l, n) => (isOver(t, n) ? 0 : l)) : levels;
-/** The same to choose what to build next: nothing more fits in those. */
-export const pending = (t) =>
-  t.minas ? t.levels.map((l, n) => (isOver(t, n) ? MOST + 1 : l)) : t.levels;
+  levels.map((l, n) => (paused(t, n) ? 0 : l));
 
-/** Real days of the vein of a place, and the part of it that is still there. */
-export function life(rule, t, n, now, pace = 1) {
-  const all = rule(397, t.x, t.y, n) / rule(398, t.levels[n]) / pace,
-    left = Math.max(0, (t.minas?.[n] ?? 0) - now) / DAY;
-  return { left, part: Math.min(1, left / all) };
-}
-/** What a better mine changes: until when it lasts once the work is done, in
- * real days, and how much more comes out of it in all. `gives` tells what each
- * level gives in an hour, and `days` what the work takes. */
-export function better(rule, t, n, { days, gives, now, pace = 1 }) {
-  const level = t.levels[n],
-    { left } = life(rule, t, n, now, pace);
-  if (left <= days) return { late: true };
-  const rest = ((left - days) * rule(398, level)) / rule(398, level + 1),
-    hours = 24 * pace;
+/** Project the wear until the work ends, then apply the new floor. */
+export function life(rule, t, n, now, pace = 1, level = t.levels[n] || 1) {
+  const current = t.levels[n] || 1;
+  const days = (Math.max(0, now - t.at) / DAY) * pace;
+  const seam = rule(397, t.x, t.y, n);
+  const rest = rule(398, 0, 2);
+  const wear = Math.min(
+    1,
+    Math.max(
+      0,
+      (t.minas?.[n]?.[0] ?? 0) +
+        (paused(t, n) ? -days / rest : days / (seam * rule(398, current))),
+    ),
+  );
+  const floor = rule(398, level, 1);
   return {
-    before: left,
-    after: days + rest,
-    more:
-      hours * (gives(level) * days + gives(level + 1) * rest) -
-      hours * gives(level) * left,
+    floor,
+    share: 1 - wear * (1 - floor),
+    left: ((1 - wear) * seam * rule(398, level)) / pace,
+    recovery: (wear * rest) / pace,
   };
 }
-
-export function mines(on) {
-  const { clockTag, fmt, now, pace, rule, safe, tile } = on;
-  const days = (n) =>
-    n < 1.5 ? "menos de dos días" : `unos ${Math.round(n)} días`;
-  /** What each level gives, and how long what is left would last with it. */
-  function levels(t, n, left, gives) {
-    const now = t.levels[n],
-      from = Math.max(1, now),
-      spends = (l) => rule()(398, l) / rule()(398, from);
-    const rows = Array.from({ length: MOST - from + 1 }, (_, i) => from + i);
-    return `<details class="tuck" data-fold="veta" ${on.open() ? "open" : ""}><summary>Qué da cada nivel</summary><p>Con más nivel se acaba un poco antes, pero en total sale mucho más. Con los peones completos:</p>${rows
-      .map(
-        (l) =>
-          `<div class="step"><span>Nivel ${l}${l === now ? " (hoy)" : ""}<small>${days(left / spends(l))}</small></span><b>${fmt(gives(l))} por hora</b></div>`,
-      )
-      .join("")}</details>`;
-  }
-  /** Ways to get gold and stone when the ground has no more. */
-  const instead = (t) =>
-    `<p>De ahora en más, ese recurso sale del comercio: lo que te sobra lo cambiás en tu mercado, o lo vendés a otros caudillos y a las ciudades. También podés mandar gente a una veta del mapa.</p>
-    <button class="go" data-site="${on.market}">${t.levels[on.market] ? "Ir al mercado" : "Hacer un mercado"}</button><p><button class="quiet" data-tab="mapa">Buscar una veta en el mapa</button></p>`;
+const percent = (v) => Math.round(100 * v) + " %";
+const span = (d) =>
+  d === 0
+    ? "0 días"
+    : d < 1
+      ? "menos de un día"
+      : Math.round(d) === 1
+        ? "un día"
+        : Math.round(d) + " días";
+export function mines({ fmt, now, pace, rule, safe }) {
+  const at = (t, n, level, days = 0) =>
+    life(rule(), t, n, now() + days * DAY, pace(), level);
   return {
-    /** In the panel of a place. `gives` tells what each level gives in an hour. */
     panel(t, n, kind, gives) {
-      if (!ends(kind)) return "";
+      if (!mineral(kind)) return "";
       const level = t.levels[n];
-      if (!level) {
-        const all = rule()(397, t.x, t.y, n) / pace();
-        return `<p>Esta veta da para ${days(all)} de trabajo. Con más nivel sale mucho más por hora, y se acaba un poco antes.</p>${levels(t, n, all, gives)}`;
-      }
-      if (isOver(t, n))
-        return `<div class="step"><span>Veta</span><b>Agotada</b></div><p>Ya no da nada, y sus peones quedaron libres para otras obras.</p>${instead(t)}`;
-      const { left, part } = life(rule(), t, n, now(), pace());
-      return `<div class="step"><span>Queda en la veta<small>Se agota en ${clockTag(t.minas[n])}</small></span><b>${Math.max(1, Math.round(part * 100))} %</b></div>
-        ${part <= 0.25 || left <= 3 ? `<p class="why">Queda poco. Después no da más nada: conviene tener un buen mercado y qué vender.</p>` : ""}${levels(t, n, left, gives)}`;
+      const { share, floor, left, recovery } = at(t, n);
+      if (!level)
+        return `<p>Empieza al 100 % y baja hasta el ${percent(floor)} en ${span(left)} de trabajo. Cada nivel sube el piso y frena la caída.</p>`;
+      const idle = paused(t, n);
+      return `<div class="step"><span>Rendimiento${idle ? " en descanso" : ""}<small>${idle ? "0" : fmt(Math.round(gives(level) * share))} por hora</small></span><b>${percent(share)}</b></div>
+   <progress class="yield" aria-label="Rendimiento" max="1" value="${share}"></progress>
+   <p>Piso del ${percent(floor)}. ${idle ? (recovery ? "Vuelve al 100 % en " + span(recovery) + "." : "Ya se recuperó.") : left ? "Llega al piso en " + span(left) + " de trabajo." : "Sigue produciendo en el piso."}</p>
+   <button class="quiet" data-pit="${n}">${idle ? "Volver a trabajar" : "Dejar descansar"}</button>
+   <p>En descanso no produce, libera a los peones y se recupera del piso al 100 % en ${span(rule()(398, 0, 2) / pace())}.</p>`;
     },
-    /** Before making it better. `price` is what it costs in all. */
-    step(t, n, kind, { days: work, gives, price }) {
-      if (!ends(kind) || !t.levels[n]) return "";
-      const it = better(rule(), t, n, {
-        days: work,
-        gives,
-        now: now(),
-        pace: pace(),
-      });
-      if (it.late)
-        return '<p class="why">La veta se agota antes de terminar la obra.</p>';
-      const more = Math.round(it.more / 100) * 100,
-        worth = it.more > price;
-      return `<p${worth ? "" : ' class="why"'}>Saca más por hora y la gasta antes: duraría ${days(it.after)} en vez de ${Math.round(it.before)}. ${
-        more > 0 ? `En total salen ${fmt(more)} más` : "En total no sale más"
-      }${worth ? "" : ", menos de lo que cuesta la obra"}.</p>`;
+    step(t, n, kind, { days, gives }) {
+      if (!mineral(kind) || !t.levels[n]) return "";
+      const level = t.levels[n] + 1;
+      const { share, floor, left } = at(t, n, level, days);
+      return `<p>Al terminar la mejora, ${percent(share)} de rendimiento (${fmt(Math.round(gives(level) * share))} por hora en actividad). Piso del ${percent(floor)}${left ? " en " + span(left) + " de trabajo" : " desde el inicio"}.</p>`;
     },
-    /** Whether it can still be made better. */
-    late: (t, n, work) =>
-      t.levels[n] > 0 && life(rule(), t, n, now(), pace()).left <= work,
-    /** What the ground of a free place promises. */
     prospect(x, y) {
-      const here = rule()(397, x, y, -1) / pace();
-      return `<p>Las minas y canteras se agotan. Las de esta tierra dan para ${days(here)} de trabajo${here * pace() > 100 ? ", de las que más duran" : ". En la sierra duran el doble"}.</p>`;
+      return `<p>Las minas y canteras de nivel 1 llegan al piso del 20 % en unos ${span(rule()(397, x, y, -1) / pace())} de trabajo. En la sierra tardan el doble que en la pampa.</p>`;
     },
     headline(r) {
-      if (r.kind !== "mina") return undefined;
-      const many = r.places?.length > 1,
-        what = many
-          ? r.works.every((w) => w === r.works[0])
-            ? `${NAMES[r.works[0]]}s`
-            : "minas y canteras"
-          : r.works && NAMES[r.works[0]],
-        where = safe(r.place ?? "");
-      if (!r.stage) return "Las minas y las canteras se agotan";
-      if (r.stage === 3)
-        return many
-          ? `Se agotaron ${r.places.length} ${what} de ${where}`
-          : `Se agotó una ${what} de ${where}`;
-      return many
-        ? `Queda poco en ${r.places.length} ${what} de ${where}`
-        : `Queda poco en una ${what} de ${where}`;
-    },
-    detail(r, towns) {
-      if (r.kind !== "mina") return undefined;
-      const line = (t, n) =>
-        `<div class="line">${tile(workOf(n, t.land) === 3 ? "veta" : "cantera")}<span>${safe(t.name)}: ${NAMES[workOf(n, t.land)]} de nivel ${t.levels[n]}</span>${isOver(t, n) ? "<b>Agotada</b>" : clockTag(t.minas[n])}</div>`;
+      if (r.kind !== "mina") return;
       if (!r.stage)
-        return `<p>Cada mina y cada cantera tiene una veta, y cuando se acaba no da más nada. Las tuyas están enteras: empezaron a contar con este aviso. En la sierra duran el doble que en la pampa. La madera, los campos y el ganado no se agotan.</p>
-          ${towns.flatMap((t) => Object.keys(t.minas ?? {}).map((n) => line(t, Number(n)))).join("")}
-          <p>Después, el oro y la piedra salen del comercio o de las vetas del mapa. Te avisamos cuando quede un cuarto, y otra vez cuando falten pocos días.</p>`;
-      const t = towns.find(({ id }) => id === r.town);
-      const list = t ? r.places.map((n) => line(t, n)).join("") : "";
-      return r.stage === 3
-        ? `${list}<p>Sus peones quedaron libres. El oro y la piedra que te falten salen del comercio: cambiá lo que te sobra en el mercado, vendé a otros caudillos y a las ciudades, o mandá gente a una veta del mapa.</p>`
-        : `${list}<p>Todavía hay tiempo. Subí el mercado para cambiar mejor, pensá en negocios que dejen oro y guardá piedra para lo que quieras levantar.</p>`;
+        return r.renewed
+          ? "Las minas y canteras ya no se agotan"
+          : "Aviso anterior sobre las vetas";
+      if (!r.yields) return "Parte anterior de " + safe(r.place ?? "");
+      return (
+        safe(r.place) +
+        (r.stage === 1
+          ? " · Rendimiento al 50 %"
+          : " · Se alcanzó el piso de producción")
+      );
+    },
+    detail(r) {
+      if (r.kind !== "mina") return;
+      if (!r.stage)
+        return "<p>Las minas y canteras siguen dando oro y piedra. Conservan su desgaste y las agotadas vuelven a trabajar en su piso. Cada nivel suma 3 puntos al piso y alarga un 10 % el tiempo de trabajo. Podés dejarlas descansar para recuperar rendimiento y liberar peones.</p>";
+      if (!r.yields)
+        return "<p>Este parte corresponde a la regla anterior. Consultá el rendimiento actual en el pueblo.</p>";
+      return r.places
+        .map(
+          (n, i) =>
+            `<p>La ${names[r.works[i]]} del lugar ${n + 1} de ${safe(r.place)} ${r.stage === 1 ? "bajó al" : "llegó a su piso del"} ${r.yields[i]} %. Podés mejorarla o dejarla descansar.</p>`,
+        )
+        .join("");
     },
   };
 }

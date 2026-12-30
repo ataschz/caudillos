@@ -22,6 +22,7 @@ export type Folk = number[];
 /** What the works give, whatever people do. The browser needs the same to tell
  * what would happen after an order. */
 export interface Land {
+  decline?: number[];
   gives: Five;
   /** Meat of the cattle, besides the hides. */
   meat: number;
@@ -191,8 +192,12 @@ export function dwell(h: Household) {
     ...Array.from({ length: FIRE - HEAD }, (_, n) => herd[n] ?? 0),
     ...Array.from({ length: STREET - FIRE }, (_, n) => h.fire[n] ?? 0),
     ...h.street,
+    // Shop accounts occupy slots 137 through 141. Decline starts at 142.
+    ...new Array(142 - STREET - h.street.length).fill(0),
+    ...(h.decline ?? [0, 0]),
   ]);
   return {
+    gives: a.slice(0, 5) as Five,
     folk: a.slice(FOLK, FOLK + 2 * GROUPS),
     /** Soldiers who left, and the dead. */
     gone: a.slice(60, 64),

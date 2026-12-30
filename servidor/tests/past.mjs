@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Miniflare } from "miniflare";
@@ -83,8 +83,15 @@ export const seat = (n, faction = n % 5) => ({
  * `alive` opens it again, as many times as needed, and `write` changes what is
  * on the disk between one time and the next. */
 export async function past(t, { factions = [], rows, warned = false, world }) {
-  const folder = await mkdtemp(join(tmpdir(), "caudillos-"));
-  t.after(() => rm(folder, { force: true, recursive: true }));
+  const original = await mkdtemp(join(tmpdir(), "caudillos-"));
+  let folder = original;
+  t.after(() => rm(original, { force: true, recursive: true }));
+  const copy = async () => {
+    const target = await mkdtemp(join(tmpdir(), "caudillos-copy-"));
+    t.after(() => rm(target, { force: true, recursive: true }));
+    await cp(original, target, { recursive: true });
+    folder = target;
+  };
   const seats = factions.map((faction, n) => seat(n, faction));
   // Straight to the disk of the world, while nobody is awake.
   const write = async (queries) => {
@@ -154,5 +161,5 @@ export async function past(t, { factions = [], rows, warned = false, world }) {
     };
     return { ask, close: () => now.mf.dispose(), db: now.db, mf: now.mf, play };
   };
-  return { alive, write };
+  return { alive, copy, write };
 }

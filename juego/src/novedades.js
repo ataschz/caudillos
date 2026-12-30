@@ -20,6 +20,20 @@ export const UPDATES = [
     ],
   },
   {
+    id: "2026-12-30-29",
+    title: "Las minas y canteras ya no se agotan",
+    items: [
+      {
+        title: "Vale la pena ampliarlas",
+        text: "Cada nivel da más por hora, frena la caída y sube el mínimo que podés sacar. Las que ya se habían agotado vuelven a producir en ese mínimo. Tocá el edificio para ver cuánto rinde y qué ganás al mejorarlo. La idea la propuso FArgie en la charla.",
+      },
+      {
+        title: "Podés dejarlas descansar",
+        text: "En descanso se libera a los peones y la veta se recupera sin producir. Del mínimo al 100 % tarda 30 días, o 15 en el mundo rápido. Tocá Volver a trabajar cuando quieras retomar la extracción.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-27",
     title: "Qué tenés en marcha",
     items: [

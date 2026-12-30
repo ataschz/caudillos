@@ -593,3 +593,18 @@ test("La gente empieza por lo único que hay que hacer", () => {
   assert.match(words(unpaid), /No hay oro para los peones/);
   assert.match(unpaid, /data-good="2"/);
 });
+
+test("El resumen y los conchabados muestran unidades enteras al bajar el rendimiento", () => {
+  const t = town({
+    gives: [100, 80, 251.3247, 251.3247, 0],
+    hands: [0, 0, 4, 4, 0],
+  });
+  const { account, crew } = panels(t);
+  for (const r of [2, 3]) {
+    const summary = words(account(t, r));
+    const hired = words(crew(t, r));
+    assert.match(summary, /Dan las obras \+251 Suman los conchabados \+126/);
+    assert.match(hired, /Dan 126 de/);
+    assert.doesNotMatch(summary + hired, /\d[.,]\d/);
+  }
+});

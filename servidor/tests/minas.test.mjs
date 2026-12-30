@@ -9,8 +9,7 @@ const rule = await rules();
 const [GOLD, STONE] = [2, 3];
 /** Places of the first town: a mine and a quarry that every one has, and the
  * two lots to the west where there is another of each. */
-const [MINE, QUARRY, SECOND, THIRD] = [3, 4, 12, 13];
-const MARKET = 9;
+const [MINE, QUARRY, SECOND] = [3, 4, 12];
 const near = (a, b, by = 1) => assert.ok(Math.abs(a - b) <= by, `${a} ${b}`);
 
 /** A place to live, in the plains or in the middle of the sierra. */
@@ -54,7 +53,6 @@ async function open(t, rows) {
   });
   let world = await alive({});
   const ask = async (order = { op: "estado" }, refused = undefined, n = 0) => {
-    // As a page that knows that mines end.
     const { data, status } = await world.play(n, { minas: true, ...order });
     assert.equal(status, refused ? 409 : 200, JSON.stringify([order, data]));
     if (refused) {
@@ -72,107 +70,134 @@ async function open(t, rows) {
 }
 const told = ({ reports }, stage) =>
   reports.filter((r) => r.kind === "mina" && r.stage === stage);
-/** Leaves the veins of the first town with so many days of work each. */
-const leave = (days, [x, y], back = 0) => {
-  const dug = Object.fromEntries(
-    Object.entries(days).map(([n, left]) => [
-      n,
-      [rule(397, x, y, Number(n)) - left, 0],
-    ])
-  );
-  return `UPDATE town SET dug='${JSON.stringify(dug)}', at=${Math.round(Date.now() - back)} WHERE id=1`;
-};
-
-test("In a world from before every mine is whole, and its owner is told", async (t) => {
-  // Nobody had looked at this town for forty days.
-  const { ask, first } = await open(t, [
-    row(1, 0, pampa, { at: Date.now() - 40 * DAY }),
+test("New mines start full. Pausing frees the crew, restores yield and keeps the level", async (t) => {
+  const { ask, edit, first } = await open(t, [
+    row(1, 0, pampa),
     row(2, 1, sierra),
   ]);
-  assert.equal(told(first, 0).length, 1);
-  assert.equal(first.reports.filter((r) => r.kind === "mina").length, 1);
-  const { minas } = first.towns[0];
-  assert.deepEqual(Object.keys(minas).map(Number), [MINE, QUARRY]);
-  for (const [n, level] of [
-    [MINE, 5],
-    [QUARRY, 4],
-  ]) {
-    const days = rule(397, ...pampa, n) / rule(398, level);
-    near(minas[n], Date.now() + days * DAY, 60_000);
+  const town = first.towns[0];
+  for (const n of [MINE, QUARRY]) {
+    near(town.minas[n][0], 0, 1e-5);
   }
-  // It lasts about twice as long in the sierra, and nobody is told twice.
-  const other = await ask(undefined, undefined, 1);
-  assert.ok(
-    other.towns[0].minas[MINE] - Date.now() > 1.6 * (minas[MINE] - Date.now())
-  );
-  assert.equal(told(await ask(), 0).length, 1);
-  // A page from before has no words for it: it waits until they load again,
-  // and reading the rest does not count as having read this one.
-  const old = await ask({ minas: undefined, op: "leer" });
-  assert.equal(told(old, 0).length, 0);
-  assert.equal(told(await ask(), 0)[0].seen, 0);
-  assert.equal(told(await ask({ op: "leer" }), 0)[0].seen, 1);
-});
-
-test("A mine ends at its hour, however long nobody looks", async (t) => {
-  const { ask, edit } = await open(t, [row(1, 0, pampa)]);
-  // It had half a day left, and a whole one went by. The quarry goes on.
-  const half = 0.5 * rule(398, 5);
-  await edit(
-    leave({ [MINE]: half, [QUARRY]: 30 }, pampa, DAY),
-    "UPDATE town SET res='[3000,3000,1000,3000,1000]'"
-  );
-  const state = await ask();
-  const [town] = state.towns;
-  assert.equal(town.minas[MINE], 0);
-  assert.ok(town.minas[QUARRY] > Date.now());
-  assert.equal(town.gives[GOLD], 0);
-  assert.ok(town.gives[STONE] > 100);
-  const [news] = told(state, 3);
-  assert.deepEqual(news.places, [MINE]);
-  // Half a day of gold came in, and not a whole one. It all fits.
-  assert.ok(town.res[GOLD] < rule(4, 6));
-  const wages = town.rates[GOLD];
-  const dug = town.res[GOLD] - 1000 - wages * 24;
-  near(dug / (rule(3, GOLD, 5, 2, 1, 0) * 12), 1, 0.15);
-  // It is told once, also if they do something.
-  await ask({ amount: 100, give: 1, op: "cambiar", take: GOLD, town: 1 });
-  const later = await ask();
-  assert.equal(told(later, 3).length, 1);
-  assert.equal(told(later, 1).length + told(later, 2).length, 0);
-  // There is nothing to hire anybody for, nor to make bigger.
+  assert.equal(told(first, 0).length, 1);
+  const pause = (what, paused = true) => ({
+    op: "pausarmina",
+    town: 1,
+    what,
+    paused,
+  });
+  await ask(pause(1), "mina");
+  await ask(pause(SECOND), "mina");
+  await ask(pause(MINE), "tuyo", 1);
+  await edit(`UPDATE town SET dug='{"3":[1,2],"4":[1,2]}' WHERE id=1`);
+  const floor = (await ask()).towns[0];
+  near(floor.gives[GOLD], rule(3, GOLD, 5, 2, 1) * 0.32, 0.001);
+  near(floor.gives[STONE], rule(3, STONE, 4, 2, 1) * 0.29, 0.001);
+  const idle = (await ask(pause(MINE))).towns[0];
+  assert.equal(idle.gives[GOLD], 0);
+  assert.equal(idle.levels[MINE], 5);
   await ask({ count: 1, good: GOLD, op: "conchabar", town: 1 }, "Primero");
-  await ask({ op: "construir", town: 1, what: MINE }, "se agotó");
-  await ask({ op: "construir", town: 1, what: MARKET });
+  await edit(`UPDATE town SET at=${Date.now() - 15 * DAY} WHERE id=1`);
+  const resumed = (await ask(pause(MINE, false))).towns[0];
+  near(resumed.minas[MINE][0], 0.5, 1e-5);
+  near(resumed.gives[GOLD], rule(3, GOLD, 5, 2, 1) * 0.66, 0.01);
+  await ask(pause(MINE));
+  await edit(`UPDATE town SET at=${Date.now() - 40 * DAY} WHERE id=1`);
+  const full = (await ask()).towns[0];
+  assert.equal(full.minas[MINE][0], 0);
+  assert.equal(full.gives[GOLD], 0);
+  assert.equal(full.minas[QUARRY][0], 1);
 });
 
-test("There is time to get ready, and no work is begun in vain", async (t) => {
+test("An absence crosses both thresholds, and only rest rearms them", async (t) => {
   const { ask, edit } = await open(t, [row(1, 0, pampa)]);
-  const quarter = rule(397, ...pampa, MINE) * 0.24;
-  await edit(leave({ [MINE]: quarter, [QUARRY]: 2 * rule(398, 4) }, pampa));
+  const back = (days) =>
+    `UPDATE town SET at=${Date.now() - days * DAY} WHERE id=1`;
+  await edit(back(150));
   const state = await ask();
-  assert.deepEqual(told(state, 1)[0].places, [MINE]);
-  assert.deepEqual(told(state, 2)[0].places, [QUARRY]);
-  assert.ok(told(state, 1)[0].ends[0] > Date.now() + 5 * DAY);
-  assert.equal((await ask()).reports.length, state.reports.length);
-  // A better mine gets the rest out sooner.
-  await edit("UPDATE town SET levels='[5,4,4,6,4,6,6,1,0,5]'");
-  const sooner = (await ask()).towns[0].minas[MINE];
-  assert.ok(sooner < state.towns[0].minas[MINE] - DAY / 4);
-  // What would end before the work does is not begun.
-  await edit(leave({ [QUARRY]: 0.001 }, pampa));
-  await ask({ op: "construir", town: 1, what: QUARRY }, "antes de terminar");
+  for (const stage of [1, 2]) {
+    assert.deepEqual(told(state, stage)[0].places, [MINE, QUARRY]);
+  }
+  assert.deepEqual(told(state, 2)[0].yields, [32, 29]);
+  assert.equal(told(await ask(), 1).length, 1);
+  const toggle = (paused) =>
+    ask({ op: "pausarmina", town: 1, what: MINE, paused });
+  await toggle(true);
+  await edit(back(1));
+  await toggle(false);
+  await edit(back(5));
+  const again = await ask();
+  assert.equal(told(again, 1).length, 1);
+  assert.equal(told(again, 2).length, 2);
+  await toggle(true);
+  await edit(back(20));
+  await toggle(false);
+  await edit(back(100));
+  assert.equal(told(await ask(), 1).length, 2);
 });
 
-test("A town with nothing left still pays its people and builds", async (t) => {
-  const { ask, edit } = await open(t, [row(1, 0, pampa)]);
-  await edit(
-    leave({ [MINE]: 0, [QUARRY]: 0, [SECOND]: 0, [THIRD]: 0 }, pampa),
-    "UPDATE town SET res='[6000,6000,0,0,2000]'"
+test("0019 on a disk copy settles old production once and unblocks old works", async (t) => {
+  const { alive, write, copy } = await past(t, {
+    world: NEW,
+    factions: [2, 3],
+    rows: [row(1, 0, pampa), row(2, 1, sierra)],
+  });
+  let world = await alive();
+  await world.play(0, { op: "estado" });
+  await world.close();
+  const levels = LEVELS.with(MINE, 1);
+  const old = {
+    3: [rule(397, ...pampa, MINE) / 2, 0],
+    4: [rule(397, ...pampa, QUARRY), 3],
+  };
+  await write([
+    ["DROP TABLE world_migration", []],
+    ["DELETE FROM report", []],
+    [
+      "UPDATE town SET levels=?,dug=?,at=?,res=? WHERE id=1",
+      [
+        JSON.stringify(levels),
+        JSON.stringify(old),
+        Date.now(),
+        JSON.stringify([3000, 3000, 3000, 3000, 1000]),
+      ],
+    ],
+    ["UPDATE town SET dug='{}',at=? WHERE id=2", [Date.now() - HOUR]],
+    [
+      "INSERT INTO espera (town,what,trade,at,told,why) VALUES (1,4,0,0,0,'La veta se agotó. Ya no hay nada para sacar.')",
+      [],
+    ],
+  ]);
+  await copy();
+  const look = async (n) =>
+    (await world.play(n, { op: "estado", minas: true })).data;
+  world = await alive();
+  const first = await look(0);
+  const [town] = first.towns;
+  near(town.minas[MINE][0], 0.5, 1e-5);
+  near(town.gives[GOLD], 42, 0.01);
+  assert.equal(town.minas[QUARRY][0], 1);
+  assert.equal(town.levels[QUARRY], 4);
+  assert.ok(town.jobs.some((j) => j.what === QUARRY));
+  for (const r of [0, 1, 2, 3, 4]) {
+    near(town.res[r], (r === 4 ? 1000 : 3000) - rule(1, 4, 5, r), 2);
+  }
+  const other = await look(1);
+  // The previous hour produced at the old, full rate. Stone has no wages.
+  near(other.towns[0].res[STONE], 3000 + rule(3, STONE, 4, 3, 1), 2);
+  near(
+    other.towns[0].minas[MINE][0],
+    rule(398, 5) / (24 * rule(397, ...sierra, MINE)),
+    1e-5
   );
-  const [town] = (await ask()).towns;
-  assert.deepEqual([town.gives[GOLD], town.gives[STONE]], [0, 0]);
-  await ask({ amount: 3000, give: 1, op: "cambiar", take: STONE, town: 1 });
-  await ask({ amount: 3000, give: 0, op: "cambiar", take: GOLD, town: 1 });
-  await ask({ op: "construir", town: 1, what: 1 });
+  for (const state of [first, other]) {
+    assert.equal(told(state, 0).length, 1);
+  }
+  await world.close();
+  world = await alive();
+  const next = await look(0);
+  assert.equal(told(next, 0).length, 1);
+  near(next.towns[0].minas[MINE][0], 0.5, 1e-5);
+  assert.deepEqual(next.towns[0].levels, town.levels);
+  assert.equal(next.towns[0].jobs.length, 1);
 });
