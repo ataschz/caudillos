@@ -713,7 +713,7 @@ export function realm({
       .join("")}</div>`;
   const clockTag = (t) => `<time data-until="${t}">${span(left(t))}</time>`;
   const workTag = (t) =>
-    `<time data-until="${t}" data-words>${lasting(left(t))}</time>`;
+    `<time data-until="${t}" data-lasting>${lasting(left(t))}</time>`;
   const sinceTag = (t) => `<time data-since="${t}">${span(-left(t))}</time>`;
   const party = (troops, extra = "") =>
     `<div class="party">${troops
@@ -4592,7 +4592,7 @@ export function realm({
     if (!state.towns.length) return;
     attempt(counts);
     for (const el of root.querySelectorAll("[data-until]"))
-      el.textContent = ("words" in el.dataset ? lasting : span)(
+      el.textContent = ("lasting" in el.dataset ? lasting : span)(
         left(Number(el.dataset.until)),
       );
     if (!board.inert) attempt(reckon);
