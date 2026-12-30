@@ -25,6 +25,7 @@ import {
   Swords,
   Trees,
   Users,
+  WifiOff,
   X,
 } from "lucide";
 import { dangers, SHOUTS, sidebar, signal } from "./barra.js";
@@ -402,6 +403,7 @@ export function realm({
     lag = 0,
     last = 0,
     heard = 0,
+    heardAt = 0, // when the server answered for the last time
     dripped = 0,
     second = 0,
     // Who invited them, until they have a town.
@@ -430,6 +432,7 @@ export function realm({
       <button id="r-era" data-tip="La crónica" hidden><span></span></button>
       <button id="r-menu" aria-label="Menú">${icon(Menu, 20)}</button>
     </header>
+    <p id="r-gone" role="status" hidden>${icon(WifiOff, 17)}<span><b>Sin conexión.</b> Última noticia: <time></time></span></p>
     <nav id="tabs">${[
       ["pueblo", "Pueblo", Castle],
       ["mapa", "Mapa", MapIcon],
@@ -452,6 +455,7 @@ export function realm({
     tongue = root.querySelector("#asa"),
     arrow = root.querySelector("#r-fold"),
     warning = root.querySelector("#r-signal"),
+    gone = root.querySelector("#r-gone"),
     plots = root.querySelector("#plots"),
     glass = root.querySelector("#vista"),
     pais = root.querySelector("#pais"),
@@ -744,14 +748,21 @@ export function realm({
     const from = accounts.place,
       pedidos =
         tab === "charla" && help.wanted.length ? [...help.wanted] : undefined;
-    const fresh = await accounts.world(
-      envelope(order, {
-        pedidos,
-        mapa: wantsMap || !countryAt,
-        en: tab,
-        registro: ongoing.open || undefined,
-      }),
-    );
+    const fresh = await accounts
+      .world(
+        envelope(order, {
+          pedidos,
+          mapa: wantsMap || !countryAt,
+          en: tab,
+          registro: ongoing.open || undefined,
+        }),
+      )
+      .catch((err) => {
+        if (!err.refused && from === accounts.place) cut(true);
+        throw err;
+      });
+    heardAt = Date.now();
+    cut(false);
     // They went to another world meanwhile: this is no longer what they see.
     if (from !== accounts.place) return state;
     const first = !state;
@@ -768,6 +779,15 @@ export function realm({
     refresh();
     plan();
     return fresh;
+  }
+  /** Says that there is no connection, for as long as it lasts, and how old is
+   * what is on screen. */
+  function cut(is) {
+    if (is === !gone.hidden || (is && !state)) return;
+    gone.hidden = !is;
+    root.classList.toggle("cut", is);
+    if (is) gone.querySelector("time").textContent = hour(heardAt);
+    else notice("Volvió la conexión.");
   }
   /** Somebody shouts when works end or an enemy shows up. */
   function announce(old, fresh) {
@@ -844,7 +864,7 @@ export function realm({
         await ask({ op: "estado" }, true);
         return;
       } catch (err) {
-        notice(err.message, 4000);
+        if (err.refused) notice(err.message, 4000);
       }
     timer = setTimeout(poll, 15_000);
   }
@@ -5021,6 +5041,8 @@ export function realm({
     inset();
     chart.redraw();
   });
+  addEventListener("offline", () => cut(true));
+  addEventListener("online", () => poll());
   document.addEventListener("visibilitychange", () => {
     if (document.hidden || root.hidden || !state) return;
     poll();

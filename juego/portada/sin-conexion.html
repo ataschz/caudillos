@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sin conexión · Caudillos</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#3b2212" />
+    <!-- What opens without a connection: public/avisos.js keeps this page and
+    nothing else, so all that it shows travels inside. -->
+    <style>
+      @font-face {
+        font-family: Unna;
+        font-weight: 700;
+        src: url("@fontsource/unna/files/unna-latin-700-normal.woff2?inline")
+          format("woff2");
+      }
+      @font-face {
+        font-family: Archivo;
+        font-weight: 500;
+        src: url("@fontsource/archivo/files/archivo-latin-500-normal.woff2?inline")
+          format("woff2");
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 14px;
+        background: #3b2212 url("./img/sin-conexion.webp?inline") 45% 50% /
+          cover;
+        color: #2b1a0e;
+        font:
+          500 16px/1.5 Archivo,
+          sans-serif;
+        text-align: center;
+      }
+      main {
+        width: min(400px, 100%);
+        padding: 12px 8px 14px;
+        border: 26px solid #0000;
+        border-image: url("../art/hud-hoja.webp?inline") 42 fill / 34px stretch;
+      }
+      img {
+        display: block;
+        margin: 0 auto 16px;
+        border-radius: 18px;
+      }
+      h1 {
+        margin: 0 0 14px;
+        padding-bottom: 14px;
+        border-bottom: 3px double #6a4d2f;
+        font:
+          700 32px/1.1 Unna,
+          serif;
+      }
+      p {
+        margin: 0 0 18px;
+      }
+      button {
+        position: relative;
+        width: 100%;
+        min-height: 48px;
+        border: 0;
+        border-radius: 5px;
+        background:
+          linear-gradient(#ffffff12, #0000 45%, #0005),
+          url("../art/hud-cuero.webp?inline") 0 0 / 288px;
+        box-shadow:
+          inset 0 1px 0 #ffffff30,
+          0 2px 4px #0007;
+        color: #f6e9ca;
+        font: inherit;
+        cursor: pointer;
+      }
+      button::after {
+        content: "";
+        position: absolute;
+        inset: 1px;
+        border: 14px solid #0000;
+        border-image: url("../art/hud-costura.webp?inline") 28 / 14px round;
+        pointer-events: none;
+      }
+      button:focus-visible {
+        outline: 3px solid #97231a;
+        outline-offset: 3px;
+      }
+      small {
+        display: block;
+        margin-top: 16px;
+        color: #5a3f24;
+        font-size: 14px;
+      }
+      /* Lying down there is little height. */
+      @media (max-height: 480px) {
+        img {
+          display: none;
+        }
+        main {
+          width: min(520px, 100%);
+          padding-block: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img
+        src="../public/caudillos/logo-192.png?inline"
+        width="84"
+        height="84"
+        alt=""
+      />
+      <h1>No hay señal</h1>
+      <p>
+        Tu pueblo sigue andando igual: las obras avanzan y la tropa que mandaste
+        sigue en camino.
+      </p>
+      <button type="button">Probar de nuevo</button>
+      <small>Cuando vuelva la conexión, entrás solo.</small>
+    </main>
+    <script>
+      const again = () => location.reload();
+      document.querySelector("button").onclick = again;
+      addEventListener("online", again);
+      // A phone may say that it is connected, and not be.
+      setInterval(async () => {
+        if (document.hidden) return;
+        try {
+          await fetch("/favicon.ico", { cache: "no-store", method: "HEAD" });
+          again();
+        } catch {}
+      }, 10_000);
+    </script>
+  </body>
+</html>
