@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { prepare } from "../src/charla.ts";
+import { landFor } from "./past.mjs";
 import { answered, heard, plaza, said, warned } from "./plaza.mjs";
 import { listen, origin, site } from "./site.mjs";
 
@@ -44,10 +45,10 @@ async function town(t) {
     return { ...seat, hello };
   };
   /** The first town of somebody, which opens the room of their faction. */
-  const found = (who) =>
+  const found = (who, faction) =>
     call(
       "mundo",
-      { order: { name: "Posta", op: "fundacion", province: 5 } },
+      { order: { name: "Posta", op: "fundacion", province: landFor(faction) } },
       who
     );
   const join = async (name, faction, settled = true) => {
@@ -65,7 +66,7 @@ async function town(t) {
     };
     await call("caudillo", { caudillo, caudilloRevision: 0 }, who);
     if (settled) {
-      await found(who);
+      await found(who, faction);
     }
     return who;
   };
@@ -557,7 +558,7 @@ test("The room of a faction opens with the first town", async (t) => {
   await assert.rejects(an.next(heard("@Anahi, en el vado"), 300));
 
   // The page that was open is closed, and comes back with the room.
-  await found(ana);
+  await found(ana, 1);
   const now = await enter(ana);
   assert.deepEqual(said(now.hello, "faccion"), ["@Anahi, en el vado"]);
   now.send({ t: "decir", room: "faccion", text: "Llegué" });

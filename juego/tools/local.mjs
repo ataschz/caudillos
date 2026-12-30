@@ -79,7 +79,7 @@ await post("caudillo", {
   caudilloRevision: 0,
 });
 await post("mundo", {
-  order: { op: "fundacion", province: 1, name: "La Prueba" },
+  order: { op: "fundacion", province: 2, name: "La Prueba" },
 });
 if (level) {
   // Written in the world while it is closed. The country has one of each work,

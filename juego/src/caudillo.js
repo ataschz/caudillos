@@ -1,5 +1,7 @@
 import { civs, safe, skills } from "./game.js";
 import { THEM } from "./epoca.js";
+import { HOMELANDS } from "../../reglas/tierras.js";
+import { eitherOf } from "./mapa.js";
 import { factionSize, MAIN } from "./mundos.js";
 import { livery } from "./world.js";
 
@@ -99,7 +101,7 @@ export function editLeader({
       "Elegí tu facción",
       "roster",
       `
-      ${host && host.faction !== null ? `<p class="convite"><b>${safe(host.user)}</b>, que te invitó, está con ${THEM[host.faction]}.</p>` : ""}
+      ${host && host.faction !== null ? `<p class="convite"><b>${safe(host.user)}</b>, que te invitó, está con ${THEM[host.faction]}. Elegí la misma si querés fundar cerca.</p>` : ""}
       <div class="roster-grid">
         <div class="bands">${choices.map((i, n) => `<button data-band="${i}">${banner(i)}<span>${civs[i][0]}<em>${civs[i][2]} · ${n < 3 ? "Federal" : "Unitaria"}</em><span data-size="${i}"></span></span></button>`).join("")}</div>
         <section id="allegiance" aria-live="polite"></section>
@@ -116,7 +118,7 @@ export function editLeader({
           b.setAttribute("aria-pressed", Number(b.dataset.band) === i),
         );
       $("#allegiance").innerHTML =
-        `<h2>${leader}</h2><p>${name}, ${civs[i][2]}. ${bonus}</p><div class="specialties"><figure>${tile(civs[i][4], i)}<figcaption>${unit}</figcaption></figure><figure>${tile(civs[i][6], i)}<figcaption>${building}</figcaption></figure></div>`;
+        `<h2>${leader}</h2><p>${name}, ${civs[i][2]}. ${bonus}</p><p>Tu primer pueblo va en ${eitherOf(HOMELANDS[i])}.</p><div class="specialties"><figure>${tile(civs[i][4], i)}<figcaption>${unit}</figcaption></figure><figure>${tile(civs[i][6], i)}<figcaption>${building}</figcaption></figure></div>`;
     }
     pick(draft.faction);
     weigh();

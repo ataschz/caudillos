@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-19.
+Novedades incluidas hasta: 2026-12-30-20.
 
 # Qué es Caudillos
 
@@ -19,6 +19,7 @@ Facciones y ventajas:
 - Federales del Interior (Quiroga): lanceros más baratos (70 de alimento en vez de 110) y 20 % más de oro.
 - Unitarios porteños (Lavalle): la caballería ataca 35 % más fuerte.
 - Liga del Interior (Paz): los fusileros atacan 35 % más fuerte.
+- El primer pueblo va en la tierra de tu facción. Bonaerenses: Buenos Aires. Litoral: Santa Fe, Entre Ríos o Corrientes. Interior: La Rioja, Catamarca, San Juan, Mendoza o San Luis. Unitarios: Buenos Aires o Banda Oriental. Liga: Córdoba, Santiago del Estero, Tucumán o Salta. Si se llena, se abren provincias vecinas. Las expediciones, a cualquier lado.
 
 Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteranía (15 % más de vida para la tropa), Baqueano (10 % más rápido el ejército en el que va el caudillo). Con un pueblo fundado, la habilidad se cambia una vez cada 7 días; el primer cambio es libre. Se hace en Editar caudillo, en el menú.
 
@@ -32,12 +33,12 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 - Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis.
 - No se puede cancelar una obra empezada, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %, y su panel lista qué abre cada uno.
-- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más; los niveles 8, 9 y 10 tardan además 4, 7 y 12 veces eso. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5. Con la comandancia en 10: el 8, de 3 a 8 horas; el 9, de 9 a 27; el 10, de 28 a 85. Lo empezado o dejado en espera antes de ese cambio conserva su tiempo.
+- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más; los niveles 8, 9 y 10 tardan además 4, 7 y 12 veces eso. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5. Con la comandancia en 10: el 8, de 3 a 8 horas; el 9, de 9 a 27; el 10, de 28 a 85. Lo ya empezado conserva su tiempo.
 
 Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 - Comandancia 110, 140, 80, 130, 0. Los demás piden 2 o 3 recursos: galpón 0, 130, 0, 140, 0. Casas 110, 110, 0, 0, 0. Cuartel 120, 0, 150, 200, 0. Mangrullo 0, 200, 0, 180, 0. Mercado 110, 110, 160, 0, 0. Posta 130, 90, 0, 0, 70. Herrería 0, 110, 120, 140, 0. Hospital 140, 0, 130, 130, 0. Establo 100, 150, 0, 0, 90. Parque de artillería 0, 160, 240, 270, 0. Zanja 120, 150, 0, 0, 40. Cada negocio 120, 110, 130, 0, 0.
-- Chacra 0, 80, 60, 60, 0. Aserradero 65, 0, 50, 65, 0. Mina 70, 95, 0, 95, 0. Cantera 55, 90, 65, 0, 0. Vaquería 50, 0, 80, 80, 0. Ninguna pide lo que da.
+- Chacra 0, 80, 60, 60, 0. Aserradero 65, 0, 50, 65, 0. Mina 70, 95, 0, 95, 0. Cantera 55, 90, 65, 0, 0. Vaquería 50, 0, 80, 80, 0.
 - Comandancia nivel 5: 685, 870, 500, 810. Nivel 10: 6750, 8590, 4910, 7975.
 
 # El Cabildo
@@ -48,11 +49,11 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 # Recursos
 
-- Son cinco: alimento (chacra), madera (aserradero), oro (mina), piedra (cantera) y cueros (vaquería, que además da en alimento un 30 % de lo que da en cueros). Entran por hora, estés o no.
+- Son cinco: alimento (chacra), madera (aserradero), oro (mina), piedra (cantera) y cueros (vaquería, que además da en alimento un 30 % de lo que da en cueros). Entran por hora.
 - Producción por hora de cada obra según el nivel, con todos sus peones: nivel 1, 70; 2, 98; 3, 137; 4, 192; 5, 268; 6, 376; 7, 527; 8, 737; 9, 1033; 10, 1446. Nivel 0, 25.
 - El galpón limita cuánto guardás de cada recurso. Entre paréntesis, lo que esconde de los saqueos: sin galpón 900 (120); nivel 1, 1300 (160); 2, 1900 (220); 3, 2750 (290); 4, 4000 (390); 5, 5750 (520); 6, 8350 (690); 7, 12150 (930); 8, 17600 (1250); 9, 25500 (1670); 10, 37000 (2240). Lo que no entra se pierde.
 - Si falta algo: mercado, traer de otro pueblo tuyo, un trato o un lugar rico.
-- Las minas y canteras del pueblo se agotan y no dan más nada. En la pampa duran 70 días a nivel 1 y 30 a nivel 10; en la sierra, el doble; en el mundo x2, la mitad. Al tocarlas ves cuánto queda, y qué da y dura cada nivel. Después, oro y piedra salen del mercado, de tratos, de las ciudades o de vetas del mapa. Madera, campos y ganado no se agotan.
+- Las minas y canteras del pueblo se agotan y no dan más nada. En la pampa duran 70 días a nivel 1 y 30 a nivel 10; en la sierra, el doble; en el mundo x2, la mitad. Al tocarlas ves cuánto queda. Después, oro y piedra salen del mercado, de tratos, de las ciudades o de vetas del mapa. Madera, campos y ganado no se agotan.
 
 # Gente
 
@@ -61,9 +62,9 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Los hombres perdidos en la guerra vuelven más lento, en unos 4 días: cerca de 1 % por hora de los que debería haber.
 - Cambia cuánta llega: trato con la Iglesia (hasta 15 % más o menos), capilla (10 % más), trato con los pueblos originarios (15 % más o menos), tu nombre en las ciudades (20 % más o menos), alimento de sobra (hasta 15 % más) y tropa en casa (hasta 10 % más, con un soldado cada cinco vecinos). Atacar y ofender espanta.
 - Trabajan hombres y mujeres de 14 a 49 años; los demás solo comen. Cada obra del campo pide 3 peones por nivel, o 2 en las afueras, y los toma sola. Si faltan, rinde menos (mínimo 25 %).
-- Si faltan peones, tocá el contador de gente: lo primero dice qué hacer. También sirve licenciar soldados.
+- Si faltan peones, tocá el contador de gente: lo primero dice qué hacer.
 - Conchabados: gente que tomás por un sueldo mayor para que una obra rinda hasta 50 % más. Hasta 2 por nivel de la obra. Solo a quien sobra tras cubrir los peones.
-- Sueldos en oro por hora: peón 1, conchabado 4, lancero y fusilero 1, jinete 2. Cada vecino deja 0,4 de oro por hora en compras e impuestos.
+- Sueldos en oro por hora: peón 1, conchabado 4, lancero y fusilero 1, jinete 2. Cada vecino deja 0,4 de oro por hora.
 - Comida por hora: vecino 0,3 (los chicos hasta 13, la mitad), lancero y fusilero 2, jinete 4.
 - Leña: los primeros 150 vecinos de cada pueblo juntan la suya. Cada uno de los demás gasta madera por hora: 0,05 en primavera y verano, 0,08 en otoño y 0,12 en invierno, según la fecha del juego. Los pueblos nuevos no gastan por 3 días, y los que ya estaban empiezan el 2 de enero. Si falta, llega hasta un 20 % menos de gente; nadie muere ni se va.
 - Por qué baja la gente: la reclutaste, salió una expedición a fundar (se lleva 60 o más) o hay hambre. Sin alimento mueren de a poco (0,5 % por hora, el doble niños y mayores) y la tropa se va. Sin oro paran los conchabados, después los peones trabajan a media fuerza y la tropa se va un 4 % por hora.
@@ -106,7 +107,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Solo se ataca un lugar que ya viste. No se ataca a alguien de tu facción ni a quien tiene protección.
 - Un pueblo de otro jugador se saquea, pero nadie te lo puede quitar. Las ciudades históricas sí se conquistan. Si cae una tuya, la tropa que no peleó vuelve entera.
 - Provisiones: si la ida y la vuelta suman hasta 2 horas del mundo (unas 24 leguas a pie o 38 a caballo) van con lo puesto, sin comida ni mulas. Más lejos, cargan del galpón la comida de ida y vuelta, un 10 % de más, y la llevan en mulas: una cada 60 de alimento. Sin mulas, mandá menos. Lo que sobra y las mulas vuelven; si no vuelve nadie, se lo queda quien defendió. Solo hace falta para atacar.
-- Llevar comida de más: uno de cada cinco vencidos se rinde, y con comida de más algunos se vienen a vivir a tu pueblo (hasta uno por cada cuatro soldados que mandaste). Son vecinos, no soldados. Yendo con lo puesto viene uno por cada soldado que perdiste. A los que no se pueden alimentar los sueltan. Los guerreros de los pueblos originarios no se suman.
+- Llevar comida de más: uno de cada cinco vencidos se rinde, y con comida de más algunos se vienen a tu pueblo como vecinos (hasta uno por cada cuatro soldados que mandaste). Yendo con lo puesto viene uno por cada soldado que perdiste. A los que no se pueden alimentar los sueltan. Los guerreros de los pueblos originarios no se suman.
 - Un ejército cambia de rumbo solo hasta donde le alcance la comida de ida y vuelta.
 - El botín es lo que el galpón no esconde, hasta lo que la tropa pueda cargar.
 - Un ataque en camino se puede cancelar: vuelve y tarda lo que ya viajó.
@@ -121,9 +122,9 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 - Guardá grupos, mandá cada tropa contra la que le gana y usá el terreno. Con Avanzar marcha peleando con lo que encuentre.
-- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Aros marcan su lugar. Con un enemigo a menos de 12 pasos, cada uno va a lo suyo. Si el enemigo viene, los jinetes no esperan. Solos van rápido. En la compu, Mayús y clic derecho deja 12 órdenes en espera.
+- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Con un enemigo a menos de 12 pasos, cada uno va a lo suyo. Si el enemigo viene, los jinetes no esperan. En la compu, Mayús y clic derecho deja 12 órdenes en espera.
 - Posturas: Ataque (persigue), Defensiva (cuida su lugar, es la de siempre), Mantener (no se mueve) y Alto el fuego.
-- Formaciones: Línea para todo; Abierta contra fusiles y torres, sufre a los jinetes; Cerrada, solo a pie, contra jinetes, marcha lento y sufre a los fusiles. Formarse lleva 4 s.
+- Formaciones: Línea para todo; Abierta contra fusiles y torres, sufre a los jinetes; Cerrada, solo a pie, contra jinetes, marcha lento y sufre a los fusiles.
 - Niebla: ves lo que ven los tuyos. Desde una loma se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
 - Zanja: en las batallas rodea la comandancia y deja tres portones. Los tuyos pasan; a quien ataca lo frena, sobre todo a caballo. Del 1 al 3 se ensancha. En el 4 llegan los palos (palo a pique): tapan parte de los tiros y hay que abrir una brecha, más rápido con cañón. Conviene con fusileros detrás. En duelos y práctica no hay.
 - Monte: árboles oscuros en el norte, el Chaco y el Litoral. Adentro se ve y te ven a 5 pasos; quien tira o pega se delata. A pie se va 28 % más lento, a caballo 58 % y con cañones 70 %; los jinetes pegan 20 % menos. En duelos y práctica, solo en la Llanura del Litoral.
@@ -134,17 +135,17 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - Límite: 1 pueblo, más 1 por cada pueblo con comandancia en nivel 5 y otro más si llega a 10. Las ciudades conquistadas no cuentan.
 - Fundar otro es una expedición: desde un pueblo con comandancia 5 tocás un lugar libre del mapa y Fundar.
 - El segundo se lleva 60 personas y 5000 de alimento, 5000 de madera, 3000 de oro, 4000 de piedra y 500 de cueros. El tercero, 84 personas y 1,8 veces esa carga; cada uno más pide más. Por 2 días o más no llega gente nueva al pueblo que dejan. En el camino se pueden hacer volver.
-- El pueblo nuevo empieza con lo que llevaron y tiene que echar raíces: 6 días el segundo, 9 el tercero, 12 el cuarto y 15 los demás. Hasta entonces rinde muy poco y come más de lo que produce, unos 2.300 de alimento por día el segundo. Conviene ampliarle el galpón, hacer chacras y mandarle alimento desde el mercado.
-- Sin alimento deja de avanzar y las familias se vuelven de a poco. Nadie muere ni se borra el pueblo; con alimento sigue.
-- Con raíces, sus obras rinden una parte de lo que rinden en el primer pueblo, para siempre: 40 % el segundo, 30 % el tercero, 25 % el cuarto y 20 % los demás. Los pueblos fundados antes de esta regla rinden todo.
+- El pueblo nuevo empieza con lo que llevaron y tiene que echar raíces: 6 días el segundo, 9 el tercero, 12 el cuarto y 15 los demás. Hasta entonces rinde muy poco y come más de lo que produce, unos 2.300 de alimento por día el segundo. Conviene ampliarle el galpón y mandarle alimento.
+- Sin alimento deja de avanzar y las familias se vuelven de a poco. Nadie muere ni se borra el pueblo.
+- Con raíces, sus obras rinden para siempre una parte de lo del primer pueblo: 40 % el segundo, 30 % el tercero, 25 % el cuarto y 20 % los demás. Los pueblos fundados antes de esta regla rinden todo.
 - En las tierras ricas casi todo sale de un solo recurso. No se puede fundar en tierras del Imperio del Brasil ni al sur del río Negro.
 
 # Mercado y carretas
 
-- Cambiar: por cada 100 que das recibís 53 con mercado 1, 65 con nivel 5 y 80 con nivel 10. El botón dice qué das y recibís.
+- Cambiar: por cada 100 que das recibís 53 con mercado 1, 65 con nivel 5 y 80 con nivel 10.
 - Mandar: carretas con recursos a otro pueblo tuyo, una vez o solas cada 1, 2, 3, 4, 6, 8, 12 o 24 horas, o a una hora fija. Hasta 5 envíos programados por mercado. Cada nivel de mercado permite llevar 600 en total.
 - En camino, en el pueblo, separa con flechas e íconos lo que viene a atacar, llega, vuelve o va, y si es tropa o carretas. Ahí, Que vuelvan hace volver con toda la carga a las carretas a otro pueblo tuyo, la ayuda a un amigo, los colonos, los víveres y quienes van a levantar un mangrullo o un puesto. Lo que al volver no entra en el galpón se pierde. Lo acordado con otro jugador en un trato no vuelve.
-- Tratos con otros jugadores, desde el mercado 3: hasta 5 ofertas, pidiendo hasta el doble de lo que das. Lo que nadie acepta vuelve a las 48 horas. Podés ofrecer solo a tu facción, que además llega desde el doble de lejos. Para regalar recursos está Pedir ayuda, en los grupos de la charla.
+- Tratos con otros jugadores, desde el mercado 3: hasta 5 ofertas, pidiendo hasta el doble de lo que das. Lo que nadie acepta vuelve a las 48 horas. Podés ofrecer solo a tu facción, que además llega desde el doble de lejos. Para regalar está Pedir ayuda.
 - Ciudades: cada una compra lo que le falta y vende algo suyo. Tu reputación en cada ciudad va de 0 a 100 y arranca en 10. Por cada 100 te dan 70; con 25 de reputación, 78; con 60, 86; con 85, 92. Sube hasta 6 por día comerciando y al ayudar en una crisis; baja 30 si la atacás. Con 60 abrís una casa de comercio (2400 de madera, 1200 de oro, 1800 de piedra y 600 de cueros la primera), que junta 260 por hora del producto de esa ciudad. Una con mercado 3, dos con 6, tres con 9. La perdés si atacás esa ciudad.
 - Si algo "no entra en las carretas libres": las ocupan los viajes y las ofertas. Esperá, retirá una oferta o ampliá el mercado.
 
@@ -171,7 +172,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 - Casi una vez por día pasa algo en un pueblo tuyo: malón o bandoleros (avisan 8 horas antes o más), contrabandistas (se quedan 12 horas) o sequía (la chacra rinde la mitad durante un día; con pozos, 85 %). Los primeros 3 días, solo contrabandistas. Si no entrás por 10 días, no pasa nada.
 - Lluvia: por provincia, según zona y época, igual para todos. Se oye un minuto (se saca en Ambiente). Con gráficos Mínimos no hay gotas.
-- Temporal: cada tanto cae uno, 18 horas en una provincia; se avisa al empezar. Quien sale tarda hasta 20 % más en carreta, 25 % con cañones, 10 % a pie y 5 % a caballo; chasquis, igual. El tiempo que ves ya lo cuenta. El campo da 10 % más de alimento.
+- Temporal: cada tanto cae uno, 18 horas en una provincia; se avisa al empezar. Quien sale tarda hasta 20 % más en carreta, 25 % con cañones, 10 % a pie y 5 % a caballo; chasquis, igual. El campo da 10 % más de alimento.
 - Hay 15 naciones originarias. El trato mejora con obsequios, trueques y tratados (duran 5 días) y empeora si fundás en su tierra. Las tolderías no se atacan.
 - Auxiliares: con tratado y 50 de trato, algunas naciones mandan de 2 a 8 jinetes, a 25 de alimento cada uno. Se piden en su ficha, un grupo por jugador. No cobran ni ocupan lugar, comen como un jinete, defienden y salen con cualquier ejército; para atacar hacen falta al menos tantos soldados tuyos. Se van si vence o se rompe el tratado, si falta comida o si queda la mitad. Cada caído baja 2 el trato.
 - La Iglesia tiene 15 lugares en el mapa. El trato va de 0 a 100 y arranca en 50: una visita suma 6 (cada 12 horas) y una limosna, 8 (cada 24). Desde 60 podés levantar una capilla por pueblo: 200 de alimento, 500 de madera, 150 de oro y 400 de piedra, 12 horas. Cura al caudillo en la mitad del tiempo, se salva un 15 % más de los que caen en defensa y los malones se avisan 4 horas antes.
@@ -189,7 +190,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee el equipo, sin respuesta.
 - Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo; la ve solo tu facción. Cada uno manda lo que quiera en carretas. Dura 2 días, uno de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante podés pedir, pero no mandar.
 - Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda; comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Quedan 48 horas, más si vuelve a pedir. Los dos los hacen volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en su pueblo.
-- Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca, hasta 10 casilleros. Da título y laureles, no recursos.
+- Invitar amigos: hay un link en el menú. Quien entra con él puede fundar cerca, hasta 10 casilleros, si elige tu facción; si no, va a la tierra de la suya. Da título y laureles, no recursos.
 - Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone: iOS 16.4 y el juego en la pantalla de inicio.
 - Esconder el panel: la flecha del borde o P.
 - En el menú están el tamaño de interfaz (70 a 130 %, según la pantalla), el sonido (aun con el iPhone en silencio), el papel (Claro, Oscuro o automático) y los gráficos: Completos, Livianos o Mínimos. Si va lento, Mínimos. Interfaz: De época (de Tute, un jugador) o Clásica.

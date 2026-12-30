@@ -13,7 +13,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 /** A world with one settlement and a list of what will happen to it. */
-async function settle(t, omens, province = 23) {
+async function settle(t, omens, province = 2) {
   const luck = omens ? { DOMINIOS_SUERTE: omens } : {};
   const { mf } = await site(
     t,
@@ -140,20 +140,20 @@ async function trades(t) {
   const wet = state.towns[0];
   state = await wait((s) => s.towns[0].dry, 14);
   const [parched] = state.towns;
-  assert.equal(last(state, "sequia").province, 23);
+  assert.equal(last(state, "sequia").province, 2);
   const reaped = (town) =>
     harvest(rule, town) + sum(town.troops.map((n, i) => n * rule(7, i + 2)));
   const usual = reaped(wet);
   assert.equal(reaped(parched), Math.floor(usual * rule(37, 0)));
   assert.deepEqual((await ask({ op: "estado", mapa: true })).map.dry, [
-    [23, parched.dry],
+    [2, parched.dry],
   ]);
   state = await ask({ op: "pozos", town });
   assert.equal(state.towns[0].wells, true);
   assert.equal(reaped(state.towns[0]), Math.floor(usual * rule(37, 1)));
   await ask({ op: "pozos", town }, "ya están");
   state = await wait((s) => !s.towns[0].dry);
-  assert.equal(last(state, "lluvia").province, 23);
+  assert.equal(last(state, "lluvia").province, 2);
   assert.equal(state.towns[0].wells, false);
   assert.equal(reaped(state.towns[0]), usual);
 
@@ -161,8 +161,8 @@ async function trades(t) {
 }
 
 async function raids(t) {
-  // San Luis, next to the land of the ranqueles.
-  const world = await settle(t, "111", 13);
+  // Santa Fe, next to the Gran Chaco.
+  const world = await settle(t, "111");
   const { ask, cookie, last, leave, mf, rule, wait } = world;
   let { state } = world;
   const [{ id: town }] = state.towns;
@@ -235,7 +235,7 @@ async function drenched(t) {
   const usual = reaped(state.towns[0]);
   const wet = await wait((s) => s.towns[0].storm);
   const { province, until } = last(wet, "temporal");
-  assert.equal(province, 23);
+  assert.equal(province, 2);
   assert.equal(until, wet.towns[0].storm);
   assert.equal(reaped(wet.towns[0]), Math.floor(usual * rule(486)));
   const { map } = await ask({ op: "estado", mapa: true });

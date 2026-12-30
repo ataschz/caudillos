@@ -18,6 +18,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { HOMELANDS } from "../../reglas/tierras.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url)),
   IMG = join(ROOT, "juego/portada/img"),
@@ -148,7 +149,11 @@ for (const who of PEOPLE) {
   await post(who, "register", { password: "clave-inventada-123" });
   await post(who, "caudillo", { caudillo: who.caudillo, caudilloRevision: 0 });
   await post(who, "mundo", {
-    order: { op: "fundacion", province: 1, name: who.town },
+    order: {
+      op: "fundacion",
+      province: HOMELANDS[who.caudillo.faction][0],
+      name: who.town,
+    },
   });
 }
 const { towns } = await post(ME, "mundo", { order: { op: "estado" } });

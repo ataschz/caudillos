@@ -181,7 +181,7 @@ async function town(t, bindings = {}) {
 test("Each phone chooses what it wants to hear about", async (t) => {
   const { arrives, call, db, gone, join, sent, turnOn } = await town(t);
   const ana = await join("Ana", 1, 5);
-  const beto = await join("Beto", 3, 5);
+  const beto = await join("Beto", 3, 2);
   const [mine, other] = [phone("uno"), phone("dos")];
   const asked = { device: mine.device };
 

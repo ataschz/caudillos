@@ -148,7 +148,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
     return best;
   }
 
-  const ana = await join("AnaDelMonte", 4);
+  const ana = await join("AnaDelMonte", 3);
   const blas = await join("BlasPardo", 1);
 
   // Founding.
@@ -157,7 +157,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.equal(state.map.towns.length, 36);
   assert.ok(state.map.towns.every((x) => x[3] && x[4] === -1));
   await ana.ask({ op: "fundacion", province: 24, name: "Prueba" }, "provincia");
-  await ana.ask({ op: "fundacion", province: 5, name: "<b>" }, "letras");
+  await ana.ask({ op: "fundacion", province: 3, name: "<b>" }, "letras");
   state = await ana.ask({ op: "fundacion", province: 3, name: "Villa Ana" });
   let [town] = state.towns;
   assert.equal(rule(13, town.x, town.y) % 32, 3);
@@ -180,7 +180,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.equal((await ana.lead({ skill: 2 }, 4)).res.status, 200);
 
   // Newcomers are safe for a while. Checked at once: here it lasts seconds.
-  state = await blas.ask({ op: "fundacion", province: 3, name: "Villa Blas" });
+  state = await blas.ask({ op: "fundacion", province: 5, name: "Villa Blas" });
   const [{ id: t2, ...villa }] = state.towns;
   // They may have landed too far from each other to be seen.
   const apart = Math.hypot(villa.x - town.x, villa.y - town.y);
@@ -298,8 +298,13 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.equal(city.troops[0], state.reports[0].left[0] + rule(31, 3, 2));
   const gift = rule(27, 3);
   assert.equal(state.boosts[gift], rule(29, rule(28, 3)));
-  const chart = (await blas.ask({ op: "estado", mapa: true })).map.towns;
-  assert.equal(chart.find((x) => x[3] === 3)[4], 4);
+  const ruler = async (who) =>
+    (await who.ask({ op: "estado", mapa: true })).map.towns.find(
+      (x) => x[3] === 3
+    )[4];
+  assert.equal(await ruler(ana), 3);
+  // Blas lives far, in the land of his faction, and nobody of his has seen it.
+  assert.equal(await ruler(blas), -1);
 
   // Trade and reinforcements between settlements of the same leader.
   state = await ana.ask({
@@ -420,7 +425,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   const roads = 1 - state.boosts[5];
   assert.equal(
     out.arrive - out.depart,
-    Math.round((road.cost * rule(12, 2, 4, 0) * roads * 1000) / HASTE)
+    Math.round((road.cost * rule(12, 2, 3, 0) * roads * 1000) / HASTE)
   );
   await sleep(1200);
   state = await ana.ask(recall(out.id));

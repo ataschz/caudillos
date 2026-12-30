@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { LOTS, OUTER, PLACES } from "../../reglas/lugares.js";
-import { harvest, past, rules, seat } from "./past.mjs";
+import { harvest, landFor, past, rules, seat } from "./past.mjs";
 import { site } from "./site.mjs";
 
 const NEW = "virreinato-2";
@@ -129,7 +129,7 @@ test("Everybody starts with the same land", async (t) => {
   for (let n = 0; n < 5; n++) {
     const res = await world.fetch("https://mundo/orden", {
       body: JSON.stringify({
-        order: { name: "Posta", op: "fundacion", province: 1 + 4 * n },
+        order: { name: "Posta", op: "fundacion", province: landFor(n) },
         seat: seat(n),
       }),
       method: "POST",

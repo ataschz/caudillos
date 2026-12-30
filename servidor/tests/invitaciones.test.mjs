@@ -7,6 +7,7 @@ import { listen, origin, site } from "./site.mjs";
 const DAY = 86_400_000;
 const CODE = /^[a-hj-np-z2-9]{10}$/;
 const NEAR = 10;
+const OTHERS = /otra facción/;
 const NO_ROOM = /cerca de quien te invitó/;
 
 async function country(t) {
@@ -88,7 +89,8 @@ test("A guest begins next to the friend who invited them", async (t) => {
     assert.equal((await call("convite", { code: bad })).host, null);
   }
 
-  const rosa = await join("Rosa", 2, code);
+  const rosa = await join("Rosa", 3, code);
+  const otra = await join("Otra", 2, code);
   const lone = await join("Lone", 2, "zzzzzzzzzz");
   assert.equal((await lone.ask("anfitrion")).host, null);
   // Their friend has no town yet.
@@ -99,16 +101,16 @@ test("A guest begins next to the friend who invited them", async (t) => {
     user: "Juan",
   });
   // As the page does: it looks at the world before founding.
-  for (const who of [juan, rosa, lone]) {
+  for (const who of [juan, rosa, otra, lone]) {
     await who.ask("mundo", { order: { op: "estado" } });
   }
   assert.match((await rosa.found({ junto: true }, "uno", 409)).error, NO_ROOM);
 
-  const home = (await juan.found({ province: 5 })).towns[0];
+  const home = (await juan.found({ province: 2 })).towns[0];
   const { host } = await rosa.ask("anfitrion");
   assert.deepEqual(host, {
     faction: 3,
-    province: 5,
+    province: 2,
     room: true,
     user: "Juan",
   });
@@ -120,6 +122,10 @@ test("A guest begins next to the friend who invited them", async (t) => {
   const [town] = (await rosa.found({ junto: true })).towns;
   assert.ok(apart(town, home) >= 2, "Not on top of it");
   assert.ok(apart(town, home) < 4, "The closest place");
+  // Those of another faction go to their land, and are told why.
+  assert.match((await otra.found({ junto: true }, "uno", 409)).error, OTHERS);
+  await otra.found({ province: 2 }, "uno", 409);
+  await otra.found({ province: 1 });
   // The other world is another country, where Juan has nothing.
   assert.equal(
     (await rosa.ask("anfitrion", { world: "doble" })).host.province,
@@ -129,6 +135,7 @@ test("A guest begins next to the friend who invited them", async (t) => {
 
   // Who guests are is only for who invited them.
   assert.deepEqual((await juan.ask("invitar")).guests, [
+    { counts: false, user: "Otra" },
     { counts: false, user: "Rosa" },
   ]);
   assert.deepEqual((await lone.ask("invitar")).guests, []);
@@ -136,13 +143,14 @@ test("A guest begins next to the friend who invited them", async (t) => {
   // A new link leaves the old one without use, and keeps who came.
   const renewed = await juan.ask("invitar", { act: "cambiar" });
   assert.notEqual(renewed.code, code);
-  assert.equal(renewed.guests.length, 1);
+  assert.equal(renewed.guests.length, 2);
   assert.equal((await call("convite", { code })).host, null);
   await join("Tarde", 2, code);
-  assert.equal((await juan.ask("invitar")).guests.length, 1);
+  assert.equal((await juan.ask("invitar")).guests.length, 2);
 
   // It leaves with either account.
   await rosa.ask("delete", { password: rosa.password });
+  await otra.ask("delete", { password: otra.password });
   assert.deepEqual((await juan.ask("invitar")).guests, []);
   await join("Sol", 2, renewed.code);
   await juan.ask("delete", { password: juan.password });
@@ -179,7 +187,7 @@ test("With no room near, guests are told before founding", async (t) => {
       },
       expected
     );
-  const [home] = (await found(0, { province: 7 })).towns;
+  const [home] = (await found(0, { province: 4 })).towns;
   // Friends fill the surroundings, each one in the closest place that is left.
   let last = 0;
   let n = 1;
@@ -193,7 +201,7 @@ test("With no room near, guests are told before founding", async (t) => {
   }
   assert.ok(n > 30, `Room for ${n}`);
   assert.match((await found(n, { junto: true }, 409)).error, NO_ROOM);
-  await found(n, { province: 1 });
+  await found(n, { province: 2 });
 });
 
 test("It counts with a comandancia of level 5 and a week of playing", async (t) => {

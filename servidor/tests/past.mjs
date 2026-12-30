@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Miniflare } from "miniflare";
+import { HOMELANDS } from "../../reglas/tierras.js";
 import { site } from "./site.mjs";
 
 // Worlds that were already going on in 2026: ten works, four goods and no land.
@@ -54,6 +55,9 @@ export const ways = async () => {
     return { cells, cost };
   };
 };
+
+/** The first province where a faction may begin. */
+export const landFor = (faction) => HOMELANDS[faction][0];
 
 const insert = (table, row) => {
   const values = Object.values(row).map((v) =>

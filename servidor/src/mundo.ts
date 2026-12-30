@@ -24,8 +24,9 @@ import {
   working,
 } from "../../reglas/negocios.js";
 import type { Report } from "../../reglas/partes.js";
+import { HOMELANDS, joins } from "../../reglas/tierras.js";
 import { type Plea, SOLDIERS, SUPPORT, Support } from "./apoyo";
-import { amongKin, HOMELAND } from "./arraigo";
+import { amongKin, cradleOf, openTo } from "./arraigo";
 import {
   type Army,
   army,
@@ -296,6 +297,7 @@ const [WARNING, STAY, DRY, REST, WHIM, FIRST] = [0, 1, 2, 3, 4, 5];
 const CHACO = 30;
 const CITIES = 36;
 const EMPIRE = 24;
+const NO_ROOM = "No queda lugar para otro pueblo en todo el país.";
 /** How far from whoever invited them a guest may begin. */
 const NEARBY = 10;
 const TOP = 10;
@@ -868,6 +870,35 @@ const meadows = () => {
     }
   }
   return everyMeadow;
+};
+let everyBorder: Map<number, Set<number>> | undefined;
+/** The provinces next to each one. */
+const borders = () => {
+  if (!everyBorder) {
+    everyBorder = new Map();
+    const [cols, rows] = [rule(23, 0), rule(23, 1)];
+    for (let cell = 0; cell < cols * rows; cell++) {
+      const [x, y] = [cell % cols, Math.floor(cell / cols)];
+      const land = province(x, y);
+      for (const [a, b] of [
+        [x + 1, y],
+        [x, y + 1],
+      ]) {
+        const other = a < cols && b < rows ? province(a, b) : 0;
+        if (land !== other && Math.min(land, other) > 0) {
+          everyBorder.set(
+            land,
+            (everyBorder.get(land) ?? new Set()).add(other)
+          );
+          everyBorder.set(
+            other,
+            (everyBorder.get(other) ?? new Set()).add(land)
+          );
+        }
+      }
+    }
+  }
+  return everyBorder;
 };
 /** Cells between two places when one can go across. */
 const reachOf = (dx: number, dy: number) =>
@@ -3222,14 +3253,21 @@ export class Mundo {
   }
 
   /** Next to their friend, close to their faction or in the province that they
-   * chose, as they asked. */
+   * chose, as they asked. Always in the land of their faction, but for a friend
+   * of it. */
   private firstPlace(
-    player: Player,
+    { leader: { faction } }: Player,
     order: Record<string, unknown>,
     now: number,
     host?: string
   ): [number, number] {
     if (order.junto === true) {
+      const friend = this.player(host ?? null)?.leader.faction;
+      if (friend !== undefined && !joins(friend, faction)) {
+        refuse(
+          "Quien te invitó es de otra facción. Elegí la suya para fundar cerca, o una provincia de tu tierra."
+        );
+      }
       return (
         this.beside(host) ??
         refuse(
@@ -3238,13 +3276,28 @@ export class Mundo {
       );
     }
     return order.cerca === true && this.realm && gathers(this.realm)
-      ? this.amongKin(player.leader.faction, now)
-      : this.placeIn(order.province, order.vecina);
+      ? this.amongKin(faction, now)
+      : this.placeIn(order.province, faction);
+  }
+
+  /** Every place where somebody new fits, and the provinces where each faction
+   * may begin. */
+  private vacancies() {
+    const taken = this.occupied();
+    const free = meadows().filter(({ x, y }) => !taken(x, y));
+    const roomy = new Set(free.map(({ land }) => land));
+    return {
+      free,
+      lands: HOMELANDS.map((_, faction) =>
+        openTo(faction, roomy, (land) => borders().get(land) ?? [])
+      ),
+    };
   }
 
   /** Close to those of a faction who still play. */
   private amongKin(faction: number, now: number): [number, number] {
-    const taken = this.occupied();
+    const { free, lands } = this.vacancies();
+    const open = lands[faction] ?? [];
     const towns = this.rows<{
       faction: number;
       home: number;
@@ -3256,17 +3309,19 @@ export class Mundo {
        FROM town t JOIN player p ON p.id=t.owner LEFT JOIN fate f ON f.owner=t.owner ORDER BY t.id`,
       now,
       now - AWAY / this.rush
-    ).map((t) => ({ ...t, home: t.home === 1 }));
-    const land = HOMELAND[faction] ?? 1;
+      // Those who live somewhere else would only pull towards the border.
+    ).map((t) => ({
+      ...t,
+      home: t.home === 1 && open.includes(province(t.x, t.y)),
+    }));
+    const land = cradleOf(faction);
     const spot = amongKin(
-      meadows().filter(({ x, y }) => !taken(x, y)),
+      free.filter((place) => open.includes(place.land)),
       towns,
       faction,
       { x: rule(22, land, 0), y: rule(22, land, 1) }
     );
-    return spot
-      ? [spot.x, spot.y]
-      : refuse("No queda lugar para otro pueblo en todo el país.");
+    return spot ? [spot.x, spot.y] : refuse(NO_ROOM);
   }
 
   /** Where the caudillo of whoever invited them lives. */
@@ -3312,56 +3367,38 @@ export class Mundo {
     };
   }
 
-  /** The provinces with no room left, and which other one has the free place
-   * closest to the city of each. */
-  private brimming() {
-    const taken = this.settled();
-    const free = meadows().filter(({ cell }) => !taken.has(cell));
-    const open = new Set(free.map(({ land }) => land));
-    const near: Record<number, number> = {};
-    for (let land = 1; land < EMPIRE; land++) {
-      if (open.has(land)) {
-        continue;
-      }
-      const [cx, cy] = [rule(22, land, 0), rule(22, land, 1)];
-      let least = Number.POSITIVE_INFINITY;
-      near[land] = 0;
-      for (const place of free) {
-        const far = Math.hypot(place.x - cx, place.y - cy);
-        if (far < least) {
-          least = far;
-          near[land] = place.land;
-        }
-      }
-    }
-    return near;
-  }
-
-  /** Close to the city of a province, with some room around it. When the
-   * province is full, in the one `beyond` it that they agreed to. */
-  private placeIn(land: unknown, beyond?: unknown): [number, number] {
+  /** Close to the city of a province where they may begin, with some room around
+   * it. Out of their land they stay as close to it as they can. */
+  private placeIn(land: unknown, faction: number): [number, number] {
     if (!(natural(land, EMPIRE - 1) && land > 0)) {
       return refuse("Elegí una provincia.");
     }
+    const { free, lands } = this.vacancies();
+    const own = HOMELANDS[faction]?.includes(land);
+    const open = lands[faction] ?? [];
+    if (!open.length) {
+      return refuse(NO_ROOM);
+    }
+    if (!open.includes(land)) {
+      return refuse(
+        own
+          ? "No queda lugar en esa provincia. Elegí otra."
+          : "Tu facción arranca en su tierra. Elegí una de sus provincias en el mapa."
+      );
+    }
     const [cx, cy] = [rule(22, land, 0), rule(22, land, 1)];
-    const taken = this.settled();
-    const free = meadows().filter(({ cell }) => !taken.has(cell));
-    const own = free.filter((place) => place.land === land);
-    const places = own.length
-      ? own
-      : free.filter((place) => place.land === beyond);
+    const from = own ? land : cradleOf(faction);
+    const [fx, fy] = [rule(22, from, 0), rule(22, from, 1)];
     let spot: [number, number, number] | undefined;
-    for (const { x, y } of places) {
-      const far = Math.hypot(x - cx, y - cy);
-      const rank = far + Math.random() * 12 + (far < 5 ? 99 : 0);
+    for (const { x, y } of free.filter((place) => place.land === land)) {
+      const close = Math.hypot(x - cx, y - cy) < 5;
+      const rank =
+        Math.hypot(x - fx, y - fy) + Math.random() * 12 + (close ? 99 : 0);
       if (!spot || rank < spot[0]) {
         spot = [rank, x, y];
       }
     }
-    if (!spot) {
-      return refuse("No queda lugar en esa provincia. Elegí otra.");
-    }
-    return [spot[1], spot[2]];
+    return spot ? [spot[1], spot[2]] : refuse(NO_ROOM);
   }
 
   private found(
@@ -4641,7 +4678,7 @@ export class Mundo {
         cleared: [],
         dry,
         storm,
-        full: this.brimming(),
+        lands: this.vacancies().lands,
         posts: [],
         sight: [],
         sizes: this.sign(now).sizes,
@@ -4684,8 +4721,9 @@ export class Mundo {
       cleared,
       dry,
       storm,
-      full: towns.length ? undefined : this.brimming(),
       influence: this.parishes(all, towns, eyes, now),
+      // Where each faction may begin: a page changes sides before asking.
+      lands: towns.length ? undefined : this.vacancies().lands,
       posts: [
         ...[...this.posts().values()]
           .filter((p) => p.owner !== id && sees(eyes, p.x, p.y))

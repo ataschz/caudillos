@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-20",
+    title: "Cada facción, en su tierra",
+    items: [
+      {
+        title: "Dónde se arranca",
+        text: "El primer pueblo ahora se funda en la tierra de tu facción. Si se llena, se abren las provincias de al lado. Los pueblos que ya están no se mueven, y las expediciones siguen yendo a cualquier lugar. La idea salió del Discord.",
+      },
+      {
+        title: "Si te invitó un amigo",
+        text: "Podés fundar cerca si elegís su misma facción. Si elegís otra, arrancás en la tierra de la tuya.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-19",
     title: "Qué tan grande es cada facción",
     items: [
