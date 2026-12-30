@@ -1848,6 +1848,7 @@ export function realm({
       }
     });
     toll(t);
+    eaves = null;
   }
   /** The sign of a shop. An empty place only shows when it is of some use. */
   function stall(el, n, t, row, job, waits) {
@@ -1905,15 +1906,54 @@ export function realm({
   /** Stands a sign on a point of the screen, whatever size it is drawn at. */
   const stand = (x, y) =>
     `translate(${(x / size.now).toFixed(1)}px,${(y / size.now).toFixed(1)}px) translate(-50%,-100%)`;
+  /** Where the slips and the buttons are that go over the picture. */
+  const hanging = (more) =>
+    [
+      ...root.querySelectorAll(
+        "#r-town, #r-era, #r-score, #tabs, #tarjeta, #asa button, " + more,
+      ),
+    ]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width);
+  /** What hangs over the town, and how big each sign is, in pixels of the
+   * screen. It is looked at once per second and not on every frame. */
+  let eaves = null,
+    sizes = [],
+    looked = 0;
+  function roofs() {
+    eaves = hanging("#crown, #places, #places span");
+    sizes = [...signs].map((el) =>
+      [el.offsetWidth, el.offsetHeight].map((n) => n * size.now),
+    );
+  }
+  /** Whether a sign standing there would be partly behind any of them. */
+  const behind = (x, y, [w, h]) =>
+    eaves.some(
+      (r) =>
+        x + w / 2 > r.left &&
+        x - w / 2 < r.right &&
+        y > r.top &&
+        y - h < r.bottom,
+    );
   function place() {
+    // While the view moves, a few times per second are enough for what is behind.
+    const now = performance.now(),
+      look = !eaves || now - looked > 200;
+    if (!eaves) roofs();
+    if (look) looked = now;
     const { levels, land } = town();
     // From afar there is only room for the levels.
     plots.classList.toggle("far", world.unit < 20);
     if (!bell.hidden) {
       const [x, y] = world.screen(CHURCH[0], 3.4, CHURCH[1]);
       bell.style.transform = stand(x, y);
+      if (look)
+        bell.toggleAttribute(
+          "data-under",
+          behind(x, y, [28 * size.now, 28 * size.now]),
+        );
     }
-    signs.forEach((el) => {
+    signs.forEach((el, i) => {
       const n = Number(el.dataset.site);
       const [x, y] = world.screen(
         SITES[n][0],
@@ -1921,6 +1961,7 @@ export function realm({
         SITES[n][1],
       );
       el.style.transform = stand(x, y);
+      if (look) el.toggleAttribute("data-under", behind(x, y, sizes[i]));
     });
   }
   field.addEventListener("pointerdown", (e) => {
@@ -4903,6 +4944,10 @@ export function realm({
             notice(`Tu facción arranca en ${eitherOf(allowed())}.`);
         });
         chart.clock = now;
+        chart.slips = () =>
+          hanging("#riches, #r-find, #sources").map((r) => ({
+            box: [r.left, r.top, r.right, r.bottom],
+          }));
         chart.meet = (rider) => look({ rider });
       }
       villageKey = "";

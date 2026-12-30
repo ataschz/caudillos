@@ -166,6 +166,8 @@ export class Chart {
     this.showers = new Showers(this.cols, this.rows, this.land);
     this.cleared = new Set();
     this.posts = [];
+    // What hangs over the map: no name is written behind it.
+    this.slips = () => [];
     this.veins = [];
     this.armies = [];
     this.rides = [];
@@ -634,7 +636,7 @@ export class Chart {
     this.solid = [];
     const { alone, groups } = gather(this.towns, s);
     this.groups = groups;
-    this.solid.push({ box: this.ruler(s) });
+    this.solid.push({ box: this.ruler(s) }, ...this.slips());
     groups.forEach((g, n) => this.crowd(g, "group" + n));
     if (s > FAR) for (const v of this.veins) this.lode(v, s);
     for (const p of this.posts) this.lookout(p, s);
