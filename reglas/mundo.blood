@@ -603,7 +603,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 230 && op < 250 { return fame(op,a,b,c,d) }
     if op >= 310 && op < 320 { return ordnance(op,a,b) }
     if op >= 330 && op < 340 { return droving(op,a,b) }
-    if op >= 340 && op < 350 { return aid(op) }
+    if op >= 340 && op < 350 { return aid(op,a) }
     if op >= 350 && op < 360 { return enlistment(op,a,b) }
     // The firewood of a town and the time of the year: see lena.blood.
     if op >= 380 && op < 390 { return firewood(op,a) }

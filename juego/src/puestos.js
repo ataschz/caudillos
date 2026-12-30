@@ -366,8 +366,9 @@ export function outposts(on) {
       (p) => !(p.x === x && p.y === y) && entrance(route, p.x, p.y) >= 0,
     );
   }
-  /** The same, and what to do about them. */
-  function passage(trade) {
+  /** The same, and what to do about them. Those who only go to defend somebody
+   * are `calm`: they do not fight on the way. */
+  function passage(trade, calm = trade) {
     // Carts always begin by paying: only soldiers go as they usually do.
     const pass = trade ? (on.draft.pass ?? "pagar") : on.usual.pass(on.draft),
       met = crossed(trade);
@@ -375,7 +376,7 @@ export function outposts(on) {
     const choice = `<fieldset class="stance pass"><legend>${met.length ? "Qué hacen" : "Si alguien cobra peaje en el camino"}</legend>${Object.entries(
       words,
     )
-      .filter(([way]) => !(trade && way === "fuerza"))
+      .filter(([way]) => !(calm && way === "fuerza"))
       .map(
         ([way, text]) =>
           `<label><input type="radio" name="pass" value="${way}" ${way === pass ? "checked" : ""}><span>${text}</span></label>`,

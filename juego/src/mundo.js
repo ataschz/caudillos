@@ -184,7 +184,7 @@ import { peoples } from "./pueblos.js";
 import { encounters } from "./encuentro.js";
 import { support } from "./apoyo.js";
 import { alone, auxiliaries, camped } from "./auxiliares.js";
-import { crowd, guests, sendBack } from "./auxilio.js";
+import { crowd, guests, sendBack, turnBack } from "./auxilio.js";
 import { envelope } from "./recado.js";
 import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
@@ -1198,11 +1198,16 @@ export function realm({
     get state() {
       return state;
     },
+    get rule() {
+      return rule;
+    },
     clockTag,
     fmt,
     left: (t) => bench.left(t),
+    pace,
     plural,
     safe,
+    span,
     tile: (name) => tile(name),
     wounded: (r) => care.detail(r),
   });
@@ -2198,6 +2203,7 @@ export function realm({
       ${n === BARRACKS ? dismissal(t) : ""}
       ${n === HOME ? openings(rule, level, NAMES) : ""}
       ${n === HOME ? settling.brief(t) : ""}
+      ${n === HOME ? allies.door() : ""}
       ${n === HOME && !t.city ? `<form data-form="nombrar" class="inline"><input name="name" maxlength="24" minlength="2" required value="${safe(draft.name ?? t.name)}" aria-label="Nombre del pueblo"><button>Renombrar</button></form>` : ""}`;
   }
   /** What of the outskirts is taken, and what is still shut. */
@@ -2785,7 +2791,7 @@ export function realm({
       const ally = faction === me().faction || sworn(user);
       const news = camp.scout(x, y, { ally, near: !at, sheltered, user });
       if (faction === me().faction)
-        return `${top}${info}<p>Es de tu facción. No se atacan entre ustedes.</p>${barter}${note}${news}`;
+        return `${top}${info}<p>Es de tu facción. No se atacan entre ustedes.</p>${user ? defend(x, y) : ""}${barter}${note}${news}`;
       if (sworn(user))
         return `${top}${info}<p>Está con vos en la Coalición. No se atacan entre ustedes.</p>${barter}${note}${news}`;
       if (sheltered && !city && !at)
@@ -2943,6 +2949,42 @@ export function realm({
       ${html}
       ${usual.note(draft, { play: attack, pass: kinds.length })}
       ${leave(attack ? "Marchar" : "Mandar", seconds, stop || (attack && alone(rule, allied, own)))}</form>`;
+  }
+  /** Whoever was chosen to defend a town of the faction, and what they take. */
+  function volunteers(x, y) {
+    const t = town(),
+      spare = fame.spare(t),
+      troops = draft.troops.map((n, i) => Math.min(n, spare[i]));
+    // They go to help, so they never fight on the way.
+    if (draft.pass === "fuerza") delete draft.pass;
+    const kinds = paceOf([...troops, 0, 0], 0),
+      seconds = kinds.length ? march(kinds, x, y, false) : 0,
+      hours = (seconds * pace()) / 3600;
+    const pack = allies.pack({
+      // Mud only holds back those who set out.
+      back: hours / (heading?.slow ?? 1),
+      food: draft.racion,
+      go: hours,
+      has: Math.floor(hoard(t)[0]),
+      troops,
+    });
+    return { ...pack, kinds, seconds, spare, troops };
+  }
+  /** The form that sends them, although nobody asked for them. */
+  function defend(x, y) {
+    const t = town();
+    if (state.shield > now())
+      return "<p>Mientras dura tu protección de principiante no podés mandar tropa a defenderlo.</p>";
+    const { html, kinds, seconds, spare, stop } = volunteers(x, y);
+    if (!sum(spare.slice(0, 3)))
+      return `<p>No tenés tropa en ${safe(t.name)} para mandar a defenderlo.</p>`;
+    return `<form data-form="defender" class="army"><h3>Mandar a defender desde ${safe(t.name)}</h3>
+      ${muster(t)}
+      ${kinds.length ? camp.passage(false, true) : ""}
+      ${html}
+      <p>Siguen siendo tuyos y les pagás vos. Comen solo lo que llevan. El dueño no los pidió: los puede mandar de vuelta cuando quiera.</p>
+      ${usual.note(draft, { pass: kinds.length })}
+      ${leave("Mandar a defender", seconds, stop)}</form>`;
   }
   /** The button of an army, with how long it takes once somebody is chosen. */
   const leave = (label, seconds, stop = false) =>
@@ -3303,11 +3345,16 @@ export function realm({
           ? `Desde ${safe(m.from)}`
           : "",
       who = SOLDIERS.includes(m.kind) ? crew(m) : "";
-    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}</span>${clockTag(m.arrive)}</div>${recallable(m, state.towns) ? marchOrders(m, what) : ""}</div>`;
+    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}${starving(m)}</span>${clockTag(m.arrive)}</div>${recallable(m, state.towns) ? marchOrders(m, what) : ""}</div>`;
   };
+  /** Those who will die of hunger before they get there. */
+  const starving = ({ llegan, troops }) =>
+    llegan < sum(troops)
+      ? `<small>No les alcanza la comida: ${llegan ? `van a llegar ${fmt(llegan)} de ${fmt(sum(troops))}` : "no va a llegar nadie"}</small>`
+      : "";
   /** The same about somebody who comes to one of my towns. */
   const visitor = (m) =>
-    `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark("llega")}${tile(faceOf(m))}<span>${m.troops ? "Tropa" : m.ayuda ? "Ayuda" : m.animales ? "Animales" : "Mercadería"} de ${safe(m.user)} a ${safe(state.towns.find((o) => o.id === m.town)?.name ?? "tu pueblo")}${m.troops ? `<small>${crowd(m.troops, fmt)}</small>` : ""}${driven(m)}</span>${clockTag(m.arrive)}</div></div>`;
+    `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark("llega")}${tile(faceOf(m))}<span>${m.troops ? "Tropa" : m.ayuda ? "Ayuda" : m.animales ? "Animales" : "Mercadería"} de ${safe(m.user)} a ${safe(state.towns.find((o) => o.id === m.town)?.name ?? "tu pueblo")}${m.troops ? `<small>${crowd(m.troops, fmt)}</small>` : ""}${m.sinpedir ? "<small>No la pediste. Trae su comida.</small>" : ""}${driven(m)}</span>${clockTag(m.arrive)}</div>${allies.coming(m)}</div>`;
   /** Whoever comes to attack, as the alarm above says it. What can be done about
    * them is there. */
   const attacker = (m) => {
@@ -3616,6 +3663,14 @@ export function realm({
       const [what, said] = sly.admit(dataset.doors, checked);
       return send(what, () => notice(said));
     }
+    if ("gatepost" in dataset)
+      return send({ op: "tranquera", abierta: checked }, () =>
+        notice(
+          checked
+            ? "Los de tu facción pueden mandarte tropa."
+            : "Ya no recibís tropa que no pediste.",
+        ),
+      );
     if (dataset.tax)
       return send(
         { op: "gobernar", city: Number(dataset.tax), tax: Number(value) },
@@ -3641,7 +3696,8 @@ export function realm({
       return show();
     } else if (name === "pass") draft.pass = value;
     else if (dataset.rule) camp.write(dataset.rule, value);
-    else if (name === "food") draft.food = Math.max(0, Math.floor(value) || 0);
+    else if (name === "food" || name === "racion")
+      draft[name] = Math.max(0, Math.floor(value) || 0);
     else if (name === "play") draft.play = value === "1";
     else if (
       /^(province|give|take|amount|brazos|every|leva|beast|heads|sto|oto|mto|ogiven?|oask(ed)?|guns)$/.test(
@@ -3665,7 +3721,7 @@ export function realm({
     }
     // Travel time depends on who goes and where.
     if (
-      /^(t\d|guns|hero|horses|partida|auxiliares|demas|food|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take)$/.test(
+      /^(t\d|guns|hero|horses|partida|auxiliares|demas|food|racion|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take)$/.test(
         name,
       )
     )
@@ -3871,6 +3927,25 @@ export function realm({
         look(null);
         notice("Tu gente salió, con su guardia.");
       });
+    if (kind === "defender") {
+      const { food, troops } = volunteers(x, y);
+      return send(
+        {
+          op: "defender",
+          town: t.id,
+          x,
+          y,
+          troops,
+          food,
+          paso: usual.pass(draft),
+        },
+        () => {
+          usual.sent(draft, false);
+          look(null);
+          notice("La tropa salió a defenderlo.");
+        },
+      );
+    }
     if (kind === "mover") {
       const { from, to } = moving(),
         { allied, guns: canones, hero, mounts, troops } = going(from);
@@ -4309,9 +4384,18 @@ export function realm({
         () => notice("Aceptaron y se vuelven."),
       );
     else if (d.lent) {
-      draft.lent = Number(d.lent);
+      // Those who are still on their way have an "m" before their number.
+      draft.lent = d.lent[0] === "m" ? d.lent : Number(d.lent);
       show();
-    } else if (d.dismiss)
+    } else if ("gatepost" in d) {
+      if (d.gatepost !== "ver") return;
+      switchTo("pueblo");
+      look({ site: HOME });
+      draft.tranquera = true;
+      return show();
+    } else if (d.turnback)
+      send(turnBack(d.turnback), () => notice("Pegaron la vuelta."));
+    else if (d.dismiss)
       send(sendBack(d.dismiss), () => notice("Se van para su pueblo."));
     else if (d.halt || "keep" in d) {
       draft.recall = Number(d.halt);

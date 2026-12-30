@@ -105,8 +105,8 @@ export interface Host {
   /** Before somebody is thought of in another way. What went by until then went
    * by with their old name. */
   renamed?: (owner: string, now: number) => void;
-  rows: <T>(query: string, ...values: (number | string)[]) => T[];
-  write: (query: string, ...values: (number | string)[]) => void;
+  rows: <T>(query: string, ...values: (null | number | string)[]) => T[];
+  write: (query: string, ...values: (null | number | string)[]) => void;
 }
 
 const apart = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.y - b.y);
