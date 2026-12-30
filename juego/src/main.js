@@ -2146,7 +2146,7 @@ function bindPreferences(back) {
       back();
     };
   if ($("#metrics"))
-    $("#metrics").onclick = () => open("/panel", "_blank", "noopener");
+    $("#metrics").onclick = () => open("https://panel.caudillos.xyz/", "_blank", "noopener");
 }
 /** The menu of the persistent world. */
 function settings() {

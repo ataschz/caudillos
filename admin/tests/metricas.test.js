@@ -356,7 +356,7 @@ test("La ficha entiende los pueblos de diez y de dieciséis lugares", () => {
       ],
     },
   };
-  const page = sheetPage(folk.players[1], more, folk),
+  const page = sheetPage(folk.players[1], more, folk, true),
     text = plain(page);
   clean(page);
   assert.ok(text.includes("Chacra 3 y 5, Vaquería 1, Obra 77 1"));
@@ -368,6 +368,7 @@ test("La ficha entiende los pueblos de diez y de dieciséis lugares", () => {
     undefined,
     { player: { ...more.player, admin: 1 } },
     folk,
+    true,
   );
   assert.ok(boss.includes('data-admin="quitar"') && boss.includes("@todos"));
   clean(sheetPage(undefined, more, folk));

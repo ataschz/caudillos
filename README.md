@@ -390,7 +390,9 @@ En la pantalla de preparación elegí el mapa, tocá **Jugar contra otra persona
 ## Métricas y panel dev
 
 - **Panel dev** (F2, o el menú para quien administra): cuadros por segundo, tirones, costo del procesador y de la placa, resolución, memoria, red, sala y equipo, con un botón que copia el informe. Solo mide la placa mientras está abierto.
-- **Panel** (en `/panel`, solo cuentas de la tabla `staff`; a las demás les responde que la página no existe):
+- **[Panel](https://panel.caudillos.xyz)** (iniciá sesión en el juego con una cuenta del equipo). Cada rol ve las secciones que le corresponden.
+  - **Denuncias y mensajes al equipo**. Moderación puede leer los recados y resolver denuncias. Para silenciar a alguien necesita una denuncia pendiente y un motivo. Puede elegir uno o siete días.
+  - **Equipo y actividad**. El propietario asigna administradores. Ambos pueden asignar moderación. El historial se filtra por fecha, persona y acción.
   - **Ahora**: quiénes están en línea, dónde y desde cuándo, con la curva de las últimas 24 horas y el pico del día. En línea es haber dado señales en los últimos 3 minutos.
   - **Cómo viene**: activos, nuevos, tiempo de juego y regreso al día siguiente, a los 3 y a los 7 días.
   - **Nuevos**: hasta qué paso llegan los que se registran y dónde se pierden más.
@@ -401,11 +403,11 @@ En la pantalla de preparación elegí el mapa, tocá **Jugar contra otra persona
 
 Estos números quedan en la base del juego, sin cookies nuevas. Aparte, Cloudflare Web Analytics cuenta las visitas a la página, también sin cookies; se activa y se mira en el panel de Cloudflare. Las visitas están atadas a la cuenta y se borran con ella. Las muestras de rendimiento, los errores y la cuenta de conectados cada 5 minutos no dicen de quién son y se guardan 90 días. La pantalla en la que está cada uno vive solo en la memoria del mundo. El día se cuenta en hora argentina.
 
-Quien administra y las cuentas de prueba no suman en ningún número; una cuenta se aparta desde su ficha. Cada comparación espera a que el período anterior se haya contado entero. El panel pregunta quién está en línea cada 20 segundos y el resto cada 5 minutos, y nada mientras está escondido. Los nombres de los bienes, las obras y las órdenes están en [admin/src/nombres.js](admin/src/nombres.js); el contorno del mapa se rehace con `node admin/tools/pais.mjs`.
+Las cuentas apartadas y las antiguas cuentas de `staff` quedan fuera de las estadísticas. Dar un rol no cambia esa selección. Cada comparación espera a que el período anterior se haya contado entero. El panel pregunta quién está en línea cada 20 segundos y el resto cada 5 minutos, y nada mientras está escondido. Los nombres de los bienes, las obras y las órdenes están en [admin/src/nombres.js](admin/src/nombres.js); el contorno del mapa se rehace con `node admin/tools/pais.mjs`.
 
-Quien lleva la charla es **admin**, un rol aparte que se da y se quita desde la ficha de cada jugador en el panel. Un admin puede escribir `@todos` o `@all` en Mundo, en su facción y en sus grupos para que el mensaje le llegue como mención a cada uno. No abre el panel ni saca a nadie de los números.
+El propietario y los administradores pueden escribir `@todos` o `@all` en Mundo, su facción y sus grupos. El permiso histórico de anuncios se conserva por separado y por sí solo no da acceso al panel.
 
-Para sumar a alguien al panel: `INSERT INTO staff SELECT id FROM "user" WHERE username='nombre'`.
+[Roles, permisos, auditoría y publicación del panel](docs/panel.md).
 
 ## Desarrollo
 
@@ -417,14 +419,16 @@ El repositorio tiene cuatro partes, con una sola instalación:
 | -------------------- | ----------------------------------------------------------------------------------------------------- |
 | [reglas](reglas)     | Todas las reglas, en Blood. Compilan a `reglas/engine.wasm`, que usan igual el juego y el servidor.   |
 | [juego](juego)       | Lo que descargan los jugadores: interfaz, dibujo, sonido y arte.                                      |
-| [admin](admin)       | El panel de quien lleva el juego, en `/panel`: métricas, denuncias de la charla y respaldo del mundo. |
+| [admin](admin)       | Aplicación independiente de panel.caudillos.xyz para administración y moderación. |
 | [servidor](servidor) | Cuentas, mundo, batallas, charla y métricas en Cloudflare Workers, con D1 y Durable Objects.          |
 
 Se ha probado con [Bun 1.3](https://bun.sh), Node.js 22 y [Blood 0.0.23](https://github.com/anomalyco/blood). El módulo WebAssembly está en el repositorio, así que solo necesitás Blood para modificar las reglas.
 
 ```sh
 bun install
-bun run build     # el juego y después el servidor
+bun run build     # panel, juego y servidor
+bun run build:game  # solo el juego y su servidor
+bun run build:panel # solo el panel
 bun run test      # necesita el build anterior
 bun run local 8   # el juego entero acá, con un pueblo de prueba al nivel 8
 ```
