@@ -18,6 +18,8 @@
   --penumbra: #0007, #000d;
   --velo: #0a0502bf;
   --fondo: #33281d;
+  --orla: #403324;
+  --canto: #4f3c26;
   --rombo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='9'%3E%3Cpath d='M23 0l5 4.5-5 4.5-5-4.5zM11 2.5l3 2-3 2-3-2zM35 2.5l3 2-3 2-3-2z' fill='%23a98a5c'/%3E%3C/svg%3E");
   --hoja: url("../art/hud-hoja-noche.webp");
   --tira: url("../art/hud-tira-noche.webp");
