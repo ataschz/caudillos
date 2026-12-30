@@ -1920,7 +1920,7 @@ kbd {
     margin-bottom: 20px;
   }
   .roster-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
   .bands button {
@@ -2421,6 +2421,11 @@ kbd {
 }
 #plots .doing b svg {
   color: inherit;
+}
+/* Half behind a slip or a button it can be neither read nor touched. */
+#plots [data-under]:not(:focus-visible, .chosen) {
+  opacity: 0;
+  pointer-events: none;
 }
 /* A work that waits for a crew */
 #plots .waits b {
@@ -5363,9 +5368,10 @@ button.line b {
   #tally b {
     font-size: 14px;
   }
-  /* Five goods and the troops: each number goes under its picture. */
+  /* Five goods and the troops: each number goes under its picture, and a long
+     one takes its room from the short ones. */
   #r-stock > button {
-    flex: 1;
+    flex: 1 1 auto;
     flex-direction: column;
     justify-content: center;
     gap: 0;
@@ -5757,7 +5763,8 @@ details.pass summary {
   min-width: 0;
 }
 .news .dots button {
-  flex: 0 1 28px;
+  width: 28px;
+  flex: 0 1 auto;
   min-width: 0;
   height: 42px;
   display: grid;
@@ -5839,6 +5846,15 @@ details.pass summary {
     margin-bottom: 0;
     padding: 0;
     font-size: 13px;
+  }
+  /* With nothing to show, the words take the whole sheet. */
+  #dialog.news:has(.clip[hidden]) {
+    width: min(620px, 94%);
+    grid-template: none / minmax(0, 1fr);
+    padding-inline: 24px;
+  }
+  .news:has(.clip[hidden]) > * {
+    grid-column: 1;
   }
 }
 
@@ -6289,12 +6305,6 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
     width: 248px;
     padding: 0 12px 12px;
   }
-  #tarjeta h2 {
-    font-size: 18px;
-  }
-  #tarjeta header {
-    margin-right: -12px;
-  }
   #tarjeta.chica button {
     width: 76px;
     height: 50px;
@@ -6307,6 +6317,38 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   .boarded #tarjeta,
   .folded:has(#r-signal:not([hidden])) #tarjeta:not(.chica) {
     display: none;
+  }
+}
+@media (max-width: 860px) {
+  /* What it is about and its button, in half the height: the rest is told by
+     what the button opens, and the picture stays in sight. */
+  #tarjeta:not(.chica) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 6px;
+  }
+  #tarjeta header {
+    grid-column: 1/-1;
+  }
+  #tarjeta p {
+    display: none;
+  }
+  #tarjeta .go {
+    margin: 0;
+    padding: 8px 10px;
+  }
+  #tarjeta .next {
+    margin: 0;
+  }
+  #tarjeta header button {
+    height: 40px;
+  }
+  #tarjeta h2 {
+    font-size: 18px;
+  }
+  #tarjeta header {
+    margin-right: -12px;
   }
 }
 
