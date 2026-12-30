@@ -4558,8 +4558,20 @@ button.line b {
   display: block;
   color: var(--suave);
   font-size: 14px;
+}
+/* Everything in it, or the names and addresses would be left out of a copy. */
+#talk .said,
+#talk .said * {
   user-select: text;
   -webkit-user-select: text;
+}
+#talk .said a {
+  color: var(--oro);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#talk .said a:hover {
+  text-decoration-thickness: 2px;
 }
 #talk .line.mine p span {
   color: var(--hueso);
