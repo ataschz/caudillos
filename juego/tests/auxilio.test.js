@@ -163,6 +163,10 @@ test("Los víveres dicen cuánto dura la tropa, y cuándo no alcanza", () => {
   assert.equal(said(undefined).food, Math.ceil(none.usual));
   assert.equal(said(undefined).stop, "");
   assert.match(said(undefined).html, /Para que vuelvan todos, llamalos antes/);
+  assert.match(
+    pack({ back: 1, food: 900, go: 1, has: 900, troops }).html,
+    /quedarse \d+ h y volver todos/,
+  );
   // Never more than there is.
   assert.equal(said(undefined, 20).food, 20);
   assert.match(said(6000).stop, /En tu galpón hay 5000/);

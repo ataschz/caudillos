@@ -98,7 +98,7 @@ export function guests(on) {
   function ration(g, mine) {
     if (!g.sinpedir) return "";
     const back =
-      mine && !g.busy
+      mine && !g.busy && g.salvo < g.until
         ? on.left(g.salvo) > 0
           ? ` Para que vuelvan todos, tienen que salir en ${clockTag(g.salvo)}.`
           : " Si vuelven ahora, en el camino van a morir algunos de hambre."
@@ -149,7 +149,9 @@ export function guests(on) {
           : "";
     const tale =
       whole > 0
-        ? `Alcanzan para quedarse ${span(stay)}. Para que vuelvan todos, llamalos antes de ${span(whole)} de haber llegado.`
+        ? whole >= stay
+          ? `Alcanzan para quedarse ${span(stay)} y volver todos.`
+          : `Alcanzan para quedarse ${span(stay)}. Para que vuelvan todos, llamalos antes de ${span(whole)} de haber llegado.`
         : `Alcanzan para llegar y quedarse ${span(stay)}, pero no para volver: en el camino van a morir algunos de hambre.`;
     return {
       food,
@@ -163,7 +165,8 @@ export function guests(on) {
     if (abierta === undefined) return "";
     return `<details class="tuck" data-fold="tranquera" ${on.draft.tranquera ? "open" : ""}><summary>Tropa que no pediste</summary>
       <p>Los de tu facción pueden mandarte tropa para defender tus pueblos, aunque no estés. Traen su comida y no gastan la tuya.</p>
-      <label class="check"><input type="checkbox" data-gatepost ${abierta ? "checked" : ""}><span>Recibirla<small>Si no, se van los que ya vinieron. Los que pidas vienen igual.</small></span></label></details>`;
+      <label class="check"><input type="checkbox" data-gatepost ${abierta ? "checked" : ""}><span>Recibir tropa que no pedí</span></label>
+      <p>Si no la recibís, se van los que ya vinieron. Los que pidas vienen igual.</p></details>`;
   }
 
   function headline(r) {

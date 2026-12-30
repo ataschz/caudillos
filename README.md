@@ -163,6 +163,8 @@ Desde un grupo se puede **pedir ayuda**: qué recurso, cuánto y para qué puebl
 
 Del mismo modo se pide **tropa para defender** un pueblo: hasta 55 soldados prestados por pueblo, por 48 horas. Siguen siendo de quien los manda, que les paga y los puede llamar; comen donde están, y ahí nadie puede atacar con ellos. Las bajas se reparten en proporción. Todo lo que pasa con ellos, y cómo se midió el tope, está en [docs/auxilio.md](docs/auxilio.md).
 
+También se puede **mandar a defender** un pueblo conocido de la misma facción sin que nadie lo pida, desde el mapa. Esa tropa va sin tope de cantidad ni de tiempo, come solo los víveres que le dio su pueblo y vuelve sola cuando se terminan. Quien la recibe la puede mandar de vuelta, o cerrarle la tranquera en la Comandancia.
+
 ### Avisos en el celular
 
 Quien quiere se entera con el juego cerrado de tres cosas: sale un **ataque** hacia un pueblo o un puesto suyo, termina una **obra** o se llena un **galpón**. Se activan en el menú, en **Avisos en el celular**, y cada equipo elige los suyos. Andan en Android, en computadoras y en iPhone desde iOS 16.4, si el juego está agregado a la pantalla de inicio.
