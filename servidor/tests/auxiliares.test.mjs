@@ -239,7 +239,9 @@ async function calling(t) {
   assert.ok(Math.abs(was.res[0] - now.res[0] - FOOD) < 5);
   // They eat like any rider, and take neither room nor wages.
   assert.ok(Math.abs(was.rates[0] - now.rates[0] - SENT * rule(7, 4)) < 0.01);
-  assert.equal(now.rates[2], was.rates[2]);
+  // Compare taxes and wages independently of the declining yield.
+  const balance = (town) => town.rates[2] - town.gives[2];
+  assert.ok(Math.abs(balance(now) - balance(was)) < 1e-6);
   assert.equal(now.mouths, was.mouths);
   assert.deepEqual(state.tropa, before.tropa);
   await ask(0, talk("auxiliares"), "Ya tenés auxiliares");

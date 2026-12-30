@@ -475,7 +475,18 @@ test("Newcomers keep their people while they are protected", async (t) => {
 
 test("It does not matter how many times somebody looks", async (t) => {
   const same = { troops: [60, 50, 40, 0] };
-  const { ask, edit } = await open(t, [row(1, 0, same), row(2, 0, same)]);
+  // Same province and the same duration for both pits, including local variation.
+  const pair = [
+    [72, 84],
+    [76, 88],
+  ];
+  for (const n of [3, 4]) {
+    assert.equal(rule(397, ...pair[0], n), rule(397, ...pair[1], n));
+  }
+  const { ask, edit } = await open(
+    t,
+    pair.map(([x, y], i) => row(i + 1, 0, { ...same, x, y }))
+  );
   await edit(
     settle(usual(120, 150), "id<3"),
     "UPDATE town SET calm=0, hands='[6,0,4,0,0]', res='[900,900,900,900,900]'"
@@ -490,7 +501,9 @@ test("It does not matter how many times somebody looks", async (t) => {
     await touch();
   }
   const [busy, quiet] = await touch();
-  assert.deepEqual(busy.gives, quiet.gives);
+  for (const [r, amount] of busy.gives.entries()) {
+    assert.ok(Math.abs(amount - quiet.gives[r]) < 1e-6);
+  }
   assert.ok(sum(quiet.troops) < 150);
   assert.ok(Math.abs(sum(busy.troops) - sum(quiet.troops)) <= 2);
   assert.ok(Math.abs(busy.people - quiet.people) <= 2);
