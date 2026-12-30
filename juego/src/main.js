@@ -196,7 +196,7 @@ $("#hud").innerHTML = `
   <aside id="chart"><canvas id="mini" width="400" height="320"></canvas><div id="region"></div><button id="locate" data-tip="Ir a tu comandancia · H">${icon(LocateFixed, 16)}</button></aside>
  </div>
  <div id="dragbox"></div><div id="notice" role="status"></div><div id="tooltip"></div><div id="bars"></div>
- <div id="veil" hidden><section id="dialog"></section></div>
+ <div id="veil" hidden><section id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"></section></div>
  <div id="loading"><h1>Caudillos</h1><p>Comprobando sesión…</p></div>`;
 // Whoever touches the camera stops it from following the charge.
 const rig = new Rig({ touched: () => (escort = null) });
@@ -1688,13 +1688,33 @@ function close() {
   if (mode === "duel" && !room?.began) leaveRoom();
   news.left();
   book.left();
-  ui.inert = false;
+  veiled(false);
   mode = "";
-  $("#veil").hidden = true;
   tooltip.hidden = true;
   keys.clear();
+  // Whoever goes with the keyboard or a screen reader goes on from there.
+  if (opener?.isConnected) opener.focus({ preventScroll: true });
+  opener = null;
+}
+/** What had the focus before the first dialog. */
+let opener = null;
+/** Nothing behind a dialog can be used, nor read by a screen reader. */
+function veiled(on) {
+  for (const it of document.querySelectorAll("#interface, #realm"))
+    it.inert = on;
+  $("#veil").hidden = !on;
+}
+/** How to find a button again in a dialog that is written anew. */
+function handle(el) {
+  if (el.id) return "#" + CSS.escape(el.id);
+  const [at] = [...el.attributes].filter((a) => a.name.startsWith("data-"));
+  return at && `[${at.name}="${CSS.escape(at.value)}"]`;
 }
 function modal(title, id, body) {
+  const dialog = $("#dialog"),
+    held = document.activeElement,
+    same = mode === id && dialog.contains(held) && handle(held);
+  if (!mode) opener = held;
   cancel();
   news.left();
   book.left();
@@ -1704,20 +1724,24 @@ function modal(title, id, body) {
   mode = id;
   onField = false;
   hover = 0;
-  ui.inert = true;
-  $("#veil").hidden = false;
-  $("#dialog").scrollTop = 0;
-  $("#dialog").className = id;
-  $("#dialog").innerHTML =
+  veiled(true);
+  dialog.scrollTop = 0;
+  dialog.className = id;
+  dialog.innerHTML =
     (!realm.on && (!game || w[2])
       ? ""
       : '<button id="close" aria-label="Cerrar">' + icon(X) + "</button>") +
-    "<h1>" +
+    '<h1 id="dialog-title">' +
     title +
     "</h1>" +
     body;
   if ($("#close")) $("#close").onclick = close;
-  $("#dialog").onscroll = () => (tooltip.hidden = true);
+  dialog.onscroll = () => (tooltip.hidden = true);
+  // The whole sheet and not its first field, which would bring the keyboard of
+  // a phone. What was pressed keeps the focus when it only changes the sheet.
+  ((same && dialog.querySelector(same)) || dialog).focus({
+    preventScroll: true,
+  });
 }
 const news = newsroom({
   modal,
@@ -2013,8 +2037,7 @@ async function home(report = false) {
   book.left();
   game = w = null;
   mode = "";
-  ui.inert = false;
-  $("#veil").hidden = true;
+  veiled(false);
   $("#loading p").textContent = "Llegando a tu provincia…";
   $("#loading").hidden = false;
   arriving = true;

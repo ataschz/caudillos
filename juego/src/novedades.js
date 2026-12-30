@@ -1881,7 +1881,6 @@ export function newsroom({
   const box = document.querySelector("#dialog");
   let shown = null,
     item = 0,
-    before = null,
     clip = null;
 
   /** Lets go of the clip on screen and of its download. */
@@ -2002,7 +2001,6 @@ export function newsroom({
   }
   function show(update) {
     drop();
-    const from = before ?? document.activeElement;
     const { items, letter } = update,
       others = updates.filter((u) => u !== update);
     modal(
@@ -2036,12 +2034,7 @@ export function newsroom({
           : ""
       }`,
     );
-    before = from;
     shown = update;
-    box.setAttribute("role", "dialog");
-    box.setAttribute("aria-modal", "true");
-    box.setAttribute("aria-label", "Novedades");
-    box.tabIndex = -1;
     if (box.querySelector("#close"))
       box.querySelector("#close").onclick = leave;
     const back = box.querySelector("#news-back"),
@@ -2093,10 +2086,6 @@ export function newsroom({
       drop();
       shown = null;
       box.replaceChildren();
-      for (const name of ["role", "aria-modal", "aria-label", "tabindex"])
-        box.removeAttribute(name);
-      if (before?.isConnected) before.focus({ preventScroll: true });
-      before = null;
     },
   };
 }

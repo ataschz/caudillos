@@ -722,6 +722,10 @@ kbd {
   border-top: 4px solid var(--divisa);
   box-shadow: 0 10px 40px #000a;
 }
+/* It has the focus itself, to be read from the top. */
+#dialog:focus {
+  outline: none;
+}
 #dialog h1 {
   font-size: 32px;
   margin-bottom: 14px;
