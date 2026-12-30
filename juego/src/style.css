@@ -22,6 +22,8 @@
   --sobre: #5d5446;
   --titulo: "Unna", "Times New Roman", serif;
   --texto: "Archivo", "Helvetica Neue", sans-serif;
+  /* What comes in or goes out: it answers at once and settles slowly. */
+  --sale: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: dark;
 }
 * {
@@ -678,12 +680,22 @@ kbd {
   max-width: 90%;
   width: max-content;
   font-size: 14px;
-  transform: translateX(-50%);
+  /* It comes down from the header, and goes back the same way. */
+  transform: translate(-50%, -8px);
   opacity: 0;
-  transition: opacity 0.15s;
+  transition:
+    opacity 0.15s var(--sale),
+    transform 0.15s var(--sale);
 }
 #notice.show {
+  transform: translate(-50%, 0);
   opacity: 1;
+  transition-duration: 0.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  #notice {
+    transform: translate(-50%, 0);
+  }
 }
 
 /* Dialogs */
