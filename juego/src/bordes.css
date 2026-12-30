@@ -1,0 +1,70 @@
+/* Phones with a notch or round corners. The map and the leather go all the way to
+   the border of the screen, and what is read or touched stays away from it. On
+   any other screen the four are nothing. */
+#interface,
+#realm,
+#notice {
+  /* They are drawn at another size, and the notch is not. */
+  --norte: calc(env(safe-area-inset-top, 0px) / var(--escala, 1));
+  --este: calc(env(safe-area-inset-right, 0px) / var(--escala, 1));
+  --sur: calc(env(safe-area-inset-bottom, 0px) / var(--escala, 1));
+  --oeste: calc(env(safe-area-inset-left, 0px) / var(--escala, 1));
+}
+/* Nothing in it takes room from this: mundo.js reads it. */
+#realm {
+  padding: var(--norte) var(--este) var(--sur) var(--oeste);
+}
+/* The headers grow a border, which their background goes under. */
+#bar,
+#crown {
+  height: calc(44px + var(--norte));
+  border: solid #0000;
+  border-width: var(--norte) var(--este) 0 var(--oeste);
+}
+/* The rest moves in from the side it hangs from. */
+#sources,
+#board,
+#asa,
+#tarjeta,
+#tabs,
+#news,
+#talk,
+#console,
+#chart {
+  margin: var(--norte) var(--este) var(--sur) var(--oeste);
+}
+#riches {
+  margin: var(--norte) 0 0 var(--oeste);
+}
+#places,
+#hint,
+#notice {
+  margin-top: var(--norte);
+}
+#vista {
+  margin-bottom: var(--sur);
+}
+#veil,
+#loading {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+@media (max-width: 860px) {
+  #places {
+    margin-left: var(--oeste);
+  }
+}
+@media (max-width: 860px) and (orientation: portrait) {
+  /* Here the tabs are one more bar, from side to side. */
+  #tabs {
+    height: calc(56px + var(--sur));
+    margin: 0;
+    border-bottom: var(--sur) solid #0000;
+  }
+}
+@media (min-width: 861px) and (max-height: 480px) {
+  /* The longest phones, lying down: the card would reach the date. */
+  #tarjeta p {
+    display: none;
+  }
+}

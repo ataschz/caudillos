@@ -7,6 +7,7 @@ import "@fontsource/archivo/latin-700.css";
 import "./style.css";
 import "./vestido.css";
 import "./colores.css";
+import "./bordes.css";
 import {
   Copy,
   createElement,

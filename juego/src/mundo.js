@@ -1625,9 +1625,10 @@ export function realm({
   }
   /** Takes the camera to what changes, over the card that tells about it. */
   function aim(box) {
-    const [top, bottom] = [
-        56 * size.now,
-        ((sheet() ? 56 : 0) + glass.offsetHeight + 24) * size.now,
+    const [above, , below] = edges(),
+      [top, bottom] = [
+        above + 56 * size.now,
+        below + ((sheet() ? 56 : 0) + glass.offsetHeight + 24) * size.now,
       ],
       was = [world.x, world.z, world.zoom],
       to = clamp(fit(box, innerWidth, innerHeight - top - bottom), 0.5, 1.5),
@@ -1696,7 +1697,8 @@ export function realm({
   function frame(glide = true) {
     const [right, bottom] = taken();
     // On a phone the switch and the name take a good part of the height.
-    const top = (sheet() ? 120 : innerHeight < 520 ? 88 : 44) * size.now,
+    const top =
+        edges()[0] + (sheet() ? 120 : innerHeight < 520 ? 88 : 44) * size.now,
       [w, h] = [innerWidth - right, innerHeight - bottom - top];
     const [ox, oz, oldZoom] = [world.x, world.z, world.zoom];
     const grown = growth(town().levels);
@@ -1774,8 +1776,11 @@ export function realm({
     const { x, z, zoom } = rig.goal ?? world,
       unit = (world.unit * zoom) / world.zoom,
       [right, bottom] = sheet()
-        ? [innerWidth, innerHeight - (56 + board.offsetHeight) * size.now]
-        : [innerWidth - column(), innerHeight];
+        ? [
+            innerWidth,
+            innerHeight - edges()[2] - (56 + board.offsetHeight) * size.now,
+          ]
+        : [innerWidth - edges()[1] - column(), innerHeight];
     const over = innerWidth / 2 + (spot[0] - x) * unit + 80 - right,
       under = innerHeight / 2 + (spot[1] - z) * FLAT * unit + 50 - bottom;
     if (over <= 0 && under <= 0) return;
@@ -2136,7 +2141,7 @@ export function realm({
   /** Moves the map if the sheet hides the place that was tapped. */
   function uncover(x, y) {
     // Not where it is now: it may still be coming.
-    const top = innerHeight - (56 + board.offsetHeight) * size.now,
+    const top = innerHeight - edges()[2] - (56 + board.offsetHeight) * size.now,
       [across, at] = chart.screen(x + 0.5, y + 0.5);
     const high = chart.inset.top;
     // The name of the town covers a corner.
@@ -4903,22 +4908,37 @@ export function realm({
   // On an upright phone the board is a sheet at the bottom, else a column.
   const sheet = () => innerWidth <= 860 && innerHeight >= innerWidth;
   const column = () => (innerWidth <= 860 ? 270 : 312) * size.now;
+  /** What the notch, the clock and the round corners of the screen take from
+   * above, the right, below and the left: see bordes.css. */
+  const edges = () => {
+    const { paddingTop, paddingRight, paddingBottom, paddingLeft } =
+      getComputedStyle(root);
+    return [paddingTop, paddingRight, paddingBottom, paddingLeft].map(
+      (p) => (parseFloat(p) || 0) * size.now,
+    );
+  };
   /** What the board takes from the right and from below. A card that comes by
    * itself does not count: it goes over the picture, without moving it. */
-  const taken = () =>
-    sheet()
-      ? [0, 56 * size.now + (bar.hidden ? 0 : innerHeight * 0.32)]
-      : [bar.hidden ? 0 : column(), 0];
+  const taken = () => {
+    const [, right, bottom] = edges();
+    return sheet()
+      ? [0, bottom + 56 * size.now + (bar.hidden ? 0 : innerHeight * 0.32)]
+      : [bar.hidden ? 0 : right + column(), 0];
+  };
   function inset(still = false) {
     const low = sheet(),
       founded = state.towns.length > 0,
-      tabs = root.querySelector("#tabs");
+      tabs = root.querySelector("#tabs"),
+      [above, aside, below, left] = edges();
     const room = {
       low,
-      right: low || (founded && bar.hidden) ? 0 : column(),
-      bottom: low ? (56 + (founded ? 0 : board.offsetHeight)) * size.now : 0,
-      top: 44 * size.now,
-      tabs: tabs.offsetHeight * size.now,
+      right: low || (founded && bar.hidden) ? 0 : aside + column(),
+      bottom: low
+        ? below + (56 + (founded ? 0 : board.offsetHeight)) * size.now
+        : 0,
+      top: above + 44 * size.now,
+      left,
+      tabs: below + tabs.offsetHeight * size.now,
       size: size.now,
     };
     if (still) chart.refit(room);
