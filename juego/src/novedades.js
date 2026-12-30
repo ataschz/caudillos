@@ -10,6 +10,16 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-23",
+    title: "Buscar a un jugador en el mapa",
+    items: [
+      {
+        title: "Poné su nombre y elegí el pueblo",
+        text: "El buscador del mapa ahora también encuentra jugadores. Al escribir aparece una lista con los pueblos suyos que ya conocés, y al tocar uno el mapa va ahí. Lo que tapa la niebla no aparece.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-22",
     title: "Colores para daltónicos",
     items: [

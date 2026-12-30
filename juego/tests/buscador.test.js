@@ -61,6 +61,23 @@ test("Primero lo que se llama igual, después lo que empieza así", () => {
     [120, 10],
   );
 });
+test("Un jugador lleva a los pueblos suyos que se conocen", () => {
+  const known = [
+    { name: "Rosario", x: 1, y: 1, user: "" },
+    { name: "La Lucha", x: 2, y: 2, user: "Ramón_77" },
+    { name: "Los Álamos", x: 3, y: 3, user: "ramona" },
+    { name: "El Ombú", x: 4, y: 4, user: "Ramón_77" },
+    { name: "Ramón", x: 5, y: 5, user: "otro" },
+  ];
+  const xs = (text) => matches(text, known).map((p) => p.x);
+  assert.deepEqual(xs("ramon 77"), [2, 4]);
+  // First whatever is called like that, and then whoever is.
+  assert.deepEqual(xs("RAMON"), [5, 2, 3, 4]);
+  assert.equal(seek("ramona", known, SIZE), known[2]);
+  // Of a city that nobody has, or that has not been seen, there is no player.
+  assert.deepEqual(xs("undefined"), []);
+  assert.match(seek("nadie", known, SIZE).error, /ese nombre/);
+});
 test("Lo que no está no lleva a ningún lado", () => {
   for (const text of ["Atlántida", "", "   ", "???", "-5, 3"])
     assert.ok(seek(text, places, SIZE).error, text);
