@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import type { Audit } from "./auditoria";
 import { clean } from "./charla";
 
 // The medal of those who give a hand with the game. It belongs to the account,
@@ -24,23 +25,26 @@ export async function setMedal(
   db: D1Database,
   who: unknown,
   on: boolean,
-  said: unknown
+  said: unknown,
+  audit: Audit
 ) {
   const name = typeof who === "string" ? who.toLowerCase() : "";
   if (!on) {
-    await db
-      .prepare(
-        'DELETE FROM medal WHERE user_id=(SELECT id FROM "user" WHERE username=?)'
-      )
-      .bind(name)
-      .run();
+    await audit.write(
+      db
+        .prepare(
+          'DELETE FROM medal WHERE user_id=(SELECT id FROM "user" WHERE username=?)'
+        )
+        .bind(name)
+    );
     return { medal: null };
   }
-  const row = await db
-    .prepare(
-      'INSERT INTO medal (user_id,text,at) SELECT id,?2,?3 FROM "user" WHERE username=?1 ON CONFLICT(user_id) DO UPDATE SET text=excluded.text RETURNING text'
-    )
-    .bind(name, clean(said, LONGEST), Date.now())
-    .first<{ text: string }>();
-  return { medal: row?.text ?? null };
+  const row = await audit.write<{ text: string }>(
+    db
+      .prepare(
+        'INSERT INTO medal (user_id,text,at) SELECT id,?2,?3 FROM "user" WHERE username=?1 ON CONFLICT(user_id) DO UPDATE SET text=excluded.text RETURNING text'
+      )
+      .bind(name, clean(said, LONGEST), Date.now())
+  );
+  return { medal: row.results[0]?.text ?? null };
 }

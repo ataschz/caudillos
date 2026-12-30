@@ -9,6 +9,7 @@ import { betterAuth } from "better-auth";
 import { isAPIError } from "better-auth/api";
 import { username } from "better-auth/plugins/username";
 import engine from "../../reglas/engine.wasm?url&inline";
+import { PanelError } from "./auditoria";
 import { settings } from "./avisos";
 import { chat, chatRoom, isAdmin, RESERVED } from "./charla";
 import { christen, googleOptions, hasGoogle, join } from "./google";
@@ -20,26 +21,21 @@ import {
   invitations,
   welcomeBy,
 } from "./invitaciones";
-import { medals, setMedal } from "./medallas";
+import { medals } from "./medallas";
 import {
   arrive,
   credit,
-  isStaff,
   knock,
-  metrics,
   type Pulse,
-  player,
-  players,
-  present,
   pulse,
-  setAdmin,
-  setApart,
   stumble,
   touch,
 } from "./metricas";
 import { type Pass, Refusal, world } from "./mundo";
 import { elective, MAIN, type Realm, roomsOf } from "./mundos";
-import { isCarrier, leaveNote, type Note, notes } from "./recados";
+import { panel } from "./panel";
+import { leaveNote, type Note } from "./recados";
+import { PANEL } from "./roles";
 import { everywhere, keepsakesOf, opened, realmOf, signs } from "./temporadas";
 
 export interface Bindings {
@@ -54,6 +50,7 @@ export interface Bindings {
   /** When the first season of the first world began. Only the tests say so. */
   DOMINIOS_MAYO?: string;
   DOMINIOS_MUNDO: DurableObjectNamespace;
+  DOMINIOS_OWNER_ID?: string;
   DOMINIOS_PRISA?: string;
   DOMINIOS_SALA: DurableObjectNamespace;
   DOMINIOS_SUERTE?: string;
@@ -82,16 +79,6 @@ const PRIVATE = new Set([
   "mundo",
   "mundos",
   "pulso",
-  "metricas",
-  "enlinea",
-  "jugadores",
-  "jugador",
-  "medalla",
-  "admin",
-  "apartar",
-  "respaldo",
-  "denuncias",
-  "resolver",
   "vincular",
   "nombre",
   "unir",
@@ -102,19 +89,6 @@ const PRIVATE = new Set([
 ]);
 /** The version of the game that is published: the name of its main file. */
 const PAGE = typeof __PAGE__ === "string" ? __PAGE__ : "";
-const STAFF = new Set([
-  "admin",
-  "apartar",
-  "denuncias",
-  "enlinea",
-  "jugador",
-  "jugadores",
-  "medalla",
-  "metricas",
-  "recados",
-  "resolver",
-  "respaldo",
-]);
 const digest = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 
@@ -139,9 +113,13 @@ const reserved = () => error("Ese nombre está reservado. Probá con otro.", 409
 const limited = () => error("Demasiados intentos. Espera un minuto.", 429);
 interface Command {
   act?: string;
+  action?: string;
+  actor?: string;
+  before?: number;
   caudillo?: Caudillo;
   caudilloRevision?: number;
   code?: string;
+  date?: string;
   days?: number;
   /** Where the browser of a phone is told things. */
   device?: unknown;
@@ -162,6 +140,7 @@ interface Command {
   page?: string;
   password?: string;
   pulse?: Pulse;
+  reason?: string;
   revision?: number;
   save?: Snapshot;
   /** The one the page thinks its world is in. */
@@ -364,7 +343,7 @@ interface Player {
 async function profile(env: Bindings, user: Player, load = false) {
   const [row, worlds, keepsakes, worn] = await Promise.all([
     env.DOMINIOS_DB.prepare(
-      'SELECT revision, snapshot, caudillo, caudillo_revision, skill_at, EXISTS(SELECT 1 FROM staff WHERE staff.user_id=player.user_id) AS staff, (SELECT group_concat("providerId") FROM account WHERE "userId"=player.user_id) AS doors, (SELECT COUNT(*) FROM guest WHERE host_id=player.user_id AND played IS NOT NULL) AS brought FROM player WHERE user_id = ?'
+      'SELECT revision, snapshot, caudillo, caudillo_revision, skill_at, EXISTS(SELECT 1 FROM panel_roles WHERE panel_roles.user_id=player.user_id) AS staff, (SELECT group_concat("providerId") FROM account WHERE "userId"=player.user_id) AS doors, (SELECT COUNT(*) FROM guest WHERE host_id=player.user_id AND played IS NOT NULL) AS brought FROM player WHERE user_id = ?'
     )
       .bind(user.id)
       .first<{
@@ -395,7 +374,7 @@ async function profile(env: Bindings, user: Player, load = false) {
       : null,
     save: load ? save : undefined,
     // Whoever runs the game also sees its numbers.
-    staff: row?.staff ? true : undefined,
+    staff: row?.staff || user.id === env.DOMINIOS_OWNER_ID ? true : undefined,
     // Tells the game that this server has where to talk.
     chat: true,
     // Where one can play, now or soon.
@@ -888,42 +867,6 @@ async function leaveAccount(
   return reply({ user: null }, 200, gone.headers);
 }
 
-/** Nobody else learns that this exists. */
-async function forStaff(
-  env: Bindings,
-  action: string,
-  input: Command,
-  user: { id: string; name: string }
-) {
-  const db = env.DOMINIOS_DB;
-  if (
-    !(
-      (await isStaff(db, user.id)) ||
-      (action === "recados" && (await isCarrier(db, user.id)))
-    )
-  ) {
-    return error("Ruta desconocida.", 404);
-  }
-  const { act, days, message, who } = input;
-  const fresh = input.fresh === true;
-  const realm = (await realmOf(env, input.world)) ?? (await place(env, MAIN));
-  const answers: Record<string, () => Promise<object>> = {
-    admin: () => setAdmin(env, who, act === "dar"),
-    apartar: () => setApart(env.DOMINIOS_DB, who, act === "apartar"),
-    denuncias: () => chat<object>(env, action, {}),
-    enlinea: () => present(env, fresh, realm),
-    jugador: () => player(env, who, realm),
-    jugadores: () => players(env, fresh, realm),
-    medalla: () => setMedal(db, who, act === "dar", input.merit),
-    metricas: () => metrics(env, fresh, realm),
-    recados: () => notes(db, input.seenNotes),
-    resolver: () => chat<object>(env, action, { act, days, message }),
-    respaldo: () => world<object>(env, action, {}, realm),
-  };
-  const data = await answers[action]();
-  return reply({ ...data, user: user.name });
-}
-
 /** Sends somebody to Google. They come back through returnFromGoogle. */
 async function goToGoogle(
   env: Bindings,
@@ -1078,6 +1021,33 @@ const TASKS: Record<
   save: saveGame,
 };
 
+const isPanelRequest = (action: string) =>
+  action.startsWith("panel/") || action === "recados";
+
+async function panelRequest(
+  env: Bindings,
+  action: string,
+  input: Command,
+  user: { id: string; name: string; username?: unknown }
+) {
+  if (!user.username) {
+    return error("Ruta desconocida.", 404);
+  }
+  if (action !== "panel/session" && user.name !== input.name) {
+    return error("La cuenta ha cambiado. Recargá la página.", 409);
+  }
+  const legacy = action === "recados";
+  return reply(
+    await panel(
+      env,
+      legacy ? action : action.slice(6),
+      input,
+      { id: user.id, name: user.name },
+      legacy
+    )
+  );
+}
+
 async function authenticated(
   env: Bindings,
   action: string,
@@ -1093,6 +1063,9 @@ async function authenticated(
       : error("La sesión ha caducado. Vuelve a entrar.", 401);
   }
   const { user } = session;
+  if (isPanelRequest(action)) {
+    return panelRequest(env, action, input, user);
+  }
   if (!user.username) {
     return newcomer(env, auth, action, input, headers, user.id, ctx);
   }
@@ -1110,9 +1083,6 @@ async function authenticated(
   }
   if (action === "recado") {
     return sendNote(db, input, user, agent);
-  }
-  if (STAFF.has(action)) {
-    return forStaff(env, action, input, user);
   }
   if (action === "session" || action === "mundo") {
     visited(env, user.id, input, headers, ctx);
@@ -1296,7 +1266,11 @@ async function talkIn(
     faction: (elective(realm) ? faction : null) ?? seat.caudillo.faction,
   };
   // Nobody stays out of the chat because of these.
-  const admin = await isAdmin(env.DOMINIOS_DB, seat.id).catch(() => false);
+  const admin = await isAdmin(
+    env.DOMINIOS_DB,
+    seat.id,
+    env.DOMINIOS_OWNER_ID
+  ).catch(() => false);
   const brought = await broughtBy(env.DOMINIOS_DB, seat.id).catch(() => 0);
   return connect(
     env.DOMINIOS_CHARLA,
@@ -1414,6 +1388,8 @@ function refusal(action: string) {
   return error("Comprueba el nombre de jugador y la contraseña.", 403);
 }
 
+const PANEL_ACTION = /^panel\/[a-z]{1,24}$/;
+
 export async function accounts(
   request: Request,
   env: Bindings,
@@ -1421,6 +1397,44 @@ export async function accounts(
 ) {
   const url = new URL(request.url);
   const action = url.pathname.slice("/api/dominios/".length);
+  if (!PANEL_ACTION.test(action)) {
+    return handle(request, env, ctx, url, action);
+  }
+  const { headers, method } = request;
+  if (url.origin !== ORIGIN || headers.get("origin") !== PANEL) {
+    return error("Solicitud no permitida.", 403);
+  }
+  const cors = {
+    "Access-Control-Allow-Origin": PANEL,
+    "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Allow-Methods": "POST",
+    "Access-Control-Allow-Headers": "Content-Type",
+    Vary: "Origin",
+  };
+  if (method === "OPTIONS") {
+    if (headers.get("access-control-request-method") !== "POST") {
+      return error("Solicitud no permitida.", 403);
+    }
+    return new Response(null, { status: 204, headers: cors });
+  }
+  const response =
+    method === "POST" &&
+    headers.get("content-type")?.split(";")[0].trim() === "application/json"
+      ? await dispatch(request, env, ctx, action)
+      : error("Solicitud no permitida.", 403);
+  for (const [k, v] of Object.entries(cors)) {
+    response.headers.set(k, v);
+  }
+  return response;
+}
+
+function handle(
+  request: Request,
+  env: Bindings,
+  ctx: ExecutionContext,
+  url: URL,
+  action: string
+) {
   const door = DOORS.get(action);
   if (door) {
     return door(request, env, url);
@@ -1434,6 +1448,15 @@ export async function accounts(
   if (!fromOurPage(request, url)) {
     return error("Solicitud no permitida.", 403);
   }
+  return dispatch(request, env, ctx, action);
+}
+
+async function dispatch(
+  request: Request,
+  env: Bindings,
+  ctx: ExecutionContext,
+  action: string
+) {
   const { headers } = request;
   if (
     action === "session" &&
@@ -1450,7 +1473,7 @@ export async function accounts(
     return limited();
   }
   const body =
-    action === "session"
+    action === "session" || action === "panel/session"
       ? { name: "" }
       : await bodyOf(request, action === "google");
   if (!body) {
@@ -1461,6 +1484,9 @@ export async function accounts(
       ? await enter(env, action, body, headers, ctx)
       : await insider(env, action, body, headers, ctx);
   } catch (e) {
+    if (e instanceof PanelError) {
+      return error(e.message, e.status);
+    }
     if (isAPIError(e)) {
       return refusal(action);
     }

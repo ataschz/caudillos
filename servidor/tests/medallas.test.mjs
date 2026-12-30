@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
+import { endpoint, makeOwner, ownerConfig } from "./panel.mjs";
 import { listen, origin, site } from "./site.mjs";
 
 /** Tables that are not ours. */
@@ -8,15 +9,19 @@ const INNER = /^(_cf|sqlite)/;
 const TEXT = "hizo la interfaz y el arte de las obras";
 
 async function town(t) {
-  const { db, mf } = await site(t, { DOMINIOS_SUERTE: "calma" });
+  const { db, mf } = await site(t, {
+    ...ownerConfig,
+    DOMINIOS_SUERTE: "calma",
+  });
   const call = async (action, body, who, expected = 200) => {
-    const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+    const { url, from } = endpoint(action);
+    const res = await mf.dispatchFetch(url, {
       body: JSON.stringify({ name: who?.name ?? "nobody", ...body }),
       headers: {
         "cf-connecting-ip": randomBytes(4).join("."),
         "content-type": "application/json",
         cookie: who?.cookie ?? "",
-        origin,
+        origin: from,
       },
       // Otherwise it tries again on its own when it is told who are you.
       credentials: "omit",
@@ -48,7 +53,9 @@ test("Only the team gives the medal, and everybody sees it", async (t) => {
       .bind(name)
       .run();
   await Promise.all([
-    put("staff", "Jefe"),
+    db.exec(
+      `INSERT INTO panel_roles SELECT id,'admin','seed',1 FROM "user" WHERE name='Jefe'`
+    ),
     put("admin", "Vocero"),
     put("cartero", "Lector"),
   ]);
@@ -101,11 +108,7 @@ test("It leaves with the account, and nothing else ever kept it", async (t) => {
   const [rosa, juan, boss] = await Promise.all(
     ["Rosa", "Juan", "Jefe"].map(join)
   );
-  await db
-    .prepare(
-      `INSERT INTO staff (user_id) SELECT id FROM "user" WHERE name='Jefe'`
-    )
-    .run();
+  await makeOwner(db, "Jefe");
   await call("medalla", { act: "dar", merit: TEXT, who: "Rosa" }, boss);
   for (const who of [rosa, juan]) {
     const caudillo = {

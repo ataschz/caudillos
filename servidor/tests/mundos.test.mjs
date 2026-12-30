@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
+import { endpoint } from "./panel.mjs";
 import { rules } from "./past.mjs";
 import { listen, origin, site, version } from "./site.mjs";
 
@@ -27,9 +28,10 @@ async function country(t, opens, bindings = {}) {
     }
   );
   const call = async (action, body, cookie = "", expected = 200) => {
-    const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+    const { url, from } = endpoint(action);
+    const res = await mf.dispatchFetch(url, {
       body: JSON.stringify(body),
-      headers: { "content-type": "application/json", cookie, origin },
+      headers: { "content-type": "application/json", cookie, origin: from },
       method: "POST",
     });
     const data = await res.json();
@@ -214,7 +216,7 @@ test("The same account rules in both worlds, each with its towns, pace and side"
   // The panel counts each world, and only for the staff.
   await db
     .prepare(
-      `INSERT INTO staff (user_id) SELECT id FROM "user" WHERE username='leo_1'`
+      `INSERT INTO panel_roles SELECT id,'admin','seed',1 FROM "user" WHERE username='leo_1'`
     )
     .run();
   for (const [world, side] of [
