@@ -33,8 +33,26 @@ class Node {
   set value(text) {
     this.written = text;
   }
+  get inputMode() {
+    return this.set.get("inputmode") ?? "";
+  }
   set inputMode(mode) {
     this.set.set("inputmode", mode);
+  }
+  select() {
+    this.marked = true;
+  }
+  /** What a browser does: it moves the focus, and tells both. */
+  focus() {
+    const { activeElement: from } = globalThis.document;
+    if (from === this) return;
+    globalThis.document.activeElement = null;
+    if (from) this.top.tell("focusout", from);
+    globalThis.document.activeElement = this;
+    this.top.tell("focusin", this);
+  }
+  get top() {
+    return this.parentNode?.top ?? this;
   }
   remove() {
     const all = this.parentNode?.childNodes;
@@ -114,6 +132,7 @@ function scene(t) {
       ]),
     ]);
   const { document } = globalThis;
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   t.after(() => (globalThis.document = document));
   globalThis.document = {
     activeElement: null,
@@ -123,13 +142,28 @@ function scene(t) {
       },
     }),
   };
-  const draw = boxes(board, { render: tree, about: () => draft });
+  const { draw, resume } = boxes(board, {
+    render: tree,
+    about: () => draft,
+  });
   draw();
   const get = (name) => board.querySelector(`input[name="${name}"]`);
   return {
     board,
     draw,
     get,
+    resume,
+    /** A click or a tap: the browser leaves the cursor where it falls, after
+     * giving the focus and also once the click was heard. */
+    touch(name) {
+      const box = get(name);
+      board.tell("pointerdown", box);
+      box.focus();
+      board.tell("click", box);
+      box.marked = false;
+      t.mock.timers.runAll();
+      return box;
+    },
     enter(name) {
       const box = (globalThis.document.activeElement = get(name));
       board.tell("focusin", box);
@@ -152,6 +186,64 @@ function scene(t) {
     another: (next) => (draft = next),
   };
 }
+
+test("Whoever enters an amount finds it marked, and a second touch does not", (t) => {
+  const { board, get, leave, touch, write } = scene(t);
+  const food = touch("food");
+  assert.ok(food.marked);
+  assert.equal(food.value, "680");
+  // The second one is to correct a digit.
+  assert.ok(!touch("food").marked);
+  // Leaving without writing keeps it, and coming back is entering again.
+  leave();
+  assert.equal(get("food").value, "680");
+  assert.ok(touch("food").marked);
+  write("50");
+  leave();
+  assert.equal(get("food").value, "50");
+  // With the keyboard, and then a touch to correct.
+  food.marked = false;
+  food.focus();
+  assert.ok(food.marked);
+  assert.ok(!touch("food").marked);
+  // Names are not amounts, and from one of them it is entering.
+  assert.ok(!touch("name").marked);
+  assert.ok(touch("food").marked);
+  // A label is touched beside its box, which only hears of the click.
+  leave();
+  board.tell("pointerdown", food.parentNode);
+  food.focus();
+  food.marked = false;
+  board.tell("click", food);
+  t.mock.timers.runAll();
+  assert.ok(food.marked);
+});
+
+test("Nothing is marked again if the board changes or the window is back", (t) => {
+  const { board, draw, get, resume, touch, write } = scene(t);
+  const food = touch("food");
+  food.marked = false;
+  draw();
+  write("12");
+  draw();
+  assert.equal(get("food"), food);
+  assert.ok(!food.marked);
+  // Another window came in front: the page keeps which box it was.
+  board.tell("focusout", food);
+  board.tell("focusin", food);
+  assert.ok(!food.marked);
+  // The board could not keep the box, and gives the focus to the new one.
+  globalThis.document.activeElement = null;
+  draw();
+  const other = get("food");
+  assert.notEqual(other, food);
+  resume(other);
+  assert.equal(globalThis.document.activeElement, other);
+  assert.ok(!other.marked);
+  // From then on it is like any other.
+  get("name").focus();
+  assert.ok(touch("food").marked);
+});
 
 test("The box being written in stays while the board changes around it", (t) => {
   const { board, draw, enter, get, write } = scene(t);
@@ -271,7 +363,7 @@ test("An open list stays while the board changes around it", (t) => {
   const board = node("section"),
     get = () => board.all.find((n) => n.name === "give"),
     render = () => node("page", {}, [node("form", {}, [list(), node("p")])]);
-  const draw = boxes(board, { render, about: () => board });
+  const { draw } = boxes(board, { render, about: () => board });
   draw();
   const open = (globalThis.document.activeElement = get());
   draw();

@@ -51,10 +51,15 @@ const town = (id, owner, [x, y], troops, more = {}) => [
 /** 0 and 1 are enemies and live next to the city. 2 lives far away. */
 async function open(
   t,
-  { bindings = {}, ruler = null, troops = [0, 0, 0, 0] } = {}
+  {
+    bindings = {},
+    factions = [2, 3, 3],
+    ruler = null,
+    troops = [0, 0, 0, 0],
+  } = {}
 ) {
   const { alive, write } = await past(t, {
-    factions: [2, 3, 3],
+    factions,
     rows: [
       town(1, 0, cells[0], [60, 40, 20, 0]),
       town(2, 1, cells[1], [10, 0, 0, 0]),
@@ -444,6 +449,95 @@ describe("The cities", { concurrency: 4 }, () => {
     assert.deepEqual(told.troops, [6, 0, 0, 0, 0]);
     assert.equal(state.marches[0].kind, "vuelta");
     assert.deepEqual(state.marches[0].troops, [6, 0, 0, 0, 0]);
+  });
+
+  test("An army at the gates of a city its own side takes is told, and nothing is lost", async (t) => {
+    // 0 and 1 are of the same faction, and nobody rules the city.
+    const { ask, reopen, world } = await open(t, { factions: [3, 3, 2] });
+    await reopen(
+      "UPDATE town SET troops='[60,40,20,0,2]', herd=json_set(herd,'$.horses',30,'$.mules',20) WHERE id=1",
+      "UPDATE town SET troops='[60,40,20,0,0]' WHERE id=2",
+      `INSERT INTO respeto VALUES ('persona-0',100,100,${Date.now()},0,0,'{"0":3}',1,1,0,'[]')`,
+      `INSERT INTO auxiliares VALUES ('persona-0',1,8,8,1,${Date.now()},${Date.now() + DAY})`,
+      `INSERT INTO bond (owner,nation,value,at,gift,swap,until,base,spears) VALUES ('persona-0',1,80,${Date.now()},0,0,${Date.now() + 10 * DAY},45,0)`
+    );
+    const before = at(await ask(0), 1);
+    await ask(0, {
+      auxiliares: true,
+      caballos: 6,
+      canones: 2,
+      hero: true,
+      kind: "ataque",
+      op: "marchar",
+      play: true,
+      town: 1,
+      troops: [30, 10, 5],
+      x: X,
+      y: Y,
+    });
+    const strike = { hero: false, kind: "ataque", op: "marchar", x: X, y: Y };
+    await ask(1, { ...strike, play: false, town: 2, troops: [45, 30, 15] });
+    const row = async (table, owner) =>
+      (await world("respaldo")).data.tables[table].find(
+        (o) => o.owner === `persona-${owner}`
+      );
+    // They also carry what an army that comes from far away does.
+    await reopen(
+      arrive(),
+      `UPDATE march SET arrive=arrive-1000, loot='[1,2,3,4,5]', trip=json_set(trip,'$.food',300,'$.mules',9) WHERE owner='persona-0'`
+    );
+    const state = await ask(0);
+    assert.ok(at(await ask(1), 4), "the other one took the city");
+    assert.deepEqual(state.battles, []);
+    const [told, ...more] = state.reports;
+    assert.deepEqual(more, []);
+    assert.deepEqual(
+      [told.kind, told.place, told.reason, told.taken],
+      ["protegido", "Paraná", "faccion", "espera"]
+    );
+    const sent = [33, 10, 5, 0, 2];
+    assert.deepEqual(told.troops, sent);
+    const home = await row("march", 0);
+    assert.equal(home.kind, "vuelta");
+    assert.deepEqual(JSON.parse(home.troops), sent);
+    assert.equal(home.hero, 1);
+    assert.deepEqual(JSON.parse(home.loot), [1, 2, 3, 4, 5]);
+    const { allied, food, mounts, mules, party } = JSON.parse(home.trip);
+    assert.deepEqual(
+      { allied, mounts, mules, party },
+      { allied: 8, mounts: 6, mules: 9, party: true }
+    );
+    // Of the food, all but what they ate in the hour they walked.
+    const { each } = state.marches[0].viveres;
+    assert.ok(Math.abs(300 - each - food) < 1, `${food} left, ${each} an hour`);
+    // And all of it is in its town again.
+    await reopen(arrive());
+    const back = at(await ask(0), 1);
+    assert.deepEqual(back.troops, before.troops);
+    assert.equal(back.herd.horses, before.herd.horses);
+    assert.equal((await row("auxiliares", 0)).town, 1);
+    const { men, town: camp } = await row("respeto", 0);
+    assert.deepEqual([men, camp], ['{"0":3}', 1]);
+  });
+
+  test("An army on its way to a city its own side takes is told that it changed hands", async (t) => {
+    const { ask, reopen } = await open(t, { factions: [3, 3, 2] });
+    await reopen("UPDATE town SET troops='[60,40,20,0,0]' WHERE id=2");
+    const strike = { hero: false, kind: "ataque", op: "marchar", x: X, y: Y };
+    await ask(0, { ...strike, play: true, town: 1, troops: [30, 10, 5] });
+    await ask(1, { ...strike, play: false, town: 2, troops: [45, 30, 15] });
+    const late = `UPDATE march SET arrive=${Date.now() + DAY} WHERE owner='persona-0'`;
+    await reopen(arrive(), late);
+    assert.ok(at(await ask(1), 4), "the other one took the city");
+    const [going] = (await ask(0)).marches;
+    assert.equal(going.kind, "ataque");
+    await reopen(arrive());
+    const { marches, reports } = await ask(0);
+    assert.deepEqual(
+      [reports[0].kind, reports[0].reason, reports[0].taken],
+      ["protegido", "faccion", "viaje"]
+    );
+    assert.deepEqual(marches[0].troops, [30, 10, 5, 0, 0]);
   });
 
   test("A famine is seen in the harvest and takes nobody away", async (t) => {

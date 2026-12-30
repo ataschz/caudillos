@@ -10,12 +10,30 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-30-19",
+    id: "2026-12-30-23",
     title: "Cancelar una obra empezada",
     items: [
       {
         title: "Si te equivocaste de obra",
         text: "Ahora una obra que ya empezó tiene el botón Cancelar, en su panel y en el resumen del pueblo. Vuelve la mitad de lo que costó, falte mucho o poco, hasta donde entre en tu galpón. Antes de hacerlo te pregunta y te dice cuánto vuelve. La cuadrilla queda libre y, si tenías una obra en espera, empieza esa. Lo pidió un jugador desde el juego.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-19",
+    title: "Arreglos chicos",
+    items: [
+      {
+        title: "Por qué se volvió tu ejército",
+        text: "Si alguien de tu facción o de la Coalición toma una ciudad mientras tu ejército espera para pelear, ahora te llega un parte. Dice qué ciudad fue y que la tropa vuelve entera. Si la tomaron mientras viajaba, también lo dice. La idea salió de la charla.",
+      },
+      {
+        title: "Escribir una cantidad",
+        text: "Al tocar una casilla de cantidad queda marcado todo el número: lo que escribas lo reemplaza, sin borrar antes. Si la tocás otra vez, corregís una sola cifra. La idea salió del Discord.",
+      },
+      {
+        title: "Sombras de las aves",
+        text: "Parecían otras aves, más grises. Ahora son una mancha suave y chata, cerca de cada una, y también pasan por los techos. Lo avisaron en el Discord.",
       },
     ],
   },

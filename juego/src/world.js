@@ -1466,7 +1466,6 @@ export class World {
     if (!this.still) this.air.step(dt);
     // Low grass and flowers never hide anybody, so they need no sorting.
     for (const p of this.props) if (p.low && !p.hidden) this.plant(p);
-    if (!this.still) this.air.shadows();
     for (const o of this.objects.values())
       if (o.k > 4 && !o.posts)
         this.disc(

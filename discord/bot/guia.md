@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-19.
+Novedades incluidas hasta: 2026-12-30-23.
 
 # Qué es Caudillos
 
@@ -104,7 +104,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 # Atacar y defender
 
 - Solo se ataca un lugar que ya viste. No se ataca a alguien de tu facción ni a quien tiene protección.
-- Un pueblo de otro jugador se saquea, pero nadie te lo puede quitar. Las ciudades históricas sí se conquistan. Si cae una tuya, la tropa que no peleó vuelve entera.
+- Un pueblo de otro jugador se saquea, pero nadie te lo puede quitar. Las ciudades históricas sí se conquistan. Si mientras tu ejército viaja o espera la toma uno de tu facción o de la Coalición, vuelve entero y un parte lo dice. Si cae una tuya, la tropa que no peleó vuelve entera.
 - Provisiones: si la ida y la vuelta suman hasta 2 horas del mundo (unas 24 leguas a pie o 38 a caballo) van con lo puesto, sin comida ni mulas. Más lejos cargan comida de ida y vuelta, un 10 % de más, y la llevan en mulas: una cada 60 de alimento. Sin mulas, mandá menos, crialas o compralas. Lo que sobra y las mulas vuelven; si no vuelve nadie, se lo queda quien defendió. Solo hace falta para atacar.
 - Llevar comida de más: uno de cada cinco vencidos se rinde, y con comida de más algunos se vienen a vivir a tu pueblo (hasta uno por cada cuatro soldados que mandaste). Yendo con lo puesto viene uno por cada soldado que perdiste. A los que no se pueden alimentar los sueltan. Los guerreros de los pueblos originarios no se suman.
 - Un ejército cambia de rumbo solo hasta donde le alcance la comida.
@@ -121,7 +121,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 - Guardá grupos, mandá cada tropa contra la que le gana y usá el terreno. Con Avanzar marcha peleando con lo que encuentre.
-- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Aros marcan su lugar. Con un enemigo a menos de 12 pasos, cada uno va a lo suyo. Si el enemigo viene, los jinetes no esperan. Solos van rápido. En la compu, Mayús y clic derecho deja 12 órdenes en espera.
+- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Con un enemigo a menos de 12 pasos, cada uno va a lo suyo. Si el enemigo viene, los jinetes no esperan. Solos van rápido. En la compu, Mayús y clic derecho deja 12 órdenes en espera.
 - Posturas: Ataque (persigue), Defensiva (cuida su lugar, es la de siempre), Mantener (no se mueve) y Alto el fuego.
 - Formaciones: Línea para todo; Abierta contra fusiles y torres, sufre a los jinetes; Cerrada, solo a pie, contra jinetes, marcha lento y sufre a los fusiles. Formarse lleva 4 s.
 - Niebla: ves lo que ven los tuyos. Desde una loma se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
@@ -142,9 +142,9 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 # Mercado y carretas
 
 - Cambiar: por cada 100 que das recibís 53 con mercado 1, 65 con nivel 5 y 80 con nivel 10. El botón dice qué das y recibís.
-- Mandar: carretas con recursos a otro pueblo tuyo, una vez o solas cada 1, 2, 3, 4, 6, 8, 12 o 24 horas, o a una hora fija. Hasta 5 envíos programados por mercado. Cada nivel de mercado permite llevar 600 en total.
-- En camino, en el pueblo, separa con flechas e íconos lo que viene a atacar, llega, vuelve o va, y si es tropa o carretas. Ahí, Que vuelvan hace volver con toda la carga a las carretas a otro pueblo tuyo, la ayuda a un amigo, los colonos, los víveres y quienes van a levantar un mangrullo o un puesto. Lo que al volver no entra en el galpón se pierde. Lo acordado con otro jugador en un trato no vuelve.
-- Tratos con otros jugadores, desde el mercado 3: hasta 5 ofertas, pidiendo hasta el doble de lo que das. Lo que nadie acepta vuelve a las 48 horas. Podés ofrecer solo a tu facción, que además llega desde el doble de lejos. Para regalar recursos está Pedir ayuda, en los grupos de la charla.
+- Mandar: carretas con recursos a otro pueblo tuyo, una vez, solas cada 1 a 24 horas o a una hora fija. Hasta 5 envíos programados por mercado. Cada nivel de mercado permite llevar 600 en total.
+- En camino, en el pueblo, muestra lo que viene a atacar, llega, vuelve o va. Ahí, Que vuelvan hace volver con su carga a las carretas a otro pueblo tuyo, la ayuda a un amigo, los colonos, los víveres y quienes van a levantar un mangrullo o un puesto. Lo que al volver no entra en el galpón se pierde. Lo acordado con otro jugador en un trato no vuelve.
+- Tratos con otros jugadores, desde el mercado 3: hasta 5 ofertas, pidiendo hasta el doble de lo que das. Lo que nadie acepta vuelve a las 48 horas. Podés ofrecer solo a tu facción, que además llega desde el doble de lejos. Para regalar, Pedir ayuda, en los grupos.
 - Ciudades: cada una compra lo que le falta y vende algo suyo. Tu reputación en cada ciudad va de 0 a 100 y arranca en 10. Por cada 100 te dan 70; con 25 de reputación, 78; con 60, 86; con 85, 92. Sube hasta 6 por día comerciando y al ayudar en una crisis; baja 30 si la atacás. Con 60 abrís una casa de comercio (2400 de madera, 1200 de oro, 1800 de piedra y 600 de cueros la primera), que junta 260 por hora del producto de esa ciudad. Una con mercado 3, dos con 6, tres con 9. La perdés si atacás esa ciudad.
 - Si algo "no entra en las carretas libres": las ocupan los viajes y las ofertas. Esperá, retirá una oferta o ampliá el mercado.
 
@@ -171,7 +171,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 - Casi una vez por día pasa algo en un pueblo tuyo: malón o bandoleros (avisan 8 horas antes o más), contrabandistas (se quedan 12 horas) o sequía (la chacra rinde la mitad durante un día; con pozos, 85 %). Los primeros 3 días, solo contrabandistas. Si no entrás por 10 días, no pasa nada.
 - Lluvia: por provincia, según zona y época, igual para todos. Se oye un minuto (se saca en Ambiente). Con gráficos Mínimos no hay gotas.
-- Temporal: cada tanto cae uno, 18 horas en una provincia; se avisa al empezar. Quien sale tarda hasta 20 % más en carreta, 25 % con cañones, 10 % a pie y 5 % a caballo; chasquis, igual. El tiempo que ves ya lo cuenta. El campo da 10 % más de alimento.
+- Temporal: cada tanto cae uno, 18 horas en una provincia; se avisa al empezar. Quien sale tarda hasta 20 % más en carreta, 25 % con cañones, 10 % a pie y 5 % a caballo; chasquis, igual. El campo da 10 % más de alimento.
 - Hay 15 naciones originarias. El trato mejora con obsequios, trueques y tratados (duran 5 días) y empeora si fundás en su tierra. Las tolderías no se atacan.
 - Auxiliares: con tratado y 50 de trato, algunas naciones mandan de 2 a 8 jinetes, a 25 de alimento cada uno. Se piden en su ficha, un grupo por jugador. No cobran ni ocupan lugar, comen como un jinete, defienden y salen con cualquier ejército; para atacar hacen falta al menos tantos soldados tuyos. Se van si vence o se rompe el tratado, si falta comida o si queda la mitad. Cada caído baja 2 el trato.
 - La Iglesia tiene 15 lugares en el mapa. El trato va de 0 a 100 y arranca en 50: una visita suma 6 (cada 12 horas) y una limosna, 8 (cada 24). Desde 60 podés levantar una capilla por pueblo: 200 de alimento, 500 de madera, 150 de oro y 400 de piedra, 12 horas. Cura al caudillo en la mitad del tiempo, se salva un 15 % más de los que caen en defensa y los malones se avisan 4 horas antes.

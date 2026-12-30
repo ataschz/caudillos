@@ -97,6 +97,19 @@ test("Si no se puede atacar, el parte dice por qué", () => {
   assert.equal(says(), "Luján no se puede atacar. Tu ejército vuelve.");
 });
 
+test("Si la ciudad la tomaron los suyos, el parte dice cuándo y quién", () => {
+  const says = (reason, taken) =>
+    headline({ kind: "protegido", place: "Paraná", reason, taken });
+  assert.equal(
+    says("faccion", "espera"),
+    "Mientras tu ejército esperaba para pelear, alguien de tu facción tomó Paraná. Tu tropa vuelve entera",
+  );
+  assert.match(says("coalicion", "espera"), /alguien de la Coalición tomó/);
+  assert.match(says("faccion", "viaje"), /viajaba, alguien de tu facción tomó/);
+  // It may have been another army of the same caudillo.
+  assert.match(says("propia", "viaje"), /viajaba, otro ejército tuyo tomó/);
+});
+
 test("Un parte que esta página no conoce pide recargar", () => {
   for (const kind of ["de otro día", undefined])
     assert.equal(headline({ kind }), UNKNOWN);

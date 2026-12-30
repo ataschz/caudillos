@@ -3592,16 +3592,16 @@ export function realm({
       `<div>${html}</div>`
     );
   }
-  const fill = boxes(board, { render: whole, about: () => draft });
+  const { draw, resume } = boxes(board, { render: whole, about: () => draft });
   /** Fills the board. Whoever was in a field called `name` goes on. */
   function write(kept, name) {
-    if (fill() || !name || kept.type === "checkbox") return;
+    if (draw() || !name || kept.type === "checkbox") return;
     // Whoever chooses with the arrows goes on from there.
     if (kept.type === "radio")
       board
         .querySelector(`[name="${name}"]:checked`)
         ?.focus({ preventScroll: true });
-    else board.querySelector(`[name="${name}"]`)?.focus();
+    else resume(board.querySelector(`[name="${name}"]`));
   }
   board.oninput = (e) => {
     const { name, value, checked, dataset } = e.target;

@@ -11,6 +11,7 @@ import {
   SmilePlus,
   Users,
 } from "lucide";
+import { marking } from "./casillas.js";
 import { calling, CROWD, KINDS } from "./charla.js";
 import { civs, safe } from "./game.js";
 import { insignia, meritOf } from "./insignia.js";
@@ -469,7 +470,7 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
       sheet.querySelector("[name=note]").value = note.text;
       tune();
     }
-    if (same) sheet.querySelector(same)?.focus({ preventScroll: true });
+    if (same) resume(sheet.querySelector(same), { preventScroll: true });
   }
 
   // Drawing -----------------------------------------------------------------
@@ -823,6 +824,7 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
     notice(said ?? "Salieron las carretas.", 3000);
     if (view === "give") close();
   }
+  const resume = marking(sheet);
   sheet.onsubmit = (e) => {
     e.preventDefault();
     const t = e.target.dataset.do;
