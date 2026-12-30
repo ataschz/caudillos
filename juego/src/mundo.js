@@ -3315,7 +3315,7 @@ export function realm({
       tile(FACES[j.what] || "jinete"),
       plural(
         j.qty,
-        unitName(j.what, -1) ?? "carreta",
+        (unitName(j.what, -1) ?? "carreta").toLowerCase(),
         TROOPS[j.what].toLowerCase(),
       ),
     ];
@@ -3417,7 +3417,7 @@ export function realm({
     safe,
     siteOf: (j) => (j.kind === "obra" ? j.what : MAKERS[j.kind]),
     soldiers: (k) => [
-      unitName(k, -1) ?? "carreta",
+      (unitName(k, -1) ?? "carreta").toLowerCase(),
       (TROOPS[k] ?? "Soldados").toLowerCase(),
     ],
     state: () => state,
