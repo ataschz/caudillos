@@ -105,6 +105,10 @@ test("A town is taken somewhere else with all it has, once, and back", async (t)
   const [first] = await rows("town").then((all) =>
     all.filter((r) => r.id === 1)
   );
+  await edit([
+    "UPDATE town SET dug=? WHERE id=1",
+    [JSON.stringify({ 3: [0.6, 0], 4: [0.8, 1, true] })],
+  ]);
   const before = (await look()).towns[0];
   assert.deepEqual([before.x, before.y], OLD);
   // Only looking changes nothing.
@@ -125,11 +129,11 @@ test("A town is taken somewhere else with all it has, once, and back", async (t)
     near(n, before.res[r], 5);
   }
   near(after.people, before.people, 1);
-  // The mines had so many days left, and have as many in richer ground.
+  // Relocation preserves wear even on richer ground.
   assert.ok(Object.keys(before.minas).length);
-  for (const [n, end] of Object.entries(before.minas)) {
+  for (const [n, [wear]] of Object.entries(before.minas)) {
     assert.notEqual(rule(397, ...OLD, n), rule(397, ...NEW, n));
-    near(after.minas[n], end, 10);
+    near(after.minas[n][0], wear, 0.000_01);
   }
   const [row] = (await rows("town")).filter((r) => r.id === 1);
   assert.equal(row.warm, first.warm);
@@ -149,8 +153,8 @@ test("A town is taken somewhere else with all it has, once, and back", async (t)
   assert.equal(back.state, "hecho");
   const home = (await look()).towns[0];
   assert.deepEqual([home.x, home.y], OLD);
-  for (const [n, end] of Object.entries(before.minas)) {
-    near(home.minas[n], end, 20);
+  for (const [n, [wear]] of Object.entries(before.minas)) {
+    near(home.minas[n][0], wear, 0.000_01);
   }
   await edit();
   assert.deepEqual((await look()).towns[0].y, OLD[1]);

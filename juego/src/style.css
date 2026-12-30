@@ -2773,6 +2773,12 @@ kbd {
   border-top: 1px solid var(--linea);
   font-size: 13px;
 }
+progress.yield {
+  display: block;
+  width: 100%;
+  height: 10px;
+  accent-color: var(--tinta);
+}
 .step span {
   flex-shrink: 0;
   max-width: 55%;
