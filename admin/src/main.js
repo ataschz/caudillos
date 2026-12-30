@@ -203,11 +203,11 @@ async function open() {
     view.q = e.target.value;
     rank();
   });
-  /** Gives the medal, changes what it says or takes it away. */
-  async function honour(b, act, merit) {
+  /** Gives the medal, changes it or takes it away. */
+  async function honour(b, act, medalKind, merit) {
     b.disabled = true;
     try {
-      await call("medalla", { act, merit, who: view.who });
+      await call("medalla", { act, medalKind, merit, who: view.who });
       await meet(view.who);
       status.textContent = "Listo.";
     } catch (err) {
@@ -218,7 +218,8 @@ async function open() {
   page.addEventListener("submit", (e) => {
     if (!e.target.matches(".medal")) return;
     e.preventDefault();
-    honour(e.submitter, "dar", e.target.elements.merit.value);
+    const { kind, merit } = e.target.elements;
+    honour(e.submitter, "dar", kind.value, merit.value);
   });
   page.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
