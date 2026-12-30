@@ -8,6 +8,12 @@ import { DISCORD } from "./accounts.js";
  * and `open` something of the game, by the name it has in main.js. */
 export const NOTICES = [
   {
+    id: "instalar",
+    title: "Instalá el juego",
+    text: "Se abre desde su ícono, sin las pestañas del navegador.",
+    action: { label: "Instalar", open: "instalar" },
+  },
+  {
     id: "invitar",
     title: "Traé a tus amigos",
     text: "Con tu link arrancan en tu facción y cerca de tu pueblo.",
@@ -69,16 +75,20 @@ export function shrink(small, notices, marks, store) {
 }
 
 /** Puts the card next to the board. `doors` are the things of the game that a
- * notice can open. The styles decide where it goes and when it is in the way. */
+ * notice can open, and `fits` tells the ones that are of use in this browser.
+ * The styles decide where it goes and when it is in the way. Gives back how to
+ * draw it again when that changes. */
 export function noticeCard({
   icon,
   doors = {},
-  notices = NOTICES,
+  fits = () => true,
+  notices: all = NOTICES,
   store = () => localStorage,
 }) {
   const board = document.querySelector("#board"),
     card = document.createElement("aside");
   let marks = recall(store),
+    notices = all.filter(fits),
     at = 0;
   card.id = "tarjeta";
   card.setAttribute("aria-label", "Avisos");
@@ -131,4 +141,8 @@ export function noticeCard({
     draw({ hide: "show", show: "hide" }[what] ?? what);
   };
   draw();
+  return () => {
+    notices = all.filter(fits);
+    draw();
+  };
 }

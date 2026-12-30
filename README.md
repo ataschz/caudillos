@@ -176,6 +176,10 @@ Quien quiere se entera con el juego cerrado de tres cosas: sale un **ataque** ha
 
 Son notificaciones web push, sin otra empresa en el medio: el servidor le habla directo al navegador de cada uno (Google, Apple, Mozilla o Microsoft), y el texto viaja cifrado hasta el equipo. El cifrado está en [sobre.ts](servidor/src/sobre.ts), qué se manda y a quién en [avisos.ts](servidor/src/avisos.ts), y lo que corre en el navegador en [avisos.js](juego/public/avisos.js). La clave que firma sale de `DOMINIOS_AUTH_SECRET`, así que no hay otro secreto que cuidar; si ese cambia, cada equipo se vuelve a anotar solo al abrir el juego.
 
+### Instalar el juego
+
+Se ofrece en la tarjeta de avisos y en el menú, solo donde se puede y mientras no esté instalado. Donde el navegador presta su ventana, como Chrome en Android y en la compu, el botón la abre. En iPhone y iPad no hay forma de abrirla desde la página, así que se muestran los pasos. Está en [instalar.js](juego/src/instalar.js).
+
 ### La Crónica
 
 Cada mundo empieza el 25 de mayo de 1810 y llega a febrero de 1852, a la batalla de Caseros, en noventa días. La fecha se ve arriba, junto al escudo. Cada dos o tres días se abre un capítulo de un libro que cuenta cómo se formó el país, con pinturas y grabados de época, y lo lee la voz de un viejo. Los anteriores quedan en **Crónica**, en el menú. Cada capítulo cambia una cosa mientras dura, igual para todos: con el cruce de los Andes se marcha más rápido en Cuyo y Chile, con el bloqueo francés la pulpería paga peor. Lo que sigue después de Caseros llegará en otras entregas. Las fuentes, las láminas y la voz están explicadas en [docs/historia.md](docs/historia.md).

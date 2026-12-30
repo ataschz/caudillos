@@ -941,6 +941,45 @@ kbd {
   margin: 8px 0;
   line-height: 1.45;
 }
+.install .what {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0 8px;
+  line-height: 1.45;
+}
+.install .what img {
+  flex: none;
+  border-radius: 14px;
+}
+.install ol {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.install li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 2px;
+  border-bottom: 1px solid var(--linea);
+  line-height: 1.4;
+}
+.install li span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--hueco);
+  border: 1px solid var(--linea);
+}
+.install li img {
+  border-radius: 6px;
+}
+#dialog.install li p {
+  margin: 0;
+}
 .wants {
   margin: 4px 0 14px;
 }

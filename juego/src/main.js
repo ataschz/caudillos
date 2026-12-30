@@ -118,6 +118,7 @@ import { scoreboard } from "./marcador.js";
 import { newsroom } from "./novedades.js";
 import { phoneNotices } from "./push.js";
 import { noticeCard } from "./tarjeta.js";
+import { installer } from "./instalar.js";
 import { LEAST, Rig } from "./camara.js";
 import { heading, steers, WRITING } from "./teclas.js";
 import { World, loadArt, needsDetail } from "./world.js";
@@ -1817,9 +1818,17 @@ const friends = inviting({
   notice,
   shield,
 });
-noticeCard({
+const install = installer({
   icon,
+  modal,
+  close: () => close(),
+  changed: () => redrawNotices(),
+});
+const redrawNotices = noticeCard({
+  icon,
+  fits: ({ id }) => id !== "instalar" || install.can,
   doors: {
+    instalar: () => install.open(),
     celular: () => phone.open(),
     invitar: () => friends.open(),
     novedades: () => news.open(),
@@ -2241,11 +2250,13 @@ function settings() {
     ${accounts.player.worlds.length > 1 ? `<button id="worlds">${icon(Globe)}Mundos</button>` : ""}
     <button id="practice">${icon(Swords)}Practicar una batalla</button>
     <button id="phone">${icon(BellRing)}Avisos en el celular</button>
+    ${install.button()}
     ${preferences()}
     <button id="reload"${version.waiting ? ' class="primary"' : ""}>${icon(RefreshCw)}${version.waiting ? "Hay una versión nueva · Actualizar" : "Recargar el juego"}</button>`,
   );
   $("#resume").onclick = close;
   $("#phone").onclick = () => phone.open();
+  if ($("#install")) $("#install").onclick = () => install.open();
   $("#reload").onclick = (e) => reload(e.currentTarget);
   if ($("#score")) $("#score").onclick = () => table.open();
   if ($("#chronicle"))
