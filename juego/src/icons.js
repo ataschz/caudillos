@@ -1,4 +1,4 @@
-import { livery } from "./world.js";
+import { livery, onColours } from "./pano.js";
 import iconSrc from "../art/iconos.webp";
 import maskSrc from "../art/iconos-divisa.webp";
 import portraitSrc from "../art/retratos.webp";
@@ -86,7 +86,7 @@ root.setProperty("--retratos", `url("${portraitSrc}")`);
 root.setProperty("--iconos", `url("${iconSrc}")`);
 
 // The same renders used on the field, dyed once per faction in play.
-const ready = new Set();
+const ready = new Map();
 // Dyed sheets for whoever paints with them outside the page styles.
 export const sheets = [];
 /** The file of a sheet. What comes instead of a missing one is not a picture. */
@@ -96,9 +96,19 @@ export async function picture(src) {
   return answer.blob();
 }
 let images;
-export async function dye(civ) {
-  if (ready.has(civ)) return;
-  ready.add(civ);
+const urls = [];
+export function dye(civ) {
+  if (!ready.has(civ)) ready.set(civ, soak(civ));
+  return ready.get(civ);
+}
+// With the other colours, those in use are dyed again. The old ones stay until
+// then, so that nothing is left without a picture.
+onColours(() => {
+  const used = [...ready.keys()];
+  ready.clear();
+  used.forEach(dye);
+});
+async function soak(civ) {
   images ??= Promise.all(
     [iconSrc, maskSrc].map(async (s) => createImageBitmap(await picture(s))),
   );
@@ -132,9 +142,13 @@ export async function dye(civ) {
   }
   ctx.putImageData(data, 0, 0);
   sheets[civ] = canvas;
-  canvas.toBlob((blob) =>
-    root.setProperty("--iconos-" + civ, `url("${URL.createObjectURL(blob)}")`),
-  );
+  canvas.toBlob((blob) => {
+    // The colours may have changed again meanwhile.
+    if (sheets[civ] !== canvas) return;
+    URL.revokeObjectURL(urls[civ]);
+    urls[civ] = URL.createObjectURL(blob);
+    root.setProperty("--iconos-" + civ, `url("${urls[civ]}")`);
+  });
 }
 /** Where an icon sits in a sheet: column and row. */
 export const spot = (name) => {

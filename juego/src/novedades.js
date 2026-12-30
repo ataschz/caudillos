@@ -10,6 +10,50 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-27",
+    title: "Qué tenés en marcha",
+    items: [
+      {
+        title: "Todo en un solo lugar",
+        text: "Abajo, en cualquier pantalla, está el botón En marcha. Muestra las obras, las mejoras, la tropa que se entrena y los viajes de todos tus pueblos, con lo que falta para cada cosa y lo que sigue en la cola. Tocá una para ir al lugar. La idea salió del Discord.",
+      },
+      {
+        title: "Qué pasó mientras no estabas",
+        text: "Ahí mismo hay un registro con lo que empezó y lo que terminó, y a qué hora. Se anota desde hoy. Además, el cuartel, la posta y el parque de artillería ahora muestran su propia cola.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-25",
+    title: "La interfaz de época, más prolija",
+    items: [
+      {
+        title: "Papel, cuero y lacre, mejor terminados",
+        text: "Es la misma interfaz que hizo Tute, repasada pantalla por pantalla. Lo que elegís se marca siempre en rojo, los botones de papel tienen su borde y los controles deslizantes son una gota de lacre. Si hay más para leer abajo, en casi todos los navegadores la hoja se desvanece en el borde en vez de cortarse.",
+      },
+      {
+        title: "Más pueblo a la vista",
+        text: "En el teléfono, la tarjeta de avisos ocupa mucho menos y los recursos de arriba respiran. Los carteles del pueblo que quedaban a medias detrás de una barra o de la tarjeta ahora se esconden, y vuelven cuando movés la vista. Esto también vale para la clásica.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-22",
+    title: "Colores para daltónicos",
+    items: [
+      {
+        title: "Colores bien distintos",
+        text: "En el menú, en Colores, elegí Bien distintos. Las facciones usan paños que no se confunden entre sí, y los avisos cambian el verde por azul. Se cambia al momento, también en plena batalla, y queda guardado en tu aparato.",
+        poster: AT + "2026-12-30-22-colores.jpg",
+        alt: "El mismo mapa con los colores comunes y con los bien distintos",
+      },
+      {
+        title: "Señales para todos",
+        text: "Aunque no lo actives, ya no hace falta el color para entender. En batalla, los rivales pisan un aro cortado y su barra de vida va en tramos. Lo que te falta va subrayado, lo que podés mejorar lleva una flechita, y en el mapa cada facción tiene su escudo con un dibujo propio.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-21",
     title: "Quién defiende una ciudad libre",
     items: [

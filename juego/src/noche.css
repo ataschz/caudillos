@@ -14,9 +14,12 @@
   --lapiz: #bba57c;
   --laurel: #e0b04e;
   --vida: #8fb04c;
+  --hierba: #b9d17f;
   --penumbra: #0007, #000d;
   --velo: #0a0502bf;
   --fondo: #33281d;
+  --orla: #403324;
+  --canto: #4f3c26;
   --rombo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='9'%3E%3Cpath d='M23 0l5 4.5-5 4.5-5-4.5zM11 2.5l3 2-3 2-3-2zM35 2.5l3 2-3 2-3-2z' fill='%23a98a5c'/%3E%3C/svg%3E");
   --hoja: url("../art/hud-hoja-noche.webp");
   --tira: url("../art/hud-tira-noche.webp");
@@ -47,16 +50,12 @@
   --suave: #dfcda6;
   --aviso: #f2bd6e;
   --oro: #ecc67c;
-  --bien: #b9d17f;
-  --amigo: #b9d17f;
+  --bien: var(--hierba);
+  --amigo: var(--hierba);
   --sobre: #5a4322;
   color-scheme: dark;
 }
 /* The logs are nearly as dark as the paper. */
 [data-noche] .tile.madera {
   filter: brightness(1.7);
-}
-/* The colour of a faction may be as dark as the paper. */
-[data-noche] :is(#talk, #news, #board, #dialog) .flag {
-  box-shadow: 0 0 0 1px var(--raya);
 }

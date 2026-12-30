@@ -22,10 +22,32 @@
   --lapiz: #6b4f31;
   --laurel: #8a5a14;
   --vida: #5d7a2c;
+  /* What goes well. */
+  --hierba: #344f18;
   --penumbra: #0000, #0009;
   --velo: #170b04a6;
   --fondo: #e5d4ac;
   --rombo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='9'%3E%3Cpath d='M23 0l5 4.5-5 4.5-5-4.5zM11 2.5l3 2-3 2-3-2zM35 2.5l3 2-3 2-3-2z' fill='%236a4d2f'/%3E%3C/svg%3E");
+  /* The double rule of a printer, with its lozenge */
+  --filete:
+    var(--rombo) 50% 100% / 46px 9px no-repeat,
+    linear-gradient(
+        90deg,
+        var(--raya) calc(50% - 30px),
+        #0000 0 calc(50% + 30px),
+        var(--raya) 0
+      )
+      0 calc(100% - 5px) / 100% 1px no-repeat,
+    linear-gradient(
+        90deg,
+        var(--raya) calc(50% - 30px),
+        #0000 0 calc(50% + 30px),
+        var(--raya) 0
+      )
+      0 calc(100% - 2px) / 100% 1px no-repeat;
+  /* The paper near its edges, where what is longer than the sheet fades out. */
+  --orla: #deca9f;
+  --canto: #cfb789;
   --hoja: url("../art/hud-hoja.webp");
   --tira: url("../art/hud-tira.webp");
   --cuero: url("../art/hud-cuero.webp");
@@ -66,8 +88,8 @@
   --aviso: #7d3f0c;
   --falta: var(--punzo);
   --oro: #6b390b;
-  --bien: #344f18;
-  --amigo: #344f18;
+  --bien: var(--hierba);
+  --amigo: var(--hierba);
   --sobre: #e8cf9b;
   color: var(--tintero);
   color-scheme: light;
@@ -110,27 +132,12 @@
 .recruit.off small {
   color: var(--tintero);
 }
-/* The double rule of a printer, with its lozenge */
 #board :is(section, form):not(.alarm *) > h3,
 #dialog:not(.news) > h1,
+#dialog.news .when,
 #news h1 {
   padding-bottom: 9px;
-  background:
-    var(--rombo) 50% 100% / 46px 9px no-repeat,
-    linear-gradient(
-        90deg,
-        var(--raya) calc(50% - 30px),
-        #0000 0 calc(50% + 30px),
-        var(--raya) 0
-      )
-      0 calc(100% - 5px) / 100% 1px no-repeat,
-    linear-gradient(
-        90deg,
-        var(--raya) calc(50% - 30px),
-        #0000 0 calc(50% + 30px),
-        var(--raya) 0
-      )
-      0 calc(100% - 2px) / 100% 1px no-repeat;
+  background: var(--filete);
 }
 #board :is(section, form):not(.alarm *) > h3 {
   margin-bottom: 8px;
@@ -144,6 +151,10 @@
     0 0 0 1px var(--raya),
     0 0 0 4px var(--marco),
     0 0 0 5px var(--raya);
+}
+/* The frame is part of the picture: without room the sheet cuts it. */
+#board header .tile {
+  margin: 5px;
 }
 #board .retrato {
   margin: 5px;
@@ -168,7 +179,7 @@
   background: none;
   border: 1px solid var(--raya);
   outline: 1px solid color-mix(in srgb, var(--raya) 50%, #0000);
-  outline-offset: 2px;
+  outline-offset: -5px;
 }
 .alarm.event :is(small, .quiet, time) {
   color: var(--suave);
@@ -192,6 +203,9 @@
   --alto: #ffffff1a;
   --hueco: #00000040;
   --toque: #ffffff2b;
+  background: linear-gradient(#ffffff0d, #0000 40%, #0002), #4c1f18;
+  outline: 1px solid #e6b09a47;
+  outline-offset: -5px;
   color: var(--hueso);
 }
 :is(.roots .growth, .offer) {
@@ -205,6 +219,157 @@
 }
 #board .vista {
   border-color: var(--sepia);
+}
+
+/* What can be touched and is not the main thing: paper too, but cut and ruled. */
+#board :is(.inline, .hire, .foals .step) button:not(.go),
+#board :is(.houses, .write),
+.troop > [role="group"] button,
+.trades button,
+#talk :is(.acts, .muted, .invited, .sure, .ends) button:not(.plain, .yes),
+#talk .aid button:not(.yes),
+#join-room button,
+#news-back,
+.send a,
+#dialog footer button:not(.primary) {
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--raya) 60%, #0000);
+  border-radius: 0;
+}
+#board :is(.inline, .hire, .foals .step) button:not(.go):hover:enabled,
+#board :is(.houses, .write):hover,
+.troop > [role="group"] button:hover,
+.trades button:hover:not(:disabled, [aria-pressed="true"]),
+#talk :is(.acts, .muted, .invited, .sure, .ends) button:not(.plain, .yes):hover,
+#talk .aid button:not(.yes):hover,
+#join-room button:hover,
+#news-back:hover:enabled,
+.send a:hover,
+#dialog footer button:not(.primary):hover {
+  background: var(--toque);
+  border-color: var(--raya);
+}
+:is(#board, #dialog, #talk) input:is([type="checkbox"], [type="radio"]) {
+  accent-color: var(--sello);
+}
+#talk .switch input:checked {
+  background: var(--vida);
+  border-color: var(--raya);
+}
+/* A line ruled in ink and a drop of wax over it. The line is the border of the
+   drop, as long as the page, and the box cuts what is left over. */
+:is(#board, #dialog) input[type="range"] {
+  --linea-corrida: linear-gradient(
+      90deg,
+      var(--sello) 50%,
+      color-mix(in srgb, var(--raya) 55%, #0000) 0
+    )
+    0 1 / calc(50% - 1.5px) 100vw / 0 100vw;
+  appearance: none;
+  height: 28px;
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+:is(#board, #dialog) input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  background: var(--lacre) center / 100% 100%;
+  border-image: var(--linea-corrida);
+}
+:is(#board, #dialog) input[type="range"]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  background: var(--lacre) center / 100% 100%;
+  border: 0;
+  border-radius: 0;
+  border-image: var(--linea-corrida);
+}
+:is(#board, #dialog) input[type="range"]:disabled {
+  --sello: color-mix(in srgb, var(--raya) 55%, #0000);
+  cursor: default;
+}
+:is(#board, #dialog) input[type="range"]:disabled::-webkit-slider-thumb {
+  background-image: var(--lacre-gris);
+}
+:is(#board, #dialog) input[type="range"]:disabled::-moz-range-thumb {
+  background-image: var(--lacre-gris);
+}
+#board .hire input {
+  height: 40px;
+}
+/* The drop is wider than the thumb that style.css counts on. */
+.hire i {
+  left: calc(12px + (100% - 24px) * var(--reach));
+}
+/* What is chosen on paper is marked in wax, never in leather. */
+#board .banners button[aria-pressed="true"],
+.roster button[aria-pressed="true"]:not(.faces button),
+.choices .active {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 2px var(--sello);
+  color: inherit;
+}
+.roster button[aria-pressed="true"] em {
+  color: var(--apagado);
+}
+.roster .faces button[aria-pressed="true"] {
+  border-color: var(--sello);
+}
+/* What is longer than its sheet fades at the edge instead of being cut. It only
+   moves with the finger, and where it is not understood nothing is seen. */
+@supports (animation-timeline: scroll()) {
+  :is(#board, #news, body:not(.entry) #dialog:not(.news))::before,
+  :is(#board, #news, body:not(.entry) #dialog)::after {
+    content: "";
+    position: sticky;
+    z-index: 2;
+    display: block;
+    height: 20px;
+    margin-inline: -4px;
+    opacity: 0;
+    pointer-events: none;
+    animation: asoma linear both;
+    animation-timeline: scroll(nearest);
+  }
+  :is(#board, #news, body:not(.entry) #dialog:not(.news))::before {
+    top: calc(0px - var(--aire, 4px));
+    margin-bottom: -20px;
+    background: linear-gradient(var(--canto), var(--orla) 35%, #0000);
+    animation-range: 0 20px;
+  }
+  :is(#board, #news, body:not(.entry) #dialog)::after {
+    bottom: calc(0px - var(--aire-pie, 8px));
+    margin-top: -20px;
+    background: linear-gradient(#0000, var(--orla) 65%, var(--canto));
+    animation-direction: reverse;
+    animation-range: calc(100% - 20px) 100%;
+  }
+  #news {
+    --aire-pie: 12px;
+  }
+  #dialog {
+    --aire: 10px;
+    --aire-pie: 10px;
+  }
+  #dialog.news {
+    --aire-pie: 20px;
+  }
+  /* Lying down, the news are a grid with no room for one more piece. */
+  @media (max-height: 540px) and (min-width: 621px) {
+    #dialog.news::after {
+      display: none;
+    }
+  }
+}
+@keyframes asoma {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* ---- Leather ---- */
@@ -239,6 +404,10 @@
     inset 0 1px 0 #ffffff24,
     0 1px 0 #120803,
     0 4px 9px #000a;
+}
+/* The seam has its own strip: nothing is written nor measured over it. */
+#crown {
+  padding-bottom: 7px;
 }
 #board .go:enabled,
 #board a.go,
@@ -275,6 +444,14 @@
   border-image: var(--costura) 28 / 14px round;
   pointer-events: none;
 }
+/* Beside a number there is little room: the time goes under the word. */
+#board .count .go {
+  flex-direction: column;
+  gap: 0;
+  height: auto;
+  padding: 12px;
+  line-height: 1.15;
+}
 /* What cannot be done yet is still paper. */
 #board .go:disabled,
 #dialog button.primary:disabled {
@@ -295,16 +472,12 @@
 #r-stock .tile {
   width: 36px;
 }
-#r-stock span {
-  padding-bottom: 6px;
-}
 #r-stock i:not(.tile) {
-  bottom: 6px;
-  left: 6px;
-  height: 3px;
+  bottom: 0;
+  height: 2px;
 }
 #r-find {
-  margin-block: 5px 10px;
+  height: 27px;
   background: #1c0f07a8;
   border: 0;
   border-radius: 3px;
@@ -319,7 +492,6 @@
 #r-era {
   align-self: center;
   height: 30px;
-  margin-top: -4px;
   padding: 0 4px;
   border: 6px solid #0000;
   border-image: var(--tira) 15 fill / 9px stretch;
@@ -365,6 +537,16 @@
   line-height: 22px;
   text-shadow: 0 1px 1px #3d0804;
 }
+/* A plain disc: the wax is for what waits for somebody. */
+#r-running b {
+  top: 2px;
+  min-width: 19px;
+  height: 19px;
+  background: var(--marfil);
+  color: #3a2415;
+  line-height: 19px;
+  text-shadow: none;
+}
 #r-fold {
   border-radius: 6px 0 0 6px;
 }
@@ -386,11 +568,16 @@
 #places button {
   height: 26px;
 }
-#places [aria-pressed="true"] {
-  background: none;
+/* What is chosen is said the same way all over the paper. */
+#places [aria-pressed="true"],
+#talk nav button[aria-current="true"],
+#talk .top > button[aria-pressed="true"],
+.counter:not(.troop) > [role="group"] [aria-pressed="true"] {
+  background: linear-gradient(var(--sello), var(--sello)) 0 100% / 100% 2px
+    no-repeat;
   color: var(--punzo);
   font-weight: 700;
-  box-shadow: inset 0 -2px var(--sello);
+  box-shadow: none;
 }
 #notice,
 #tooltip {
@@ -442,7 +629,7 @@
     0 0 2px #000a;
 }
 #plots button:is(*, .ready, .doing, .empty, .shut) :is(b, b svg) {
-  color: #fff0d8;
+  color: #fff6e6;
 }
 /* Bright wax is what can be built, enlarged or left waiting now, dull wax what
    cannot. Red is kept for what calls: an attack, a battle, something not
@@ -457,6 +644,7 @@
   color: var(--aviso);
 }
 #plots .ready b {
+  --muesca: -3px 3px;
   background: var(--lacre-castano) center / 100% 100%;
 }
 #plots :is(.empty.ready, .doing) b {
@@ -496,6 +684,8 @@
 }
 #tarjeta.chica button {
   position: relative;
+  padding: 0 0 2px;
+  line-height: 1;
   border-radius: 8px;
   box-shadow:
     inset 0 1px 0 #ffffff30,
@@ -532,6 +722,24 @@
 #dialog > h1 {
   text-align: center;
 }
+#dialog.news .when {
+  padding: 0 0 13px;
+  text-align: center;
+}
+.entry #dialog::before {
+  text-align: center;
+}
+/* Each battle under its seal: green if it was won, red if it was lost. */
+#news :is(.won, .lost) summary span::before {
+  width: 18px;
+  height: 18px;
+  margin: 0 8px 0 0;
+  background: var(--lacre-verde) center / 100% 100%;
+  vertical-align: -4px;
+}
+#news .lost summary span::before {
+  background-image: var(--lacre);
+}
 #news details:first-of-type {
   border-top: 0;
 }
@@ -546,12 +754,6 @@
 }
 #talk .top button {
   background: none;
-}
-#talk nav button[aria-current="true"],
-#talk .top > button[aria-pressed="true"] {
-  background: none;
-  color: var(--punzo);
-  box-shadow: inset 0 -2px var(--sello);
 }
 #talk .bar {
   padding-left: 12px;
@@ -591,6 +793,9 @@
 #dialog.marcador {
   width: min(580px, 98%);
 }
+#dialog.enmarcha {
+  width: min(560px, 98%);
+}
 #close {
   right: 2px;
   top: 2px;
@@ -618,14 +823,6 @@
 #dialog .switches button:not([aria-pressed="false"]) {
   border-color: var(--sello);
   box-shadow: inset 0 0 0 1px var(--sello);
-}
-:is(#dialog, #board) input[type="range"] {
-  accent-color: var(--sello);
-}
-/* The bar is seen also when nothing can be moved: the grey one of the browser
-   is as light as the paper. */
-#board input[type="range"]:disabled {
-  color-scheme: dark;
 }
 .marcador .left > div {
   background: none;
@@ -690,6 +887,11 @@ option:disabled {
   border: 12px solid #0000;
   border-image: var(--hoja) 42 fill / 16px stretch;
 }
+/* Where the next ones wait: holes in the leather. */
+.slots :is(button, span) {
+  background: #1a0d0580;
+  box-shadow: inset 0 1px 3px #000c;
+}
 #info .hp {
   gap: 3px;
   white-space: nowrap;
@@ -709,8 +911,15 @@ option:disabled {
 }
 
 @media (min-width: 861px) {
+  /* In the middle without moving it by halves of a pixel, which showed the
+     joints of the slip. */
   #places {
     top: 52px;
+    left: 0;
+    right: var(--tapa);
+    width: max-content;
+    margin-inline: auto;
+    transform: none;
   }
   /* The sheet may be short: the tab stays by its head. */
   #asa {
@@ -769,14 +978,8 @@ option:disabled {
   #r-stock .tile {
     width: 26px;
   }
-  #r-stock b {
-    font-size: 16px;
-  }
-  #r-stock span {
-    padding-bottom: 5px;
-  }
   #r-stock i:not(.tile) {
-    inset: auto 3px 5px;
+    inset: auto 3px 0;
   }
   #r-town {
     height: 30px;
@@ -814,7 +1017,7 @@ option:disabled {
     font-size: 21px;
   }
   #tarjeta:not(.chica) {
-    width: 236px;
+    width: 258px;
   }
   #tabs {
     left: 4px;
@@ -824,6 +1027,14 @@ option:disabled {
   #tabs button {
     width: 68px;
     height: 40px;
+  }
+  #tarjeta.chica button {
+    height: 54px;
+    gap: 1px;
+  }
+  #tarjeta.chica svg {
+    width: 18px;
+    height: 18px;
   }
   #tarjeta:not(.chica) {
     bottom: 62px;
@@ -847,15 +1058,23 @@ option:disabled {
   }
 }
 @media (max-width: 860px) and (orientation: portrait) {
+  /* The torn foot of the sheet goes behind the tabs. */
   #asa {
     right: auto;
+    bottom: 43px;
+  }
+  .folded #asa {
+    bottom: 56px;
+  }
+  .boarded #board {
+    max-height: calc(60% + 13px);
   }
   #board {
     left: -7px;
     right: -7px;
     top: auto;
-    bottom: 47px;
-    max-height: calc(23% + 14px);
+    bottom: 34px;
+    max-height: calc(23% + 27px);
     padding: 0 2px 6px;
     border-top: 22px solid #0000;
   }
@@ -927,6 +1146,10 @@ option:disabled {
     box-shadow: none;
     font-size: 15px;
   }
+  /* Over the picture the red of the ink would not be seen. */
+  #r-era:is(:hover, .nuevo) {
+    color: #ffd79a;
+  }
   #r-fold {
     height: 28px;
     margin-bottom: -6px;
@@ -935,13 +1158,13 @@ option:disabled {
   /* On top of the sheet, which is as tall as what it tells. */
   #tarjeta:not(.chica) {
     right: 2px;
-    bottom: calc(44px + var(--tablero, 23%));
+    bottom: calc(31px + var(--tablero, 23%));
     width: 244px;
     padding: 0 2px;
   }
   #tarjeta.chica {
     right: 6px;
-    bottom: calc(54px + var(--tablero, 23%));
+    bottom: calc(41px + var(--tablero, 23%));
   }
   .folded #tarjeta:is(.chica, :not(.chica)) {
     bottom: 62px;

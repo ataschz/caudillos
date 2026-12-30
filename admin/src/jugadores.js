@@ -14,6 +14,7 @@ import {
   since,
   when,
 } from "./graficos.js";
+import { FIRST_MEDAL, isMedal, MEDALS } from "../../reglas/medallas.js";
 import { GOODS, WORKS } from "./nombres.js";
 
 const DAY = 86_400_000,
@@ -148,10 +149,23 @@ export function playersPage(data, view) {
 }
 
 const plural = (n) => count(n, "nivel", "niveles");
-/** The medal of who gives a hand. Everybody sees it next to their name. */
-const medal = (p) =>
-  `<form class="medal"><label>Medalla de colaborador<input name="merit" maxlength="80" autocomplete="off" placeholder="hizo la interfaz del juego" value="${safe(p.medal ?? "")}"></label><button>${p.medal === null ? "Dar la medalla" : "Cambiar el texto"}</button>${p.medal === null ? "" : `<button type="button" data-medal="quitar">Sacar la medalla</button>`}</form>
-    <p class="note">${p.medal === null ? "No tiene medalla." : `Todos leen: «Colaborador${p.medal && `: ${safe(p.medal)}`}».`} Es solo de honor y dura entre temporadas. El texto es opcional.</p>`;
+/** The medal of who gives a hand, and which one. Everybody sees it next to their
+ * name. */
+function medal(p) {
+  const none = p.medal === null,
+    kind = isMedal(p.medalKind) ? p.medalKind : FIRST_MEDAL;
+  return `<form class="medal"><label class="kind">Medalla<select name="kind">${Object.entries(
+    MEDALS,
+  )
+    .map(
+      ([key, name]) =>
+        `<option value="${key}"${key === kind ? " selected" : ""}>${name}</option>`,
+    )
+    .join(
+      "",
+    )}</select></label><label>Qué hizo<input name="merit" maxlength="80" autocomplete="off" placeholder="hizo la interfaz del juego" value="${safe(p.medal ?? "")}"></label><button>${none ? "Dar la medalla" : "Cambiar la medalla"}</button>${none ? "" : `<button type="button" data-medal="quitar">Sacar la medalla</button>`}</form>
+    <p class="note">${none ? "No tiene medalla." : `Todos leen: «${MEDALS[kind]}${p.medal && `: ${safe(p.medal)}`}».`} Es solo de honor y dura entre temporadas. El texto es opcional.</p>`;
+}
 /** The page of one player: when they came and what they have built. */
 export function sheetPage(mine, more, data) {
   if (!more) return `<p class="wait">Buscando…</p>`;

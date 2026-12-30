@@ -61,7 +61,8 @@ a {
   color: inherit;
 }
 button,
-input {
+input,
+.medal select {
   font: inherit;
   color: inherit;
   padding: 7px 14px;
@@ -76,7 +77,7 @@ button:disabled {
   color: var(--apagado);
   cursor: default;
 }
-:is(button, a, summary, input):focus-visible {
+:is(button, a, summary, input, select):focus-visible {
   outline: 2px solid var(--hueso);
   outline-offset: 2px;
 }
@@ -654,7 +655,10 @@ td {
   flex: 1 1 260px;
   font-size: 13px;
 }
-.sheetof .medal input {
+.sheetof .medal .kind {
+  flex: 0 1 170px;
+}
+.sheetof .medal :is(input, select) {
   display: block;
   width: 100%;
   margin-top: 4px;

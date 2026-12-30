@@ -6,6 +6,7 @@ import "@fontsource/archivo/latin-500.css";
 import "@fontsource/archivo/latin-700.css";
 import "./style.css";
 import "./vestido.css";
+import "./colores.css";
 import {
   Copy,
   createElement,
@@ -119,14 +120,18 @@ import { phoneNotices } from "./push.js";
 import { noticeCard } from "./tarjeta.js";
 import { LEAST, Rig } from "./camara.js";
 import { heading, steers, WRITING } from "./teclas.js";
+import { World, loadArt, needsDetail } from "./world.js";
 import {
-  World,
-  loadArt,
-  needsDetail,
-  livery,
+  cloth,
+  COLOURS,
+  coloursKept,
   EMPIRE,
+  isClear,
+  livery,
   NOBODY,
-} from "./world.js";
+  onColours,
+  wearColours,
+} from "./pano.js";
 import { CANNON } from "./elenco.js";
 import { inBattle, STAKES, trench } from "./zanja.js";
 import { tile, portrait, plan, dye } from "./icons.js";
@@ -265,6 +270,7 @@ try {
 applyScale(uiScale, false, (change) => change());
 settle();
 wearKept();
+coloursKept();
 // How much to spare: 0 paints everything, 1 half the pictures with less detail
 // and 2 the least that can be played. Whoever cannot keep up goes to 1 alone,
 // and is tried again a week later. What a person chose is never touched.
@@ -385,7 +391,7 @@ function start(match, saved = false) {
   paused = false;
   $("#speed").textContent = "1×";
   $("#pause").innerHTML = icon(Pause, 17);
-  document.documentElement.style.setProperty("--divisa", livery[skin].css);
+  document.documentElement.style.setProperty("--divisa", cloth(skin));
   game.skins.forEach(dye);
   for (const id of ["#pause", "#speed"]) $(id).hidden = !!link;
   $("#faction h2").textContent = leader.first + " " + leader.last;
@@ -1244,8 +1250,7 @@ function bars() {
     if (el.hidden) el.hidden = false;
     el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
     el.style.width = w[i] >= 5 ? "64px" : "28px";
-    el.firstChild.style.background =
-      w[i + 1] === game.me ? "#a9c26a" : "#d2452f";
+    el.className = w[i + 1] === game.me ? "" : "rival";
     el.firstChild.style.transform =
       "scaleX(" +
       clamp(w[i + 11] > 0 ? o.grow : w[i + 4] / w[i + 5], 0, 1) +
@@ -1269,6 +1274,16 @@ function chartBase() {
       );
   ink.stroke();
 }
+function token(x, y, r, own) {
+  if (own) return mc.fillRect(x - r, y - r, 2 * r, 2 * r);
+  const far = r * 1.35;
+  mc.beginPath();
+  mc.moveTo(x, y - far);
+  mc.lineTo(x + far, y);
+  mc.lineTo(x, y + far);
+  mc.lineTo(x - far, y);
+  mc.fill();
+}
 function chart() {
   mc.drawImage(miniBg, 0, 0);
   const shade = world.veil?.shade();
@@ -1291,15 +1306,27 @@ function chart() {
     }
     if (t === 2) {
       mc.fillStyle = ["#c9762f", "#2f3d22", "#e2b13f", "#c4beb4"][k - 10];
-      mc.fillRect(x - 4, y - 4, 8, 8);
+      // Fruit is round, trees have a tip, gold is a cross and stone is square.
+      mc.beginPath();
+      if (k === 10) mc.arc(x, y, 5, 0, 7);
+      else if (k === 11) {
+        mc.moveTo(x, y - 6);
+        mc.lineTo(x + 6, y + 5);
+        mc.lineTo(x - 6, y + 5);
+      } else if (k === 12) {
+        mc.rect(x - 6, y - 2, 12, 4);
+        mc.rect(x - 2, y - 6, 4, 12);
+      } else mc.rect(x - 4, y - 4, 8, 8);
+      mc.fill();
       continue;
     }
-    // Your people carry a light rim, the rival a dark one.
+    // Your people are squares with a light rim, the rival diamonds with a dark
+    // one.
     const r = k === 5 ? 11 : k > 4 ? 7 : 5;
     mc.fillStyle = own ? "#f3ecdb" : "#140f0d";
-    mc.fillRect(x - r - 2, y - r - 2, 2 * r + 4, 2 * r + 4);
+    token(x, y, r + 2, own);
     mc.fillStyle = livery[game.skins[t]].css;
-    mc.fillRect(x - r, y - r, 2 * r, 2 * r);
+    token(x, y, r, own);
   }
   const selectedBase = selected[0];
   if (producer(w, selectedBase, game.me) && w[selectedBase + 22]) {
@@ -1740,6 +1767,8 @@ const realm = openRealm({
   menu: () => menu(),
   chronicle: () => book.open()?.catch(unread),
   score: () => table.open(),
+  modal: (...a) => modal(...a),
+  close: () => close(),
   waiting: () => book.waiting,
   rig,
   saving: () => saving,
@@ -2064,6 +2093,14 @@ const preferences = () => `<div class="scale-control sizes">
    ).join("")}</div>
    <small>${PAPERS[paperOf()][1]}.</small>
  </div>
+ <div class="graphics colours">
+   <span>${icon(Eye, 18)}Colores</span>
+   <div class="switches" role="group" aria-label="Colores">${COLOURS.map(
+     ([label], i) =>
+       `<button data-colours="${i}" aria-pressed="${Number(isClear()) === i}">${label}</button>`,
+   ).join("")}</div>
+   <small>${COLOURS[Number(isClear())][1]}.</small>
+ </div>
  <button id="guide">${icon(BookOpen)}Cómo jugar</button>
  <button id="updates">${icon(Megaphone)}Novedades</button>
  ${realm.on && realm.leaderLocked ? `<button id="chat-settings">${icon(AtSign)}Ajustes de la charla</button>` : ""}
@@ -2133,6 +2170,11 @@ function bindPreferences(back) {
   for (const b of document.querySelectorAll("#dialog [data-paper]"))
     b.onclick = () => {
       wearChosen(Number(b.dataset.paper));
+      back();
+    };
+  for (const b of document.querySelectorAll("#dialog [data-colours]"))
+    b.onclick = () => {
+      wearColours(Number(b.dataset.colours));
       back();
     };
   $("#guide").onclick = guide;
@@ -2362,7 +2404,7 @@ function configure(map = game?.map ?? 0, enemy = game?.civs[1 - game.me]) {
   const leader = accounts.player.caudillo;
   // The one they play with, if it is not the one of the account.
   const civ = realm.faction ?? leader.faction;
-  document.documentElement.style.setProperty("--divisa", livery[civ].css);
+  document.documentElement.style.setProperty("--divisa", cloth(civ));
   if (enemy === undefined || enemy === civ) enemy = civ < 2 ? 2 : 0;
   let local;
   try {

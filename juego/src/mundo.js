@@ -186,6 +186,7 @@ import { encounters } from "./encuentro.js";
 import { support } from "./apoyo.js";
 import { alone, auxiliaries, camped } from "./auxiliares.js";
 import { crowd, guests, sendBack } from "./auxilio.js";
+import { agenda, running } from "./enmarcha.js";
 import { envelope } from "./recado.js";
 import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
@@ -210,7 +211,7 @@ import {
 } from "./tierra.js";
 import { coming, errand, strain } from "./tropa.js";
 import { Life } from "./vida.js";
-import { livery } from "./world.js";
+import { cloth, livery } from "./pano.js";
 
 const $ = (q) => document.querySelector(q);
 const HOME = 0,
@@ -364,6 +365,8 @@ export function realm({
   menu,
   chronicle,
   score,
+  modal,
+  close: shut,
   waiting,
   rig,
   saving,
@@ -436,7 +439,9 @@ export function realm({
         ([id, label, i]) =>
           `<button data-tab="${id}">${icon(i, 21)}<span>${label}</span><b hidden></b></button>`,
       )
-      .join("")}</nav>
+      .join(
+        "",
+      )}<button id="r-running" aria-haspopup="dialog">${icon(Hourglass, 21)}<span>En marcha</span><b hidden></b></button></nav>
     <section id="news" hidden></section>
     <section id="talk" aria-label="Charla" hidden></section>
     <div id="asa" hidden><button id="r-fold" aria-controls="board">${icon(ChevronRight, 20)}</button><button id="r-signal" hidden></button></div>
@@ -714,7 +719,7 @@ export function realm({
       .join("")}</div>`;
   const clockTag = (t) => `<time data-until="${t}">${span(left(t))}</time>`;
   const workTag = (t) =>
-    `<time data-until="${t}" data-words>${lasting(left(t))}</time>`;
+    `<time data-until="${t}" data-lasting>${lasting(left(t))}</time>`;
   const sinceTag = (t) => `<time data-since="${t}">${span(-left(t))}</time>`;
   const party = (troops, extra = "") =>
     `<div class="party">${troops
@@ -739,7 +744,12 @@ export function realm({
       pedidos =
         tab === "charla" && help.wanted.length ? [...help.wanted] : undefined;
     const fresh = await accounts.world(
-      envelope(order, { pedidos, mapa: wantsMap || !countryAt, en: tab }),
+      envelope(order, {
+        pedidos,
+        mapa: wantsMap || !countryAt,
+        en: tab,
+        registro: ongoing.open || undefined,
+      }),
     );
     // They went to another world meanwhile: this is no longer what they see.
     if (from !== accounts.place) return state;
@@ -1840,6 +1850,7 @@ export function realm({
       }
     });
     toll(t);
+    eaves = null;
   }
   /** The sign of a shop. An empty place only shows when it is of some use. */
   function stall(el, n, t, row, job, waits) {
@@ -1897,15 +1908,54 @@ export function realm({
   /** Stands a sign on a point of the screen, whatever size it is drawn at. */
   const stand = (x, y) =>
     `translate(${(x / size.now).toFixed(1)}px,${(y / size.now).toFixed(1)}px) translate(-50%,-100%)`;
+  /** Where the slips and the buttons are that go over the picture. */
+  const hanging = (more) =>
+    [
+      ...root.querySelectorAll(
+        "#r-town, #r-era, #r-score, #tabs, #tarjeta, #asa button, " + more,
+      ),
+    ]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width);
+  /** What hangs over the town, and how big each sign is, in pixels of the
+   * screen. It is looked at once per second and not on every frame. */
+  let eaves = null,
+    sizes = [],
+    looked = 0;
+  function roofs() {
+    eaves = hanging("#crown, #places, #places span");
+    sizes = [...signs].map((el) =>
+      [el.offsetWidth, el.offsetHeight].map((n) => n * size.now),
+    );
+  }
+  /** Whether a sign standing there would be partly behind any of them. */
+  const behind = (x, y, [w, h]) =>
+    eaves.some(
+      (r) =>
+        x + w / 2 > r.left &&
+        x - w / 2 < r.right &&
+        y > r.top &&
+        y - h < r.bottom,
+    );
   function place() {
+    // While the view moves, a few times per second are enough for what is behind.
+    const now = performance.now(),
+      look = !eaves || now - looked > 200;
+    if (!eaves) roofs();
+    if (look) looked = now;
     const { levels, land } = town();
     // From afar there is only room for the levels.
     plots.classList.toggle("far", world.unit < 20);
     if (!bell.hidden) {
       const [x, y] = world.screen(CHURCH[0], 3.4, CHURCH[1]);
       bell.style.transform = stand(x, y);
+      if (look)
+        bell.toggleAttribute(
+          "data-under",
+          behind(x, y, [28 * size.now, 28 * size.now]),
+        );
     }
-    signs.forEach((el) => {
+    signs.forEach((el, i) => {
       const n = Number(el.dataset.site);
       const [x, y] = world.screen(
         SITES[n][0],
@@ -1913,6 +1963,7 @@ export function realm({
         SITES[n][1],
       );
       el.style.transform = stand(x, y);
+      if (look) el.toggleAttribute("data-under", behind(x, y, sizes[i]));
     });
   }
   field.addEventListener("pointerdown", (e) => {
@@ -2187,6 +2238,7 @@ export function realm({
       ${n === HOSPITAL && level ? care.panel(t) : ""}
       ${n === PARK && level ? guns.panel(t) : ""}
       ${n === MOAT ? worksPanel(rule, level) : ""}
+      ${LINES[n] ? ongoing.line(t, LINES[n]) : ""}
       ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${workTag(job.done)}</div>` : ""}
       ${t.espera?.why && t.espera.what === n ? works.panel(t) : ""}
       ${action}
@@ -3266,7 +3318,7 @@ export function realm({
       tile(FACES[j.what] || "jinete"),
       plural(
         j.qty,
-        unitName(j.what, -1) ?? "carreta",
+        (unitName(j.what, -1) ?? "carreta").toLowerCase(),
         TROOPS[j.what].toLowerCase(),
       ),
     ];
@@ -3275,8 +3327,11 @@ export function realm({
   const driven = ({ animales }) =>
     animales ? `<small>Con ${lostAnimals([0, ...animales])}</small>` : "";
   /** Somebody of mine on their way: what for, with what and for how long. */
-  const journey = (m) => {
-    if (m.kind === "chasqui") return [];
+  const journey = (m, bare) => {
+    if (m.kind === "chasqui")
+      return bare
+        ? camp.errand(m, `<b>${safe(m.from || "Tu pueblo")}</b>`)
+        : [];
     const what = {
       mangrullo: "A levantar " + m.name,
       puesto: "A levantar " + m.name,
@@ -3302,11 +3357,12 @@ export function realm({
     }[m.kind];
     // Where they left from, for whoever has more than one place, and who goes.
     const from =
-        m.from && (state.towns.length > 1 || m.from !== state.towns[0]?.name)
+        m.from &&
+        (bare || state.towns.length > 1 || m.from !== state.towns[0]?.name)
           ? `Desde ${safe(m.from)}`
           : "",
       who = SOLDIERS.includes(m.kind) ? crew(m) : "";
-    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}</span>${clockTag(m.arrive)}</div>${recallable(m, state.towns) ? marchOrders(m, what) : ""}</div>`;
+    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}</span>${clockTag(m.arrive)}</div>${!bare && recallable(m, state.towns) ? marchOrders(m, what) : ""}</div>`;
   };
   /** The same about somebody who comes to one of my towns. */
   const visitor = (m) =>
@@ -3317,11 +3373,12 @@ export function realm({
     const place = m.place ?? state.towns.find((o) => o.id === m.town)?.name;
     return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark("ataca")}${tile(isRaid(m.user) ? "lanza" : "lancero")}<span>${marching(m, place ?? "tu pueblo")}</span>${clockTag(m.arrive)}</div></div>`;
   };
-  /** Everybody on the road, by the way they go. */
-  function traffic() {
+  /** Everybody on the road, by the way they go. `bare`, without what can be
+   * asked of them, and with those who are only told in the posta. */
+  function traffic(bare) {
     const rows = state.marches.map((m) => ({
       at: m.arrive,
-      html: attempt(() => journey(m), []),
+      html: attempt(() => journey(m, bare), []),
       way: wayOf(m, state.towns, town()),
     }));
     for (const m of state.incoming ?? [])
@@ -3330,9 +3387,59 @@ export function realm({
       rows.push({ at: m.arrive, html: attacker(m), way: "ataca" });
     const shown = rows.filter((r) => r.html.length);
     return shown.length
-      ? `<section class="roads"><h3>En camino</h3>${sorted(shown)}</section>`
+      ? `<section class="roads">${bare ? "<h2>En camino</h2>" : "<h3>En camino</h3>"}${sorted(shown)}</section>`
       : "";
   }
+  /** Where each kind of thing is made. */
+  const MAKERS = {
+    chasqui: POSTA,
+    lanza: FORGE,
+    mejora: FORGE,
+    pieza: PARK,
+    tropa: BARRACKS,
+  };
+  /** The places that show what they are making, and in what order. */
+  const LINES = {
+    [BARRACKS]: ["tropa"],
+    [PARK]: ["pieza"],
+    [POSTA]: ["chasqui"],
+  };
+  const ongoing = agenda({
+    ask: () => ask({ op: "estado" }, true),
+    attempt,
+    clockTag,
+    close: shut,
+    day,
+    faceOf,
+    icons: { wait: icon(Hourglass, 16), work: icon(Hammer, 16) },
+    making,
+    market: SHOP,
+    modal,
+    now,
+    plural,
+    safe,
+    siteOf: (j) => (j.kind === "obra" ? j.what : MAKERS[j.kind]),
+    soldiers: (k) => [
+      (unitName(k, -1) ?? "carreta").toLowerCase(),
+      (TROOPS[k] ?? "Soldados").toLowerCase(),
+    ],
+    state: () => state,
+    tile,
+    titleOf: (...a) => titleOf(...a),
+    traffic: () => traffic(true),
+    /** From one of its rows to the building, or to the place on the map. */
+    visit({ go, place, town: id }) {
+      if (go) {
+        switchTo("mapa");
+        chart.go(...go.split(",").map(Number), 15);
+        return;
+      }
+      here = Number(id);
+      switchTo("pueblo");
+      look({ site: Number(place) });
+    },
+    workTag,
+  });
   function overview() {
     const t = town();
     const lines = [];
@@ -3352,7 +3459,7 @@ export function realm({
     );
     return `${part(truce.line)}${[...attempt(perils, []), ...matters()].join("")}${part(() => advice(t))}
       ${lines.some(Boolean) ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
-      ${part(traffic)}
+      ${part(() => traffic())}
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${part(() => care.beds(t))}${part(() => arrivals(t))}${part(transfer)}</section>
       ${part(() => mounted.list(t))}${part(() => allies.list(t))}
       ${part(() => depot.brief())}
@@ -4597,8 +4704,10 @@ export function realm({
     attempt(overcast);
     if (!state.towns.length) return;
     attempt(counts);
-    for (const el of root.querySelectorAll("[data-until]"))
-      el.textContent = ("words" in el.dataset ? lasting : span)(
+    for (const el of document.querySelectorAll(
+      ":is(#realm, #dialog.enmarcha) [data-until]",
+    ))
+      el.textContent = ("lasting" in el.dataset ? lasting : span)(
         left(Number(el.dataset.until)),
       );
     if (!board.inert) attempt(reckon);
@@ -4632,6 +4741,10 @@ export function realm({
       b.hidden = !n;
       b.textContent = n > 99 ? "99+" : n;
     }
+    const busyness = running(state),
+      count = root.querySelector("#r-running b");
+    count.hidden = !busyness;
+    count.textContent = busyness > 99 ? "99+" : busyness;
     document.title =
       (alarms + fresh ? `(${alarms + fresh}) ` : "") + "Caudillos";
   }
@@ -4654,7 +4767,7 @@ export function realm({
     const leader = me();
     document.documentElement.style.setProperty(
       "--divisa",
-      livery[leader.faction].css,
+      cloth(leader.faction),
     );
     root.querySelector(".pennant").innerHTML = shield(
       leader.faction,
@@ -4669,7 +4782,7 @@ export function realm({
         .join(""),
       here,
     );
-    for (const b of root.querySelectorAll("nav button"))
+    for (const b of root.querySelectorAll("nav [data-tab]"))
       b.setAttribute("aria-pressed", b.dataset.tab === tab);
     pais.hidden = sources.hidden = tab !== "mapa";
     plots.hidden = tab !== "pueblo";
@@ -4691,6 +4804,7 @@ export function realm({
       tab === "charla" && (() => page.refresh()),
       show,
       badges,
+      ongoing.draw,
     ];
     for (const part of parts) if (part) attempt(() => part());
   }
@@ -4752,6 +4866,11 @@ export function realm({
       switchTo(b.dataset.tab);
       play();
     }
+  };
+  root.querySelector("#r-running").onclick = () => {
+    if (!state) return;
+    play();
+    ongoing.show();
   };
   root.querySelector("select").onchange = (e) => {
     here = Number(e.target.value);
@@ -4886,6 +5005,10 @@ export function realm({
           } else notice("Ahí no podés fundar. Elegí otra provincia.");
         });
         chart.clock = now;
+        chart.slips = () =>
+          hanging("#riches, #r-find, #sources").map((r) => ({
+            box: [r.left, r.top, r.right, r.bottom],
+          }));
         chart.meet = (rider) => look({ rider });
       }
       villageKey = "";
