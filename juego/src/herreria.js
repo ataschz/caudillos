@@ -1,6 +1,7 @@
 // The smithy on the board: the lances of the neighbours, who take them when
 // somebody attacks their town. Whatever else it makes is another section below,
 // with its own orders. The numbers are in reglas/milicia.blood.
+import { less, more } from "./cuenta.js";
 import { FORGE } from "./plano.js";
 import { recruitable } from "./poblacion.js";
 
@@ -73,7 +74,7 @@ export function smithy(on) {
       ${
         free
           ? `${on.priceTag(t, price)}
-      <div class="count"><input type="number" name="n${BATCH}" min="1" max="${Math.min(50, free)}" value="${count}" aria-label="Cantidad de lanzas"><button data-max="${BATCH}" data-n="${most}">Máx. ${most}</button><button class="go" data-do="lanzas">Forjar <small>${span(each)} cada una</small></button></div>
+      <div class="count">${less}<input type="number" name="n${BATCH}" min="1" max="${Math.min(50, free)}" value="${count}" aria-label="Cantidad de lanzas">${more}<button data-max="${BATCH}" data-n="${most}">Máx. ${most}</button><button class="go" data-do="lanzas">Forjar <small>${span(each)} cada una</small></button></div>
       <p class="why">${on.short(t, price)}</p>`
           : `<p class="why">${coming ? "Ya encargaste todas las que entran." : "No entran más. Ampliá la herrería."}</p>`
       }

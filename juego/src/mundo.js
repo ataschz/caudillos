@@ -1,6 +1,7 @@
 // The persistent world on screen: your settlements, the map of the viceroyalty
 // and the news. The server keeps the truth and Blood sets every price. Nothing
 // here has to stay open for the world to go on.
+import { less, more } from "./cuenta.js";
 import {
   Bell,
   Castle,
@@ -143,6 +144,7 @@ import {
   inWords,
   lesson,
   offer,
+  turn,
   worklist,
 } from "./obras.js";
 import { CAMP, veins } from "./vetas.js";
@@ -2199,7 +2201,8 @@ export function realm({
       if (n === MOAT) return worksAt(rule, l);
       return l ? `Carretas para ${fmt(rule(21, l))}` : "Sin carretas";
     };
-    let action;
+    let action,
+      lacking = "";
     if (held(t)?.what === n) action = works.panel(t);
     else if (next > 10) action = "<p>Ya está en el nivel máximo.</p>";
     else if (t.levels[HOME] < need)
@@ -2209,6 +2212,7 @@ export function realm({
         ? `<p>${edge.taken ? "Para trabajar otro lugar de las afueras" : "Para trabajar las afueras"} necesitás la comandancia en nivel ${edge.next}. Vos elegís cuál de los ${EAST.length}.</p><button class="quiet" data-site="${HOME}">Ver la comandancia</button>${glimpse(t, n, next)}`
         : `<p>Ya elegiste tus ${edge.taken} lugares de las afueras.</p>`;
     else {
+      lacking = turn(rule, t, n) === "ya" ? short(t, price) : "";
       const takes = buildTime(t, n, next),
         soon = t.levels.map((_, site) => planned(t, site));
       action = `<div class="step"><span>Nivel ${next}</span><b>${effect(next)}</b></div>
@@ -2229,6 +2233,11 @@ export function realm({
         ${reason(BUILDING, t)}${depot.bring(t, price)}`;
     }
     const recruits = n === BARRACKS && level ? [2, 3, 4] : [];
+    // People come here to recruit: a level that is still to be afforded folds.
+    const later =
+      recruits.length && lacking
+        ? `<details class="tuck upgrade" data-fold="ampliar" ${draft.ampliar ? "open" : ""}><summary>Ampliar al nivel ${next}<small>${lacking}</small></summary>${action}</details>`
+        : action;
     return `<header>${tile(face, me().faction)}<div><h2>${name}</h2><small>${level ? "Nivel " + level + ". " : ""}${about}</small></div></header>
       ${level && !over && !mineral(kind) ? `<div class="step"><span>Hoy${kind >= 0 && reaped(sums, t) < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level))}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
       ${pits.panel(t, n, kind, gives)}
@@ -2247,7 +2256,7 @@ export function realm({
       ${LINES[n] ? ongoing.line(t, LINES[n]) : ""}
       ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${workTag(job.done)}</div>` : ""}
       ${t.espera?.why && t.espera.what === n ? works.panel(t) : ""}
-      ${action}
+      ${later}
       ${recruits.length ? reason(TRAINING, t) : ""}
       ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${fmt(t.mouths - t.wagons)} en la tropa.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>${force.panel(t)}` : ""}
       ${recruits.map((k) => recruit(t, k)).join("")}
@@ -2334,7 +2343,7 @@ export function realm({
       ${matchup(k)}
       ${priceTag(t, price)}
       ${k === RIDER ? `<div data-mounts>${ranch.mounts(t, count)}</div>` : ""}
-      <div class="count"><input type="number" name="n${k}" min="1" max="50" value="${count}" aria-label="Cantidad de ${TROOPS[k].toLowerCase()}"><button data-max="${k}" data-n="${max}">Máx. ${max}</button><button class="go" data-do="train" data-k="${k}" ${spareRanks(state) ? "" : "disabled"}>Reclutar</button></div>
+      <div class="count">${less}<input type="number" name="n${k}" min="1" max="50" value="${count}" aria-label="Cantidad de ${TROOPS[k].toLowerCase()}">${more}<button data-max="${k}" data-n="${max}">Máx. ${max}</button><button class="go" data-do="train" data-k="${k}" ${spareRanks(state) ? "" : "disabled"}>Reclutar</button></div>
       <p class="why" data-toll="${k}">${levying(t, k, count)}</p></section>`;
   }
   const levying = (t, k, count) =>
@@ -4399,7 +4408,17 @@ export function realm({
           show();
         },
       );
-    else if (d.max) {
+    else if (d.step) {
+      const input = b.parentNode.querySelector("input"),
+        { min, max } = input;
+      input.value = clamp(
+        (Number(input.value) || 0) + Number(d.step),
+        Number(min) || 0,
+        max === "" ? Infinity : Number(max),
+      );
+      // As if it had been written.
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    } else if (d.max) {
       draft["n" + d.max] = Math.max(1, Number(d.n));
       show();
     } else if (d.all) {

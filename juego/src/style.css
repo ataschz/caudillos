@@ -3251,7 +3251,40 @@ button.chief:hover {
   gap: 8px;
   align-items: center;
 }
-.count button:not(.go),
+/* One more and one less, for the finger. */
+.count [data-step] {
+  display: none;
+}
+@media (max-width: 860px), (pointer: coarse) {
+  .count {
+    grid-template-columns: 44px minmax(0, 1fr) 44px auto;
+  }
+  #board .count input {
+    height: 44px;
+    text-align: center;
+  }
+  .count button:not(.go) {
+    display: block;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .count [data-step] {
+    background: var(--alto);
+    border: 1px solid var(--linea);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .count [data-step]:active {
+    background: var(--toque);
+  }
+  #board .count .go {
+    grid-column: 1/-1;
+    min-height: 46px;
+    margin: 0;
+  }
+}
+.count button:not(.go, [data-step]),
 .army label button {
   color: var(--apagado);
   text-decoration: underline;
@@ -6548,6 +6581,17 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   padding: 10px 0;
   color: var(--apagado);
   cursor: pointer;
+}
+.upgrade {
+  margin-top: 10px;
+}
+.upgrade summary {
+  color: inherit;
+  font-weight: 700;
+}
+.upgrade small {
+  float: right;
+  font-weight: 500;
 }
 .tuck form {
   display: grid;
