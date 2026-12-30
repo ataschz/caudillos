@@ -6547,3 +6547,60 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
     display: none;
   }
 }
+
+/* ---- What goes on, and the log ---- */
+#dialog.enmarcha {
+  width: min(520px, 96%);
+}
+.enmarcha section + section {
+  margin-top: 20px;
+}
+.enmarcha h2 {
+  margin: 0 0 4px;
+  font-size: 21px;
+}
+.enmarcha h4 {
+  margin: 10px 0 2px;
+  font-size: 13px;
+}
+.enmarcha .line {
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 0;
+  border-top: 1px solid var(--linea);
+  text-align: left;
+  font-size: 14px;
+}
+.enmarcha .trip {
+  border: 0;
+}
+.enmarcha .line > svg {
+  flex: none;
+  width: 20px;
+  margin: 0 2px;
+}
+.enmarcha .line .tile {
+  flex: none;
+}
+.enmarcha .line > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.enmarcha .line > time {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+:is(.enmarcha, .queue) .line small time {
+  color: inherit;
+  font: inherit;
+}
+.queue .line > svg,
+.queue .line .tile {
+  flex: none;
+}
+/* It only counts, so it does not call like the ones that wait for somebody. */
+#r-running b {
+  background: var(--linea);
+  color: var(--hueso);
+}
