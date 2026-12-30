@@ -65,6 +65,8 @@ La salida siguiente arranca como la última: quién dirige y si en los puestos d
 | Uno solo   | En tiempo real, y la IA maneja al ausente               |
 | Nadie      | Se calcula con la fuerza de cada bando y algo de suerte |
 
+Un ejército no tiene tope. Pelean a la vez 90 de los que atacan y 110 de los que defienden; los demás esperan en la reserva y van entrando a medida que caen los de adelante. Los que no llegan a entrar vuelven enteros. Los números están en [docs/reservas.md](docs/reservas.md).
+
 Importa qué tropa mandás. A igual costo, cada una le gana a otra y pierde con la tercera:
 
 | Tropa    | Le gana al | Por qué                                 |

@@ -699,6 +699,7 @@ pub fn command(mut w: [f64], op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
     if op == 13 { return eyes(w,a.to_u64()) }
     if op == 14 { return height(w,a,b) }
     if op == 16 { return spinney(w,a.to_u64(),b.to_u64()) }
+    if op == 17 { return waiting_of(w,a,b.to_u64()) }
     if op == 15 { return if grove(w,a,b) { 1.0 } else { 0.0 } }
     let i = a.to_u64()
     if op == 8 { return cancel_training(mut w,i,b.to_u64()) }

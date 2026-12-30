@@ -808,11 +808,22 @@ function apart(battle: Battle, outcome: Outcome) {
   return {
     alone: {
       battle: { ...battle, foe: mine },
-      outcome: { ...outcome, foe: alive },
+      outcome: {
+        ...outcome,
+        foe: alive,
+        // Each waited in the same proportion.
+        fresh: outcome.fresh?.map((n, k) =>
+          Math.min(alive[k], Math.floor((n * mine[k]) / battle.foe[k]))
+        ) as Troops | undefined,
+      },
     },
     others,
   };
 }
+/** Whether a side is more than those who fight at once. It never was before there
+ * were reserves, so the battles from then go on as they began. */
+const packed = ({ foe, trip, troops }: Battle) =>
+  heads(troops) + (trip.allied ?? 0) > rule(26, 0) || sum(foe) > rule(26, 1);
 /** Of some defenders, those who are not lent. */
 const own = (foe: Troops, aids: Aid[] = []) =>
   together(aids).map((n, k) => foe[k] - n) as Troops;
@@ -5777,12 +5788,6 @@ export class Mundo {
       refuse("Los auxiliares están peleando. Esperá a que termine la batalla.");
     }
     const { n } = riders;
-    const most = rule(26, 0);
-    if (heads(troops) + n > most) {
-      refuse(
-        `Un ejército lleva hasta ${most} soldados, contando los auxiliares.`
-      );
-    }
     const least = rule(403, n);
     if (kind === "ataque" && sum(troops.slice(0, 3)) < least) {
       refuse(
@@ -8145,13 +8150,14 @@ export class Mundo {
     if (!(sum(troops) || hero)) {
       refuse("Elegí al menos un soldado.");
     }
-    if (heads(troops) > rule(26, 0)) {
-      const also = [party && "la partida", troops[GUNS] && "los artilleros"]
-        .filter(Boolean)
-        .join(" y ");
-      refuse(
-        `Un ejército lleva hasta ${rule(26, 0)} soldados${also ? `, contando ${also}` : ""}.`
-      );
+    // As many as one likes: who does not fit at once waits for a place in the
+    // battle. See reservas.blood, that can only count so many of each kind.
+    if (troops.slice(0, 3).some((n) => n > rule(26, 2))) {
+      refuse(`Un ejército lleva hasta ${rule(26, 2)} de cada tropa.`);
+    }
+    const guns = Math.floor(rule(26, 0) / rule(311));
+    if (troops[GUNS] > guns) {
+      refuse(`Un ejército lleva hasta ${guns} cañones.`);
     }
     if (party && this.fighting(town.id)) {
       refuse("Tu partida está peleando. Esperá a que termine la batalla.");
@@ -9811,14 +9817,19 @@ export class Mundo {
     return outsider(foeowner) ? Number(foeowner?.slice(2)) : rule(15, x, y);
   }
 
-  /** The walls have a limit; past it, everyone sends a fair share. First the
-   * soldiers of the town, and then each of those who were lent to it. */
+  /** Everybody defends, in turns if they do not fit: see reservas.blood. First the
+   * soldiers of the town, and then each of those who were lent to it. Only past
+   * what a battle can count does each one send a fair share. */
   private defenders(town: Town, lent: Guest[]): Troops[] {
     const all = [
       town.troops.slice(0, 3) as Troops,
       ...lent.map(({ troops }) => troops),
     ];
-    const share = Math.min(1, rule(26, 1) / Math.max(1, sum(all.map(sum))));
+    const most = Math.max(
+      1,
+      ...[0, 1, 2].map((k) => sum(all.map((t) => t[k])))
+    );
+    const share = Math.min(1, rule(26, 2) / most);
     return all.map(
       (troops) => troops.map((n) => Math.floor(n * share)) as Troops
     );
@@ -9875,6 +9886,7 @@ export class Mundo {
         ],
         {
           allied: [{ hold, n: allied }, foeallied],
+          crowded: packed(battle),
           guns: [battle.troops[GUNS], battle.trip.guns ?? 0],
           kits: [battle.trip.kit, battle.trip.foekit],
           militia: battle.trip.militia ?? 0,
@@ -10359,7 +10371,7 @@ export class Mundo {
     now: number
   ) {
     town.rest = now;
-    const saved = conquered ? this.spared(battle, town) : undefined;
+    const saved = conquered ? this.spared(battle, town, outcome) : undefined;
     if (outcome.won && !conquered) {
       const taken = this.plunder(battle, town, outcome, now);
       town.res = town.res.map((v, r) => v - taken[r]) as Goods;
@@ -10455,7 +10467,11 @@ export class Mundo {
   /** Those who were not at their post, who found no room on the walls or who came
    * when it had begun, with what these brought. They did not fight, and leave
    * before it changes hands. */
-  private spared({ foeowner, trip }: Battle, town: Town) {
+  private spared(
+    { foeowner, trip }: Battle,
+    town: Town,
+    { fresh = [0, 0, 0] }: Outcome
+  ) {
     const { apart = [0, 0, 0], before } = trip;
     if (!before) {
       // It had begun before anybody took note of who was there.
@@ -10467,7 +10483,10 @@ export class Mundo {
       Math.max(0, n - before.crowd[k])
     ) as Army;
     // Only soldiers go. Whatever else was there stays with the city.
-    const crowd = army(town.troops.slice(0, 3).map((n, k) => n - rest[k]));
+    // With them, those who went out and were still waiting for a place.
+    const crowd = army(
+      town.troops.slice(0, 3).map((n, k) => n - rest[k] + fresh[k]) as Troops
+    );
     const drove = {
       horses: Math.max(0, town.herd.horses - before.horses),
       mules: Math.max(0, town.herd.mules - before.mules),

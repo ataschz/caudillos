@@ -20,6 +20,24 @@ export const UPDATES = [
     ],
   },
   {
+    id: "2026-12-30-33",
+    title: "Ejércitos de cualquier tamaño",
+    items: [
+      {
+        title: "Ya no hay un tope de 90",
+        text: "Mandá a todos los que quieras en un solo ataque. En el campo pelean 90 a la vez y los demás esperan en la reserva: entran por tu lado a medida que caen los de adelante. La idea salió del Discord.",
+      },
+      {
+        title: "Los pueblos también se defienden con todos",
+        text: "Pelean 110 a la vez y el resto va entrando. Antes, los que no tenían lugar se quedaban mirando.",
+      },
+      {
+        title: "Cuántos te quedan",
+        text: "Durante la batalla, debajo de tu tropa, dice cuántos hay en reserva. Tocalo para ver quiénes son. La reserva del otro no se ve.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-32",
     title: "Defender a los tuyos",
     items: [

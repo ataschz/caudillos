@@ -76,7 +76,7 @@ test "Gear is of no use against the troop that beats each one" {
     let w = Vec.filled<f64>(8192,0.0)
     let aux = Vec.filled<f64>(9600,0.0)
     for side in 0..2u64 { for k in 0..3u64 { aux[IDS+4+side*6+k] = 1.0 } }
-    deploy(mut w,aux)
+    deploy(mut w,mut aux)
     for side in 0..2u64 { assert w[base(side.to_f64())] == 0.0 && w[base(side.to_f64())+1] == 0.0 }
     let i: u64 = 32
     while i < w[0].to_u64() {

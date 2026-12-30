@@ -251,7 +251,7 @@ test "Two armies always meet, however well one hides" {
         aux[IDS+4] = 14.0
         aux[IDS+6] = 4.0
         aux[IDS+10] = 3.0
-        deploy(mut w,aux)
+        deploy(mut w,mut aux)
         // A person hides them in a corner and does nothing else.
         issue(mut w,mut aux,1.0,8,0,0,0.0,0.0,0.0)
         let i: u64 = 32

@@ -245,8 +245,14 @@ async function calling(t) {
   assert.equal(now.mouths, was.mouths);
   assert.deepEqual(state.tropa, before.tropa);
   await ask(0, talk("auxiliares"), "Ya tenés auxiliares");
-  const many = [rule(26, 0) - SENT + 1, 0, 0];
-  await ask(0, march(many), "contando los auxiliares");
+  // Not from the start: so many leave the mine short of hands, and its decline
+  // would move the balance above by itself.
+  const many = rule(26, 2) + 1;
+  await edit([
+    "UPDATE town SET troops=? WHERE id=1",
+    [JSON.stringify([many, 20, 10, 0])],
+  ]);
+  await ask(0, march([many, 0, 0]), "de cada tropa");
   state = await ask(0, talk("despedir"));
   assert.equal(state.auxiliares, undefined);
   assert.equal(last(state, "auxiliares").why, "volver");

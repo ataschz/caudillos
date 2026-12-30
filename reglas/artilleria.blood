@@ -180,7 +180,7 @@ test "A gun waits to settle, breaks a tower from beyond its reach and hurts who 
     let aux = Vec.filled<f64>(9600,0.0)
     let g = Vec.filled<u16>(553024,0u16)
     aux[IDS] = 1.0
-    deploy(mut w,aux)
+    deploy(mut w,mut aux)
     w[15] = 0.0
     w[27] = 0.0
     let piece = spawn(mut w,CANNON,0.0,-20.0,0.0)
@@ -199,7 +199,7 @@ test "A gun waits to settle, breaks a tower from beyond its reach and hurts who 
     assert w[piece+2] < -8.0
     // Three men shoulder to shoulder fall to the same ball; a far one does not.
     aux[IDS] = 1.0
-    deploy(mut w,aux)
+    deploy(mut w,mut aux)
     w[15] = 0.0
     w[27] = 0.0
     piece = spawn(mut w,CANNON,0.0,0.0,0.0)
@@ -214,7 +214,7 @@ test "Nobody is safer than right next to a gun, and one rider takes it" {
     let aux = Vec.filled<f64>(9600,0.0)
     let g = Vec.filled<u16>(553024,0u16)
     aux[IDS] = 1.0
-    deploy(mut w,aux)
+    deploy(mut w,mut aux)
     w[15] = 0.0
     w[27] = 0.0
     spawn(mut w,CANNON,0.0,0.0,0.0)
@@ -231,7 +231,7 @@ test "Told to hold fire it does not shoot, and it never leaves after anybody" {
     let g = Vec.filled<u16>(553024,0u16)
     for mood in 0..4u64 {
         aux[IDS] = 1.0
-        deploy(mut w,aux)
+        deploy(mut w,mut aux)
         w[15] = 0.0
         w[27] = 0.0
         let piece = spawn(mut w,CANNON,0.0,0.0,0.0)

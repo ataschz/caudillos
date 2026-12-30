@@ -4,9 +4,8 @@
 namespace dominios
 
 /// Lent soldiers that a town may have at once, whoever sends them. Those on
-/// their way count, and also those who do not fit at the walls and only fight
-/// when another one falls: with more, a big faction could make a town that
-/// nobody can beat. Half of a full wall.
+/// their way count, and also those who wait in reserve: with more, a big faction
+/// could make a town that nobody can beat. Half of those who defend at once.
 const LENT: f64 = 55.0
 /// Hours they stay, unless they are asked for again.
 const LOAN: f64 = 48.0

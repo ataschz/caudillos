@@ -54,7 +54,7 @@ test "Neighbours with a lance fight as lancers do, though worse" {
     aux[IDS+4] = 3.0
     aux[IDS+10] = 2.0
     aux[IDS+CALLED] = 4.0
-    deploy(mut w,aux)
+    deploy(mut w,mut aux)
     assert soldiers(w,0.0) == 3.0 && soldiers(w,1.0) == 6.0
     let levies: f64 = 0.0
     let i: u64 = 32

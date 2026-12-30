@@ -19,7 +19,7 @@ Se van solos si el pueblo se queda sin comida, si no hay oro para pagarles o si 
 
 ## En la batalla
 
-- En la defensa entran hasta 110. Si entre todos son más, cada uno pone su parte y el resto espera adentro, para el ataque siguiente.
+- En la defensa pelean 110 a la vez. Si entre todos son más, el resto espera atrás y va entrando a medida que caen los de adelante ([reservas.md](reservas.md)).
 - Pelean con las armas del pueblo que defienden, porque un bando lleva un solo equipo. Los vecinos con lanza salen igual que antes.
 - Si nadie dirige, la batalla se resuelve sola contando a todos.
 - Las bajas se reparten en proporción a cuántos puso cada uno, por tipo de tropa.
