@@ -1,5 +1,7 @@
 # La tropa prestada
 
+Hay dos maneras de defender el pueblo de otro: mandarle la tropa que pidió, o mandarla [sin que la pida](#la-que-nadie-pidió). Lo que sigue vale para las dos, salvo donde esa parte dice otra cosa.
+
 Desde un grupo de la charla se pueden pedir soldados para defender un pueblo, igual que se piden recursos. Quien los manda los presta: siguen siendo suyos. Las reglas están en [reglas/auxilio.blood](../reglas/auxilio.blood), el servidor en [auxilio.ts](../servidor/src/auxilio.ts) y [apoyo.ts](../servidor/src/apoyo.ts), y lo que se ve en [auxilio.js](../juego/src/auxilio.js).
 
 ## Cómo funciona
@@ -37,7 +39,41 @@ Se van solos si el pueblo se queda sin comida, si no hay oro para pagarles o si 
 | El pueblo está recién fundado          | Se puede pedir igual. No ocupan lugar, pero comen de lo poco que hay.       |
 | Hay cañones, Cabildo o afueras         | No cambia nada: la tropa prestada no cuenta como gente ni tropa del pueblo. |
 
+## La que nadie pidió
+
+Al tocar un pueblo ajeno de la propia facción, el panel tiene **Mandar a defender**. Sirve cuando el dueño no está. El servidor la guarda junto con la prestada, y la reconoce porque tiene víveres propios.
+
+| Qué              | Cómo                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A qué pueblos    | Los de un caudillo de la misma facción que uno ya conoce. Si es enemigo, propio, está vacío o no se conoce, el servidor contesta lo mismo, para que el error no sirva para espiar.                     |
+| Cuántos          | Hasta 110 por pueblo, sumando los de todos y los que vienen. Es una defensa completa. No cuentan para los 55 que se pueden pedir. Al que no entra, el servidor no le dice cuántos hay.                 |
+| Qué comen        | Solo los víveres que les dio su pueblo al salir, en el camino y allá. Quien los recibe no gasta nada. El panel propone ida, vuelta y un día allá, y no deja salir sin lo que hace falta para llegar.   |
+| Cuánto se quedan | Mientras les dure la comida. Quien los mandó ve hasta cuándo puede llamarlos sin que se muera nadie.                                                                                                   |
+| Si se termina    | Salen de vuelta. Aguantan 2 horas del mundo sin comer; después muere por hora el 10 % de los que eran, y a las 12 horas no queda nadie. Llega un parte con los que murieron.                           |
+| Cómo vuelven     | Quien los mandó los llama cuando quiere. Quien los tiene los manda de vuelta cuando quiere, también si todavía están en camino. Se llevan lo que les queda. En medio de una batalla no se mueve nadie. |
+| Contra el abuso  | Hasta 3 envíos por día de cada caudillo a cada pueblo. Si el dueño los devuelve, hay que esperar un día para mandarle otra vez.                                                                        |
+| Cómo se cortan   | En la Comandancia, **Tropa que no pediste**. Viene abierto. Al cerrarlo se vuelven los que ya estaban y los que venían. Los pedidos siguen igual.                                                      |
+| Qué se avisa     | Al dueño, cuando salen y cuando llegan, con la aclaración de que no los pidió. A quien los manda, lo mismo que con la prestada: cómo les fue y nada de lo que hay en el pueblo ni de quién viene.      |
+
+También se van si no hay oro para el sueldo en su pueblo o si alguno de los dos cambia de facción. En el camino no pelean: en un puesto con peaje, pagan o lo rodean.
+
+**Por qué 110.** Sin tope, cada soldado de más adentro le costaba al que ataca cerca de uno y medio. La tropa afuera come lo mismo que en su casa, así que la comida no frenaba a una facción organizada. Lo simulamos con batallas que se resuelven solas, 2.000 series por renglón, ataques seguidos de 90 y tropa en partes iguales. Los caídos son los del que ataca hasta vaciar el pueblo:
+
+| Sin pedir adentro | Pueblo de nivel 5, 54 propios | Pueblo de nivel 8, 90 propios |
+| ----------------- | ----------------------------- | ----------------------------- |
+| 0                 | 1 ataque, 33 caídos           | 2 ataques, 101 caídos         |
+| **110, el tope**  | 3 ataques, 200 caídos         | 4 ataques, 261 caídos         |
+| 110 y 55 pedidos  | 4 ataques, 284 caídos         | 5 ataques, 342 caídos         |
+| 300               | 6 ataques, 485 caídos         | 7 ataques, 542 caídos         |
+| 600               | 12 ataques, 929 caídos        | 12 ataques, 986 caídos        |
+
+**Los relevos** no tienen una regla aparte: los que vienen ya ocupan su lugar, así que con el pueblo lleno hay que esperar a que se vayan algunos.
+
+Los números están al final de [reglas/auxilio.blood](../reglas/auxilio.blood) y los límites en [arrimo.ts](../servidor/src/arrimo.ts).
+
 ## El tope
+
+Vale para la tropa que se pide desde un grupo.
 
 Un pueblo puede tener **55 soldados prestados**, sumando los que están, los que vienen y los que esperan adentro. Son la mitad de una defensa completa. Sin contar a los que esperan, una facción grande podría dejar cientos en un pueblo y no habría forma de tomarlo.
 

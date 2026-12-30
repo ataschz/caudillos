@@ -30,6 +30,8 @@ export const ORDERS = {
   apoyar: "Mandar ayuda a un amigo",
   desistir: "Cerrar un pedido de ayuda",
   devolver: "Hacer volver tropa prestada",
+  defender: "Mandar a defender sin pedido",
+  tranquera: "Recibir o no tropa sin pedido",
   pedir: "Pedir ayuda a un grupo",
   acopiar: "Traer de una casa de comercio",
   cabildo: "Responder un asunto del Cabildo",

@@ -57,7 +57,8 @@ interface Host<T extends Place> {
   haste: () => number;
   /** Soldiers leave for the town of a friend. */
   lend: (from: T, to: T, troops: Troops, id: string, now: number) => void;
-  /** Those lent to a town, there or on their way, and by whom. */
+  /** Those lent to a town that asked for them, there or on their way, and by
+   * whom. */
   lent: (town: T) => [owner: string, many: number][];
   /** What the towns of somebody make in an hour. */
   makes: (owner: string) => number;
@@ -76,7 +77,7 @@ const amount = (n: unknown): n is number =>
   Number.isInteger(n) && (n as number) > 0 && (n as number) <= 1e6;
 
 /** Soldiers of the three kinds, if that is what an order has. */
-const readTroops = (list: unknown): Troops | undefined =>
+export const readTroops = (list: unknown): Troops | undefined =>
   Array.isArray(list) &&
   list.length === 3 &&
   list.every((n) => Number.isInteger(n) && n >= 0 && n <= 1000)

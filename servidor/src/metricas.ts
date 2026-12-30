@@ -61,6 +61,8 @@ export const ORDERS: ReadonlySet<unknown> = new Set([
   "apoyar",
   "desistir",
   "devolver",
+  "defender",
+  "tranquera",
   "nombrar",
   "postura",
   "volver",
