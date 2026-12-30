@@ -1092,7 +1092,7 @@ kbd {
 .switched .switches {
   grid-template-columns: 1fr;
 }
-.looks .switches {
+:is(.looks, .colours) .switches {
   grid-template-columns: 1fr 1fr;
 }
 .graphics small {
@@ -2441,7 +2441,7 @@ kbd {
   padding-right: 0;
 }
 #plots .shut:not(:hover, .chosen) {
-  opacity: 0.78;
+  opacity: 0.88;
 }
 #plots button:hover,
 #plots .chosen {
@@ -3228,7 +3228,7 @@ button.chief:hover {
   margin: 0;
 }
 .recruit.off {
-  opacity: 0.65;
+  opacity: 0.8;
 }
 .recruit small {
   display: block;
@@ -4274,8 +4274,9 @@ button.line b {
 #talk .flag {
   flex: none;
   display: inline-block;
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 12.6px;
+  vertical-align: -2px;
 }
 #talk .lines,
 #talk .sheet {
@@ -4547,7 +4548,7 @@ button.line b {
   overflow-wrap: anywhere;
 }
 #talk .line .flag {
-  margin: 0 7px 0 -16px;
+  margin: 0 5px 0 -16px;
 }
 #talk .line :is(b, .who) {
   margin-right: 4px;
@@ -4561,8 +4562,20 @@ button.line b {
   display: block;
   color: var(--suave);
   font-size: 14px;
+}
+/* Everything in it, or the names and addresses would be left out of a copy. */
+#talk .said,
+#talk .said * {
   user-select: text;
   -webkit-user-select: text;
+}
+#talk .said a {
+  color: var(--oro);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#talk .said a:hover {
+  text-decoration-thickness: 2px;
 }
 #talk .line.mine p span {
   color: var(--hueso);

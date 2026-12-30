@@ -11,12 +11,14 @@ import {
   SmilePlus,
   Users,
 } from "lucide";
-import { calling, CROWD, KINDS } from "./charla.js";
+import { marking } from "./casillas.js";
+import { calling, KINDS } from "./charla.js";
+import { said } from "./dicho.js";
 import { civs, safe } from "./game.js";
 import { insignia, meritOf } from "./insignia.js";
 import { honour, titleOf } from "./invitaciones.js";
 import { size } from "./tamano.js";
-import { livery } from "./world.js";
+import { flag } from "./pano.js";
 
 const WHY = [
   ["insultos", "Insultos"],
@@ -49,6 +51,8 @@ const TEAM = [
 ];
 /** A run of messages of one person carries the name once, if they came close. */
 const RUN = 10 * 60_000;
+/** What a click on the words waits, in ms: two of them mark one to copy it. */
+const TWICE = 250;
 const follows = (m, before) =>
   Boolean(before) &&
   !m.quiet &&
@@ -78,8 +82,6 @@ const roomName = (r) =>
     : r.room === "faccion"
       ? "Facción"
       : safe(r.group?.name ?? r.other.user);
-const flag = (faction) =>
-  `<i class="flag" style="background:${livery[faction].css}"></i>`;
 /** Those who brought friends to the game wear laurels next to their name. */
 const laurel = ({ brought }) =>
   brought
@@ -90,28 +92,6 @@ const faces = (r) =>
   (r.n > r.who.length ? ` y ${r.n - r.who.length} más` : "");
 /** Whoever calls everybody does it as an admin. */
 const rank = (m) => (m.all ? `<em class="rank">Admin</em>` : "");
-const EVERYBODY = new RegExp(
-  `(^|[^\\p{L}\\p{M}\\p{N}_@])(@(?:${CROWD.join("|")}))(?![\\p{L}\\p{M}\\p{N}_])`,
-  "giu",
-);
-/** What was said, with the names it calls. They are only letters and numbers. */
-function said(m, user) {
-  const plain = safe(m.text),
-    text = m.all
-      ? plain.replace(
-          EVERYBODY,
-          `$1<mark${m.called ? ' class="me"' : ""}>$2</mark>`,
-        )
-      : plain;
-  return m.names?.length
-    ? text.replace(
-        new RegExp(`(^|[^\\w@])@(${m.names.join("|")})(?!\\w)`, "gi"),
-        (_, before, name) =>
-          `${before}<mark${name.toLowerCase() === user?.toLowerCase() ? ' class="me"' : ""}>@${name}</mark>`,
-      )
-    : text;
-}
-
 /** Leaves as they are the lines that did not change, and the focus with them. */
 function fill(box, items) {
   const old = new Map([...box.children].map((n) => [n.dataset.key, n])),
@@ -179,7 +159,8 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
     offered = [], // names offered to finish an @
     choice = 0,
     asked = "",
-    timer;
+    timer,
+    touch; // a click on the words, in case another one follows
 
   // The keyboard of a phone takes half of the room: the last line stays.
   new ResizeObserver(() => {
@@ -240,7 +221,7 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
       { last, n } = m.answers ?? {};
     const own = view ? 0 : (talk.threads.get(m.id)?.unread ?? 0);
     return `<div class="line${m.mine ? " mine" : ""}${active ? " open" : ""}${can ? " can" : ""}${talk.forMe(m) ? " named" : ""}${m.all ? " call" : ""}${follows(m, before) ? " same" : ""}" data-id="${m.id}">
-      <p>${flag(m.faction)}${can ? `<button class="who" aria-expanded="${active}">${safe(m.user)}</button>` : `<b>${safe(m.user)}</b>`}${insignia(m.user)}${laurel(m)}${rank(m)} <span>${said(m, talk.user)}</span></p><time>${day(m.at)}</time>${
+      <p>${flag(m.faction)}${can ? `<button class="who" aria-expanded="${active}">${safe(m.user)}</button>` : `<b>${safe(m.user)}</b>`}${insignia(m.user)}${laurel(m)}${rank(m)} <span class="said">${said(m, talk.user)}</span></p><time>${day(m.at)}</time>${
         talk.settings && !active
           ? `<div class="quick" aria-hidden="true"><button tabindex="-1" title="Reaccionar">${icon(SmilePlus)}</button>${view || letter() ? "" : `<button tabindex="-1" data-act="responder" title="Responder">${icon(MessageSquareReply)}</button>`}</div>`
           : ""
@@ -276,10 +257,10 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
         ? ""
         : `<p class="empty">Cuando alguien te nombre con @ o responda en un hilo tuyo, lo vas a encontrar acá.</p>`) +
       (mentions.length
-        ? `<h3>Te nombraron</h3>${mentions.map((m) => `<button class="row${fresh.has(m.id) ? " new" : ""}" data-jump="${m.id}"><small>${flag(m.faction)}<b>${safe(m.user)}</b>${insignia(m.user)}${rank(m)} ${m.all ? "a todos " : ""}en ${m.thread ? "un hilo de " : ""}${place(m)}<time>${day(m.at)}</time></small><span>${said(m, talk.user)}</span></button>`).join("")}`
+        ? `<h3>Te nombraron</h3>${mentions.map((m) => `<button class="row${fresh.has(m.id) ? " new" : ""}" data-jump="${m.id}"><small>${flag(m.faction)}<b>${safe(m.user)}</b>${insignia(m.user)}${rank(m)} ${m.all ? "a todos " : ""}en ${m.thread ? "un hilo de " : ""}${place(m)}<time>${day(m.at)}</time></small><span>${said(m, talk.user, false)}</span></button>`).join("")}`
         : "") +
       (threads.length
-        ? `<h3>Tus hilos</h3>${threads.map((o) => `<button class="row${o.unread ? " new" : ""}" data-unfold="${o.id}"><small>${flag(o.faction)}<b>${safe(o.user)}</b>${insignia(o.user)} en ${place(o)}${o.unread ? `<i class="fresh">${count(o.unread)} sin leer</i>` : ""}</small><span>${said(o, talk.user)}</span></button>`).join("")}`
+        ? `<h3>Tus hilos</h3>${threads.map((o) => `<button class="row${o.unread ? " new" : ""}" data-unfold="${o.id}"><small>${flag(o.faction)}<b>${safe(o.user)}</b>${insignia(o.user)} en ${place(o)}${o.unread ? `<i class="fresh">${count(o.unread)} sin leer</i>` : ""}</small><span>${said(o, talk.user, false)}</span></button>`).join("")}`
         : "")
     );
   }
@@ -469,7 +450,7 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
       sheet.querySelector("[name=note]").value = note.text;
       tune();
     }
-    if (same) sheet.querySelector(same)?.focus({ preventScroll: true });
+    if (same) resume(sheet.querySelector(same), { preventScroll: true });
   }
 
   // Drawing -----------------------------------------------------------------
@@ -823,6 +804,7 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
     notice(said ?? "Salieron las carretas.", 3000);
     if (view === "give") close();
   }
+  const resume = marking(sheet);
   sheet.onsubmit = (e) => {
     e.preventDefault();
     const t = e.target.dataset.do;
@@ -895,6 +877,9 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
     }
   };
   lines.onclick = (e) => {
+    // An address opens by itself, and nothing else happens.
+    if (e.target.closest("a")) return;
+    clearTimeout(touch);
     const b = e.target.closest("button"),
       line = e.target.closest(".line");
     const { close: shut, give } = b?.dataset ?? {};
@@ -933,15 +918,32 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
     } else {
       // Marking text to copy it is not asking for the actions.
       if (!b && (String(getSelection()) || e.target.closest(".acts"))) return;
-      open = open === m.id ? 0 : m.id;
-      why = false;
+      // Opening them at once would move the words before the second click.
+      if (e.target.closest(".said") && e.pointerType !== "touch") {
+        if (e.detail < 2)
+          touch = setTimeout(() => {
+            if (line.isConnected && !String(getSelection())) turn(m);
+          }, TWICE);
+        return;
+      }
+      return turn(m, b);
     }
     draw(true);
+    reveal(b && !kind);
+  };
+  /** Opens or closes the actions of a message. */
+  function turn(m, focus) {
+    open = open === m.id ? 0 : m.id;
+    why = false;
+    draw(true);
+    reveal(focus);
+  }
+  function reveal(focus) {
     const now = lines.querySelector(".line.open");
-    if (b && !kind) now?.querySelector(why ? "[data-why]" : ".who")?.focus();
+    if (focus) now?.querySelector(why ? "[data-why]" : ".who")?.focus();
     // On a phone lying down they may not fit together with the message.
     now?.querySelector(".acts").scrollIntoView({ block: "nearest" });
-  };
+  }
 
   // Writing -----------------------------------------------------------------
   /** Offers names while an @ is being written. */

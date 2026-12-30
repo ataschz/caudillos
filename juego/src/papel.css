@@ -22,6 +22,8 @@
   --lapiz: #6b4f31;
   --laurel: #8a5a14;
   --vida: #5d7a2c;
+  /* What goes well. */
+  --hierba: #344f18;
   --penumbra: #0000, #0009;
   --velo: #170b04a6;
   --fondo: #e5d4ac;
@@ -66,8 +68,8 @@
   --aviso: #7d3f0c;
   --falta: var(--punzo);
   --oro: #6b390b;
-  --bien: #344f18;
-  --amigo: #344f18;
+  --bien: var(--hierba);
+  --amigo: var(--hierba);
   --sobre: #e8cf9b;
   color: var(--tintero);
   color-scheme: light;
@@ -442,7 +444,7 @@
     0 0 2px #000a;
 }
 #plots button:is(*, .ready, .doing, .empty, .shut) :is(b, b svg) {
-  color: #fff0d8;
+  color: #fff6e6;
 }
 /* Bright wax is what can be built, enlarged or left waiting now, dull wax what
    cannot. Red is kept for what calls: an attack, a battle, something not
@@ -457,6 +459,7 @@
   color: var(--aviso);
 }
 #plots .ready b {
+  --muesca: -3px 3px;
   background: var(--lacre-castano) center / 100% 100%;
 }
 #plots :is(.empty.ready, .doing) b {

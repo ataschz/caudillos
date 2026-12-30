@@ -10,6 +10,60 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-22",
+    title: "Colores para daltónicos",
+    items: [
+      {
+        title: "Colores bien distintos",
+        text: "En el menú, en Colores, elegí Bien distintos. Las facciones usan paños que no se confunden entre sí, y los avisos cambian el verde por azul. Se cambia al momento, también en plena batalla, y queda guardado en tu aparato.",
+        poster: AT + "2026-12-30-22-colores.jpg",
+        alt: "El mismo mapa con los colores comunes y con los bien distintos",
+      },
+      {
+        title: "Señales para todos",
+        text: "Aunque no lo actives, ya no hace falta el color para entender. En batalla, los rivales pisan un aro cortado y su barra de vida va en tramos. Lo que te falta va subrayado, lo que podés mejorar lleva una flechita, y en el mapa cada facción tiene su escudo con un dibujo propio.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-21",
+    title: "Quién defiende una ciudad libre",
+    items: [
+      {
+        title: "La guarnición sigue ahí",
+        text: "Podés mandar la tropa sin tu caudillo. Para tomar una ciudad libre tenés que vencer a su guarnición. Si rechaza tu ataque, ahora el parte te lo dice.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-20",
+    title: "Enlaces en la charla",
+    items: [
+      {
+        title: "Se tocan y se copian",
+        text: "Las direcciones web que se escriben en cualquier charla ahora se abren en otra pestaña. Y el texto de los mensajes se puede marcar y copiar, también con el clic derecho. Lo pidieron en el Discord.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-19",
+    title: "Arreglos chicos",
+    items: [
+      {
+        title: "Por qué se volvió tu ejército",
+        text: "Si alguien de tu facción o de la Coalición toma una ciudad mientras tu ejército espera para pelear, ahora te llega un parte. Dice qué ciudad fue y que la tropa vuelve entera. Si la tomaron mientras viajaba, también lo dice. La idea salió de la charla.",
+      },
+      {
+        title: "Escribir una cantidad",
+        text: "Al tocar una casilla de cantidad queda marcado todo el número: lo que escribas lo reemplaza, sin borrar antes. Si la tocás otra vez, corregís una sola cifra. La idea salió del Discord.",
+      },
+      {
+        title: "Sombras de las aves",
+        text: "Parecían otras aves, más grises. Ahora son una mancha suave y chata, cerca de cada una, y también pasan por los techos. Lo avisaron en el Discord.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-18",
     title: "Qué tan grande es cada facción",
     items: [

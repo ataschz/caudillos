@@ -159,7 +159,7 @@ Ahí ves qué se está charlando, qué se está haciendo y qué ya salió. Que a
 • Charla general, por facción, privada y en grupos cerrados
 • Avisos en el celular
 
-Para proponer algo, <#ideas>. Si algo falla, <#errores>. Lo que hay que elegir entre todos va a <#votaciones>. Y si tenés una duda del juego, nombrá al bot y te contesta.`,
+Para proponer algo, <#ideas>. Si algo falla, <#errores>. Lo que hay que elegir entre todos va a <#votaciones>. Si tenés una duda del juego, preguntá en <#general>.`,
 };
 
 export const WELCOME = {
