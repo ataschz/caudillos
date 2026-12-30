@@ -210,7 +210,7 @@ import {
 } from "./tierra.js";
 import { coming, errand, strain } from "./tropa.js";
 import { Life } from "./vida.js";
-import { livery } from "./world.js";
+import { cloth, livery } from "./pano.js";
 
 const $ = (q) => document.querySelector(q);
 const HOME = 0,
@@ -2734,7 +2734,7 @@ export function realm({
             ? `De ${safe(user)}, ${civs[faction][0]}.`
             : empire
               ? "Del Imperio del Brasil."
-              : "Sin caudillo que la gobierne.";
+              : "Sin caudillo que la gobierne. Para tomarla tenés que vencer a su guarnición. Podés mandar la tropa sin tu caudillo.";
       const info =
         (mine ? `<p>Tierra: ${describe(mine.land)}.</p>` : "") +
         (at < 0
@@ -3605,16 +3605,16 @@ export function realm({
       `<div>${html}</div>`
     );
   }
-  const fill = boxes(board, { render: whole, about: () => draft });
+  const { draw, resume } = boxes(board, { render: whole, about: () => draft });
   /** Fills the board. Whoever was in a field called `name` goes on. */
   function write(kept, name) {
-    if (fill() || !name || kept.type === "checkbox") return;
+    if (draw() || !name || kept.type === "checkbox") return;
     // Whoever chooses with the arrows goes on from there.
     if (kept.type === "radio")
       board
         .querySelector(`[name="${name}"]:checked`)
         ?.focus({ preventScroll: true });
-    else board.querySelector(`[name="${name}"]`)?.focus();
+    else resume(board.querySelector(`[name="${name}"]`));
   }
   board.oninput = (e) => {
     const { name, value, checked, dataset } = e.target;
@@ -4670,7 +4670,7 @@ export function realm({
     const leader = me();
     document.documentElement.style.setProperty(
       "--divisa",
-      livery[leader.faction].css,
+      cloth(leader.faction),
     );
     root.querySelector(".pennant").innerHTML = shield(
       leader.faction,

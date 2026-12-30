@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-19.
+Novedades incluidas hasta: 2026-12-30-24.
 
 # Qué es Caudillos
 
@@ -19,7 +19,7 @@ Facciones y ventajas:
 - Federales del Interior (Quiroga): lanceros más baratos (70 de alimento en vez de 110) y 20 % más de oro.
 - Unitarios porteños (Lavalle): la caballería ataca 35 % más fuerte.
 - Liga del Interior (Paz): los fusileros atacan 35 % más fuerte.
-- El primer pueblo va en la tierra de tu facción. Bonaerenses: Buenos Aires. Litoral: Santa Fe, Entre Ríos o Corrientes. Interior: La Rioja, Catamarca, San Juan, Mendoza o San Luis. Unitarios: Banda Oriental o Buenos Aires. Liga: Córdoba, Santiago del Estero, Tucumán o Salta. Si se llena, se abren provincias vecinas. Las expediciones, a cualquier lado.
+- El primer pueblo va en la tierra de tu facción. Bonaerenses: Buenos Aires. Litoral: Santa Fe, Entre Ríos o Corrientes. Interior: La Rioja, Catamarca, San Juan, Mendoza o San Luis. Unitarios: Banda Oriental o Buenos Aires. Liga: Córdoba, Santiago del Estero, Tucumán o Salta. Si se llena, se abren las vecinas. Las expediciones, a cualquier lado.
 
 Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteranía (15 % más de vida para la tropa), Baqueano (10 % más rápido el ejército en el que va el caudillo). Con un pueblo fundado, la habilidad se cambia una vez cada 7 días; el primer cambio es libre. Se hace en Editar caudillo, en el menú.
 
@@ -33,13 +33,12 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 - Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis.
 - No se puede cancelar una obra empezada, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %, y su panel lista qué abre cada uno.
-- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más; los niveles 8, 9 y 10 tardan además 4, 7 y 12 veces eso. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5. Con la comandancia en 10: el 8, de 3 a 8 horas; el 9, de 9 a 27; el 10, de 28 a 85. Lo ya empezado conserva su tiempo.
+- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más; los niveles 8, 9 y 10 tardan además 4, 7 y 12 veces eso. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5. Con la comandancia en 10: el 8, de 3 a 8 horas; el 9, de 9 a 27; el 10, de 28 a 85.
 
 Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 - Comandancia 110, 140, 80, 130, 0. Los demás piden 2 o 3 recursos: galpón 0, 130, 0, 140, 0. Casas 110, 110, 0, 0, 0. Cuartel 120, 0, 150, 200, 0. Mangrullo 0, 200, 0, 180, 0. Mercado 110, 110, 160, 0, 0. Posta 130, 90, 0, 0, 70. Herrería 0, 110, 120, 140, 0. Hospital 140, 0, 130, 130, 0. Establo 100, 150, 0, 0, 90. Parque de artillería 0, 160, 240, 270, 0. Zanja 120, 150, 0, 0, 40. Cada negocio 120, 110, 130, 0, 0.
 - Chacra 0, 80, 60, 60, 0. Aserradero 65, 0, 50, 65, 0. Mina 70, 95, 0, 95, 0. Cantera 55, 90, 65, 0, 0. Vaquería 50, 0, 80, 80, 0.
-- Comandancia nivel 5: 685, 870, 500, 810. Nivel 10: 6750, 8590, 4910, 7975.
 
 # El Cabildo
 
@@ -105,9 +104,9 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 # Atacar y defender
 
 - Solo se ataca un lugar que ya viste. No se ataca a alguien de tu facción ni a quien tiene protección.
-- Un pueblo de otro jugador se saquea, pero nadie te lo puede quitar. Las ciudades históricas sí se conquistan. Si cae una tuya, la tropa que no peleó vuelve entera.
+- Los pueblos se saquean y las ciudades históricas se conquistan. Podés ir sin caudillo. Si está libre, vencé a su guarnición. Si mientras tu ejército viaja o espera la toma uno de tu facción o de la Coalición, vuelve entero y un parte lo dice. Si cae una tuya, la tropa que no peleó vuelve entera.
 - Provisiones: si la ida y la vuelta suman hasta 2 horas del mundo (unas 24 leguas a pie o 38 a caballo) van con lo puesto, sin comida ni mulas. Más lejos cargan comida de ida y vuelta, un 10 % de más, y la llevan en mulas: una cada 60 de alimento. Sin mulas, mandá menos, crialas o compralas. Lo que sobra y las mulas vuelven; si no vuelve nadie, se lo queda quien defendió. Solo hace falta para atacar.
-- Llevar comida de más: uno de cada cinco vencidos se rinde, y con comida de más algunos se vienen a tu pueblo como vecinos (hasta uno por cada cuatro soldados que mandaste). Yendo con lo puesto viene uno por cada soldado que perdiste. A los que no se pueden alimentar los sueltan. Los guerreros de los pueblos originarios no se suman.
+- Llevar comida de más: uno de cada cinco vencidos se rinde, y con comida de más algunos se vienen a tu pueblo (hasta uno por cada cuatro soldados que mandaste). Yendo con lo puesto viene uno por cada soldado que perdiste. A los que no se pueden alimentar los sueltan. Los guerreros de los pueblos originarios no se suman.
 - Un ejército cambia de rumbo solo hasta donde le alcance la comida.
 - El botín es lo que el galpón no esconde, hasta lo que la tropa pueda cargar.
 - Un ataque en camino se puede cancelar: vuelve y tarda lo que ya viajó.
@@ -122,7 +121,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 - Guardá grupos, mandá cada tropa contra la que le gana y usá el terreno. Con Avanzar marcha peleando con lo que encuentre.
-- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Con un enemigo a menos de 12 pasos, cada uno va a lo suyo. Si el enemigo viene, los jinetes no esperan. En la compu, Mayús y clic derecho deja 12 órdenes en espera.
+- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Con un enemigo a menos de 12 pasos, cada uno va a lo suyo. Si el enemigo viene, los jinetes no esperan. Solos van rápido. En la compu, Mayús y clic derecho deja 12 órdenes en espera.
 - Posturas: Ataque (persigue), Defensiva (cuida su lugar, es la de siempre), Mantener (no se mueve) y Alto el fuego.
 - Formaciones: Línea para todo; Abierta contra fusiles y torres, sufre a los jinetes; Cerrada, solo a pie, contra jinetes, marcha lento y sufre a los fusiles.
 - Niebla: ves lo que ven los tuyos. Desde una loma se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
@@ -142,10 +141,10 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 # Mercado y carretas
 
-- Cambiar: por cada 100 que das recibís 53 con mercado 1, 65 con nivel 5 y 80 con nivel 10.
-- Mandar: carretas con recursos a otro pueblo tuyo, una vez o solas cada 1, 2, 3, 4, 6, 8, 12 o 24 horas, o a una hora fija. Hasta 5 envíos programados por mercado. Cada nivel de mercado permite llevar 600 en total.
-- En camino, en el pueblo, separa con flechas e íconos lo que viene a atacar, llega, vuelve o va, y si es tropa o carretas. Ahí, Que vuelvan hace volver con toda la carga a las carretas a otro pueblo tuyo, la ayuda a un amigo, los colonos, los víveres y quienes van a levantar un mangrullo o un puesto. Lo que al volver no entra en el galpón se pierde. Lo acordado con otro jugador en un trato no vuelve.
-- Tratos con otros jugadores, desde el mercado 3: hasta 5 ofertas, pidiendo hasta el doble de lo que das. Lo que nadie acepta vuelve a las 48 horas. Podés ofrecer solo a tu facción, que además llega desde el doble de lejos. Para regalar está Pedir ayuda.
+- Cambiar: por cada 100 que das recibís 53 con mercado 1, 65 con nivel 5 y 80 con nivel 10. El botón dice qué das y recibís.
+- Mandar: carretas con recursos a otro pueblo tuyo, una vez, solas cada 1 a 24 horas o a una hora fija. Hasta 5 envíos programados por mercado. Cada nivel de mercado permite llevar 600 en total.
+- En camino, en el pueblo, muestra lo que viene a atacar, llega, vuelve o va. Ahí, Que vuelvan hace volver con su carga a las carretas a otro pueblo tuyo, la ayuda a un amigo, los colonos, los víveres y quienes van a levantar un mangrullo o un puesto. Lo que al volver no entra en el galpón se pierde. Lo acordado con otro jugador en un trato no vuelve.
+- Tratos con otros jugadores, desde el mercado 3: hasta 5 ofertas, pidiendo hasta el doble de lo que das. Lo que nadie acepta vuelve a las 48 horas. Podés ofrecer solo a tu facción, que además llega desde el doble de lejos. Para regalar, Pedir ayuda, en los grupos.
 - Ciudades: cada una compra lo que le falta y vende algo suyo. Tu reputación en cada ciudad va de 0 a 100 y arranca en 10. Por cada 100 te dan 70; con 25 de reputación, 78; con 60, 86; con 85, 92. Sube hasta 6 por día comerciando y al ayudar en una crisis; baja 30 si la atacás. Con 60 abrís una casa de comercio (2400 de madera, 1200 de oro, 1800 de piedra y 600 de cueros la primera), que junta 260 por hora del producto de esa ciudad. Una con mercado 3, dos con 6, tres con 9. La perdés si atacás esa ciudad.
 - Si algo "no entra en las carretas libres": las ocupan los viajes y las ofertas. Esperá, retirá una oferta o ampliá el mercado.
 
@@ -186,14 +185,14 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 # Hablar con otros y ajustes
 
-- La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Los mensajes se borran a los 30 días. Tocando un mensaje se silencia o denuncia. Cerrar chat saca un privado de tu lista: no borra nada, y vuelve si te escriben o desde Ajustes.
+- La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Los mensajes se borran a los 30 días. Tocando un mensaje se silencia o denuncia. Los enlaces se abren. Cerrar chat saca un privado de tu lista: no borra nada, y vuelve si te escriben o desde Ajustes.
 - Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee el equipo, sin respuesta.
-- Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo; la ve solo tu facción. Cada uno manda lo que quiera en carretas. Dura 2 días, uno de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante podés pedir, pero no mandar.
+- Pedir ayuda: botón en la charla de un grupo. La ve solo tu facción. Cada uno manda lo que quiera en carretas. Dura 2 días, uno de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante podés pedir, pero no mandar.
 - Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda; comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Quedan 48 horas, más si vuelve a pedir. Los dos los hacen volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en su pueblo.
 - Invitar amigos: hay un link en el menú. Quien entra con él puede fundar cerca, hasta 10 casilleros, si elige tu facción; si no, va a la tierra de la suya. Da título y laureles, no recursos.
 - Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone: iOS 16.4 y el juego en la pantalla de inicio.
 - Esconder el panel: la flecha del borde o P.
-- En el menú están el tamaño de interfaz (70 a 130 %, según la pantalla), el sonido (aun con el iPhone en silencio), el papel (Claro, Oscuro o automático) y los gráficos: Completos, Livianos o Mínimos. Si va lento, Mínimos. Interfaz: De época (de Tute, un jugador) o Clásica.
+- En el menú: tamaño de interfaz (70 a 130 %), sonido (aun con el iPhone en silencio), papel (Claro, Oscuro o automático), gráficos (si va lento, Mínimos), interfaz (De época, de Tute, un jugador, o Clásica) y colores: Bien distintos es para daltónicos, en facciones y avisos.
 
 # Lo que hoy no está en el juego
 

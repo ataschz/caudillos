@@ -13,7 +13,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 /** A world with one settlement and a list of what will happen to it. */
-async function settle(t, omens, province = 2) {
+async function settle(t, omens, province = 2, faction = 3) {
   const luck = omens ? { DOMINIOS_SUERTE: omens } : {};
   const { mf } = await site(
     t,
@@ -41,7 +41,7 @@ async function settle(t, omens, province = 2) {
     first: "Juana",
     last: "Monte",
     story: "",
-    faction: 3,
+    faction,
     portrait: 1,
     emblem: 1,
     skill: 1,
@@ -161,8 +161,8 @@ async function trades(t) {
 }
 
 async function raids(t) {
-  // Santa Fe, next to the Gran Chaco.
-  const world = await settle(t, "111");
+  // San Luis, next to the land of the ranqueles.
+  const world = await settle(t, "111", 13, 4);
   const { ask, cookie, last, leave, mf, rule, wait } = world;
   let { state } = world;
   const [{ id: town }] = state.towns;

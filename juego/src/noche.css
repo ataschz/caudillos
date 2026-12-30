@@ -14,6 +14,7 @@
   --lapiz: #bba57c;
   --laurel: #e0b04e;
   --vida: #8fb04c;
+  --hierba: #b9d17f;
   --penumbra: #0007, #000d;
   --velo: #0a0502bf;
   --fondo: #33281d;
@@ -47,16 +48,12 @@
   --suave: #dfcda6;
   --aviso: #f2bd6e;
   --oro: #ecc67c;
-  --bien: #b9d17f;
-  --amigo: #b9d17f;
+  --bien: var(--hierba);
+  --amigo: var(--hierba);
   --sobre: #5a4322;
   color-scheme: dark;
 }
 /* The logs are nearly as dark as the paper. */
 [data-noche] .tile.madera {
   filter: brightness(1.7);
-}
-/* The colour of a faction may be as dark as the paper. */
-[data-noche] :is(#talk, #news, #board, #dialog) .flag {
-  box-shadow: 0 0 0 1px var(--raya);
 }

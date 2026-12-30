@@ -77,6 +77,41 @@ function match(list, twin) {
   if (list.value !== value) list.value = value;
 }
 
+/** A box for an amount. Those of the chat are of text, for their own reasons. */
+const amount = ({ type, inputMode }) =>
+  type === "number" || inputMode === "numeric";
+/** Whoever enters a box for an amount finds all of it marked, so that what they
+ * write takes its place, and a second touch leaves the cursor where it falls.
+ * It is not entering that the board is drawn again, or that the window is back.
+ * Returns what gives the focus back to a box without marking it. */
+export function marking(root) {
+  // Where the focus was as the finger came down, and the box nobody left.
+  let before = null,
+    kept = null,
+    giving = false;
+  root.addEventListener("pointerdown", () => {
+    before = document.activeElement;
+  });
+  root.addEventListener("focusin", ({ target }) => {
+    if (amount(target) && !giving && target !== kept) target.select();
+    kept = null;
+  });
+  root.addEventListener("focusout", ({ target }) => {
+    kept = document.activeElement === target ? target : null;
+  });
+  // The browser places the cursor after giving the focus, or even after the
+  // click if it was still marked from the last time, and that unmarks it.
+  root.addEventListener("click", ({ target }) => {
+    if (amount(target) && target !== before)
+      setTimeout(() => document.activeElement === target && target.select());
+  });
+  return (box, how) => {
+    giving = true;
+    box?.focus(how);
+    giving = false;
+  };
+}
+
 /** `render` gives the board as text, and `about` what it is about: with
  * something else in it, what was being written there is not worth keeping. */
 export function boxes(board, { render, about }) {
@@ -121,8 +156,11 @@ export function boxes(board, { render, about }) {
     if (twin) rest(target, twin.value, false);
   });
 
+  // Once the zero is out of the way.
+  const resume = marking(board);
+
   /** Draws the board. Says whether whoever was writing goes on as they were. */
-  return function draw() {
+  function draw() {
     const page = mold(render()),
       box = document.activeElement;
     const list = box?.type === LIST;
@@ -136,5 +174,6 @@ export function boxes(board, { render, about }) {
     }
     board.replaceChildren(page);
     return false;
-  };
+  }
+  return { draw, resume };
 }

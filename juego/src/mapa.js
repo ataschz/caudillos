@@ -10,7 +10,15 @@ import { shrines } from "./iglesia.js";
 import { turmoil } from "./ciudades.js";
 import { sail } from "./teclas.js";
 import { nations } from "./territorios.js";
-import { livery, EMPIRE, NOBODY } from "./world.js";
+import {
+  badge,
+  EMPIRE,
+  isClear,
+  livery,
+  NOBODY,
+  onColours,
+  woven,
+} from "./pano.js";
 import { dye, picture, sheets, spot, COLS as SHEET } from "./icons.js";
 import { arrange, gather, geography, HAMLETS, looks, rule } from "./rotulos.js";
 import { Ground } from "./terreno.js";
@@ -96,6 +104,17 @@ const inks = () =>
         };
 /** What a plate has to spare at both sides of its name, with its two cuts. */
 const SLACK = 18;
+/** What the small shield of a faction takes from it, with the air after it. */
+const ARMS = 13;
+const shielded = (faction) => faction >= 0 && faction < 5;
+/** The colour and the shield that a name has. */
+const arms = (faction) =>
+  faction >= 0 ? { bar: livery[faction].css, of: faction } : { bar: "" };
+/** Those who come to attack are drawn in long dashes, the rest in dots. */
+const [DOTS, DASHES] = [
+  [2, 7],
+  [10, 8],
+];
 export const terrains = ["Pampa", "Monte", "Sierra", "Costa de río"];
 
 /** The turns of a route, without the shares of time. */
@@ -198,6 +217,11 @@ export class Chart {
   }
   async load() {
     onWear(() => this.redraw());
+    onColours(() => {
+      this.stain();
+      this.redraw();
+      sheets.forEach((_, skin) => dye(skin).then(() => this.redraw()));
+    });
     this.icons = await createImageBitmap(await picture(iconSrc));
     this.redraw();
   }
@@ -371,6 +395,19 @@ export class Chart {
     // Each province wears the colour of the faction that rules its city.
     const rulers = [];
     for (const t of towns) if (t.city) rulers[t.city] = t.faction;
+    // The ground keeps the colours: it only hears of them when they change.
+    const news = [rulers, province, [...this.dry]].join("/");
+    if (news !== this.news) {
+      this.rulers = rulers;
+      this.stain();
+    }
+    this.news = news;
+    this.fence(lands, province);
+    this.redraw();
+  }
+  stain() {
+    const { province, rulers } = this;
+    if (!rulers) return;
     const c = this.tint.getContext("2d"),
       img = c.createImageData(this.cols, this.rows);
     this.land.forEach((p, i) => {
@@ -384,15 +421,15 @@ export class Chart {
       const css = chosen ? "#ece4d2" : stripe ? "#e0a13c" : livery[f].css;
       for (let k = 0; k < 3; k++)
         img.data[i * 4 + k] = parseInt(css.slice(1 + k * 2, 3 + k * 2), 16);
-      img.data[i * 4 + 3] = chosen ? 105 : stripe ? 150 : 92;
+      // For whoever does not tell the colours apart, also in its weave.
+      const thread =
+        isClear() &&
+        f >= 0 &&
+        woven(f, i % this.cols, Math.floor(i / this.cols));
+      img.data[i * 4 + 3] = chosen ? 105 : stripe ? 150 : thread ? 190 : 92;
     });
     c.putImageData(img, 0, 0);
-    // The ground keeps the colours: it only hears of them when they change.
-    const news = [rulers, province, [...this.dry]].join("/");
-    if (news !== this.news) this.ground.tint(this.tint);
-    this.news = news;
-    this.fence(lands, province);
-    this.redraw();
+    this.ground.tint(this.tint);
   }
   /** While somebody chooses where to begin, the provinces where they cannot are
    * in the shade and the one they chose is lit. */
@@ -457,13 +494,15 @@ export class Chart {
       size,
     );
   }
-  plate(text, x, y, { bar, bold, alpha = 1 }) {
+  /** `of` is the faction it belongs to, told by a small shield too. */
+  plate(text, x, y, { bar, bold, of = -1, alpha = 1 }) {
     const { c } = this,
       { ribbon, edge, ink } = inks();
     c.font = plateFont(bold);
     c.textAlign = "left";
     c.textBaseline = "middle";
-    const w = c.measureText(text).width + SLACK,
+    const room = shielded(of) ? ARMS : 0,
+      w = c.measureText(text).width + SLACK + room,
       left = Math.round(x - w / 2),
       top = Math.round(y);
     c.globalAlpha = 0.95 * alpha;
@@ -488,7 +527,8 @@ export class Chart {
       c.fillRect(left, top + 16, w, 3);
     }
     c.fillStyle = ink;
-    c.fillText(text, left + SLACK / 2, top + 9);
+    c.fillText(text, left + SLACK / 2 + room, top + 9);
+    if (room) badge(c, of, left + SLACK / 2 - 1, top + 2.5);
     c.globalAlpha = 1;
   }
   draw() {
@@ -632,7 +672,8 @@ export class Chart {
     const { c } = this;
     const labels = this.labels.map((l) => {
       c.font = plateFont(l.look.bold);
-      return { ...l, w: c.measureText(l.text).width + SLACK };
+      const room = shielded(l.look.of) ? ARMS : 0;
+      return { ...l, w: c.measureText(l.text).width + SLACK + room };
     });
     const placed = arrange(labels, this.solid);
     const written = [
@@ -664,7 +705,7 @@ export class Chart {
       aside: half * 0.9,
       of,
       rank: 30 + Math.min(9, count / 5),
-      look: { bar: faction >= 0 ? livery[faction].css : "" },
+      look: arms(faction),
     });
   }
   /** Houses that stand together, more of them the bigger the place. */
@@ -910,7 +951,7 @@ export class Chart {
       } else c.lineTo(...at);
     });
   }
-  dashes(points, css, alpha = 1) {
+  dashes(points, css, alpha = 1, how = DOTS) {
     const { c } = this;
     c.lineCap = c.lineJoin = "round";
     c.globalAlpha = alpha;
@@ -921,7 +962,7 @@ export class Chart {
     ]) {
       c.strokeStyle = color;
       c.lineWidth = width;
-      c.setLineDash([2, 7]);
+      c.setLineDash(how);
       c.stroke();
     }
     c.setLineDash([]);
@@ -939,7 +980,9 @@ export class Chart {
     c.stroke();
     c.strokeStyle = hostile ? "#ff8a6b" : "#f3d68c";
     c.lineWidth = 2.6;
+    if (hostile) c.setLineDash(DASHES);
     c.stroke();
+    c.setLineDash([]);
     if (!note) return;
     const [x, y] = points[Math.floor(points.length / 2)],
       [a, b] = this.screen(x + 0.5, y + 0.5);
@@ -976,6 +1019,7 @@ export class Chart {
         [[x, y], ...ahead],
         m.hostile ? "#e0432c" : chasqui ? "#d8e0b8" : "#fff3d6",
         chasqui ? 0.75 : 1,
+        m.hostile ? DASHES : DOTS,
       );
       this.rider(
         String(m.id),
@@ -1010,7 +1054,7 @@ export class Chart {
         below: py + size * 0.36,
         above: py - size * 0.6 - 18,
         rank: 60,
-        look: { bar: a.faction >= 0 ? livery[a.faction].css : "" },
+        look: arms(a.faction),
       });
     }
   }
@@ -1065,6 +1109,7 @@ export class Chart {
       y + size * 0.1,
       size * 0.9,
     );
+    this.arms(skin, x + size * 0.32, y - size * 0.55, size * 0.34);
     c.globalAlpha = 1;
     const of = `vein${v.x},${v.y}`;
     this.solid.push({
@@ -1079,7 +1124,7 @@ export class Chart {
       below: y + size * 0.55,
       above: y - size * 0.6 - 14,
       rank: v.by?.mine ? 90 : 35,
-      look: { bar: skin >= 0 ? livery[skin].css : "" },
+      look: arms(skin),
     });
   }
   /** A mangrullo or an outpost. */
@@ -1111,10 +1156,14 @@ export class Chart {
       above: y - size * 0.6 - 14,
       rank: p.mine ? 90 : 30,
       look: {
-        bar: p.faction >= 0 ? livery[p.faction].css : "",
+        ...arms(p.faction),
         alpha: p.at ? 0.75 : 1,
       },
     });
+  }
+  /** The small shield of a faction, by what it holds. */
+  arms(faction, x, y, size) {
+    if (shielded(faction)) badge(this.c, faction, x, y, clamp(size, 8, 12));
   }
   /** Mine stand on a ring of their colour. */
   halo(x, y, size, skin) {
@@ -1155,6 +1204,9 @@ export class Chart {
     const label = t.city
       ? s > 6 || (s > 4 && weight > 1) || weight > 3
       : t.mine || s > 15 - look;
+    // Without its name, the shield says whose it is.
+    if (!label && (t.city || (isClear() && s > 5)))
+      this.arms(skin, x + size * 0.3, y - size * 0.5, size * 0.3);
     if (label)
       this.labels.push({
         text:
@@ -1170,7 +1222,7 @@ export class Chart {
         must: t.mine,
         rank: t.mine ? 99 : t.city ? 40 + weight : 10 + look,
         look: {
-          bar: t.faction >= 0 ? livery[t.faction].css : "",
+          ...arms(t.faction),
           bold: t.mine,
           alpha: t.at > 0 ? 0.72 : t.city || t.mine ? 1 : 0.85,
         },

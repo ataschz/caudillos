@@ -11,6 +11,8 @@ const BIRDS = [
   [0.878, 0.479, 2],
   [-1, 0, 3],
 ];
+/** The shadow of a bird: how wide and how deep, its colour and how dark. */
+const SPOT = [0.27, 0.13, [0.05, 0.06, 0.03], 0.44];
 const between = (rand, a, b) => a + (b - a) * rand();
 export const DUST = [0.72, 0.6, 0.45];
 
@@ -152,7 +154,7 @@ export class Air {
         side = [-dz, dx],
         off = (r() - 0.5) * world.ey,
         far = world.ex + 5,
-        y = between(r, 3.6, 5.6);
+        y = between(r, 1.3, 1.9); // low, so that each one is near its shadow
       const many = 2 + Math.floor(r() * 6);
       this.flock = {
         dx,
@@ -215,18 +217,14 @@ export class Air {
         this.motes.splice(i, 1);
     }
   }
-  /** Shadows of the birds, before anything that stands. */
+  /** Shadows of the birds: a flat and soft spot, which nobody takes for another
+   * bird. They go over whatever stands below, as a roof is also in the sun. */
   shadows() {
-    for (const b of this.flock?.birds ?? [])
-      this.world.sprite(
-        this.bird(b),
-        b.x + 0.76 * b.y,
-        this.world.level(b.x + 0.76 * b.y, b.z - 0.51 * b.y),
-        b.z - 0.51 * b.y,
-        1,
-        [0, 0, 0],
-        0.3,
-      );
+    for (const b of this.flock?.birds ?? []) {
+      const x = b.x + 0.76 * b.y,
+        z = b.z - 0.51 * b.y;
+      this.world.disc(x, this.world.level(x, z), z, ...SPOT, 3);
+    }
   }
   bird(b) {
     const n = ((Math.floor(b.beat * 6) % 6) + 6) % 6;
@@ -248,6 +246,7 @@ export class Air {
         4,
       );
     }
+    this.shadows();
     for (const b of this.flock?.birds ?? [])
       world.sprite(this.bird(b), b.x, b.y, b.z, 1, [1.05, 1, 0.94]);
   }
