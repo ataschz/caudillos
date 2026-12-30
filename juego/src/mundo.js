@@ -442,7 +442,7 @@ export function realm({
       )
       .join(
         "",
-      )}<button id="r-running" aria-haspopup="dialog">${icon(Hourglass, 21)}<span>En marcha</span><b hidden></b></button></nav>
+      )}<button id="r-running" aria-haspopup="dialog">${icon(Hourglass, 21)}<span>Marcha</span><b hidden></b></button></nav>
     <section id="news" hidden></section>
     <section id="talk" aria-label="Charla" hidden></section>
     <div id="asa" hidden><button id="r-fold" aria-controls="board">${icon(ChevronRight, 20)}</button><button id="r-signal" hidden></button></div>
