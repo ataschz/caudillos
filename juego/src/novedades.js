@@ -10,12 +10,26 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-30-23",
+    id: "2026-12-30-26",
     title: "Buscar a un jugador en el mapa",
     items: [
       {
         title: "Poné su nombre y elegí el pueblo",
         text: "El buscador del mapa ahora también encuentra jugadores. Al escribir aparece una lista con los pueblos suyos que ya conocés, y al tocar uno el mapa va ahí. Lo que tapa la niebla no aparece.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-25",
+    title: "La interfaz de época, más prolija",
+    items: [
+      {
+        title: "Papel, cuero y lacre, mejor terminados",
+        text: "Es la misma interfaz que hizo Tute, repasada pantalla por pantalla. Lo que elegís se marca siempre en rojo, los botones de papel tienen su borde y los controles deslizantes son una gota de lacre. Si hay más para leer abajo, en casi todos los navegadores la hoja se desvanece en el borde en vez de cortarse.",
+      },
+      {
+        title: "Más pueblo a la vista",
+        text: "En el teléfono, la tarjeta de avisos ocupa mucho menos y los recursos de arriba respiran. Los carteles del pueblo que quedaban a medias detrás de una barra o de la tarjeta ahora se esconden, y vuelven cuando movés la vista. Esto también vale para la clásica.",
       },
     ],
   },
