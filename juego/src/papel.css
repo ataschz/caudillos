@@ -744,17 +744,17 @@
   border-top: 0;
 }
 /* The same seals, on the sheet that tells how a battle ended. */
-.verdict {
+.waxed {
   display: block;
   width: 76px;
   height: 76px;
   margin: 2px auto 12px;
   background: var(--lacre-verde) center / 100% 100%;
 }
-.verdict.lost {
+.waxed.lost {
   background-image: var(--lacre);
 }
-.verdict.falls {
+.waxed.falls {
   animation: stamped 0.32s cubic-bezier(0.23, 1, 0.32, 1) 0.15s both;
 }
 @keyframes stamped {
@@ -764,7 +764,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .verdict.falls {
+  .waxed.falls {
     animation-name: asoma;
   }
 }

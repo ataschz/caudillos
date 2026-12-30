@@ -2282,8 +2282,8 @@ function battleMenu() {
 }
 /** The seal of how it ended. It falls on the sheet as it opens, and stays there
  * if the same sheet is drawn again. */
-const verdict = (won) =>
-  `<i class="verdict${won ? "" : " lost"}${$("#veil").hidden ? " falls" : ""}"></i>`;
+const waxed = (won) =>
+  `<i class="waxed${won ? "" : " lost"}${$("#veil").hidden ? " falls" : ""}"></i>`;
 /** Waits for the server's word, then shows the report. */
 async function aftermath() {
   const { id, me } = game,
@@ -2292,7 +2292,7 @@ async function aftermath() {
   modal(
     won ? "Victoria" : "Derrota",
     "options",
-    verdict(won) + "<p>Contando a los que quedaron…</p>",
+    waxed(won) + "<p>Contando a los que quedaron…</p>",
   );
   // At least 0.9 s, or a quick answer would take the seal away as it falls.
   for (let n = 0; n < 40 && (n < 6 || !link.finished); n++)
@@ -2320,7 +2320,7 @@ function menu() {
         ? "Duelo en curso"
         : "Partida en pausa",
     "options",
-    `${ended ? verdict(won) : ""}
+    `${ended ? waxed(won) : ""}
  <p>${maps[game.map][0]} · ${clock(w[1])}</p>
  ${ended ? "<p>" + (game.w[game.bases[won ? 1 - game.me : game.me]] === 5 ? (won ? "Tu rival abandonó o se rindió." : "Abandonaste la partida.") : won ? "Destruiste la comandancia rival." : "Cayó tu comandancia.") + "</p>" : '<button id="resume" class="primary">' + icon(Play) + "Continuar</button>"}
  ${accounts?.render() ?? ""}
