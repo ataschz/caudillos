@@ -10,6 +10,22 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-22",
+    title: "Colores para daltónicos",
+    items: [
+      {
+        title: "Colores bien distintos",
+        text: "En el menú, en Colores, elegí Bien distintos. Las facciones usan paños que no se confunden entre sí, y los avisos cambian el verde por azul. Se cambia al momento, también en plena batalla, y queda guardado en tu aparato.",
+        poster: AT + "2026-12-30-22-colores.jpg",
+        alt: "El mismo mapa con los colores comunes y con los bien distintos",
+      },
+      {
+        title: "Señales para todos",
+        text: "Aunque no lo actives, ya no hace falta el color para entender. En batalla, los rivales pisan un aro cortado y su barra de vida va en tramos. Lo que te falta va subrayado, lo que podés mejorar lleva una flechita, y en el mapa cada facción tiene su escudo con un dibujo propio.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-21",
     title: "Quién defiende una ciudad libre",
     items: [

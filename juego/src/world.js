@@ -59,6 +59,7 @@ import backsSrc from "../art/banderas.webp";
 import { Turf } from "./cesped.js";
 import { COLS, ROWS, Veil, veilFS } from "./bruma.js";
 import { MOAT } from "./plano.js";
+import { isClear, livery } from "./pano.js";
 import { Rain } from "./lluvia.js";
 
 // The camera never rotates, so the battlefield is drawn from ray-traced sprites.
@@ -97,24 +98,6 @@ const SPRITE = [
 ];
 const KIND = ["", "peon", "lancero", "fusilero", "jinete"];
 const FRAME = { idle: 0, walk: 1, act: 9, die: 15 };
-// Livery of each faction. Values multiply the neutral cloth in the sprites.
-export const livery = [
-  { css: "#7fa9cf", tint: [0.54, 0.76, 1.02] },
-  { css: "#5d8a62", tint: [0.33, 0.52, 0.35] },
-  { css: "#b8332a", tint: [0.9, 0.15, 0.12] },
-  { css: "#d39a3a", tint: [1.0, 0.66, 0.22] },
-  { css: "#4b4441", tint: [0.24, 0.21, 0.21] },
-];
-// Second colour of each faction, for a rival who leads the same one.
-const marfil = { css: "#d8cdb2", tint: [1.0, 0.95, 0.82] };
-livery.push(livery[4], marfil, marfil, livery[4], marfil);
-// Beyond the factions: the Empire of Brazil and people without a caudillo.
-export const EMPIRE = 10,
-  NOBODY = 11;
-livery.push(
-  { css: "#3f8f4f", tint: [0.35, 0.72, 0.28] },
-  { css: "#a39a86", tint: [0.78, 0.72, 0.6] },
-);
 const splats = [];
 // Criollo coats: alazán, zaino, oscuro, bayo, tobiano claro, colorado.
 const coats = [
@@ -213,7 +196,8 @@ void main(){
  }else{
   vec2 p=st*2.-1.;float r=length(p);
   if(mode==1){float w=opt.x,f=fwidth(r);float a=smoothstep(1.,1.-f,r)*smoothstep(1.-w-f,1.-w,r);
-   float o=smoothstep(1.,1.-f,r)*smoothstep(1.-w*2.6,1.-w*1.2,r)*.45;color=vec4(team.rgb*a,max(a,o))*team.a;}
+   float o=smoothstep(1.,1.-f,r)*smoothstep(1.-w*2.6,1.-w*1.2,r)*.45;
+   if(opt.z>.5){float g=smoothstep(.36,.42,abs(fract(atan(p.y,p.x)*.15915*opt.z)-.5)*2.);a*=g;o*=g;}color=vec4(team.rgb*a,max(a,o))*team.a;}
   else if(mode==2){float n=texture(tile,vec3(st*.45+opt.zw,${GRAIN}.)).a;float a=smoothstep(1.,.1,r+(n-.4)*.7);color=vec4(team.rgb*(.82+n*.2),1.)*a*team.a;}
   else if(mode==3){color=vec4(team.rgb,1.)*team.a*smoothstep(1.,.55,r);}
   else if(mode==5){vec2 q=opt.zw,k=st*(q+.2)-.1;if(opt.y>.5)k.y=q.y-k.y;
@@ -1120,11 +1104,14 @@ export class World {
   floor(x, z) {
     return this.relief ? this.level(x, z) : ground(this.game.map, x, z);
   }
-  ring(x, z, r, color, alpha = 1) {
+  /** The ring of a rival is broken in pieces, whatever its colour. */
+  ring(x, z, r, color, alpha = 1, broken = false) {
     this.disc(x, this.floor(x, z), z, r, r * FLAT, color, alpha, 1, [
-      Math.min(0.12, 1.9 / (r * this.unit)),
+      broken
+        ? Math.min(0.2, 3 / (r * this.unit))
+        : Math.min(0.12, 1.9 / (r * this.unit)),
       0,
-      0,
+      broken ? 5 : 0,
     ]);
   }
   /** Where those who are selected will stand, and the places after that one. */
@@ -1440,7 +1427,8 @@ export class World {
     this.cloud(dt);
     this.sync(selection, hover, dt, alpha);
     const bone = [0.95, 0.91, 0.8],
-      rival = [0.93, 0.28, 0.18],
+      // Red over the grass is lost to who does not see it: dark is not.
+      rival = isClear() ? [0.09, 0.05, 0.05] : [0.93, 0.28, 0.18],
       neutral = [0.93, 0.76, 0.42];
     // Ground marks first, then everything standing, back to front.
     for (const p of this.props)
@@ -1568,6 +1556,17 @@ export class World {
               : o.r * 1.14,
           o.team === 2 ? neutral : o.team === game.me ? bone : rival,
           o.ring === 2 ? 0.95 : 0.55,
+          o.team === 1 - game.me,
+        );
+      // A rival stands on a broken ring also when nobody points at them.
+      else if (o.k <= 4 && o.team === 1 - game.me)
+        this.ring(
+          o.x,
+          o.z,
+          o.k === CANNON ? 0.95 : o.k === 4 ? 0.62 : 0.42,
+          rival,
+          isClear() ? 0.95 : 0.5,
+          true,
         );
       // How far a gun reaches, while it is the one that takes orders.
       if (o.ring === 2 && o.k === CANNON && o.team === game.me)
@@ -1642,7 +1641,8 @@ export class World {
           clamp((o.life - o.t) / 6, 0, 1),
         );
       else {
-        this.ring(o.x, o.z, game.cmd(5, o.k) * 1.1, o.ok ? bone : rival, 0.9);
+        const wide = game.cmd(5, o.k) * 1.1;
+        this.ring(o.x, o.z, wide, o.ok ? bone : rival, 0.9, !o.ok);
         const name =
           o.k === 7 && game.civs[game.me] > 2 ? "cuartel_b" : SPRITE[o.k];
         this.sprite(

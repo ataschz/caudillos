@@ -18,7 +18,7 @@ import { civs, safe } from "./game.js";
 import { insignia, meritOf } from "./insignia.js";
 import { honour, titleOf } from "./invitaciones.js";
 import { size } from "./tamano.js";
-import { livery } from "./world.js";
+import { flag } from "./pano.js";
 
 const WHY = [
   ["insultos", "Insultos"],
@@ -82,8 +82,6 @@ const roomName = (r) =>
     : r.room === "faccion"
       ? "Facción"
       : safe(r.group?.name ?? r.other.user);
-const flag = (faction) =>
-  `<i class="flag" style="background:${livery[faction].css}"></i>`;
 /** Those who brought friends to the game wear laurels next to their name. */
 const laurel = ({ brought }) =>
   brought

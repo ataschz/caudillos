@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-21.
+Novedades incluidas hasta: 2026-12-30-22.
 
 # Qué es Caudillos
 
@@ -192,7 +192,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca, hasta 10 casilleros. Da título y laureles, no recursos.
 - Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone: iOS 16.4 y el juego en la pantalla de inicio.
 - Esconder el panel: la flecha del borde o P.
-- En el menú están el tamaño de interfaz (70 a 130 %, según la pantalla), el sonido (aun con el iPhone en silencio), el papel (Claro, Oscuro o automático) y los gráficos: Completos, Livianos o Mínimos. Si va lento, Mínimos. Interfaz: De época (de Tute, un jugador) o Clásica.
+- En el menú: tamaño de interfaz (70 a 130 %), sonido (aun con el iPhone en silencio), papel (Claro, Oscuro o automático), gráficos (si va lento, Mínimos), interfaz (De época, de Tute, un jugador, o Clásica) y colores: Bien distintos es para daltónicos, en facciones y avisos.
 
 # Lo que hoy no está en el juego
 

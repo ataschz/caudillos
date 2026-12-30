@@ -209,7 +209,7 @@ import {
 } from "./tierra.js";
 import { coming, errand, strain } from "./tropa.js";
 import { Life } from "./vida.js";
-import { livery } from "./world.js";
+import { cloth, livery } from "./pano.js";
 
 const $ = (q) => document.querySelector(q);
 const HOME = 0,
@@ -4648,7 +4648,7 @@ export function realm({
     const leader = me();
     document.documentElement.style.setProperty(
       "--divisa",
-      livery[leader.faction].css,
+      cloth(leader.faction),
     );
     root.querySelector(".pennant").innerHTML = shield(
       leader.faction,
