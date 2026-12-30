@@ -797,8 +797,8 @@
   width: min(560px, 98%);
 }
 #close {
-  right: 2px;
-  top: 2px;
+  right: -5px;
+  top: -5px;
 }
 #dialog > button:not(#close, #back-bands, .primary, .danger) {
   min-height: 40px;
