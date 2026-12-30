@@ -302,15 +302,18 @@ export function outposts(on) {
               : `${many ? "Vuelven" : "Vuelve"} con noticias`,
     };
   }
-  /** A line about a chasqui on his way, with what can be asked of him. */
-  function errand(m) {
+  /** A line about a chasqui on his way, with what can be asked of him. With
+   * `from`, the town he left, only the line. */
+  function errand(m, from) {
     const { back, how, resting, title, way } = doing(m);
-    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${on.mark(way)}${tile("chasqui")}<span>${title}<small>${how}</small></span>${resting ? "" : on.clockTag(m.arrive)}</div>${
-      m.mail
-        ? `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Cortar el correo: ${title}">Cortar el correo</button></div>`
-        : back
-          ? ""
-          : `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Que vuelva: ${title}">Que vuelva</button></div>${m.orden ? '<p class="why">Si lo hacés volver, la orden se cancela.</p>' : ""}`
+    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${on.mark(way)}${tile("chasqui")}<span>${title}${from ? `<small>${from}</small>` : ""}<small>${how}</small></span>${resting ? "" : on.clockTag(m.arrive)}</div>${
+      from
+        ? ""
+        : m.mail
+          ? `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Cortar el correo: ${title}">Cortar el correo</button></div>`
+          : back
+            ? ""
+            : `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Que vuelva: ${title}">Que vuelva</button></div>${m.orden ? '<p class="why">Si lo hacés volver, la orden se cancela.</p>' : ""}`
     }</div>`;
   }
 
@@ -575,7 +578,7 @@ export function outposts(on) {
           (p) =>
             `<button class="line" data-post="${p.x},${p.y}">${tile(FACES[p.kind], on.me().faction)}<span>${safe(p.name)}<small>${p.busy ? "La guardia está peleando" : total(p.troops) ? `${plural(total(p.troops), "soldado", "soldados")}, víveres para` : "Vacío. Se viene abajo en"}</small></span>${p.busy ? "" : on.clockTag(p.until)}</button>`,
         ),
-      ...marches.filter((m) => m.kind === "chasqui").map(errand),
+      ...marches.filter((m) => m.kind === "chasqui").map((m) => errand(m)),
       ...rides.map(
         ({ arrive, from }) =>
           // Those who left before an update do not say where they come from.

@@ -247,6 +247,7 @@ import {
   Roots,
   travellers,
 } from "./raices";
+import { Log, NO_LOG } from "./registro";
 import { RENOWN, Renown } from "./respeto";
 import { PACT, Reign } from "./restaurador";
 import { FELL, type Hurt, rescued, WARDS, Wards } from "./salud";
@@ -1225,6 +1226,7 @@ export class Mundo {
   private readonly storms: Storms;
   private readonly council: Council;
   private readonly waiting: Queue;
+  private readonly log: Log;
   private readonly support: Support<Town>;
   private readonly glances: Glances;
 
@@ -1268,6 +1270,7 @@ export class Mundo {
     this.storms = new Storms(host, !env.DOMINIOS_SUERTE);
     this.council = new Council(host);
     this.waiting = new Queue(host);
+    this.log = new Log(host);
     this.glances = new Glances(host);
     this.support = this.friends();
     ctx.storage.transactionSync(() => this.modernize());
@@ -2488,6 +2491,39 @@ export class Mundo {
     }
   }
 
+  /** What the log says of a work. The name of a place is kept with it: it may be
+   * another one, or somebody else's, by the time it is read. */
+  private taskOf(town: Town, { id, kind, qty, start, what }: Job) {
+    const isBuilding = kind === "obra";
+    return {
+      id,
+      level: isBuilding ? this.nextLevel(town, { what }) : undefined,
+      name: isBuilding ? nameOf(town, { what }) : undefined,
+      place: town.name,
+      // Of many, only the last one is left by the time they end.
+      qty: qty > 1 ? qty : undefined,
+      start: isBuilding || kind === "mejora" ? start : undefined,
+      town: town.id,
+      type: kind,
+      what,
+    };
+  }
+
+  /** Whoever loses a town loses what was going on in it. */
+  private leaveUndone(owner: string | null, town: Town, at: number) {
+    if (owner && this.player(owner)) {
+      for (const job of this.rows<Job>(
+        "SELECT * FROM job WHERE town=?",
+        town.id
+      )) {
+        this.log.finish(owner, "work", this.taskOf(town, job), {
+          at,
+          cut: true,
+        });
+      }
+    }
+  }
+
   private finishJob(id: number) {
     const [job] = this.rows<Job>("SELECT * FROM job WHERE id=?", id);
     const town = this.town(job.town);
@@ -2503,6 +2539,11 @@ export class Mundo {
       return;
     }
     this.settle(town, job.done);
+    if (job.qty <= 1 && town.owner) {
+      this.log.finish(town.owner, "work", this.taskOf(town, job), {
+        at: job.done,
+      });
+    }
     if (job.kind === "obra") {
       town.levels[job.what] = Math.min(TOP, town.levels[job.what] + 1);
       if (job.what === SHOP) {
@@ -3080,10 +3121,12 @@ export class Mundo {
           .filter((c) => c.what !== SOLDIERS || order.tropa === true),
       }),
     };
-    // Only for whoever opens the table.
-    return order.marcador === true
-      ? { ...state, marcador: this.standings(now) }
-      : state;
+    // Only for whoever opens the table, or the list of what goes on.
+    return {
+      ...state,
+      ...(order.marcador === true && { marcador: this.standings(now) }),
+      ...(order.registro === true && { registro: this.logbook(id, now) }),
+    };
   }
 
   /** What each one who governs something takes from the season, once it is over. */
@@ -3461,7 +3504,7 @@ export class Mundo {
   }
 
   private queue(
-    town: number,
+    town: Town,
     kind: Job["kind"],
     what: number,
     qty: number,
@@ -3470,22 +3513,34 @@ export class Mundo {
     sola = 0
   ) {
     // Two crews build at once, though not two levels of the same thing.
-    const last = this.jobs(town, kind)
+    const last = this.jobs(town.id, kind)
       .filter((j) => kind !== "obra" || j.what === what)
       .at(-1);
     const start = last ? last.done + (last.qty - 1) * last.each : now;
     const each = Math.max(1, Math.round((seconds * 1000) / this.haste));
-    this.sql.exec(
-      "INSERT INTO job (town,kind,what,qty,start,each,done,sola) VALUES (?,?,?,?,?,?,?,?)",
-      town,
+    const done = start + each;
+    const level = kind === "obra" ? this.nextLevel(town, { what }) : undefined;
+    const [{ id }] = this.rows<{ id: number }>(
+      "INSERT INTO job (town,kind,what,qty,start,each,done,sola) VALUES (?,?,?,?,?,?,?,?) RETURNING id",
+      town.id,
       kind,
       what,
       qty,
       start,
       each,
-      start + each,
+      done,
       sola
     );
+    if (town.owner) {
+      const job = { done, each, id, kind, qty, start, town: town.id, what };
+      this.log.begin(town.owner, "work", {
+        ...this.taskOf(town, job),
+        level,
+        qty,
+        sola: sola || undefined,
+        start,
+      });
+    }
   }
 
   private build(town: Town, order: Record<string, unknown>, now: number) {
@@ -3657,7 +3712,7 @@ export class Mundo {
       town.shops[stallAt(what)] = trade;
     }
     this.pay(town, price);
-    this.queue(town.id, "obra", what, 1, seconds, now, sola);
+    this.queue(town, "obra", what, 1, seconds, now, sola);
   }
   private fitting(town: Town, place: number) {
     return this.jobs(town.id, "obra").some((j) => j.what === place);
@@ -3754,7 +3809,7 @@ export class Mundo {
       this.renown.lose(player.id, "boys", now);
     }
     this.queue(
-      town.id,
+      town,
       "tropa",
       what,
       count,
@@ -3804,7 +3859,7 @@ export class Mundo {
       goods((r) => price[r] * count)
     );
     this.queue(
-      town.id,
+      town,
       "tropa",
       what,
       count,
@@ -4025,6 +4080,11 @@ export class Mundo {
         town.id,
         work.what
       );
+      for (const { id, start } of this.jobs(town.id, "obra")) {
+        if (town.owner && start > now) {
+          this.log.move(town.owner, id, start);
+        }
+      }
     }
   }
 
@@ -4225,7 +4285,60 @@ export class Mundo {
     );
     this.track(id);
     this.alert(id);
+    if (this.isLogged(march)) {
+      this.log.begin(
+        march.owner,
+        "march",
+        this.tripOf({ ...march, depart: now, id })
+      );
+    }
     return id;
+  }
+
+  /** The chasquis of each run have their own list, and nobody reads what those
+   * without a caudillo do. */
+  private isLogged({ kind, owner }: Pick<March, "kind" | "owner">) {
+    return kind !== "chasqui" && this.player(owner) !== undefined;
+  }
+
+  /** What the log says of a march. Where it goes is put into words when it is
+   * read, with what its owner knows then. */
+  private tripOf({
+    depart,
+    hero,
+    id,
+    name,
+    origin,
+    troops,
+    x,
+    y,
+    ...march
+  }: Pick<
+    March,
+    | "depart"
+    | "hero"
+    | "id"
+    | "kind"
+    | "name"
+    | "origin"
+    | "owner"
+    | "troops"
+    | "x"
+    | "y"
+  >) {
+    const home = this.town(origin);
+    return {
+      hero: hero || undefined,
+      id,
+      name,
+      place: home?.owner === march.owner ? home.name : "",
+      start: depart,
+      town: origin,
+      troops: sum(troops) ? troops : undefined,
+      type: march.kind,
+      x,
+      y,
+    };
   }
 
   // Roads and fog -------------------------------------------------------------
@@ -4248,7 +4361,15 @@ export class Mundo {
     }
   }
 
-  private untrack(id: number) {
+  /** Takes a march off the roads. `at` is when, if it was before it got there. */
+  private untrack(id: number, at?: number) {
+    const march = this.marches().get(id);
+    if (march && this.isLogged(march)) {
+      this.log.finish(march.owner, "march", this.tripOf(march), {
+        at: at ?? march.arrive,
+        cut: at === undefined ? undefined : true,
+      });
+    }
     this.sql.exec("DELETE FROM march WHERE id=?", id);
     this.roster?.delete(id);
     this.gates?.delete(id);
@@ -4846,7 +4967,7 @@ export class Mundo {
       town,
       goods((r) => rule(251, r) * count)
     );
-    this.queue(town.id, "lanza", 0, count, rule(252, level), now);
+    this.queue(town, "lanza", 0, count, rule(252, level), now);
     this.note("lanzas", now);
   }
 
@@ -4870,7 +4991,7 @@ export class Mundo {
       refuse(`Necesitás la herrería en nivel ${next.forge}.`);
     }
     this.pay(town, next.price as Goods);
-    this.queue(town.id, "mejora", what, 1, next.seconds, now);
+    this.queue(town, "mejora", what, 1, next.seconds, now);
     this.note(`mejora:${what}`, now);
   }
 
@@ -5772,7 +5893,7 @@ export class Mundo {
       town,
       goods((r) => rule(8, CANNON, r) * count)
     );
-    this.queue(town.id, "pieza", 0, count, rule(9, CANNON, level), now);
+    this.queue(town, "pieza", 0, count, rule(9, CANNON, level), now);
     this.note("canon", now);
   }
 
@@ -5863,7 +5984,7 @@ export class Mundo {
       town,
       add(only(0, rule(59, 1) * count), only(HIDES, rule(59, 2) * count))
     );
-    this.queue(town.id, "chasqui", 0, count, rule(59, 3), now);
+    this.queue(town, "chasqui", 0, count, rule(59, 3), now);
     this.note("chasqui", now);
   }
 
@@ -6326,7 +6447,7 @@ export class Mundo {
   /** The new way turned out to be longer than what they can eat. */
   private retreat(march: March, now: number) {
     const player = this.player(march.owner);
-    this.untrack(march.id);
+    this.untrack(march.id, now);
     if (player) {
       this.report(player.id, now, { kind: "sinviveres", place: march.name });
       const next = this.giveUp(player, march, now);
@@ -6362,7 +6483,7 @@ export class Mundo {
       this.revoke(march, trip.bid);
     }
     this.recount(march, now);
-    this.untrack(march.id);
+    this.untrack(march.id, now);
     if (now <= depart) {
       this.unload(owner, march.id, now);
       return;
@@ -7474,7 +7595,7 @@ export class Mundo {
     const { kind, name, play, trip, x, y } = march;
     this.recount(march, now);
     this.unload(march.owner, march.id, now);
-    this.untrack(march.id);
+    this.untrack(march.id, now);
     const player = this.player(march.owner);
     if (player && player.shield > now) {
       this.storeHero({ ...player, shield: now });
@@ -7510,7 +7631,7 @@ export class Mundo {
         place: post.name,
         user: this.player(post.owner)?.user ?? "",
       });
-      this.untrack(march.id);
+      this.untrack(march.id, now);
       const next = this.giveUp(player, march, now);
       this.unload(player.id, march.id, now, next);
       return;
@@ -9273,7 +9394,7 @@ export class Mundo {
         march.trip = { ...march.trip, gift: undefined, plea: undefined };
       }
       this.recount(march, now);
-      this.untrack(march.id);
+      this.untrack(march.id, now);
       const next = this.giveUp(player, march, now);
       this.unload(player.id, march.id, now, next);
       this.account(march, now);
@@ -9286,7 +9407,7 @@ export class Mundo {
   private about(player: Player, march: March, now: number) {
     this.tend(march.origin, now);
     this.recount(march, now);
-    this.untrack(march.id);
+    this.untrack(march.id, now);
     const { hero } = march;
     // Between two cells, so the map shows them where they turned.
     const { x, y } = whereabouts(march, now);
@@ -10169,6 +10290,7 @@ export class Mundo {
       town.riders = 0;
       this.smithy.empty(town.id);
       this.wards.empty(town.id);
+      this.leaveUndone(battle.foeowner, town, now);
       this.sql.exec("DELETE FROM job WHERE town=?", town.id);
       this.waiting.forget(town.id);
       this.withdraw(town);
@@ -11121,7 +11243,7 @@ export class Mundo {
           march.kind === "ataque" &&
           nationOf(march.owner)?.nation === nation
         ) {
-          this.untrack(march.id);
+          this.untrack(march.id, now);
           this.report(player.id, now, {
             kind: "pacto",
             name: alias(march.owner),
@@ -11246,7 +11368,7 @@ export class Mundo {
       this.goHome(player, march, march.troops, march.loot, now);
       return;
     }
-    this.untrack(prey.id);
+    this.untrack(prey.id, now);
     const nation = nationOf(prey.owner)?.nation;
     if (nation) {
       this.peoples.chased(this.whoIs(player), nation, now);
@@ -11717,7 +11839,7 @@ export class Mundo {
       return refuse("Ya es tarde para parlamentar.");
     }
     this.pay(town, this.tribute(town));
-    this.untrack(march.id);
+    this.untrack(march.id, now);
     const people = nationOf(march.owner)?.nation;
     const player = this.player(id);
     if (people && player) {
@@ -11768,7 +11890,7 @@ export class Mundo {
       JSON.stringify(data)
     );
     this.sql.exec(
-      "DELETE FROM report WHERE owner=?1 AND id NOT IN (SELECT id FROM report WHERE owner=?1 ORDER BY id DESC LIMIT 40)",
+      `DELETE FROM report WHERE owner=?1 AND ${NO_LOG} AND id NOT IN (SELECT id FROM report WHERE owner=?1 AND ${NO_LOG} ORDER BY id DESC LIMIT 40)`,
       owner
     );
   }
@@ -12094,7 +12216,7 @@ export class Mundo {
         continue;
       }
       if (now <= march.depart) {
-        this.untrack(march.id);
+        this.untrack(march.id, now);
         continue;
       }
       this.sql.exec(
@@ -12491,11 +12613,22 @@ export class Mundo {
         };
   }
 
+  /** What they set going, with the places as they know them. */
+  private logbook(id: string, now: number) {
+    const { label } = this.gazetteer(this.player(id), this.townsOf(id), now);
+    return this.log.of(id).map(({ name, x, y, ...entry }) => ({
+      ...entry,
+      ...(entry.group === "march"
+        ? { to: label(Number(x), Number(y)) || name }
+        : { name }),
+    }));
+  }
+
   private told(owner: string): Told[] {
     let news = this.news.get(owner);
     if (!news) {
       news = this.rows<{ at: number; data: string; id: number }>(
-        "SELECT id, at, data, seen FROM report WHERE owner=? ORDER BY id DESC",
+        `SELECT id, at, data, seen FROM report WHERE owner=? AND ${NO_LOG} ORDER BY id DESC`,
         owner
       ).map(({ data, ...r }) => ({ ...r, ...JSON.parse(data) }));
       if (this.news.size > 500) {

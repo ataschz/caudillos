@@ -185,6 +185,7 @@ import { encounters } from "./encuentro.js";
 import { support } from "./apoyo.js";
 import { alone, auxiliaries, camped } from "./auxiliares.js";
 import { crowd, guests, sendBack, turnBack } from "./auxilio.js";
+import { agenda, running } from "./enmarcha.js";
 import { envelope } from "./recado.js";
 import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
@@ -363,6 +364,8 @@ export function realm({
   menu,
   chronicle,
   score,
+  modal,
+  close: shut,
   waiting,
   rig,
   saving,
@@ -435,7 +438,9 @@ export function realm({
         ([id, label, i]) =>
           `<button data-tab="${id}">${icon(i, 21)}<span>${label}</span><b hidden></b></button>`,
       )
-      .join("")}</nav>
+      .join(
+        "",
+      )}<button id="r-running" aria-haspopup="dialog">${icon(Hourglass, 21)}<span>En marcha</span><b hidden></b></button></nav>
     <section id="news" hidden></section>
     <section id="talk" aria-label="Charla" hidden></section>
     <div id="asa" hidden><button id="r-fold" aria-controls="board">${icon(ChevronRight, 20)}</button><button id="r-signal" hidden></button></div>
@@ -738,7 +743,12 @@ export function realm({
       pedidos =
         tab === "charla" && help.wanted.length ? [...help.wanted] : undefined;
     const fresh = await accounts.world(
-      envelope(order, { pedidos, mapa: wantsMap || !countryAt, en: tab }),
+      envelope(order, {
+        pedidos,
+        mapa: wantsMap || !countryAt,
+        en: tab,
+        registro: ongoing.open || undefined,
+      }),
     );
     // They went to another world meanwhile: this is no longer what they see.
     if (from !== accounts.place) return state;
@@ -2233,6 +2243,7 @@ export function realm({
       ${n === HOSPITAL && level ? care.panel(t) : ""}
       ${n === PARK && level ? guns.panel(t) : ""}
       ${n === MOAT ? worksPanel(rule, level) : ""}
+      ${LINES[n] ? ongoing.line(t, LINES[n]) : ""}
       ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${workTag(job.done)}</div>` : ""}
       ${t.espera?.why && t.espera.what === n ? works.panel(t) : ""}
       ${action}
@@ -3346,7 +3357,7 @@ export function realm({
       tile(FACES[j.what] || "jinete"),
       plural(
         j.qty,
-        unitName(j.what, -1) ?? "carreta",
+        (unitName(j.what, -1) ?? "carreta").toLowerCase(),
         TROOPS[j.what].toLowerCase(),
       ),
     ];
@@ -3355,8 +3366,11 @@ export function realm({
   const driven = ({ animales }) =>
     animales ? `<small>Con ${lostAnimals([0, ...animales])}</small>` : "";
   /** Somebody of mine on their way: what for, with what and for how long. */
-  const journey = (m) => {
-    if (m.kind === "chasqui") return [];
+  const journey = (m, bare) => {
+    if (m.kind === "chasqui")
+      return bare
+        ? camp.errand(m, `<b>${safe(m.from || "Tu pueblo")}</b>`)
+        : [];
     const what = {
       mangrullo: "A levantar " + m.name,
       puesto: "A levantar " + m.name,
@@ -3382,11 +3396,12 @@ export function realm({
     }[m.kind];
     // Where they left from, for whoever has more than one place, and who goes.
     const from =
-        m.from && (state.towns.length > 1 || m.from !== state.towns[0]?.name)
+        m.from &&
+        (bare || state.towns.length > 1 || m.from !== state.towns[0]?.name)
           ? `Desde ${safe(m.from)}`
           : "",
       who = SOLDIERS.includes(m.kind) ? crew(m) : "";
-    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}${starving(m)}</span>${clockTag(m.arrive)}</div>${recallable(m, state.towns) ? marchOrders(m, what) : ""}</div>`;
+    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}${starving(m)}</span>${clockTag(m.arrive)}</div>${!bare && recallable(m, state.towns) ? marchOrders(m, what) : ""}</div>`;
   };
   /** Those who will die of hunger before they get there. */
   const starving = ({ llegan, troops }) =>
@@ -3394,30 +3409,81 @@ export function realm({
       ? `<small>No les alcanza la comida: ${llegan ? `van a llegar ${fmt(llegan)} de ${fmt(sum(troops))}` : "no va a llegar nadie"}</small>`
       : "";
   /** The same about somebody who comes to one of my towns. */
-  const visitor = (m) =>
-    `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark("llega")}${tile(faceOf(m))}<span>${m.troops ? "Tropa" : m.ayuda ? "Ayuda" : m.animales ? "Animales" : "Mercadería"} de ${safe(m.user)} a ${safe(state.towns.find((o) => o.id === m.town)?.name ?? "tu pueblo")}${m.troops ? `<small>${crowd(m.troops, fmt)}</small>` : ""}${m.sinpedir ? "<small>No la pediste. Trae su comida.</small>" : ""}${driven(m)}</span>${clockTag(m.arrive)}</div>${allies.coming(m)}</div>`;
+  const visitor = (m, bare) =>
+    `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark("llega")}${tile(faceOf(m))}<span>${m.troops ? "Tropa" : m.ayuda ? "Ayuda" : m.animales ? "Animales" : "Mercadería"} de ${safe(m.user)} a ${safe(state.towns.find((o) => o.id === m.town)?.name ?? "tu pueblo")}${m.troops ? `<small>${crowd(m.troops, fmt)}</small>` : ""}${m.sinpedir ? "<small>No la pediste. Trae su comida.</small>" : ""}${driven(m)}</span>${clockTag(m.arrive)}</div>${bare ? "" : allies.coming(m)}</div>`;
   /** Whoever comes to attack, as the alarm above says it. What can be done about
    * them is there. */
   const attacker = (m) => {
     const place = m.place ?? state.towns.find((o) => o.id === m.town)?.name;
     return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark("ataca")}${tile(isRaid(m.user) ? "lanza" : "lancero")}<span>${marching(m, place ?? "tu pueblo")}</span>${clockTag(m.arrive)}</div></div>`;
   };
-  /** Everybody on the road, by the way they go. */
-  function traffic() {
+  /** Everybody on the road, by the way they go. `bare`, without what can be
+   * asked of them, and with those who are only told in the posta. */
+  function traffic(bare) {
     const rows = state.marches.map((m) => ({
       at: m.arrive,
-      html: attempt(() => journey(m), []),
+      html: attempt(() => journey(m, bare), []),
       way: wayOf(m, state.towns, town()),
     }));
     for (const m of state.incoming ?? [])
-      rows.push({ at: m.arrive, html: visitor(m), way: "llega" });
+      rows.push({ at: m.arrive, html: visitor(m, bare), way: "llega" });
     for (const m of [...state.threats, ...(state.alarms ?? [])])
       rows.push({ at: m.arrive, html: attacker(m), way: "ataca" });
     const shown = rows.filter((r) => r.html.length);
     return shown.length
-      ? `<section class="roads"><h3>En camino</h3>${sorted(shown)}</section>`
+      ? `<section class="roads">${bare ? "<h2>En camino</h2>" : "<h3>En camino</h3>"}${sorted(shown)}</section>`
       : "";
   }
+  /** Where each kind of thing is made. */
+  const MAKERS = {
+    chasqui: POSTA,
+    lanza: FORGE,
+    mejora: FORGE,
+    pieza: PARK,
+    tropa: BARRACKS,
+  };
+  /** The places that show what they are making, and in what order. */
+  const LINES = {
+    [BARRACKS]: ["tropa"],
+    [PARK]: ["pieza"],
+    [POSTA]: ["chasqui"],
+  };
+  const ongoing = agenda({
+    ask: () => ask({ op: "estado" }, true),
+    attempt,
+    clockTag,
+    close: shut,
+    day,
+    faceOf,
+    icons: { wait: icon(Hourglass, 16), work: icon(Hammer, 16) },
+    making,
+    market: SHOP,
+    modal,
+    now,
+    plural,
+    safe,
+    siteOf: (j) => (j.kind === "obra" ? j.what : MAKERS[j.kind]),
+    soldiers: (k) => [
+      (unitName(k, -1) ?? "carreta").toLowerCase(),
+      (TROOPS[k] ?? "Soldados").toLowerCase(),
+    ],
+    state: () => state,
+    tile,
+    titleOf: (...a) => titleOf(...a),
+    traffic: () => traffic(true),
+    /** From one of its rows to the building, or to the place on the map. */
+    visit({ go, place, town: id }) {
+      if (go) {
+        switchTo("mapa");
+        chart.go(...go.split(",").map(Number), 15);
+        return;
+      }
+      here = Number(id);
+      switchTo("pueblo");
+      look({ site: Number(place) });
+    },
+    workTag,
+  });
   function overview() {
     const t = town();
     const lines = [];
@@ -3437,7 +3503,7 @@ export function realm({
     );
     return `${part(truce.line)}${[...attempt(perils, []), ...matters()].join("")}${part(() => advice(t))}
       ${lines.some(Boolean) ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
-      ${part(traffic)}
+      ${part(() => traffic())}
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${part(() => care.beds(t))}${part(() => arrivals(t))}${part(transfer)}</section>
       ${part(() => mounted.list(t))}${part(() => allies.list(t))}
       ${part(() => depot.brief())}
@@ -4716,7 +4782,9 @@ export function realm({
     attempt(overcast);
     if (!state.towns.length) return;
     attempt(counts);
-    for (const el of root.querySelectorAll("[data-until]"))
+    for (const el of document.querySelectorAll(
+      ":is(#realm, #dialog.enmarcha) [data-until]",
+    ))
       el.textContent = ("lasting" in el.dataset ? lasting : span)(
         left(Number(el.dataset.until)),
       );
@@ -4751,6 +4819,10 @@ export function realm({
       b.hidden = !n;
       b.textContent = n > 99 ? "99+" : n;
     }
+    const busyness = running(state),
+      count = root.querySelector("#r-running b");
+    count.hidden = !busyness;
+    count.textContent = busyness > 99 ? "99+" : busyness;
     document.title =
       (alarms + fresh ? `(${alarms + fresh}) ` : "") + "Caudillos";
   }
@@ -4788,7 +4860,7 @@ export function realm({
         .join(""),
       here,
     );
-    for (const b of root.querySelectorAll("nav button"))
+    for (const b of root.querySelectorAll("nav [data-tab]"))
       b.setAttribute("aria-pressed", b.dataset.tab === tab);
     pais.hidden = sources.hidden = tab !== "mapa";
     plots.hidden = tab !== "pueblo";
@@ -4810,6 +4882,7 @@ export function realm({
       tab === "charla" && (() => page.refresh()),
       show,
       badges,
+      ongoing.draw,
     ];
     for (const part of parts) if (part) attempt(() => part());
   }
@@ -4871,6 +4944,11 @@ export function realm({
       switchTo(b.dataset.tab);
       play();
     }
+  };
+  root.querySelector("#r-running").onclick = () => {
+    if (!state) return;
+    play();
+    ongoing.show();
   };
   root.querySelector("select").onchange = (e) => {
     here = Number(e.target.value);

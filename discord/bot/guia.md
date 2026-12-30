@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-26.
+Novedades incluidas hasta: 2026-12-30-28.
 
 # Qué es Caudillos
 
@@ -26,13 +26,14 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 
 - En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más, que en el primer pueblo son otra de cada una y dos vaquerías. En los demás, según la tierra: el mapa muestra las chances y cuánto duran sus minas. Hasta nivel 10.
 - Las afueras son 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra.
-- Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 1 vecino y deja oro: pulpería y platería según la gente, fonda según los caminos y ciudades cercanas; saladero y curtiembre compran lo que sobra de alimento y cueros en la cosecha, nunca lo guardado.
+- Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 1 vecino y deja oro: pulpería y platería según la gente, fonda según los caminos y ciudades cercanas; saladero y curtiembre compran el alimento y los cueros que sobran de la cosecha, no lo guardado.
 - Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Cada nivel hace que el galpón esconda menos oro.
-- Ver cómo queda, en el panel de una obra: muestra el pueblo con el próximo nivel, sin gastar nada.
+- Ver cómo queda, en una obra: muestra el próximo nivel sin gastar nada.
+- En marcha, abajo: obras, mejoras, tropa y viajes de todos tus pueblos, y un registro de lo que empezó y terminó.
 - Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis.
 - No se puede cancelar una obra empezada, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %, y su panel lista qué abre cada uno.
-- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más; los niveles 8, 9 y 10 tardan además 4, 7 y 12 veces eso. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5. Con la comandancia en 10: el 8, de 3 a 8 horas; el 9, de 9 a 27; el 10, de 28 a 85. Lo empezado o dejado en espera antes de ese cambio conserva su tiempo.
+- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más; los niveles 8, 9 y 10 tardan además 4, 7 y 12 veces eso. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5. Con la comandancia en 10: el 8, de 3 a 8 horas; el 9, de 9 a 27; el 10, de 28 a 85.
 
 Nivel 1 (alimento, madera, oro, piedra, cueros):
 
@@ -188,7 +189,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre al fundar tu primer pueblo. Grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Se borran a los 30 días. Tocá un mensaje para silenciar o denunciar. Los enlaces se abren. Cerrar chat esconde un privado sin borrarlo: vuelve si te escriben o desde Ajustes.
 - Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee el equipo, sin respuesta.
 - Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo; la ve solo tu facción. Mandan en carretas. Dura 2 días, uno de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante solo podés pedir.
-- Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 por pueblo, con los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda; comen donde están; los dirige el dueño del pueblo, solo para defender. Quedan 48 horas, más si vuelve a pedir. Los dos los pueden hacer volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en casa.
+- Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 por pueblo, con los que vienen. Sin caudillo, partida ni cañones. Les paga quien los manda; comen donde están; los dirige el dueño del pueblo, solo para defender. Quedan 48 horas, más si vuelve a pedir. Los dos los pueden hacer volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en casa.
 - Defender sin que lo pidan: tocá un pueblo de tu facción que conozcas, Mandar a defender. Sin límite de tropa ni de tiempo, 3 envíos por día a cada pueblo. Comen solo los víveres que les das: al terminarse vuelven, y si el camino es largo mueren algunos. El dueño los puede devolver (esperás un día) o cerrarles la tranquera en su Comandancia.
 - Invitar amigos: hay un link en el menú. Quien entra con él puede fundar cerca, hasta 10 casilleros, en tu facción. Da título y laureles, no recursos.
 - Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone: iOS 16.4 y el juego en la pantalla de inicio.

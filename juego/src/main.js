@@ -1767,6 +1767,8 @@ const realm = openRealm({
   menu: () => menu(),
   chronicle: () => book.open()?.catch(unread),
   score: () => table.open(),
+  modal: (...a) => modal(...a),
+  close: () => close(),
   waiting: () => book.waiting,
   rig,
   saving: () => saving,
