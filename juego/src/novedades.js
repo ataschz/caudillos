@@ -15,7 +15,7 @@ export const UPDATES = [
     items: [
       {
         title: "Sin que te lo pidan",
-        text: "Tocá un pueblo de tu facción y elegí Mandar a defender. Va la tropa que quieras y se queda mientras le dure la comida que le des. Cuando se termina, vuelve sola: si no le alcanza para el camino, algunos mueren de hambre. La idea salió del Discord.",
+        text: "Tocá un pueblo de tu facción y elegí Mandar a defender. Se queda mientras le dure la comida que le des, sin límite de tiempo. En cada pueblo entran hasta 110 soldados que nadie pidió, sumando los de todos. Cuando se termina, vuelve sola: si no le alcanza para el camino, algunos mueren de hambre. La idea salió del Discord.",
       },
       {
         title: "Si la recibís vos",

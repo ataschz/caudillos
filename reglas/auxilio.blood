@@ -11,8 +11,11 @@ const LENT: f64 = 55.0
 /// Hours they stay, unless they are asked for again.
 const LOAN: f64 = 48.0
 
-/// Whoever comes without being asked has neither of those limits: they eat only
-/// what they brought, and go home when it is over.
+/// Whoever comes without being asked stays as long as they have what to eat: only
+/// what they brought. Then they go home.
+/// How many of them a town may have, with those on their way: a full wall. Each
+/// one costs an attack a man and a half, so with hundreds nobody would try.
+const VOLUNTEERS: f64 = 110.0
 /// Hours that they can do without food, with what each one has on them.
 const FAST: f64 = 2.0
 /// Of those who were left without food, how many die in each hour after that.
@@ -28,7 +31,7 @@ fn surviving(hours: f64) -> f64 { std.num.max(0.0,1.0-std.num.max(0.0,hours-FAST
 /// 340: lent soldiers that fit in a town; 341: hours they stay. Of those that
 /// nobody asked for, 342: hours without food that they stand; 343: part of them
 /// alive after a hours without it; 344: how many times a day they may be sent;
-/// 345: hours to wait after they were sent back.
+/// 345: hours to wait after they were sent back; 346: how many fit in a town.
 fn aid(op: u32, a: f64) -> f64 {
     if op == 340 { return LENT }
     if op == 341 { return LOAN }
@@ -36,12 +39,14 @@ fn aid(op: u32, a: f64) -> f64 {
     if op == 343 { return surviving(a) }
     if op == 344 { return SENDS }
     if op == 345 { return REBUFF }
+    if op == 346 { return VOLUNTEERS }
     0.0
 }
 
 test "Lent soldiers are a help and not the defence of a town" {
     assert aid(340,0.0) > 0.0 && aid(340,0.0)*2.0 <= 110.0
     assert aid(341,0.0) > 0.0
+    assert aid(346,0.0) == 110.0
 }
 test "Hunger takes nobody on a short way, and everybody on one without end" {
     assert surviving(0.0) == 1.0 && surviving(FAST) == 1.0

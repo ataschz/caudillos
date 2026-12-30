@@ -5193,6 +5193,7 @@ export class Mundo {
     if (stop) {
       refuse(stop);
     }
+    this.crowdOf(to, sum(troops));
     const chosen = army(troops);
     this.spare(from, chosen);
     const pass = order.paso === "rodear" ? "rodear" : "pagar";
@@ -5238,6 +5239,24 @@ export class Mundo {
       user: player.user,
     });
     this.note("tropa:sinpedir", now);
+  }
+
+  /** Whether some more that nobody asked for fit in a town, with those on their
+   * way. It does not say how many there are: that is for its owner to know. */
+  private crowdOf(town: Town, more: number) {
+    const most = rule(346);
+    if (more > most) {
+      refuse(`A un pueblo se le pueden mandar hasta ${most} sin que los pida.`);
+    }
+    const coming = this.heading(town.x, town.y).filter(
+      (m) => isLent(m) && m.trip.offered
+    );
+    const all = [...this.lent.in(town.id).filter(offered), ...coming];
+    if (more + sum(together(all)) > most) {
+      refuse(
+        `Con esa tropa pasa de ${most} soldados que no pidió, contando los que van. Mandá menos o esperá a que se vayan algunos.`
+      );
+    }
   }
 
   /** The town of somebody else of the same faction, if whoever asks knows it.

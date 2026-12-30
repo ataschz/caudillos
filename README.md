@@ -163,7 +163,7 @@ Desde un grupo se puede **pedir ayuda**: qué recurso, cuánto y para qué puebl
 
 Del mismo modo se pide **tropa para defender** un pueblo: hasta 55 soldados prestados por pueblo, por 48 horas. Siguen siendo de quien los manda, que les paga y los puede llamar; comen donde están, y ahí nadie puede atacar con ellos. Las bajas se reparten en proporción. Todo lo que pasa con ellos, y cómo se midió el tope, está en [docs/auxilio.md](docs/auxilio.md).
 
-También se puede **mandar a defender** un pueblo conocido de la misma facción sin que nadie lo pida, desde el mapa. Esa tropa va sin tope de cantidad ni de tiempo, come solo los víveres que le dio su pueblo y vuelve sola cuando se terminan. Quien la recibe la puede mandar de vuelta, o cerrarle la tranquera en la Comandancia.
+También se puede **mandar a defender** un pueblo conocido de la misma facción sin que nadie lo pida, desde el mapa. Entran hasta 110 por pueblo, sumando los de todos y los que vienen. Se quedan sin límite de tiempo: esa tropa come solo los víveres que le dio su pueblo y vuelve sola cuando se terminan. Quien la recibe la puede mandar de vuelta, o cerrarle la tranquera en la Comandancia.
 
 ### Avisos en el celular
 

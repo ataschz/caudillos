@@ -46,7 +46,7 @@ Al tocar un pueblo ajeno de la propia facción, el panel tiene **Mandar a defend
 | Qué              | Cómo                                                                                                                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A qué pueblos    | Los de un caudillo de la misma facción que uno ya conoce. Si es enemigo, propio, está vacío o no se conoce, el servidor contesta lo mismo, para que el error no sirva para espiar.                     |
-| Cuántos          | Los que quiera quien los manda. No cuentan para los 55 que se pueden pedir.                                                                                                                            |
+| Cuántos          | Hasta 110 por pueblo, sumando los de todos y los que vienen. Es una defensa completa. No cuentan para los 55 que se pueden pedir. Al que no entra, el servidor no le dice cuántos hay.                 |
 | Qué comen        | Solo los víveres que les dio su pueblo al salir, en el camino y allá. Quien los recibe no gasta nada. El panel propone ida, vuelta y un día allá, y no deja salir sin lo que hace falta para llegar.   |
 | Cuánto se quedan | Mientras les dure la comida. Quien los mandó ve hasta cuándo puede llamarlos sin que se muera nadie.                                                                                                   |
 | Si se termina    | Salen de vuelta. Aguantan 2 horas del mundo sin comer; después muere por hora el 10 % de los que eran, y a las 12 horas no queda nadie. Llega un parte con los que murieron.                           |
@@ -57,7 +57,17 @@ Al tocar un pueblo ajeno de la propia facción, el panel tiene **Mandar a defend
 
 También se van si no hay oro para el sueldo en su pueblo o si alguno de los dos cambia de facción. En el camino no pelean: en un puesto con peaje, pagan o lo rodean.
 
-**Lo que hay que mirar.** Sin tope, una facción puede juntar en un pueblo mucha más tropa que los 55 de abajo. A la batalla entran 110 y el resto espera el ataque siguiente, así que ese pueblo se vuelve muy difícil de tomar mientras a todos les dure la comida. Lo que lo frena es la comida y el sueldo, que paga cada uno desde su pueblo.
+**Por qué 110.** Sin tope, cada soldado de más adentro le costaba al que ataca cerca de uno y medio. La tropa afuera come lo mismo que en su casa, así que la comida no frenaba a una facción organizada. Lo simulamos con batallas que se resuelven solas, 2.000 series por renglón, ataques seguidos de 90 y tropa en partes iguales. Los caídos son los del que ataca hasta vaciar el pueblo:
+
+| Sin pedir adentro | Pueblo de nivel 5, 54 propios | Pueblo de nivel 8, 90 propios |
+| ----------------- | ----------------------------- | ----------------------------- |
+| 0                 | 1 ataque, 33 caídos           | 2 ataques, 101 caídos         |
+| **110, el tope**  | 3 ataques, 200 caídos         | 4 ataques, 261 caídos         |
+| 110 y 55 pedidos  | 4 ataques, 284 caídos         | 5 ataques, 342 caídos         |
+| 300               | 6 ataques, 485 caídos         | 7 ataques, 542 caídos         |
+| 600               | 12 ataques, 929 caídos        | 12 ataques, 986 caídos        |
+
+**Los relevos** no tienen una regla aparte: los que vienen ya ocupan su lugar, así que con el pueblo lleno hay que esperar a que se vayan algunos.
 
 Los números están al final de [reglas/auxilio.blood](../reglas/auxilio.blood) y los límites en [arrimo.ts](../servidor/src/arrimo.ts).
 

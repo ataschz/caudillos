@@ -185,7 +185,7 @@ describe("Lent soldiers", { concurrency: 4 }, () => {
   test("They go when either of the two leaves the game", gone);
   test("Nobody asked for them: they bring their food, and stay", offering);
   test("Nobody sends them where they should not go", refused);
-  test("They take no place from those who were asked for", unlimited);
+  test("They have a limit of their own, apart from those asked for", crowd);
   test("Each side turns them back, there or on their way", turning);
   test("Whoever sends them learns nothing else", secret);
   test("They fight like the others, and only if they got there", standing);
@@ -619,16 +619,16 @@ async function offering(t) {
   const [alone] = (await look(1)).towns;
   const troops = [100, 5, 4];
   assert.ok(sum(troops) > MOST);
-  let state = await ask(1, defend(2, troops, 8000));
+  let state = await ask(1, defend(2, troops, 5000));
   const [out] = state.marches;
   assert.deepEqual(
     [out.kind, out.prestada, out.sinpedir, out.viveres.food],
-    ["refuerzo", true, true, 8000]
+    ["refuerzo", true, true, 5000]
   );
   assert.equal(out.llegan, sum(troops));
   assert.deepEqual(state.towns[0].troops.slice(0, 3), [20, 5, 2]);
   // Their town gave them the food, and does not feed them besides.
-  assert.ok(state.towns[0].res[0] < 9000 - 8000 + 700);
+  assert.ok(state.towns[0].res[0] < 9000 - 5000 + 700);
   assert.ok(
     Math.abs(state.towns[0].rates[0] - alone.rates[0] - eats(troops)) < 1
   );
@@ -694,7 +694,8 @@ async function refused(t) {
   ]) {
     await ask(1, defend(2, troops), "Elegí cuántos");
   }
-  await ask(1, defend(2, [121, 0, 0]), "No tenés tantas");
+  await ask(1, defend(2, [100, 11, 0]), "hasta 110");
+  await ask(1, defend(2, [0, 11, 0]), "No tenés tantas");
   await ask(1, defend(2, [5, 0, 0], 900, { canones: 1 }), "Ni cañones");
   await ask(1, defend(2, [5, 0, 0], 900, { hero: true }), "Ni cañones");
   for (const food of [0, 3, -9, 2.5, undefined]) {
@@ -711,7 +712,7 @@ async function refused(t) {
   assert.deepEqual((await look(0)).incoming, []);
 }
 
-async function unlimited(t) {
+async function crowd(t) {
   const { ask, look } = await open(t, [knows(1, HOST), knows(3, HOST)], {
     home: [300, 10, 6, 0],
   });
@@ -719,7 +720,7 @@ async function unlimited(t) {
   const [{ id }] = state.apoyo.open;
   // Many at once: only so many times a day, and nobody is sent twice.
   const answers = await Promise.allSettled(
-    Array.from({ length: 6 }, () => ask(1, defend(2, [60, 0, 0], 1000)))
+    Array.from({ length: 6 }, () => ask(1, defend(2, [30, 0, 0], 1000)))
   );
   const went = answers.filter((a) => a.status === "fulfilled").length;
   assert.equal(went, rule(344));
@@ -727,8 +728,15 @@ async function unlimited(t) {
   assert.equal(state.marches.length, went);
   assert.deepEqual(everybody(state), [300, 10, 6]);
   await ask(1, defend(2, [1, 0, 0], 1000), "3 veces en un día");
-  // Somebody else still can.
-  await ask(3, defend(4, [1, 0, 0], 1000));
+  // Somebody else still can, while they fit. Those on their way count.
+  const most = rule(346);
+  const left = most - 30 * went;
+  await ask(3, defend(4, [0, 29, 0], 1000), `pasa de ${most}`);
+  await ask(3, defend(4, [0, 1, left], 1000), `pasa de ${most}`);
+  await ask(3, defend(4, [0, 0, left], 1000));
+  await ask(3, defend(4, [1, 0, 0], 1000), `pasa de ${most}`);
+  const { towns } = await look(3);
+  assert.deepEqual(towns[0].troops.slice(0, 3), [40, 30, 20 - left]);
 
   // The request still lacks all of them, and has the limit that it had.
   state = await look(0);

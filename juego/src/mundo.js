@@ -3034,7 +3034,7 @@ export function realm({
       ${muster(t)}
       ${kinds.length ? camp.passage(false, true) : ""}
       ${html}
-      <p>Siguen siendo tuyos y les pagás vos. Comen solo lo que llevan. El dueño no los pidió: los puede mandar de vuelta cuando quiera.</p>
+      <p>Siguen siendo tuyos y les pagás vos. Comen solo lo que llevan. El dueño no los pidió: los puede mandar de vuelta cuando quiera. Entran hasta ${rule(346)} por pueblo, sumando los de todos.</p>
       ${usual.note(draft, { pass: kinds.length })}
       ${leave("Mandar a defender", seconds, stop)}</form>`;
   }

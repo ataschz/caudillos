@@ -141,12 +141,15 @@ export function guests(on) {
         stay,
       } = larder(on.rule, { back, food, go, troops });
     const span = (hours) => on.span((hours * 3600) / on.pace());
+    const most = on.rule(346);
     const stop =
-      food > has
-        ? `En tu galpón hay ${on.fmt(has)} de alimento.`
-        : food < least
-          ? `Para llegar necesitan ${on.fmt(least)} de alimento.`
-          : "";
+      sum(troops) > most
+        ? `A un pueblo se le pueden mandar hasta ${on.fmt(most)} sin que los pida.`
+        : food > has
+          ? `En tu galpón hay ${on.fmt(has)} de alimento.`
+          : food < least
+            ? `Para llegar necesitan ${on.fmt(least)} de alimento.`
+            : "";
     const tale =
       whole > 0
         ? whole >= stay
