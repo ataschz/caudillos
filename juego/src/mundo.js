@@ -22,6 +22,7 @@ import {
   Shield,
   Sun,
   CloudRain,
+  MapPin,
   Swords,
   Trees,
   Users,
@@ -32,7 +33,7 @@ import { matches, seek, spell } from "./buscador.js";
 import { shelter } from "./amparo.js";
 import { pick, swap } from "./cambio.js";
 import { boxes, listing } from "./casillas.js";
-import { shield } from "./caudillo.js";
+import { banner, shield } from "./caudillo.js";
 import { pathfinder, stops } from "./caminos.js";
 import { Talk } from "./charla.js";
 import { civs, clamp, Game, safe, skills, unitName, wares } from "./game.js";
@@ -423,7 +424,7 @@ export function realm({
       <button id="r-leader" data-tip="Tu caudillo"><span class="pennant"></span></button>
       <label id="r-town"><select aria-label="Asentamiento"></select>${icon(ChevronDown, 15)}</label>
       <div id="r-stock">${GOODS.map((g, r) => `<button data-good="${r}">${tile(g)}<span><b></b><small></small></span><i></i></button>`).join("")}<button data-good="${PEOPLE}">${icon(Users, 18)}<span><b></b><small>gente</small></span></button></div>
-      <form id="r-find" role="search" hidden>${icon(Search, 17)}<input name="find" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" list="found" placeholder="Lugar o X, Y" aria-label="Buscar en el mapa: un lugar, o X e Y"><datalist id="found"></datalist></form>
+      <form id="r-find" role="search" hidden>${icon(Search, 17)}<input name="find" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" placeholder="Lugar, jugador o X, Y" aria-label="Buscar en el mapa: un lugar, un jugador, o X e Y"><ul id="found" role="listbox" aria-label="Lo que encontró" hidden></ul></form>
       <button id="r-score" data-tip="El marcador" aria-label="Marcador" hidden>${icon(ListOrdered, 18)}<span>Marcador</span></button>
       <button id="r-era" data-tip="La crónica" hidden><span></span></button>
       <button id="r-menu" aria-label="Menú">${icon(Menu, 20)}</button>
@@ -2706,15 +2707,33 @@ export function realm({
         (country.posts ?? []).find((o) => o[2] === x && o[3] === y)?.[5] ??
         `un lugar de ${provinces[land(x, y)] || "la costa"}`,
     );
-  /** Every place with a name that this caudillo knows, their own first: what is
-   * not on their map is not here either. */
+  /** Every place with a name that this caudillo knows, their own first, and who
+   * has it: what is not on their map is not here either. */
   const known = () => [
-    ...state.towns,
-    ...(state.posts ?? []),
+    ...[...state.towns, ...(state.posts ?? [])].map(({ x, y, name }) => ({
+      x,
+      y,
+      name,
+      faction: me().faction,
+      user: accounts.player.user,
+    })),
     ...country.towns
-      .map(([, x, y, city, , name]) => ({ x, y, city, name }))
+      .map(([, x, y, city, faction, name, user]) => ({
+        x,
+        y,
+        city,
+        faction,
+        name,
+        user,
+      }))
       .sort((a, b) => !!b.city - !!a.city),
-    ...(country.posts ?? []).map(([, , x, y, , name]) => ({ x, y, name })),
+    ...(country.posts ?? []).map(([, , x, y, faction, name, user]) => ({
+      x,
+      y,
+      faction,
+      name,
+      user,
+    })),
     ...parish.marks(),
     ...stops.map(([x, y, , name]) => ({ x, y, name })),
     ...provinces.flatMap((name, p) => {
@@ -4882,27 +4901,75 @@ export function realm({
     look(focus?.good === good ? null : { good });
   };
   const finder = root.querySelector("#r-find"),
-    asked = finder.elements.find;
-  asked.oninput = () => {
-    const names = matches(asked.value, known()).map((o) => o.name);
-    finder.querySelector("datalist").innerHTML = [...new Set(names)]
-      .slice(0, 8)
-      .map((name) => `<option value="${safe(name)}"></option>`)
-      .join("");
+    asked = finder.elements.find,
+    list = finder.querySelector("#found");
+  let finds = [],
+    marked = -1;
+  /** Which one of the list goes with Enter. */
+  const choose = (n) => {
+    marked = n;
+    [...list.children].forEach((li, i) =>
+      li.setAttribute("aria-selected", i === n),
+    );
+    if (n < 0) asked.removeAttribute("aria-activedescendant");
+    else asked.setAttribute("aria-activedescendant", `found-${n}`);
+    list.children[n]?.scrollIntoView({ block: "nearest" });
   };
-  finder.onsubmit = (e) => {
-    e.preventDefault();
-    const at = seek(asked.value, known(), [chart.cols, chart.rows]);
-    if (at.error) {
-      asked.select();
-      return notice(at.error, 4500);
-    }
+  const suggest = (places) => {
+    finds = places;
+    list.innerHTML = places
+      .map(({ name, x, y, user, faction, wide }, n) => {
+        const whose = user
+          ? `De ${safe(user)}, ${civs[faction][0]}`
+          : wide
+            ? "Provincia"
+            : provinces[land(x, y)] || "";
+        return `<li id="found-${n}" role="option">${user ? banner(faction) : icon(MapPin, 20)}<span>${safe(name)}<small>${whose}</small></span></li>`;
+      })
+      .join("");
+    list.hidden = !places.length;
+    asked.setAttribute("aria-expanded", !list.hidden);
+    choose(-1);
+  };
+  const goTo = (at) => {
+    suggest([]);
     // On a phone the keyboard would hide the place.
     asked.blur();
     play();
     if (tab !== "mapa") switchTo("mapa");
     chart.go(at.x, at.y, at.wide ? 9 : 18);
     look(at.wide ? null : { cell: [at.x, at.y] });
+  };
+  asked.oninput = asked.onfocus = () =>
+    suggest(matches(asked.value, known()).slice(0, 8));
+  asked.onblur = () => suggest([]);
+  asked.onkeydown = (e) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step && finds.length) {
+      e.preventDefault();
+      const n = marked < 0 && step < 0 ? 0 : marked;
+      choose((n + step + finds.length) % finds.length);
+    } else if (e.key === "Escape" && finds.length) {
+      e.preventDefault();
+      e.stopPropagation();
+      suggest([]);
+    }
+  };
+  // The list goes away when the box loses the focus: it has to keep it.
+  list.onpointerdown = (e) => e.preventDefault();
+  list.onclick = (e) => {
+    const li = e.target.closest("li");
+    if (li) goTo(finds[[...list.children].indexOf(li)]);
+  };
+  finder.onsubmit = (e) => {
+    e.preventDefault();
+    const at =
+      finds[marked] ?? seek(asked.value, known(), [chart.cols, chart.rows]);
+    if (at.error) {
+      asked.select();
+      return notice(at.error, 4500);
+    }
+    goTo(at);
   };
   root.querySelector("#riches").onclick = (e) => {
     showRich = !showRich;
