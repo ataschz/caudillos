@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pick, swap } from "../src/cambio.js";
+import { goods, most, pick, swap } from "../src/cambio.js";
 
 const [FOOD, WOOD, STONE] = [0, 1, 3];
 const at = (more) =>
@@ -55,4 +55,24 @@ test("Las listas empiezan sin nada elegido y no repiten el del otro lado", () =>
   assert.doesNotMatch(other, /Madera/);
   assert.match(other, /value="0" selected>Alimento/);
   assert.doesNotMatch(pick(names, undefined, { only: [2] }), /Alimento|Madera/);
+});
+test("En tu mercado se elige con un toque, y el del otro lado no se puede", () => {
+  const names = ["Alimento", "Madera", "Oro"],
+    as = { name: "take", title: "Recibís", face: () => "" };
+  assert.doesNotMatch(goods(names, undefined, as), /checked|disabled/);
+  const row = goods(names, FOOD, { ...as, except: WOOD });
+  assert.match(row, /value="0" checked/);
+  assert.match(row, /value="1" +disabled/);
+  assert.equal(row.match(/type="radio" name="take"/g).length, 3);
+});
+test("Lo máximo es lo que hay, o lo que llena el galpón", () => {
+  const all = (more) =>
+    most({ has: 900.7, rate: 0.5, space: Infinity, ...more });
+  assert.equal(all(), 900);
+  assert.equal(all({ space: 100 }), 200);
+  assert.equal(all({ space: 0 }), 1);
+  assert.equal(
+    at({ amount: all({ space: 100 }), rate: 0.5, space: 100 }).stop,
+    "",
+  );
 });

@@ -3251,7 +3251,40 @@ button.chief:hover {
   gap: 8px;
   align-items: center;
 }
-.count button:not(.go),
+/* One more and one less, for the finger. */
+.count [data-step] {
+  display: none;
+}
+@media (max-width: 860px), (pointer: coarse) {
+  .count {
+    grid-template-columns: 44px minmax(0, 1fr) 44px auto;
+  }
+  #board .count input {
+    height: 44px;
+    text-align: center;
+  }
+  .count button:not(.go) {
+    display: block;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .count [data-step] {
+    background: var(--alto);
+    border: 1px solid var(--linea);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .count [data-step]:active {
+    background: var(--toque);
+  }
+  #board .count .go {
+    grid-column: 1/-1;
+    min-height: 46px;
+    margin: 0;
+  }
+}
+.count button:not(.go, [data-step]),
 .army label button {
   color: var(--apagado);
   text-decoration: underline;
@@ -3765,6 +3798,72 @@ button.line b {
 }
 .swap > .why {
   margin: 0;
+}
+/* Each good is a button, all in a row. */
+.goods-in {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+}
+/* The board of a computer is narrower than a phone: the names would not fit. */
+@media (min-width: 861px) {
+  .goods-in {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.goods-in legend {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.goods-in legend small {
+  margin-left: 6px;
+  font-weight: 500;
+}
+.goods-in label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 5px 0;
+  background: var(--alto);
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.goods-in .tile {
+  width: 28px;
+}
+#board .goods-in input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.goods-in label:has(:checked) {
+  border-color: var(--hueso);
+  box-shadow: inset 0 0 0 1px var(--hueso);
+  font-weight: 700;
+}
+.goods-in label:has(:focus-visible) {
+  outline: 2px solid var(--hueso);
+  outline-offset: 2px;
+}
+.goods-in label:has(:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+.swap > .count {
+  grid-column: 1/-1;
 }
 .go [data-words] + small {
   white-space: nowrap;

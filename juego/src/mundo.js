@@ -30,7 +30,7 @@ import {
 import { dangers, SHOUTS, sidebar, signal } from "./barra.js";
 import { matches, seek, spell } from "./buscador.js";
 import { shelter } from "./amparo.js";
-import { pick, swap } from "./cambio.js";
+import { goods, most, swap } from "./cambio.js";
 import { boxes, listing } from "./casillas.js";
 import { shield } from "./caudillo.js";
 import { pathfinder, stops } from "./caminos.js";
@@ -2441,10 +2441,20 @@ export function realm({
     const side = customs(state.restaurador, me().faction),
       rate = change(t),
       { amount, give, take } = swapping(),
-      { said, stop } = swapped(t);
+      { said, stop } = swapped(t),
+      face = (r) => tile(GOODS[r]),
+      top =
+        give === undefined
+          ? 0
+          : most({
+              has: has(t, give),
+              rate,
+              space: take === undefined ? Infinity : cap(t) - has(t, take),
+            });
     return `<form data-form="cambiar" class="swap">
-      <input name="amount" type="number" min="1" max="${Math.floor(cap(t))}" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${pick(wares, give, { hint: "Das…" })}</select>
-      <span>por <output>${fmt(amount * rate)}</output></span><select name="take" aria-label="Recibís">${pick(wares, take, { hint: "Recibís…", except: give })}</select>
+      ${goods(wares, give, { name: "give", title: "Das", face })}
+      ${goods(wares, take, { name: "take", title: `Recibís <small>${Math.floor(rate * 100)} por cada 100</small>`, face, except: give })}
+      <div class="count"><button type="button" data-step="-50" aria-label="50 menos">−</button><input name="amount" type="number" min="1" max="${Math.floor(cap(t))}" value="${amount}" aria-label="Cantidad"><button type="button" data-step="50" aria-label="50 más">+</button><button type="button" data-amount="${top}" ${give === undefined ? "disabled" : ""}>Máx.${give === undefined ? "" : ` ${fmt(top)}`}</button></div>
       <p class="why" data-check="cambiar">${stop}</p><button class="go" data-words="cambiar" ${stop ? "disabled" : ""}>${said}</button></form>${reason(SHOPPING)}${side ? `<p class="epoca">${side === 1 ? "La aduana es de tu facción: te dan un 15 % más." : `La aduana es de ${THEM[state.restaurador.faction]}: te dan un 15 % menos.`}</p>` : ""}`;
   }
   /** Sends goods to another settlement of the same person. */
@@ -3833,9 +3843,7 @@ export function realm({
       [draft.troops, draft.guns] = [[0, 0, 0], 0];
     if (name === "amount") {
       const out = board.querySelector("output");
-      out.textContent = fmt(
-        value * (Number(out.dataset.rate) || change(town())),
-      );
+      if (out) out.textContent = fmt(value * Number(out.dataset.rate));
     }
     // Travel time depends on who goes and where.
     if (
@@ -4399,8 +4407,21 @@ export function realm({
           show();
         },
       );
-    else if (d.max) {
+    else if (d.step) {
+      const input = b.parentNode.querySelector("input"),
+        { min, max } = input;
+      input.value = clamp(
+        (Number(input.value) || 0) + Number(d.step),
+        Number(min) || 0,
+        max === "" ? Infinity : Number(max),
+      );
+      // As if it had been written.
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    } else if (d.max) {
       draft["n" + d.max] = Math.max(1, Number(d.n));
+      show();
+    } else if (d.amount) {
+      draft.amount = Number(d.amount);
       show();
     } else if (d.all) {
       draft.troops[d.all] = fame.spare(moving()?.from ?? t)[d.all];
