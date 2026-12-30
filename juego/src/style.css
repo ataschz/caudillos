@@ -22,6 +22,8 @@
   --sobre: #5d5446;
   --titulo: "Unna", "Times New Roman", serif;
   --texto: "Archivo", "Helvetica Neue", sans-serif;
+  /* What comes in or goes out: it answers at once and settles slowly. */
+  --sale: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: dark;
 }
 * {
@@ -50,6 +52,34 @@ button {
   border: 0;
   padding: 0;
   cursor: pointer;
+}
+/* What gives an order gives way under the finger, before the server answers. */
+:is(
+  #board :is(.go, .council button),
+  #tarjeta .go,
+  #dialog :is(.primary, .danger, footer button),
+  #talk form button
+) {
+  transition: transform 0.16s var(--sale);
+}
+:is(
+    #board :is(.go, .council button),
+    #tarjeta .go,
+    #dialog :is(.primary, .danger, footer button),
+    #talk form button
+  ):active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(
+      #board :is(.go, .council button),
+      #tarjeta .go,
+      #dialog :is(.primary, .danger, footer button),
+      #talk form button
+    ):active:not(:disabled) {
+    transform: none;
+    filter: brightness(0.9);
+  }
 }
 button:focus-visible,
 select:focus-visible,
