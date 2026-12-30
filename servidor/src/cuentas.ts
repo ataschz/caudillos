@@ -20,7 +20,7 @@ import {
   invitations,
   welcomeBy,
 } from "./invitaciones";
-import { medals, setMedal } from "./medallas";
+import { medals, NoSuchMedal, setMedal } from "./medallas";
 import {
   arrive,
   credit,
@@ -151,7 +151,8 @@ interface Command {
   from?: string;
   /** The code of the friend who invited them. */
   invite?: string;
-  /** What the medal of a player says. */
+  /** Which medal, and what it says. */
+  medalKind?: unknown;
   merit?: unknown;
   message?: number;
   name: string;
@@ -914,14 +915,22 @@ async function forStaff(
     enlinea: () => present(env, fresh, realm),
     jugador: () => player(env, who, realm),
     jugadores: () => players(env, fresh, realm),
-    medalla: () => setMedal(db, who, act === "dar", input.merit),
+    medalla: () =>
+      setMedal(db, who, act === "dar", input.merit, input.medalKind),
     metricas: () => metrics(env, fresh, realm),
     recados: () => notes(db, input.seenNotes),
     resolver: () => chat<object>(env, action, { act, days, message }),
     respaldo: () => world<object>(env, action, {}, realm),
   };
-  const data = await answers[action]();
-  return reply({ ...data, user: user.name });
+  try {
+    const data = await answers[action]();
+    return reply({ ...data, user: user.name });
+  } catch (cause) {
+    if (cause instanceof NoSuchMedal) {
+      return error(cause.message);
+    }
+    throw cause;
+  }
 }
 
 /** Sends somebody to Google. They come back through returnFromGoogle. */

@@ -1253,7 +1253,8 @@ kbd {
 }
 
 /* The medal of who gives a hand with the game: small next to a name, large
-   where there is room, and the silver frame of their picture. */
+   where there is room, and the frame of their picture. Silver, or violet for who
+   hunts bugs. */
 .insignia {
   display: inline-block;
   width: 16px;
@@ -1274,6 +1275,9 @@ kbd {
   width: 80px;
   aspect-ratio: 5/7;
   background: url("../art/insignia.webp") center / contain no-repeat;
+}
+.medalla.cazador {
+  background-image: url("../art/insignia-cazador.webp");
 }
 .merito {
   display: flex;
@@ -1304,6 +1308,16 @@ kbd {
   box-shadow:
     0 0 0 1px #3a332a,
     0 1px 4px #0009;
+}
+.condecorado.cazador {
+  background-image: linear-gradient(
+    135deg,
+    #e9d8ff,
+    #7b4bb8 30%,
+    #c9a5f5 48%,
+    #5a2f91 72%,
+    #a97be0
+  );
 }
 #board .condecorado .tile {
   margin: 0;
