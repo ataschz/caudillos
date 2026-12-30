@@ -492,7 +492,6 @@
 #found {
   background: var(--fondo);
   border-radius: 3px;
-  box-shadow: 0 4px 14px #000a;
 }
 /* The date is a slip of paper tucked in the strap. */
 #r-era {

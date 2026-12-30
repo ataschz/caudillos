@@ -2717,7 +2717,9 @@ export function realm({
       faction: me().faction,
       user: accounts.player.user,
     })),
+    // The country also brings their own towns, which are already above.
     ...country.towns
+      .filter(([id]) => !state.towns.some((t) => t.id === id))
       .map(([, x, y, city, faction, name, user]) => ({
         x,
         y,
@@ -4941,7 +4943,7 @@ export function realm({
     look(at.wide ? null : { cell: [at.x, at.y] });
   };
   asked.oninput = asked.onfocus = () =>
-    suggest(matches(asked.value, known()).slice(0, 8));
+    suggest(matches(asked.value, known()).slice(0, 20));
   asked.onblur = () => suggest([]);
   asked.onkeydown = (e) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -4955,8 +4957,9 @@ export function realm({
       suggest([]);
     }
   };
-  // The list goes away when the box loses the focus: it has to keep it.
-  list.onpointerdown = (e) => e.preventDefault();
+  // The list goes away when the box loses the focus: it has to keep it. On an
+  // iPhone only stopping mousedown does it, and not pointerdown.
+  list.onmousedown = (e) => e.preventDefault();
   list.onclick = (e) => {
     const li = e.target.closest("li");
     if (li) goTo(finds[[...list.children].indexOf(li)]);

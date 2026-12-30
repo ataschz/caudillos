@@ -2318,6 +2318,9 @@ kbd {
   margin: 0;
   padding: 4px;
   list-style: none;
+  background: var(--panel);
+  color: var(--hueso);
+  box-shadow: 0 4px 14px #000a;
 }
 #found[hidden] {
   display: none;
