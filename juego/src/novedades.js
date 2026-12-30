@@ -10,6 +10,16 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-19",
+    title: "Qué tan grande es cada facción",
+    items: [
+      {
+        title: "Se ve antes de elegir",
+        text: "Al crear tu caudillo, cada facción dice cuántos caudillos tiene y cuál es la más grande y la más chica. Cuenta a los que tienen un pueblo y entraron en los últimos 10 días. En un mundo nuevo también lo ves al llegar. La idea salió del Discord.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-16",
     title: "Qué hacer y para qué sirve",
     items: [

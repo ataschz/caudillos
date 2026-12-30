@@ -54,7 +54,14 @@ import {
 import { LOTS } from "../../reglas/lugares.js";
 import { decorated, merit } from "./insignia.js";
 import { honour } from "./invitaciones.js";
-import { elective, gathers, MAIN, nextSeason, shelf } from "./mundos.js";
+import {
+  elective,
+  factionSize,
+  gathers,
+  MAIN,
+  nextSeason,
+  shelf,
+} from "./mundos.js";
 import { around, risen, later, news as unlike } from "./vista.js";
 import { Chart, provinces, terrains } from "./mapa.js";
 import { isRaid } from "./naciones.js";
@@ -3440,11 +3447,11 @@ export function realm({
     ]
       .map(
         (n) =>
-          `<button data-side="${n}" aria-pressed="${n === me().faction}" aria-label="${civs[n][0]}" title="${civs[n][0]}">${shield(n, me().emblem)}</button>`,
+          `<button data-side="${n}" aria-pressed="${n === me().faction}" aria-label="${civs[n][0]}" title="${civs[n][0]}">${shield(n, me().emblem)}${country.sizes ? `<small>${fmt(country.sizes[n])}</small>` : ""}</button>`,
       )
       .join(
         "",
-      )}</div><p><b>${civs[me().faction][0]}.</b> ${civs[me().faction][1]}</p>`;
+      )}</div>${factionSize(country.sizes, me().faction)}<p><b>${civs[me().faction][0]}.</b> ${civs[me().faction][1]}</p>`;
   /** Whoever invited them, and whether to begin next to that town. */
   const beside = () => !!host?.room && draft.junto !== false;
   /** Whether to begin close to their faction. It is only what the game suggests:

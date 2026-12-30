@@ -1,13 +1,13 @@
-Novedades incluidas hasta: 2026-12-30-16.
+Novedades incluidas hasta: 2026-12-30-19.
 
 # Qué es Caudillos
 
-Juego de estrategia en línea, gratis, por navegador (compu o teléfono), en https://caudillos.xyz. Pide WebGL 2 y WebAssembly. Está en Alpha. Fundás un pueblo en un mapa que comparten todos, crece aunque no estés conectado, y dirigís las batallas en tiempo real. Época: guerras civiles del Río de la Plata. Si algo se ve raro: menú, Recargar el juego. No hay app.
+Juego de estrategia gratis, por navegador (compu o teléfono), en https://caudillos.xyz. Pide WebGL 2 y WebAssembly. Está en Alpha. Fundás un pueblo en un mapa que comparten todos, crece aunque no estés conectado, y dirigís las batallas en tiempo real. Época: guerras civiles del Río de la Plata. Si algo se ve raro: menú, Recargar el juego. No hay app.
 
 # Empezar
 
 - Creás la cuenta con nombre (3 a 20 letras) y contraseña (8 a 128), o con Google. No pide correo. Al crearla te muestra una sola vez un código de recuperación: guardalo. El nombre no se cambia. La cuenta se borra desde Mi cuenta.
-- Elegís facción, caudillo y habilidad, y fundás el primer pueblo: ahí la facción queda fija.
+- Elegís facción (dice cuántos caudillos tiene cada una), caudillo y habilidad, y fundás el primer pueblo: ahí la facción queda fija.
 - Arrancás con 750 de alimento, 750 de madera, 600 de oro, 750 de piedra, 200 de cueros, comandancia y chacra en nivel 1, 6 lanceros y 2 fusileros.
 - Protección: los primeros 3 días (72 horas) nadie te puede atacar. La perdés si atacás a otro jugador; atacar bandoleros no la quita.
 - Buen comienzo: chacra, aserradero, mina y cantera; después casas, galpón y comandancia.
@@ -186,8 +186,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 # Hablar con otros y ajustes
 
 - La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Los mensajes se borran a los 30 días. Tocando un mensaje se silencia o denuncia. Cerrar chat saca un privado de tu lista: no borra nada, y vuelve si te escriben o desde Ajustes.
-- Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee el
-  equipo, sin respuesta. Dice qué datos van.
+- Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee el equipo, sin respuesta.
 - Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo; la ve solo tu facción. Cada uno manda lo que quiera en carretas. Dura 2 días, uno de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante podés pedir, pero no mandar.
 - Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda; comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Quedan 48 horas, más si vuelve a pedir. Los dos los hacen volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en su pueblo.
 - Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca, hasta 10 casilleros. Da título y laureles, no recursos.
@@ -197,7 +196,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 # Lo que hoy no está en el juego
 
-Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras empezadas. Comprar ventajas con plata: no se vende nada. Pueden proponerlo en #ideas. No prometas nada.
+Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras empezadas. Comprar ventajas con plata: no se vende nada. Se proponen en #ideas. No prometas nada.
 
 # El Discord
 

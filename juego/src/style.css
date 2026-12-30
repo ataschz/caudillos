@@ -1037,6 +1037,30 @@ kbd {
 .banners .shield {
   width: 28px;
 }
+#board .banners small {
+  margin-top: 3px;
+  color: inherit;
+  font-size: 12px;
+}
+/* How many each faction has */
+.size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.size > i {
+  flex: none;
+  width: 56px;
+  height: 5px;
+  border: 1px solid currentColor;
+}
+.size > i > i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
 .switches {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
