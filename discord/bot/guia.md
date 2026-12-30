@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-19.
+Novedades incluidas hasta: 2026-12-30-20.
 
 # Qué es Caudillos
 
@@ -185,7 +185,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 # Hablar con otros y ajustes
 
-- La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Los mensajes se borran a los 30 días. Tocando un mensaje se silencia o denuncia. Cerrar chat saca un privado de tu lista: no borra nada, y vuelve si te escriben o desde Ajustes.
+- La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Los mensajes se borran a los 30 días. Tocando un mensaje se silencia o denuncia. Los enlaces se abren. Cerrar chat saca un privado de tu lista: no borra nada, y vuelve si te escriben o desde Ajustes.
 - Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee el equipo, sin respuesta.
 - Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo; la ve solo tu facción. Cada uno manda lo que quiera en carretas. Dura 2 días, uno de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante podés pedir, pero no mandar.
 - Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda; comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Quedan 48 horas, más si vuelve a pedir. Los dos los hacen volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en su pueblo.
