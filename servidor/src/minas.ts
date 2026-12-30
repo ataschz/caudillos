@@ -1,21 +1,16 @@
 import { workAt } from "../../reglas/lugares.js";
 import { rule } from "./motor";
 
-// The mines and quarries of a town, which end some day. How long each one lasts
-// is decided by reglas/vetas.blood; here is only how much of it is gone. Nobody
-// wakes up for this: it is worked out whenever the town is brought up to date.
-
-const HOUR = 3_600_000;
+const DAY = 86_400_000;
 const MINE = 3;
 const QUARRY = 4;
-/** Less than this is the dust of the sums. */
-const DUST = 1e-6;
 
-/** For each place: the days of work that are gone, and what its owner was told:
- * 1 that little is left, 2 that it is a matter of days and 3 that it is over. */
-export type Dug = Record<string, [gone: number, told: number]>;
+/** Fraction of the way to the floor, last threshold reported and pause. */
+export type Dug = Record<
+  string,
+  [wear: number, told: number, paused?: boolean]
+>;
 export const DUG = "dug TEXT NOT NULL DEFAULT '{}'";
-export const OVER = 3;
 
 interface Place {
   at: number;
@@ -26,112 +21,114 @@ interface Place {
   y: number;
 }
 
-/** The places of a town where somebody mines. */
 export const pits = ({ land, levels }: Pick<Place, "land" | "levels">) =>
   levels.flatMap((level, n) => {
     const work = level ? workAt(n, land) : 0;
     return work === MINE || work === QUARRY ? [n] : [];
   });
 
-/** Days of work that are left in one. */
-function left({ dug, x, y }: Pick<Place, "dug" | "x" | "y">, n: number) {
-  const more = rule(397, x, y, n) - (dug[n]?.[0] ?? 0);
-  return more > DUST ? more : 0;
-}
-export const isOver = (town: Place, n: number) =>
-  (town.dug[n]?.[0] ?? 0) > 0 && !left(town, n);
-
-/** The levels at work: those over a vein that has ended do nothing. */
-export const manned = (town: Place) => {
-  const over = pits(town).filter((n) => isOver(town, n));
-  return over.length
-    ? town.levels.map((level, n) => (over.includes(n) ? 0 : level))
-    : town.levels;
-};
-
-/** When one ends if nothing changes, or 0 if it already did. */
-export function endOf(town: Place, n: number, haste: number) {
-  const days = left(town, n) / rule(398, town.levels[n]);
-  return days ? town.at + Math.ceil((days * 24 * HOUR) / haste) : 0;
-}
-/** When the next one does. */
-export const nextEnd = (town: Place, haste: number) =>
-  Math.min(
-    ...pits(town).map((n) => endOf(town, n, haste) || Number.POSITIVE_INFINITY)
+export const manned = (town: Place, legacy = false) =>
+  town.levels.map((level, n) =>
+    town.dug[n]?.[2] || (legacy && town.dug[n]?.[0] >= 1) ? 0 : level
   );
 
-/** What is gone after working until a moment. */
-export function dig(town: Place, until: number, haste: number): Dug {
-  const days = (Math.max(0, until - town.at) * haste) / (24 * HOUR);
+function duration(town: Place, n: number, legacy: boolean) {
+  const scale = rule(398, town.levels[n]);
+  return rule(397, town.x, town.y, n) * (legacy ? 1 / scale : scale);
+}
+
+export function nextFloor(town: Place, haste: number, legacy: boolean) {
+  return Math.min(
+    ...pits(town).map((n) => {
+      const [wear, , paused] = town.dug[n] ?? [0];
+      return paused || wear >= 1
+        ? Number.POSITIVE_INFINITY
+        : town.at +
+            Math.max(
+              1,
+              Math.ceil(((1 - wear) * duration(town, n, legacy) * DAY) / haste)
+            );
+    })
+  );
+}
+
+/** Current share and loss per world hour, up to the next floor. */
+export function yieldAt(town: Place, n: number) {
+  const wear = Math.max(0, town.dug[n]?.[0] ?? 0);
+  const drop = 1 - rule(398, town.levels[n], 1);
+  return {
+    share: 1 - drop * wear,
+    slope: wear >= 1 ? 0 : drop / (24 * duration(town, n, false)),
+  };
+}
+
+function stageAt(level: number, wear: number) {
+  if (wear >= 1) {
+    return 2;
+  }
+  return wear * (1 - rule(398, level, 1)) >= 0.5 - 1e-12 ? 1 : 0;
+}
+
+export function dig(
+  town: Place,
+  until: number,
+  haste: number,
+  legacy: boolean
+): Dug {
+  const days = (Math.max(0, until - town.at) * haste) / DAY;
   const dug = { ...town.dug };
   for (const n of pits(town)) {
-    if (!isOver(town, n)) {
-      const [gone, told] = dug[n] ?? [0, 0];
-      const all = rule(397, town.x, town.y, n);
-      const now = gone + days * rule(398, town.levels[n]);
-      dug[n] = [now > all - DUST ? all : now, told];
-    }
+    const [wear, told, paused = false] = dug[n] ?? [0, 0];
+    const next = paused
+      ? Math.max(0, wear - days / rule(398, 0, 2))
+      : Math.min(1, wear + days / duration(town, n, legacy));
+    const value = next > 1 - 1e-12 ? 1 : next;
+    dug[n] = [
+      value,
+      paused ? Math.min(told, stageAt(town.levels[n], value)) : told,
+      paused,
+    ];
   }
   return dug;
 }
 
-/** A town from before they ended, so that they are whole at some moment and not
- * since it was last brought up to date. */
-export const untouched = (town: Place, now: number, haste: number): Dug =>
-  Object.fromEntries(
-    Object.entries(dig({ ...town, dug: {} }, now, haste)).map(([n, [gone]]) => [
-      n,
-      [-gone, 0],
+/** Convert the old days of work to fractions before settling the last interval.
+ * A relocation could leave negative days of work as credit. */
+export function normalize(town: Place): Dug {
+  return Object.fromEntries(
+    Object.entries(town.dug).map(([key, [gone]]) => [
+      key,
+      [Math.min(1, gone / rule(397, town.x, town.y, Number(key))), 0],
     ])
   );
+}
 
-/** What would be gone at another cell for every place where somebody mines, or
- * could, to have as much left as here: the ground changes, and nobody wins or
- * loses with it. */
-export const sameVeins = (town: Place, x: number, y: number): Dug => {
-  const all = (n: number) => [rule(397, town.x, town.y, n), rule(397, x, y, n)];
+export function migrated(town: Place): Dug {
   return Object.fromEntries(
-    town.levels.flatMap((_, n) => {
-      const work = workAt(n, town.land);
-      if (work !== MINE && work !== QUARRY) {
-        return [];
-      }
-      const [gone, told] = town.dug[n] ?? [0, 0];
-      const [here, there] = all(n);
-      return [[n, [there - here + gone, told]]];
+    Object.entries(town.dug).map(([key, [gone]]) => {
+      const wear = Math.max(0, gone);
+      return [key, [wear, stageAt(town.levels[Number(key)] || 1, wear)]];
     })
   );
-};
-
-/** What there is to tell its owner about each place, the worst first. */
-export function omens(town: Place, haste: number) {
-  const found = new Map<number, number[]>();
-  for (const n of pits(town)) {
-    const more = left(town, n);
-    const level = rule(398, town.levels[n]);
-    let stage = 0;
-    if (isOver(town, n)) {
-      stage = OVER;
-    } else if (more / level <= rule(398, -1, 1)) {
-      stage = 2;
-    } else if (more <= rule(397, town.x, town.y, n) * rule(398, -1, 0)) {
-      stage = 1;
-    }
-    if (stage > (town.dug[n]?.[1] ?? 0)) {
-      found.set(stage, [...(found.get(stage) ?? []), n]);
-    }
-  }
-  return [...found]
-    .sort(([a], [b]) => b - a)
-    .map(([stage, places]) => ({
-      ends: places.map((n) => endOf(town, n, haste)),
-      places,
-      stage,
-      works: places.map((n) => workAt(n, town.land)),
-    }));
 }
-/** The same, once it has been told. */
-export const heeded = (dug: Dug, places: number[], stage: number): Dug => ({
-  ...dug,
-  ...Object.fromEntries(places.map((n) => [n, [dug[n]?.[0] ?? 0, stage]])),
-});
+
+export function omens(town: Place) {
+  return [1, 2].flatMap((stage) => {
+    const places = pits(town).filter((n) => {
+      const [wear, told] = town.dug[n] ?? [0, 0];
+      return told < stage && stageAt(town.levels[n], wear) >= stage;
+    });
+    return places.length
+      ? [
+          {
+            places,
+            stage,
+            works: places.map((n) => workAt(n, town.land)),
+            yields: places.map((n) =>
+              stage === 1 ? 50 : Math.round(100 * rule(398, town.levels[n], 1))
+            ),
+          },
+        ]
+      : [];
+  });
+}

@@ -123,16 +123,13 @@ import {
   DUG,
   type Dug,
   dig,
-  endOf,
-  heeded,
-  isOver,
   manned,
-  nextEnd,
+  migrated,
+  nextFloor,
+  normalize,
   omens,
   pits,
-  OVER as SPENT,
-  sameVeins,
-  untouched,
+  yieldAt,
 } from "./minas";
 import {
   type Aim,
@@ -361,6 +358,7 @@ const CAMP = 3;
 /** Between two carts, in rule 395. */
 const CARTS = 4;
 const GOLD = 2;
+const STONE = 3;
 /** How long before they go hungry somebody does something about it. */
 const HUNGER = 12 * HOUR;
 /** An empty mangrullo stands for a while, in case somebody comes back. */
@@ -1662,10 +1660,62 @@ export class Mundo {
     if (unherded) {
       this.giveHerds(Date.now());
     }
-    // The last, because the others may bring the towns up to date.
-    if (endless) {
-      this.limitMines(Date.now());
+    this.migrateMines(endless, Date.now());
+  }
+
+  private legacyMines = false;
+
+  /** 0019 belongs to the world's SQLite database. The marker, settlement
+   * and notices commit together in modernize's transaction. */
+  private migrateMines(endless: boolean, now: number) {
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS world_migration (version INTEGER PRIMARY KEY)"
+    );
+    if (this.rows("SELECT 1 FROM world_migration WHERE version=19").length) {
+      return;
     }
+    this.legacyMines = true;
+    if (!endless) {
+      for (const town of this.rows<Town>(
+        "SELECT * FROM town WHERE dug<>'{}'"
+      )) {
+        this.sql.exec(
+          "UPDATE town SET dug=? WHERE id=?",
+          JSON.stringify(normalize(town)),
+          town.id
+        );
+      }
+      this.run(now);
+    }
+    for (const { id } of this.rows<{ id: number }>(
+      "SELECT id FROM town WHERE owner IS NOT NULL OR dug<>'{}'"
+    )) {
+      const town = this.town(id);
+      if (!town) {
+        continue;
+      }
+      if (town.owner && !endless) {
+        this.settle(town, now);
+      }
+      this.sql.exec(
+        "UPDATE town SET dug=? WHERE id=?",
+        JSON.stringify(migrated(town)),
+        town.id
+      );
+    }
+    this.legacyMines = false;
+    for (const held of this.rows<Held>(
+      "SELECT * FROM espera WHERE why LIKE 'La veta se agot%'"
+    )) {
+      const town = this.town(held.town);
+      if (town?.owner && pits(town).includes(held.what)) {
+        this.waiting.keep({ ...held, why: "", at: now });
+      }
+    }
+    for (const { id } of this.rows<{ id: string }>("SELECT id FROM player")) {
+      this.report(id, now, { kind: "mina", stage: 0, renewed: true });
+    }
+    this.sql.exec("INSERT INTO world_migration VALUES (19)");
   }
 
   /** Until the last days of 2026 there were outlaws on a posta. Whoever is
@@ -1678,27 +1728,6 @@ export class Mundo {
       if (this.isPointless(battle)) {
         this.sql.exec("UPDATE battle SET until=? WHERE id=?", now, battle.id);
       }
-    }
-  }
-
-  /** Until the last days of 2026 the mines never ended. Those that were there
-   * begin to count now, with everything in them, and their owners are told. */
-  private limitMines(now: number) {
-    const owners = new Set<string>();
-    for (const town of this.rows<Town>(
-      "SELECT id, owner, land, levels, x, y, at, dug FROM town WHERE owner IS NOT NULL"
-    )) {
-      if (town.owner && pits(town).length) {
-        owners.add(town.owner);
-        this.sql.exec(
-          "UPDATE town SET dug=? WHERE id=?",
-          JSON.stringify(untouched(town, now, this.haste)),
-          town.id
-        );
-      }
-    }
-    for (const owner of owners) {
-      this.report(owner, now, { kind: "mina", stage: 0 });
     }
   }
 
@@ -2199,7 +2228,9 @@ export class Mundo {
       player.id,
       land
     ).length;
-    const working = manned(town);
+    const working = manned(town, this.legacyMines);
+    const decline = [0, 0];
+    const mines = pits(town);
     const built = (r: number) =>
       working.filter(
         (_, i) => town.levels[i] && workAt(i, town.land) === YIELDS[r]
@@ -2210,6 +2241,19 @@ export class Mundo {
         (governs ? rule(30) : 0) +
         (r < HIDES ? this.boost(faction, r) : 0) +
         this.crafts.tools(town.id, r);
+      if (!this.legacyMines && (r === GOLD || r === STONE) && built(r).length) {
+        let amount = 0;
+        for (const n of mines) {
+          if (!working[n] || workAt(n, town.land) !== YIELDS[r]) {
+            continue;
+          }
+          const base = rule(3, r, working[n], faction, skill, more);
+          const { share, slope } = yieldAt(town, n);
+          amount += base * share;
+          decline[r - GOLD] += base * slope;
+        }
+        return amount;
+      }
       const levels = built(r);
       return sum(
         // With no work at all people find a little by themselves, but nothing
@@ -2227,7 +2271,17 @@ export class Mundo {
       this.fortunes.harvest(town.city)
     );
     return {
-      gives: works < 1 ? goods((r) => Math.floor(gives[r] * works)) : gives,
+      decline: decline.map((v) => v * works),
+      gives:
+        works < 1
+          ? goods((r) =>
+              !this.legacyMines &&
+              (r === GOLD || r === STONE) &&
+              built(r).length
+                ? gives[r] * works
+                : Math.floor(gives[r] * works)
+            )
+          : gives,
       meat: Math.floor(meat * works),
       sky: worst === 1 && this.storms.over(land) ? LUSH() : worst,
     };
@@ -2283,8 +2337,8 @@ export class Mundo {
    * because there was nothing to pay them with. */
   private grow(town: Town, at: number): Growth {
     const player = this.player(town.owner);
-    // Until a mine ends, and from then on without it.
-    const end = player ? nextEnd(town, this.haste) : at;
+    // Split where the slope changes, even when nobody visited.
+    const end = player ? nextFloor(town, this.haste, this.legacyMines) : at;
     if (end < at) {
       const before = this.grow(town, end);
       const after = this.grow(town, at);
@@ -2318,7 +2372,7 @@ export class Mundo {
       ...land,
       ...dependents,
       barred: (barred - town.at) / beat,
-      beyond: beyond(manned(town)),
+      beyond: beyond(manned(town, this.legacyMines)),
       bred: bredAt(town.x, town.y),
       clock: 1 - (town.at % beat) / beat,
       fire: this.fire(town, town.at),
@@ -2328,7 +2382,10 @@ export class Mundo {
       herd: town.herd,
       hours: Math.max(0, at - town.at) / beat,
       land: town.land,
-      levels: crops({ land: town.land, levels: manned(town) }),
+      levels: crops({
+        land: town.land,
+        levels: manned(town, this.legacyMines),
+      }),
       limit: rule(4, town.levels[STORE]),
       name: sum(draw),
       patience: (Math.max(calm, player.shield) - town.at) / beat,
@@ -2343,10 +2400,11 @@ export class Mundo {
     town.folk = now.folk;
     town.herd = now.herd;
     town.troops = [...now.guard, town.troops[3], town.troops[GUNS]];
-    town.dug = dig(town, at, this.haste);
+    town.dug = dig(town, at, this.haste, this.legacyMines);
     town.at = Math.max(town.at, at);
     return {
       ...life,
+      gives: now.gives,
       gone: now.gone,
       lost: now.lost,
       mouths,
@@ -2383,12 +2441,15 @@ export class Mundo {
     }
   }
 
-  /** Tells which mines are about to end, or did, once for each thing. */
+  /** Reports every downward crossing, even across a long absence. */
   private foresee(town: Town, at: number) {
-    for (const { stage, ...news } of town.owner
-      ? omens(town, this.haste)
-      : []) {
-      town.dug = heeded(town.dug, news.places, stage);
+    if (this.legacyMines) {
+      return;
+    }
+    for (const { stage, ...news } of town.owner ? omens(town) : []) {
+      for (const n of news.places) {
+        town.dug[n][1] = stage;
+      }
       this.report(town.owner as string, at, {
         ...news,
         kind: "mina",
@@ -2396,9 +2457,6 @@ export class Mundo {
         stage,
         town: town.id,
       });
-      if (stage === SPENT) {
-        this.note("mina:agotada", at);
-      }
     }
   }
 
@@ -2887,6 +2945,19 @@ export class Mundo {
     }
   }
 
+  private pauseMine(town: Town, order: Record<string, unknown>) {
+    const { what, paused } = order;
+    if (
+      !(natural(what, town.levels.length - 1) && pits(town).includes(what)) ||
+      typeof paused !== "boolean"
+    ) {
+      return refuse("Elegí una mina o cantera construida.");
+    }
+    const [wear, told] = town.dug[what] ?? [0, 0];
+    town.dug[what] = [wear, told, paused];
+    this.store(town);
+  }
+
   private obey(
     seat: Seat,
     order: Record<string, unknown>,
@@ -2909,6 +2980,9 @@ export class Mundo {
         break;
       case "fundacion":
         this.firstTown(player, order, now, host);
+        break;
+      case "pausarmina":
+        this.pauseMine(mine(), order);
         break;
       case "construir":
         this.build(mine(), order, now);
@@ -3662,17 +3736,6 @@ export class Mundo {
       refuse("Para otro lugar de las afueras hay que subir la comandancia.");
     }
     const seconds = rule(2, work, level, town.levels[HOME], before) * slow;
-    if (level > 1 && pits(town).includes(what)) {
-      if (isOver(town, what)) {
-        refuse("La veta se agotó. Ya no hay nada para sacar.");
-      }
-      if (
-        endOf(town, what, this.haste) <=
-        now + (seconds * 1000) / this.haste
-      ) {
-        refuse("La veta se agota antes de terminar la obra.");
-      }
-    }
     return { level, price: costOf(town, what, level), seconds, trade: 0, what };
   }
 
@@ -4129,7 +4192,9 @@ export class Mundo {
     if (!(natural(good, HIDES) && natural(count, 1000))) {
       return refuse("Elegí a cuántos conchabar.");
     }
-    const most = crew(crops({ land: town.land, levels: manned(town) })[good]);
+    const most = crew(
+      crops({ land: town.land, levels: manned(town, this.legacyMines) })[good]
+    );
     if (count > most) {
       refuse(
         most
@@ -12124,7 +12189,7 @@ export class Mundo {
     const before = this.portrait(town, owner, now);
     if (!isFree || why.length || look) {
       const free = why.length ? "espera" : "listo";
-      const there = { ...town, dug: sameVeins(town, x, y), x, y };
+      const there = { ...town, x, y };
       return {
         state: isFree ? free : "no",
         // What it would give, and until when it does not rain there.
@@ -12140,7 +12205,6 @@ export class Mundo {
     this.lookBack(owner.id, [...from, rule(53, 0, town.levels[TOWER])], now);
     this.witness(x, y, now);
     this.reroute(town, x, y, now);
-    town.dug = sameVeins(town, x, y);
     this.store(town);
     this.sql.exec("UPDATE town SET x=?, y=? WHERE id=?", x, y, town.id);
     this.sql.exec(
@@ -12299,7 +12363,7 @@ export class Mundo {
         y: m.y,
       })),
       minas: Object.fromEntries(
-        pits(town).map((n) => [n, endOf(town, n, this.haste)])
+        pits(town).map((n) => [n, town.dug[n] ?? [0, 0]])
       ),
       people,
       rates,
@@ -12317,7 +12381,7 @@ export class Mundo {
     const towns = this.townsOf(id).map((town) => {
       const before = town.res;
       const { gone, lost, ...life } = this.grow(town, now);
-      if (sum(gone) + sum(lost) || omens(town, this.haste).length) {
+      if (sum(gone) + sum(lost) || omens(town).length) {
         // It is kept at once, so that it is told only one time.
         this.keep(town, before, { gone, lost }, now);
       }
@@ -12341,9 +12405,9 @@ export class Mundo {
         // The work that waits for its turn.
         espera: this.waiting.view(town.id),
         forge: town.levels[FORGE] ? this.smithy.view(town.id) : undefined,
-        // When each mine ends, or 0 if it did.
+        // Fraction worn, notifications and pause for each pit.
         minas: Object.fromEntries(
-          pits(town).map((n) => [n, endOf(town, n, this.haste)])
+          pits(town).map((n) => [n, town.dug[n] ?? [0, 0]])
         ),
         room: roomOf(town),
         traffic: rule(305, town.x, town.y),

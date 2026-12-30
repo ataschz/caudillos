@@ -111,6 +111,7 @@ import { founding } from "./fundar.js";
 import {
   callable,
   household,
+  jobsFor,
   ledger,
   reaped,
   recruitable,
@@ -133,7 +134,7 @@ import { reports } from "./partes.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { glances } from "./miradas.js";
 import { findings } from "./hallazgos.js";
-import { ends, isOver, manned, mines, pending } from "./minas.js";
+import { mineral, paused, mines } from "./minas.js";
 import {
   begun,
   claimed,
@@ -855,11 +856,7 @@ export function realm({
       can = offer(rule, t, n, { has, level, price: priceAt(t, n, level) });
     if (!can) return "";
     if (STALLS.includes(n)) return usable(rule, t, n) ? can : "";
-    const kind = kindOf(n, t.land);
-    return t.levels[HOME] < rule(19, workOf(n, t.land)) ||
-      afield(t).shut(n) ||
-      isOver(t, n) ||
-      (ends(kind) && pits.late(t, n, buildTime(t, n, level) / 86_400))
+    return t.levels[HOME] < rule(19, workOf(n, t.land)) || afield(t).shut(n)
       ? ""
       : can;
   }
@@ -974,15 +971,11 @@ export function realm({
     where: (x, y) => where(x, y),
   });
   const pits = mines({
-    clockTag,
     fmt,
-    market: SHOP,
     now,
-    open: () => draft.veta,
     pace,
     rule: () => rule,
     safe,
-    tile,
   });
   const lodes = veins({
     get rule() {
@@ -1845,19 +1838,19 @@ export function realm({
             ? "waits"
             : can
               ? "ready"
-              : closed || isOver(t, n)
+              : closed || paused(t, n)
                 ? "shut"
                 : "",
         focus?.site === n ? "chosen" : "",
       ].join(" ");
-      const html = `<b>${job ? icon(Hammer, 13) : n === waits ? icon(Hourglass, 12) : closed ? icon(Lock, 11) : level || "+"}</b><span>${WORKS[work][0]}${isOver(t, n) ? " agotada" : ""}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
+      const html = `<b>${job ? icon(Hammer, 13) : n === waits ? icon(Hourglass, 12) : closed ? icon(Lock, 11) : level || "+"}</b><span>${WORKS[work][0]}${paused(t, n) ? " en descanso" : ""}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
       const said = html.replace(/>[\d: dh]+<\/time>/, "") + can;
       if (el.dataset.html !== said) {
         el.dataset.html = said;
         el.innerHTML = html;
         el.setAttribute(
           "aria-label",
-          `${WORKS[work][0]}${isOver(t, n) ? " agotada" : ""}, ${level ? "nivel " + level : closed ? "todavía cerrado" : "sin construir"}${n === waits ? ", con una obra en espera" : job ? "" : INVITES[can]}`,
+          `${WORKS[work][0]}${paused(t, n) ? " en descanso" : ""}, ${level ? "nivel " + level : closed ? "todavía cerrado" : "sin construir"}${n === waits ? ", con una obra en espera" : job ? "" : INVITES[can]}`,
         );
       }
     });
@@ -2169,14 +2162,24 @@ export function realm({
       price = each((r) => rule(1, work, next, r)),
       job = jobs(t, "obra").find((j) => j.what === n),
       edge = EAST.includes(n) && next === 1 ? afield(t) : null,
-      over = isOver(t, n);
+      over = paused(t, n);
     // With the peons there are: another level asks for more of them.
-    const gives = (l) =>
-      Math.round(yields(t, kind, l) * reaped(sums, t, t.levels.with(n, l)));
+    const gives = (l) => {
+      const levels = t.levels.with(n, l);
+      const base = yields(t, kind, l);
+      if (!mineral(kind)) return Math.round(base * reaped(sums, t, levels));
+      // Preview a paused pit with its crew back at work.
+      const active = { ...t, levels, minas: { ...t.minas, [n]: [0, 0] } };
+      const { share, hands } = sums(active);
+      return (
+        base * share * (1 + rule(86, hands[kind], jobsFor(rule, active, kind)))
+      );
+    };
     const effect = (l) => {
       if (n === HOME)
         return `Obras ${4 * Math.max(0, l - 1)} % más rápidas${rule(300, l) > rule(300, l - 1) && l > level ? " y otro lugar en las afueras" : ""}`;
-      if (kind >= 0) return output(t, kind, gives(l));
+      if (kind >= 0)
+        return mineral(kind) && level ? "" : output(t, kind, gives(l));
       if (n === STORE)
         return `Guarda ${fmt(rule(4, l))}, esconde ${fmt(rule(5, l))}${counters(t.levels) ? `, y de oro ${fmt(rule(5, l) * rule(306, counters(t.levels)))}` : ""}`;
       if (n === HOUSES) return `Lugar para ${fmt(roomAt(rule, t, HOUSES, l))}`;
@@ -2197,7 +2200,6 @@ export function realm({
     };
     let action;
     if (held(t)?.what === n) action = works.panel(t);
-    else if (over) action = "";
     else if (next > 10) action = "<p>Ya está en el nivel máximo.</p>";
     else if (t.levels[HOME] < need)
       action = `<p>Necesitás la comandancia en nivel ${need}.</p>${glimpse(t, n, next)}`;
@@ -2207,7 +2209,6 @@ export function realm({
         : `<p>Ya elegiste tus ${edge.taken} lugares de las afueras.</p>`;
     else {
       const takes = buildTime(t, n, next),
-        late = ends(kind) && pits.late(t, n, takes / 86_400),
         soon = t.levels.map((_, site) => planned(t, site));
       action = `<div class="step"><span>Nivel ${next}</span><b>${effect(next)}</b></div>
         ${n === MOAT ? `<p>${worksNext(rule, next)}</p>` : ""}
@@ -2217,20 +2218,19 @@ export function realm({
             ? pits.step(t, n, kind, {
                 days: takes / 86_400,
                 gives,
-                price: sum(price),
               })
             : ""
         }
-        ${kind >= 0 && !late ? home.asks(t, soon, soon.with(n, next)) : ""}
-        ${late ? "" : priceTag(t, price)}
-        ${works.ask(t, n, { price, takes, label: level ? "Ampliar" : "Construir", never: late })}
+        ${kind >= 0 ? home.asks(t, soon, soon.with(n, next)) : ""}
+        ${priceTag(t, price)}
+        ${works.ask(t, n, { price, takes, label: level ? "Ampliar" : "Construir" })}
         ${edge ? `<p>Te ${edge.limit - edge.taken === 1 ? "queda un lugar" : `quedan ${edge.limit - edge.taken} lugares`} para abrir en las afueras. Pensá en qué querés volcar el pueblo: en total son ${rule(300, 10)} de ${EAST.length}.</p>` : ""}
         ${reason(BUILDING, t)}${depot.bring(t, price)}`;
     }
     const recruits = n === BARRACKS && level ? [2, 3, 4] : [];
     return `<header>${tile(face, me().faction)}<div><h2>${name}</h2><small>${level ? "Nivel " + level + ". " : ""}${about}</small></div></header>
-      ${level && !over ? `<div class="step"><span>Hoy${kind >= 0 && reaped(sums, t) < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level))}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
-      ${pits.panel(t, n, kind, (l) => yields(t, kind, l))}
+      ${level && !over && !mineral(kind) ? `<div class="step"><span>Hoy${kind >= 0 && reaped(sums, t) < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level))}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
+      ${pits.panel(t, n, kind, gives)}
       ${kind >= 0 && !level ? `<p class="epoca">${LYING[kind]}</p>` : ""}
       ${kind >= 0 ? settling.reason(t) + kindred(t, kind) : ""}
       ${kind >= 0 && level && !over ? home.crew(t, kind, draft.hire) : ""}
@@ -2270,7 +2270,7 @@ export function realm({
     const places = placesOf(kind, t.land).length,
       up = built(kind, t.land, t.levels).length,
       { many } = KINDS[kind],
-      over = placesOf(kind, t.land).filter((n) => isOver(t, n)).length;
+      over = placesOf(kind, t.land).filter((n) => paused(t, n)).length;
     if (places < 2) return "";
     const all =
       up > 1
@@ -2279,8 +2279,11 @@ export function realm({
             kind,
             over < up
               ? Math.round(
-                  together(kind, t.land, manned(t), (l) => yields(t, kind, l)) *
-                    reaped(sums, t),
+                  mineral(kind)
+                    ? sums(t).gross[kind]
+                    : together(kind, t.land, t.levels, (l) =>
+                        yields(t, kind, l),
+                      ) * reaped(sums, t),
                 )
               : 0,
           )}</b></div>`
@@ -2289,7 +2292,7 @@ export function realm({
       up === places
         ? `Ya ocupaste los ${places} lugares que da esta tierra.`
         : `En esta tierra entran ${places} ${many}. ${up ? `Tenés ${up}.` : "Todavía no hay."}`
-    }${over ? ` ${over === 1 ? "Una está agotada" : `${over} están agotadas`}.` : ""}</p>`;
+    }${over ? ` ${over === 1 ? "Una está en descanso" : `${over} están en descanso`}.` : ""}</p>`;
   }
   /** Whom a kind of soldier is good against, and whom it should avoid. */
   const matchup = (k) => {
@@ -3194,7 +3197,7 @@ export function realm({
       ],
       [
         lacking || FIELDS.filter((n) => planned(t, n)).length > 5,
-        KINDS.map((_, k) => nextPlace(k, t.land, pending(t), east.shut)).find(
+        KINDS.map((_, k) => nextPlace(k, t.land, t.levels, east.shut)).find(
           (n) => n > 9,
         ),
         "Tu tierra tiene lugar para más. Levantá otra obra en el campo.",
@@ -3513,7 +3516,7 @@ export function realm({
           const places = placesOf(kind, t.land).length,
             up = built(kind, t.land, t.levels).length;
           return places
-            ? `<button data-site="${nextPlace(kind, t.land, pending(t), afield(t).shut)}" title="${many[0].toUpperCase() + many.slice(1)}: ${up} de ${places}" aria-label="${many}, ${up} de ${places}">${tile(face)}<span><b>${up}</b>/${places}</span></button>`
+            ? `<button data-site="${nextPlace(kind, t.land, t.levels, afield(t).shut)}" title="${many[0].toUpperCase() + many.slice(1)}: ${up} de ${places}" aria-label="${many}, ${up} de ${places}">${tile(face)}<span><b>${up}</b>/${places}</span></button>`
             : "";
         },
       ).join("")}</div></section>
@@ -4297,6 +4300,9 @@ export function realm({
         },
         () => notice(`Salieron las carretas de ${from.town.name}.`),
       );
+    } else if (d.pit) {
+      const what = Number(d.pit);
+      send({ op: "pausarmina", town: t.id, what, paused: !paused(t, what) });
     } else if (d.hire) {
       const { dataset, max, value } = board.querySelector("[name=hire]");
       hire(

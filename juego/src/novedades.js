@@ -10,16 +10,30 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-30-28",
+    id: "2026-12-30-32",
     title: "Defender a los tuyos",
     items: [
       {
         title: "Sin que te lo pidan",
-        text: "Tocá un pueblo de tu facción y elegí Mandar a defender. Se queda mientras le dure la comida que le des, sin límite de tiempo. En cada pueblo entran hasta 110 soldados que nadie pidió, sumando los de todos. Cuando se termina, vuelve sola: si no le alcanza para el camino, algunos mueren de hambre. La idea salió del Discord.",
+        text: "Tocá un pueblo de tu facción y elegí Mandar a defender. La tropa se queda mientras le dure la comida que le des, sin límite de tiempo. En cada pueblo entran hasta 110 soldados que nadie pidió, sumando los de todos. Cuando se termina la comida, vuelve sola: si no le alcanza para el camino, algunos mueren de hambre. La idea salió del Discord.",
       },
       {
         title: "Si la recibís vos",
         text: "Te avisa un parte cuando sale y otro cuando llega. No gasta tu comida y la podés mandar de vuelta cuando quieras, también en camino. Si preferís no recibirla, cerrale la tranquera en la Comandancia.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-29",
+    title: "Las minas y canteras ya no se agotan",
+    items: [
+      {
+        title: "Vale la pena ampliarlas",
+        text: "Cada nivel da más por hora, frena la caída y sube el mínimo que podés sacar. Las que ya se habían agotado vuelven a producir en ese mínimo. Tocá el edificio para ver cuánto rinde y qué ganás al mejorarlo. La idea la propuso FArgie en la charla.",
+      },
+      {
+        title: "Podés dejarlas descansar",
+        text: "En descanso se libera a los peones y la veta se recupera sin producir. Del mínimo al 100 % tarda 30 días, o 15 en el mundo rápido. Tocá Volver a trabajar cuando quieras retomar la extracción.",
       },
     ],
   },
