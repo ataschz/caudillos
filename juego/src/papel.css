@@ -543,6 +543,16 @@
   line-height: 22px;
   text-shadow: 0 1px 1px #3d0804;
 }
+/* A plain disc: the wax is for what waits for somebody. */
+#r-running b {
+  top: 2px;
+  min-width: 19px;
+  height: 19px;
+  background: var(--marfil);
+  color: #3a2415;
+  line-height: 19px;
+  text-shadow: none;
+}
 #r-fold {
   border-radius: 6px 0 0 6px;
 }
@@ -788,6 +798,9 @@
 }
 #dialog.marcador {
   width: min(580px, 98%);
+}
+#dialog.enmarcha {
+  width: min(560px, 98%);
 }
 #close {
   right: 2px;

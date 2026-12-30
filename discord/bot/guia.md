@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-26.
+Novedades incluidas hasta: 2026-12-30-27.
 
 # Qué es Caudillos
 
@@ -28,11 +28,12 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 - Las afueras son 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra.
 - Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 1 vecino y deja oro solo: la pulpería y la platería según la gente, la fonda según los caminos y las ciudades cercanas, y el saladero y la curtiembre compran lo que sobra de alimento y cueros en la cosecha, nunca lo guardado.
 - Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Cada nivel hace que el galpón esconda menos oro.
-- Ver cómo queda, en el panel de una obra: muestra el pueblo con el próximo nivel, sin gastar nada.
+- Ver cómo queda, en una obra: muestra el próximo nivel sin gastar nada.
+- En marcha, abajo: obras, mejoras, tropa y viajes de todos tus pueblos, y un registro de lo que empezó y terminó.
 - Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis.
 - No se puede cancelar una obra empezada, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %, y su panel lista qué abre cada uno.
-- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más; los niveles 8, 9 y 10 tardan además 4, 7 y 12 veces eso. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5. Con la comandancia en 10: el 8, de 3 a 8 horas; el 9, de 9 a 27; el 10, de 28 a 85. Lo empezado o dejado en espera antes de ese cambio conserva su tiempo.
+- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más; los niveles 8, 9 y 10 tardan además 4, 7 y 12 veces eso. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5. Con la comandancia en 10: el 8, de 3 a 8 horas; el 9, de 9 a 27; el 10, de 28 a 85.
 
 Nivel 1 (alimento, madera, oro, piedra, cueros):
 
@@ -160,7 +161,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - Espiar un pueblo ajeno: tocalo en el mapa y mandá de 1 a 3 chasquis. Traen los edificios (sin nivel) y más o menos cuántos soldados, nunca recursos. Si van más, cuentan mejor y se notan más. Los descubren del 10 al 90 % de las veces (se ve antes), según el mangrullo y la guardia. Si pasa, el dueño sabe quién fue y no averiguás nada. No se espía a los tuyos ni a quien tiene protección. Al mismo caudillo, una vez cada 6 horas.
 - Visitar a un aliado: un chasqui trae sus edificios con el nivel, y el dueño se entera. En la posta elegís quién te visita: tu facción y la Coalición, y hasta 20 más. No se actualiza solo.
 - Por camino se viaja más rápido.
-- El buscador acepta coordenadas, como 120, 85, o un lugar o jugador que conozcas.
+- El buscador acepta coordenadas, como 120, 85, o un lugar que conozcas.
 
 # Ciudades históricas
 
