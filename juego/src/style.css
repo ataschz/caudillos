@@ -2012,11 +2012,6 @@ kbd {
     display: none !important;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-  }
-}
 @media (max-width: 380px) {
   #stock .tile {
     width: 17px;
@@ -6646,4 +6641,31 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
 #r-running b {
   background: var(--linea);
   color: var(--hueso);
+}
+
+/* Whoever asks for less motion: nothing travels, and what tells that something
+   changed still fades. It goes last, over the rules of each piece. */
+@media (prefers-reduced-motion: reduce) {
+  #board,
+  #asa,
+  .folded #asa,
+  #tarjeta,
+  .fold > svg:last-child,
+  #talk .switch input::after {
+    transition: none;
+  }
+  .folded #board {
+    translate: none;
+    opacity: 0;
+    transition:
+      opacity 0.15s,
+      visibility 0s 0.15s;
+  }
+}
+/* On an upright phone the board still comes at once under the finger. */
+@media (prefers-reduced-motion: reduce) and (min-width: 861px),
+  (prefers-reduced-motion: reduce) and (orientation: landscape) {
+  #board {
+    transition: opacity 0.15s;
+  }
 }
