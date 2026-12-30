@@ -22,6 +22,8 @@
   --sobre: #5d5446;
   --titulo: "Unna", "Times New Roman", serif;
   --texto: "Archivo", "Helvetica Neue", sans-serif;
+  /* What comes in or goes out: it answers at once and settles slowly. */
+  --sale: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: dark;
 }
 * {
@@ -2367,6 +2369,24 @@ kbd {
   background: #d2452f;
   color: #fff;
   font-size: 12px;
+}
+/* What waits for somebody is stamped as it arrives: once, and not when only the
+   number changes. */
+#tabs [data-tab] b {
+  transition:
+    opacity 0.2s var(--sale),
+    transform 0.2s var(--sale);
+}
+@starting-style {
+  #tabs [data-tab] b:not([hidden]) {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tabs [data-tab] b {
+    transition: opacity 0.2s;
+  }
 }
 .landing #tabs,
 .landing #r-town,
