@@ -22,6 +22,8 @@
   --sobre: #5d5446;
   --titulo: "Unna", "Times New Roman", serif;
   --texto: "Archivo", "Helvetica Neue", sans-serif;
+  /* What comes in or goes out: it answers at once and settles slowly. */
+  --sale: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: dark;
 }
 * {
@@ -721,6 +723,46 @@ kbd {
   background: var(--panel);
   border-top: 4px solid var(--divisa);
   box-shadow: 0 10px 40px #000a;
+}
+/* A sheet comes a little closer as it opens, and goes back. Not the title,
+   which is a page of its own. Where this is not understood it opens at once. */
+body:not(.entry) #veil {
+  transition:
+    opacity 0.25s var(--sale),
+    display 0.25s allow-discrete;
+}
+body:not(.entry) #veil > #dialog {
+  transition: transform 0.25s var(--sale);
+}
+/* As it leaves nobody can touch it any more. */
+body:not(.entry) #veil[hidden] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 0.2s;
+}
+body:not(.entry) #veil[hidden] > #dialog {
+  transform: scale(0.96);
+  transition-duration: 0.2s;
+}
+/* The one already emptied, or that only gave way to the book, has nothing to
+   show as it leaves. */
+body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
+  transition: none;
+}
+@starting-style {
+  body:not(.entry) #veil:not([hidden]) {
+    opacity: 0;
+  }
+  body:not(.entry) #veil:not([hidden]) > #dialog {
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:not(.entry) #veil > #dialog,
+  body:not(.entry) #veil[hidden] > #dialog {
+    transition: none;
+    transform: none;
+  }
 }
 #dialog h1 {
   font-size: 32px;
