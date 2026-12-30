@@ -1,111 +1,95 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
-import { MODEL } from "../bot/pensar.js";
+import { unstable_readConfig } from "wrangler";
 import { stamp } from "../bot/ronda.js";
 
-const TOKEN = "un-token";
-const AI = `import { WorkerEntrypoint } from "cloudflare:workers";
-export default class extends WorkerEntrypoint {
-  run(model, input, options) {
-    const texto = [model, input.messages.length, options.extraHeaders["x-session-affinity"]].join(" ");
-    const content = JSON.stringify({ contestar: true, sabe: true, texto, pregunta: "" });
-    return { choices: [{ message: { content } }], usage: { neurons: 40 } };
-  }
-}`;
+const root = fileURLToPath(new URL("..", import.meta.url));
+const config = unstable_readConfig({ config: `${root}bot/wrangler.jsonc` });
 
-/** The Worker as it is published, in front of a small Discord. */
-async function published(t, vars) {
-  const root = fileURLToPath(new URL("..", import.meta.url));
-  const messages = [];
-  const calls = [];
-  const mf = new Miniflare({
-    workers: [
-      {
-        name: "caudi-bot",
-        modules: true,
-        modulesRoot: root,
-        scriptPath: `${root}bot/worker.js`,
-        modulesRules: [
-          { type: "ESModule", include: ["**/*.js"] },
-          { type: "Text", include: ["**/*.md"] },
-        ],
-        compatibilityDate: "2025-09-02",
-        compatibilityFlags: ["nodejs_compat"],
-        bindings: { DISCORD_BOT_TOKEN: TOKEN, ...vars },
-        durableObjects: {
-          CAUDI_MEMORIA: { className: "Memoria", useSQLite: true },
+test("El Worker queda sin cron y conserva Memoria", () => {
+  assert.deepEqual(config.triggers.crons, []);
+  assert.deepEqual(config.durable_objects.bindings, [
+    { name: "CAUDI_MEMORIA", class_name: "Memoria" },
+  ]);
+  assert.deepEqual(config.migrations, [
+    { tag: "memoria", new_sqlite_classes: ["Memoria"] },
+  ]);
+});
+
+for (const prendido of ["", "si"]) {
+  test(`No lee menciones ni consulta IA ni publica con CAUDI_PRENDIDO="${prendido}"`, async (t) => {
+    const calls = [];
+    const channels = ["taller", "general"].map((name, i) => ({
+      id: String(10 + i),
+      name,
+      type: 0,
+    }));
+    const messages = new Map();
+    const mf = new Miniflare({
+      workers: [
+        {
+          name: config.name,
+          modules: true,
+          modulesRoot: root,
+          scriptPath: config.main,
+          modulesRules: [
+            { type: "ESModule", include: ["**/*.js"] },
+            { type: "Text", include: ["**/*.md"] },
+          ],
+          compatibilityDate: config.compatibility_date,
+          compatibilityFlags: config.compatibility_flags,
+          bindings: { DISCORD_BOT_TOKEN: "un-token", CAUDI_PRENDIDO: prendido },
+          durableObjects: {
+            CAUDI_MEMORIA: { className: "Memoria", useSQLite: true },
+          },
+          serviceBindings: { AI: "ia" },
+          async outboundService(request) {
+            const { pathname } = new URL(request.url);
+            calls.push(`${request.method} ${pathname}`);
+            if (pathname.endsWith("/@me")) return Response.json({ id: "900" });
+            if (pathname.endsWith("/active"))
+              return Response.json({ threads: [] });
+            if (pathname.endsWith("/channels")) return Response.json(channels);
+            return Response.json(
+              messages.get(pathname.split("/").at(-2)) ?? [],
+            );
+          },
         },
-        serviceBindings: { AI: "ia" },
-        async outboundService(request) {
-          const { host, pathname, searchParams } = new URL(request.url);
-          assert.equal(host, "discord.com");
-          assert.equal(request.headers.get("Authorization"), `Bot ${TOKEN}`);
-          calls.push(`${request.method} ${pathname.replace("/api/v10", "")}`);
-          const last_message_id = messages.at(-1)?.id;
-          if (pathname.endsWith("/@me")) return Response.json({ id: "900" });
-          if (pathname.endsWith("/active"))
-            return Response.json({ threads: [] });
-          if (pathname.endsWith("/channels"))
-            return Response.json([
-              { id: "10", name: "general", type: 0, last_message_id },
-            ]);
-          if (request.method === "POST") {
-            const body = await request.json();
-            messages.push({
-              ...body,
-              id: String(BigInt(last_message_id) + 1n),
-              author: { id: "900", bot: true },
-            });
-            return Response.json({});
-          }
-          const after = BigInt(searchParams.get("after") ?? 0);
-          return Response.json(
-            messages.filter((m) => BigInt(m.id) > after).reverse(),
-          );
+        {
+          name: "ia",
+          modules: true,
+          compatibilityDate: config.compatibility_date,
+          script: `import { WorkerEntrypoint } from "cloudflare:workers";
+            export default class extends WorkerEntrypoint {
+              run() { return fetch("https://ai.test/"); }
+            }`,
+          outboundService() {
+            calls.push("AI.run");
+            return new Response();
+          },
         },
-      },
-      {
-        name: "ia",
-        modules: true,
-        script: AI,
-        compatibilityDate: "2025-09-02",
-      },
-    ],
+      ],
+    });
+    t.after(() => mf.dispose());
+    const worker = await mf.getWorker(config.name);
+    assert.equal((await worker.scheduled()).outcome, "ok");
+    for (const channel of channels) {
+      channel.last_message_id = stamp(Date.now() + Number(channel.id));
+      messages.set(channel.id, [
+        {
+          id: channel.last_message_id,
+          type: 0,
+          author: { id: "5" },
+          content: "<@900> ¿hola?",
+          mentions: [{ id: "900" }],
+        },
+      ]);
+    }
+    for (let i = 0; i < 3; i++) {
+      assert.equal((await worker.scheduled()).outcome, "ok");
+    }
+    assert.deepEqual(calls, []);
   });
-  t.after(() => mf.dispose());
-  const worker = await mf.getWorker("caudi-bot");
-  return { calls, messages, minute: () => worker.scheduled() };
 }
-
-test("Apagado no mira ni dice nada, y así viene", async (t) => {
-  const file = new URL("../bot/wrangler.jsonc", import.meta.url);
-  assert.match(await readFile(file, "utf8"), /"CAUDI_PRENDIDO": ""/);
-  const { calls, minute } = await published(t, { CAUDI_PRENDIDO: "" });
-  assert.equal((await minute()).outcome, "ok");
-  assert.deepEqual(calls, []);
-});
-
-test("Prendido contesta desde el Worker, y se acuerda", async (t) => {
-  const { calls, messages, minute } = await published(t, {
-    CAUDI_PRENDIDO: "si",
-    CAUDI_MODELO: "uno que no existe",
-  });
-  assert.equal((await minute()).outcome, "ok");
-  messages.push({
-    id: stamp(Date.now()),
-    type: 0,
-    author: { id: "5" },
-    content: "<@900> ¿hola?",
-    mentions: [{ id: "900" }],
-  });
-  // Two at once: only one of them looks.
-  await Promise.all([minute(), minute()]);
-  await minute();
-  assert.equal(messages.length, 2);
-  assert.equal(messages[1].content, `${MODEL} 2 caudi-bot`);
-  assert.equal(calls.filter((c) => c.startsWith("POST")).length, 1);
-  assert.equal(calls.filter((c) => c.endsWith("/@me")).length, 1);
-});

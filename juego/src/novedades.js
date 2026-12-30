@@ -20,6 +20,16 @@ export const UPDATES = [
     ],
   },
   {
+    id: "2026-12-30-20",
+    title: "Enlaces en la charla",
+    items: [
+      {
+        title: "Se tocan y se copian",
+        text: "Las direcciones web que se escriben en cualquier charla ahora se abren en otra pestaña. Y el texto de los mensajes se puede marcar y copiar, también con el clic derecho. Lo pidieron en el Discord.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-19",
     title: "Arreglos chicos",
     items: [

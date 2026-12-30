@@ -1404,7 +1404,10 @@ mini.onpointerdown = (e) => {
 mini.onpointermove = (e) => {
   if (dragMini) minimap(e);
 };
-window.oncontextmenu = (e) => e.preventDefault();
+// What people say can be copied, and there the menu of the browser helps.
+window.oncontextmenu = (e) => {
+  if (!e.target.closest?.("#talk .said")) e.preventDefault();
+};
 field.onpointerdown = (e) => {
   if (mode || realm.on) return;
   if (rig.down(e)) {
