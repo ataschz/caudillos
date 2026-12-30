@@ -195,6 +195,30 @@ describe("The cities", { concurrency: 4 }, () => {
     assert.ok(hours >= rule(162, kind, 0) && hours <= rule(162, kind, 1));
   });
 
+  test("An unclaimed city can repel an army without a caudillo", async (t) => {
+    const { ask, reopen } = await open(t);
+    await ask(0, {
+      hero: false,
+      kind: "ataque",
+      op: "marchar",
+      play: false,
+      town: 1,
+      troops: [10, 0, 0],
+      x: X,
+      y: Y,
+    });
+    await reopen(arrive());
+    const state = await ask(0);
+    const fight = state.reports.find((r) => r.kind === "batalla");
+    assert.equal(fight.won, false);
+    assert.equal(fight.freeCity, true);
+    assert.equal(fight.foeName, "Milicia de la ciudad");
+    assert.deepEqual(fight.foe, militia);
+    assert.equal(state.marches[0].kind, "vuelta");
+    assert.equal(state.marches[0].troops[0], 1);
+    assert.equal(at(state, 4), undefined);
+  });
+
   test("A mutiny weakens the militia that a caudillo finds", async (t) => {
     const { ask, reopen } = await open(t);
     const attack = async (kind) => {

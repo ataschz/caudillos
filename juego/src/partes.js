@@ -64,6 +64,8 @@ export function reports({ provinces, safe, tellers }) {
     const theirs = first(r);
     if (theirs) return theirs;
     if (r.kind === "batalla") {
+      if (r.side === 0 && !r.won && r.freeCity)
+        return `La guarnición de ${place} rechazó tu ataque`;
       if (r.side === 0)
         return r.won
           ? r.conquered

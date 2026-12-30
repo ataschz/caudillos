@@ -87,6 +87,19 @@ test("Cada parte que manda el servidor tiene título", () => {
   }
 });
 
+test("Una ciudad libre tiene guarnición aunque no tenga caudillo", () => {
+  const report = { kind: "batalla", place: "Paraná", side: 0, won: false };
+  assert.equal(
+    headline({ ...report, freeCity: true }),
+    "La guarnición de Paraná rechazó tu ataque",
+  );
+  assert.equal(headline(report), "Perdiste en Paraná");
+  assert.equal(
+    headline({ ...report, freeCity: true, won: true, conquered: true }),
+    "Paraná es tuya",
+  );
+});
+
 test("Si no se puede atacar, el parte dice por qué", () => {
   const says = (reason) =>
     headline({ kind: "protegido", place: "Luján", reason });

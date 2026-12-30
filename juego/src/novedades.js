@@ -10,6 +10,16 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-21",
+    title: "Quién defiende una ciudad libre",
+    items: [
+      {
+        title: "La guarnición sigue ahí",
+        text: "Podés mandar la tropa sin tu caudillo. Para tomar una ciudad libre tenés que vencer a su guarnición. Si rechaza tu ataque, ahora el parte te lo dice.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-19",
     title: "Arreglos chicos",
     items: [

@@ -2733,7 +2733,7 @@ export function realm({
             ? `De ${safe(user)}, ${civs[faction][0]}.`
             : empire
               ? "Del Imperio del Brasil."
-              : "Sin caudillo que la gobierne.";
+              : "Sin caudillo que la gobierne. Para tomarla tenés que vencer a su guarnición. Podés mandar la tropa sin tu caudillo.";
       const info =
         (mine ? `<p>Tierra: ${describe(mine.land)}.</p>` : "") +
         (at < 0

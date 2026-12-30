@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-19.
+Novedades incluidas hasta: 2026-12-30-21.
 
 # Qué es Caudillos
 
@@ -104,7 +104,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 # Atacar y defender
 
 - Solo se ataca un lugar que ya viste. No se ataca a alguien de tu facción ni a quien tiene protección.
-- Un pueblo de otro jugador se saquea, pero nadie te lo puede quitar. Las ciudades históricas sí se conquistan. Si mientras tu ejército viaja o espera la toma uno de tu facción o de la Coalición, vuelve entero y un parte lo dice. Si cae una tuya, la tropa que no peleó vuelve entera.
+- Los pueblos se saquean y las ciudades históricas se conquistan. Podés ir sin caudillo. Si está libre, vencé a su guarnición. Si mientras tu ejército viaja o espera la toma uno de tu facción o de la Coalición, vuelve entero y un parte lo dice. Si cae una tuya, la tropa que no peleó vuelve entera.
 - Provisiones: si la ida y la vuelta suman hasta 2 horas del mundo (unas 24 leguas a pie o 38 a caballo) van con lo puesto, sin comida ni mulas. Más lejos cargan comida de ida y vuelta, un 10 % de más, y la llevan en mulas: una cada 60 de alimento. Sin mulas, mandá menos, crialas o compralas. Lo que sobra y las mulas vuelven; si no vuelve nadie, se lo queda quien defendió. Solo hace falta para atacar.
 - Llevar comida de más: uno de cada cinco vencidos se rinde, y con comida de más algunos se vienen a vivir a tu pueblo (hasta uno por cada cuatro soldados que mandaste). Yendo con lo puesto viene uno por cada soldado que perdiste. A los que no se pueden alimentar los sueltan. Los guerreros de los pueblos originarios no se suman.
 - Un ejército cambia de rumbo solo hasta donde le alcance la comida.

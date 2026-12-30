@@ -9461,7 +9461,7 @@ export class Mundo {
     }
     this.sql.exec("DELETE FROM battle WHERE id=?", id);
     const attacker = this.player(battle.owner);
-    const place = this.fight(battle).place;
+    const fight = this.fight(battle);
     const conquered = Boolean(outcome.won && town?.city && attacker);
     this.note(led ? "batalla:dirigida" : "batalla:sola", now);
     if (conquered) {
@@ -9499,17 +9499,16 @@ export class Mundo {
     const horses = this.roundUp(battle, town, outcome, friends);
     this.takeHome(battle, town, outcome, loot, now);
     const common = {
-      ...this.tale(battle, outcome),
+      ...this.tale(battle, outcome, fight, town),
       allied: this.muchObliged(battle, outcome, now),
       astride: rode ? [rode, outcome.riding] : undefined,
       conquered,
-      foeName: this.player(battle.foeowner)?.user ?? place,
       guns,
       loot,
       militia,
       name: attacker?.user ?? alias(battle.owner),
       nation: (nationOf(battle.owner) ?? nationOf(battle.foeowner))?.nation,
-      place,
+      place: fight.place,
       post: post?.kind,
     };
     if (battle.foeowner && !outsider(battle.foeowner)) {
@@ -9760,7 +9759,8 @@ export class Mundo {
   }
 
   /** What both sides read about a battle, whoever they are. */
-  private tale(battle: Battle, outcome: Outcome) {
+  private tale(battle: Battle, outcome: Outcome, fight: Fight, town?: Town) {
+    const freeCity = Boolean(town?.city && !battle.foeowner);
     return {
       crisis:
         battle.trip.apart && this.fortunes.last(rule(14, battle.x, battle.y)),
@@ -9768,6 +9768,10 @@ export class Mundo {
       foeHero: battle.foehero > 0,
       foeHeroFell: battle.foehero > 0 && !outcome.foeHero,
       foeLeft: outcome.foe,
+      foeName: freeCity
+        ? fight.sides[1].name
+        : (this.player(battle.foeowner)?.user ?? fight.place),
+      freeCity: freeCity || undefined,
       hero: battle.hero > 0,
       heroFell: battle.hero > 0 && !outcome.hero,
       kind: "batalla" as const,
