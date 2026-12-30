@@ -74,6 +74,7 @@ import {
 } from "./sonido.js";
 import { DISCORD, playerAccounts } from "./accounts.js";
 import {
+  byTouch,
   DRILL,
   FORMATIONS,
   formations,
@@ -183,7 +184,7 @@ $("#hud").innerHTML = `
    <button id="faction" data-tip="Caudillo y mapa"><span class="pennant"></span><span><h2></h2><small></small></span></button>
    <div id="stock">${[...resources, "Población"].map((name, i) => '<div data-tip="' + name + '">' + (i === 4 ? icon(Users, 18) : tile(["alimento", "madera", "oro", "piedra"][i])) + "<b></b></div>").join("")}</div>
    <div id="tally"></div>
-   <div id="controls"><time>00:00</time><button id="pause" data-tip="Pausa · Espacio">${icon(Pause, 17)}</button><button id="speed" data-tip="Velocidad de juego">1×</button><button id="menu" data-tip="Menú · Esc">${icon(Menu, 20)}</button><span id="alpha">Alpha</span></div>
+   <div id="controls"><time>00:00</time><button id="pause" aria-label="Pausa" data-tip="Pausa · Espacio">${icon(Pause, 17)}</button><button id="speed" data-tip="Velocidad de juego">1×</button><button id="menu" aria-label="Menú" data-tip="Menú · Esc">${icon(Menu, 20)}</button><span id="alpha">Alpha</span></div>
   </header>
   <section id="console">
    <div id="ranks" hidden><div id="groups" role="group" aria-label="Grupos"></div><div id="squad" hidden></div></div>
@@ -806,7 +807,8 @@ function actions(i) {
           building = n;
           notice(
             unitName(n, game.civs[game.me]) +
-              " · Elegí dónde construir · Esc para cancelar",
+              " · Elegí dónde construir" +
+              (byTouch() ? "" : " · Esc para cancelar"),
             0,
           );
           play();
@@ -1678,7 +1680,12 @@ function pause() {
   if (mode || game.link) return;
   paused = !paused;
   $("#pause").innerHTML = icon(paused ? Play : Pause, 17);
-  if (paused) notice("Partida en pausa · Espacio para continuar", 0);
+  $("#pause").setAttribute("aria-label", paused ? "Continuar" : "Pausa");
+  if (paused)
+    notice(
+      `Partida en pausa · ${byTouch() ? "Tocá ▶" : "Espacio"} para continuar`,
+      0,
+    );
   else notice("Partida reanudada", 950);
   play();
 }
@@ -2364,10 +2371,10 @@ function menu() {
 const slower = (what) => Math.round((1 - law(362, what)) * 100);
 /** What is the same in a battle and in practice. */
 const command =
-  () => `<p>${icon(Users)} <b>Grupos.</b> Seleccioná unidades y tocá + para guardarlas con un número, o apretá N y un número. Tocá el grupo, o su número, para llamarlo. Dos toques llevan la cámara y Mayús lo suma. Mantenelo apretado para cambiar quiénes son.</p>
+  () => `<p>${icon(Users)} <b>Grupos.</b> Seleccioná unidades y tocá + para guardarlas con un número${byTouch() ? ". Tocá el grupo para llamarlo. Dos toques llevan la cámara." : ", o apretá N y un número. Tocá el grupo, o su número, para llamarlo. Dos toques llevan la cámara y Mayús lo suma."} Mantenelo apretado para cambiar quiénes son.</p>
  <p>${icon(Shield)} <b>Posturas.</b> En Ataque persiguen a quien vean. En Defensiva pelean cerca y vuelven a su lugar. En Mantener no se mueven. En Alto el fuego no atacan solos. Una orden directa de atacar se cumple siempre.</p>
  <p>${icon(spread)} <b>Formaciones.</b> Abierta contra fusiles y torres: reciben menos daño, pero sufren a los jinetes. Cerrada contra jinetes: aguantan más, pero marchan lento y sufren a los fusiles; es solo para los de a pie. Contra un poco de todo, Línea. Formarse lleva ${DRILL} segundos, así que hacelo antes del choque.</p>
- <p>${icon(Sword)} <b>Avanzar.</b> Con F o el botón, elegí un lugar: marchan peleando con lo que encuentren. La marcha común no se detiene a pelear, y sirve para retirarse.</p>${
+ <p>${icon(Sword)} <b>Avanzar.</b> Con ${byTouch() ? "" : "F o "}el botón, elegí un lugar: marchan peleando con lo que encuentren. La marcha común no se detiene a pelear, y sirve para retirarse.</p>${
    game && !game.foggy
      ? ""
      : `
@@ -2399,14 +2406,23 @@ function guide() {
     "Cómo jugar",
     "help",
     `<p>Destruí la comandancia rival y protegé la tuya. Enfrente: ${civs[game.civs[1 - game.me]][0]}.</p>
- <p>${icon(MousePointerClick)} Clic para seleccionar, arrastrá para formar un grupo. Mayús suma unidades. Clic derecho para mover, recoger, construir o atacar. Con Mayús, esa orden espera a que terminen la anterior.</p>
- <p>${icon(Move)} Llevá el mouse al borde del mapa o arrastrá con el botón central. La rueda acerca y el minimapa te lleva a cualquier punto. También andan WASD y las flechas.</p>
+ ${
+   byTouch()
+     ? `<p>${icon(MousePointerClick)} Tocá una unidad o un edificio para seleccionarlo, y después tocá el destino: el suelo para ir, un recurso para recoger, una obra para construir o un enemigo para atacar.</p>
+ <p>${icon(Move)} Arrastrá con un dedo para mover la vista y separá dos para acercarla. El minimapa te lleva a cualquier punto.</p>`
+     : `<p>${icon(MousePointerClick)} Clic para seleccionar, arrastrá para formar un grupo. Mayús suma unidades. Clic derecho para mover, recoger, construir o atacar. Con Mayús, esa orden espera a que terminen la anterior.</p>
+ <p>${icon(Move)} Llevá el mouse al borde del mapa o arrastrá con el botón central. La rueda acerca y el minimapa te lleva a cualquier punto. También andan WASD y las flechas.</p>`
+ }
  <p>${icon(Pickaxe)} Mandá peones a una granja, frutales, monte, oro o piedra. Poné varios en una obra para acelerarla. Las casas aumentan tu límite hasta 60.</p>
- <p>${icon(Flag)} Seleccioná la comandancia o un cuartel y hacé clic derecho para fijar el destino de las próximas unidades. Los peones pueden ir directo a trabajar o reparar. Clic en un puesto de la cola para cancelarlo. Mayús + clic entrena hasta cinco.</p>
- <p>${icon(Swords)} Entrená soldados en el cuartel. Con G los seleccionás a todos y Asaltar para atacar. Completá la movilización en la comandancia para desbloquear jinetes.</p>
+ <p>${icon(Flag)} Seleccioná la comandancia o un cuartel y ${byTouch() ? "tocá un lugar" : "hacé clic derecho"} para fijar el destino de las próximas unidades. Los peones pueden ir directo a trabajar o reparar. ${byTouch() ? "Tocá un puesto de la cola para cancelarlo." : "Clic en un puesto de la cola para cancelarlo. Mayús + clic entrena hasta cinco."}</p>
+ <p>${icon(Swords)} Entrená soldados en el cuartel. ${byTouch() ? "Con Ejército los seleccionás a todos, y con Asaltar atacan." : "Con G los seleccionás a todos y Asaltar para atacar."} Completá la movilización en la comandancia para desbloquear jinetes.</p>
  ${command()}
- <p>Con − y + cambiás el tamaño de los paneles. Con 0 vuelve al normal.</p>
- <p>C · Caudillo &nbsp; H · Comandancia &nbsp; B · Cuartel &nbsp; I · Peón inactivo<br>Espacio · Pausa &nbsp; Esc · Cancelar o abrir menú</p>
+ ${
+   byTouch()
+     ? ""
+     : `<p>Con − y + cambiás el tamaño de los paneles. Con 0 vuelve al normal.</p>
+ <p>C · Caudillo &nbsp; H · Comandancia &nbsp; B · Cuartel &nbsp; I · Peón inactivo<br>Espacio · Pausa &nbsp; Esc · Cancelar o abrir menú</p>`
+ }
  <button id="back" class="primary">Volver</button>`,
   );
   $("#back").onclick = menu;
@@ -2424,7 +2440,7 @@ function rules() {
  <p>${icon(Star)} Tu caudillo gana respeto peleando parejo, tratando bien a los vecinos y ayudando a las ciudades. No pega más fuerte: con 25 de respeto lo empieza a seguir una partida de bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Se cuentan con la tropa del pueblo, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel para ver cómo le va.</p>
  <p>${icon(Handshake)} Una nación que tiene tratado con vos y te tiene confianza te puede mandar auxiliares: jinetes que pelean con vos sin cobrar ni ocupar lugar. No son tuyos. Se vuelven a su tierra si se vence o se rompe el tratado, si te quedás sin comida o si cae la mitad.</p>
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
- <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. Con Mayús, esa orden espera a que terminen la anterior. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
+ <p>${icon(MousePointerClick)} En la batalla: ${byTouch() ? "tocá la tropa y después adónde va o a quién ataca. Arrastrá con un dedo para mover la vista y separá dos para acercarla." : "arrastrá para seleccionar, clic derecho para mover o atacar. Con Mayús, esa orden espera a que terminen la anterior. G selecciona a todos."}</p>
  ${command()}
  <p>${icon(Castle)} Las ciudades históricas se conquistan y le dan ventajas a toda tu facción. Los pueblos sólo se saquean: nadie te puede quitar uno.</p>
  <p>${icon(WheatOff)} A las ciudades históricas les pasan cosas: hambrunas, epidemias y motines, que las dejan con menos defensa mientras duran, y ferias, donde se cambia mejor. Se anuncian un día antes en el mapa. Desde la ficha de la ciudad podés mandar carretas con alimento u oro: si entre todos juntan lo que falta, termina antes. La guarnición no pierde a nadie.</p>

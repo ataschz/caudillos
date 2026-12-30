@@ -2011,6 +2011,10 @@ kbd {
   kbd {
     display: none !important;
   }
+  #bar #controls button {
+    min-width: 44px;
+    height: 44px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {
