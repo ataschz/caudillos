@@ -750,6 +750,14 @@ kbd {
 #dialog footer button:hover {
   background: var(--toque);
 }
+/* The menu, tall enough for a finger. */
+#dialog.options > button:not(#close, #back-bands) {
+  min-height: 48px;
+}
+#dialog > button > small {
+  margin-left: auto;
+  color: var(--apagado);
+}
 #dialog > button svg {
   width: 18px;
   height: 18px;

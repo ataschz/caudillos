@@ -55,6 +55,7 @@ import {
   ListOrdered,
   Shield,
   Star,
+  Settings,
   Sword,
   Pin,
   Ban,
@@ -2136,11 +2137,6 @@ const preferences = () => `<div class="scale-control sizes">
    ).join("")}</div>
    <small>${COLOURS[Number(isClear())][1]}.</small>
  </div>
- <button id="guide">${icon(BookOpen)}Cómo jugar</button>
- <button id="updates">${icon(Megaphone)}Novedades</button>
- ${realm.on && realm.leaderLocked ? `<button id="chat-settings">${icon(AtSign)}Ajustes de la charla</button>` : ""}
- <button id="discord">${icon(MessagesSquare)}Sumate al Discord</button>
- ${accounts.player?.staff ? `<button id="workshop" aria-pressed="${panel.on}">${icon(Activity)}Panel dev: ${panel.on ? "a la vista" : "oculto"}</button><button id="metrics">${icon(ChartColumn)}Abrir el panel del juego</button>` : ""}
  <div class="switches" role="group" aria-label="Sonido">${[
    ["musica", "Música"],
    ["ambiente", "Ambiente"],
@@ -2163,7 +2159,6 @@ const preferences = () => `<div class="scale-control sizes">
    <input type="range" id="volume" min="0" max="100" step="5" value="${wanted.volumen}">
  </div>`;
 function bindPreferences(back) {
-  accounts.bind();
   applyScale(uiScale, false);
   $("#ui-scale").oninput = (e) => applyScale(e.target.valueAsNumber);
   $("#ui-scale").onchange = settle;
@@ -2212,6 +2207,18 @@ function bindPreferences(back) {
       wearColours(Number(b.dataset.colours));
       back();
     };
+}
+/** The rows that every menu ends with. */
+const rows = () =>
+  `<button id="tuning">${icon(Settings)}Ajustes<small>Tamaño, papel, sonido</small></button>
+ <button id="guide">${icon(BookOpen)}Cómo jugar</button>
+ <button id="updates">${icon(Megaphone)}Novedades</button>
+ ${realm.on && realm.leaderLocked ? `<button id="chat-settings">${icon(AtSign)}Ajustes de la charla</button>` : ""}
+ <button id="discord">${icon(MessagesSquare)}Sumate al Discord</button>
+ ${accounts.player?.staff ? `<button id="workshop" aria-pressed="${panel.on}">${icon(Activity)}Panel dev: ${panel.on ? "a la vista" : "oculto"}</button><button id="metrics">${icon(ChartColumn)}Abrir el panel del juego</button>` : ""}`;
+function bindRows(back) {
+  accounts.bind();
+  $("#tuning").onclick = () => tuning(back);
   $("#guide").onclick = guide;
   $("#updates").onclick = () => news.open();
   if ($("#chat-settings"))
@@ -2228,6 +2235,19 @@ function bindPreferences(back) {
   if ($("#metrics"))
     $("#metrics").onclick = () => open("/panel", "_blank", "noopener");
 }
+/** How the game looks and sounds, on a sheet of its own. */
+function tuning(back) {
+  modal(
+    "Ajustes",
+    "options",
+    `${preferences()}
+    ${realm.on ? `<button id="reload">${icon(RefreshCw)}Recargar el juego</button>` : ""}
+    <button id="back" class="primary">Volver</button>`,
+  );
+  $("#back").onclick = back;
+  if ($("#reload")) $("#reload").onclick = (e) => reload(e.currentTarget);
+  bindPreferences(() => tuning(back));
+}
 /** The menu of the persistent world. */
 function settings() {
   modal(
@@ -2241,12 +2261,12 @@ function settings() {
     ${accounts.player.worlds.length > 1 ? `<button id="worlds">${icon(Globe)}Mundos</button>` : ""}
     <button id="practice">${icon(Swords)}Practicar una batalla</button>
     <button id="phone">${icon(BellRing)}Avisos en el celular</button>
-    ${preferences()}
-    <button id="reload"${version.waiting ? ' class="primary"' : ""}>${icon(RefreshCw)}${version.waiting ? "Hay una versión nueva · Actualizar" : "Recargar el juego"}</button>`,
+    ${rows()}
+    ${version.waiting ? `<button id="reload" class="primary">${icon(RefreshCw)}Hay una versión nueva · Actualizar</button>` : ""}`,
   );
   $("#resume").onclick = close;
   $("#phone").onclick = () => phone.open();
-  $("#reload").onclick = (e) => reload(e.currentTarget);
+  if ($("#reload")) $("#reload").onclick = (e) => reload(e.currentTarget);
   if ($("#score")) $("#score").onclick = () => table.open();
   if ($("#chronicle"))
     $("#chronicle").onclick = () => book.index()?.catch(unread);
@@ -2254,7 +2274,7 @@ function settings() {
   $("#edit-leader").onclick = () => edit();
   $("#invite").onclick = () => friends.open();
   $("#practice").onclick = () => configure();
-  bindPreferences(settings);
+  bindRows(settings);
 }
 function battleMenu() {
   modal(
@@ -2264,7 +2284,7 @@ function battleMenu() {
     <button id="resume" class="primary">${icon(Play)}Continuar</button>
     <button id="delegate">${icon(Users)}Irme y dejar a la IA al mando</button>
     <button id="surrender">${icon(Flag)}Ordenar la retirada</button>
-    ${preferences()}`,
+    ${rows()}`,
   );
   $("#resume").onclick = close;
   $("#delegate").onclick = () => home();
@@ -2278,7 +2298,7 @@ function battleMenu() {
       b.lastChild.textContent = "Tocá de nuevo: se da por perdida";
     }
   };
-  bindPreferences(battleMenu);
+  bindRows(battleMenu);
 }
 /** Waits for the server's word, then shows the report. */
 async function aftermath() {
@@ -2323,9 +2343,9 @@ function menu() {
  ${ended || !duel ? leaveButton : ""}
  ${ended || duel ? "" : '<button id="save">' + icon(Save) + "Guardar en este equipo</button>"}
  ${saved && (ended || !duel) ? '<button id="load">' + icon(FolderOpen) + "Cargar local · " + civs[saved.civ][0] + " · " + clock(saved.data[1]) + "</button>" : ""}
- ${preferences()} `,
+ ${rows()} `,
   );
-  bindPreferences(menu);
+  bindRows(menu);
   if ($("#to-realm")) $("#to-realm").onclick = () => home();
   if (!ended) {
     $("#resume").onclick = () => {
