@@ -6320,6 +6320,7 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   width: 34px;
 }
 .need small,
+.scout .check small,
 .rations .check small {
   display: block;
   font-size: 12px;
@@ -6330,12 +6331,15 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
 .need.lack small {
   color: var(--falta);
 }
+.scout .check,
 .rations .check {
   align-items: flex-start;
 }
+.scout .check input,
 .rations .check input {
   flex-shrink: 0;
 }
+.scout .check small,
 .rations .check small {
   margin-top: 2px;
 }

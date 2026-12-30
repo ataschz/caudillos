@@ -3,6 +3,7 @@
 // and the server has the last word (servidor/src/provisiones.ts).
 import { GUNS, kindOf, teams } from "./artilleria.js";
 import { herdOf, STABLE } from "./establo.js";
+import { OPENS } from "./mercado.js";
 
 const KEY = "caudillos-provisiones";
 const total = (list) => list.reduce((a, b) => a + b, 0);
@@ -157,8 +158,15 @@ export function provisions(on) {
       ].filter(Boolean),
       one =
         missing.length === 1 && lacks.mules && load.mules - stock.mules === 1;
-    return `<p class="why">Te ${one ? "falta" : "faltan"} ${missing.join(" y ")} en ${safe(t.name)}.${some ? "" : lacks.mules && all[GUNS] ? " Podés llevar menos cañones." : " Con lo que hay no pueden ir tan lejos."}</p>
-      <div class="orders">${some ? `<button type="button" class="quiet" data-fit="${some.join()}">Mandar solo ${fmt(total(some))}</button>` : ""}${lacks.mules ? `<button type="button" class="quiet" data-site="${STABLE}">Criar mulas</button>` : ""}</div>`;
+    // Salta sells to any market; other people, once it makes deals.
+    const shop = on.market(t),
+      buy = !lacks.mules
+        ? ""
+        : shop
+          ? `<p>También se compran con oro: en Salta${shop < OPENS ? "" : ", o a otro caudillo en Tratos"}.</p>`
+          : "<p>Con un mercado también las podés comprar.</p>";
+    return `<p class="why">Te ${one ? "falta" : "faltan"} ${missing.join(" y ")} en ${safe(t.name)}.${some ? "" : lacks.mules && all[GUNS] ? " Podés llevar menos cañones." : " Con lo que hay no pueden ir tan lejos."}</p>${buy}
+      <div class="orders">${some ? `<button type="button" class="quiet" data-fit="${some.join()}">Mandar solo ${fmt(total(some))}</button>` : ""}${lacks.mules ? `<button type="button" class="quiet" data-site="${STABLE}">Criar mulas</button>${shop ? '<button type="button" class="quiet" data-muleteer>Comprar mulas</button>' : ""}` : ""}</div>`;
   }
 
   /** The line of those who are on their way. */

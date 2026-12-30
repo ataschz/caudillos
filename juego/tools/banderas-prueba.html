@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- One flag at a time, painted by the real shader. See banderas-prueba.mjs. -->
+<base href="/" />
+<canvas id="field"></canvas>
+<script type="module">
+  import air from "/art/aire.json";
+  import atlas from "/art/atlas.json";
+  import extra from "/art/pueblo.json";
+  import { FLAGS, gust, sway } from "/src/viento.js";
+  import { livery, World } from "/src/world.js";
+
+  const FLAT = 38 / Math.hypot(38, 41);
+  let world;
+  window.flags = Object.keys(FLAGS);
+  window.start = async (detail) => {
+    world = await World.create(document.querySelector("#field"), detail, false);
+    await world.furnish();
+  };
+  /** The moment when the wind over the middle is nearest to `force`. */
+  const moment = (force) => {
+    let best = 0;
+    for (let t = 0; t < 300; t += 0.25)
+      if (Math.abs(gust(0, 0, t) - force) < Math.abs(gust(0, 0, best) - force))
+        best = t;
+    return best;
+  };
+  /** Paints a square of `side` pixels around a flag, at `unit` pixels per unit. */
+  window.show = (name, { unit, side, force, later = 0, faction = 0 }) => {
+    const { gl } = world,
+      f = extra.pueblo[name] ?? atlas.campo[name],
+      [pole, low, top] = FLAGS[name],
+      [, , , w, h, ox, oy] = f,
+      ppu = atlas.ppu[2]; // that of all buildings
+    world.canvas.width = world.canvas.height = side;
+    gl.viewport(0, 0, side, side);
+    world.ex = world.ey = side / unit / 2;
+    world.life = moment(force) + later;
+    world.count = 0;
+    world.x = world.z = 0;
+    const x = (ox - (pole + 0.075) * w) / ppu,
+      up = (h - oy - ((low + top) / 2) * h) / ppu;
+    // Its place on the ground, so that the cloth is in the middle.
+    world.sprite(
+      f,
+      x,
+      0,
+      -up / FLAT,
+      1,
+      livery[faction].tint,
+      1,
+      undefined,
+      1,
+      1,
+      sway(name, f),
+    );
+    gl.clearColor(0.36, 0.42, 0.22, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.useProgram(world.sprites.p);
+    gl.bindVertexArray(world.spriteVAO);
+    world.view(world.sprites);
+    gl.bindBuffer(gl.ARRAY_BUFFER, world.buffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, world.data, 0, world.count * 20);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, world.count);
+    return world.canvas.toDataURL("image/png");
+  };
+</script>

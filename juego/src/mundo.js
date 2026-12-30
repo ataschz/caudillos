@@ -1343,6 +1343,7 @@ export function realm({
     },
     fmt,
     has: (t, r) => has(t, r),
+    market: (t) => t.levels[SHOP],
     now,
     pace,
     plural,
@@ -4283,6 +4284,13 @@ export function realm({
       board
         .querySelector("[data-form=ofrecer]")
         ?.scrollIntoView({ block: "start" });
+    } else if ("muleteer" in d) {
+      look({ site: SHOP });
+      // The cities that sell them, and the form for a deal, in case it is one.
+      draft.counter = "ciudades";
+      [draft.ogive, draft.oask] = [GOLD, MULE];
+      show();
+      board.querySelector("[data-herds]")?.scrollIntoView({ block: "center" });
     } else if (d.accept) {
       // The other deals stay in sight, even if none of them is for you.
       draft.counter = "tratos";
