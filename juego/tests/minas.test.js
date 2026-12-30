@@ -20,7 +20,7 @@ const panel = mines({
   rule: () => rule,
   now: () => 0,
   pace: () => 1,
-  fmt: Math.round,
+  fmt: String,
   safe: String,
 });
 test("Cada mejora mantiene el desgaste, levanta el piso y aumenta la producción", () => {
@@ -84,4 +84,10 @@ test("Panel, mejora y partes distinguen rendimiento, pausa y piso", () => {
     assert.match(panel.detail(r), stage === 1 ? /50 %/ : /20 %/);
     assert.match(panel.headline(r), /Posta/);
   }
+});
+
+test("El panel y la mejora muestran unidades enteras aunque la veta rinda una fracción", () => {
+  const gives = () => 251.3247;
+  assert.match(panel.panel(town(), 3, 2, gives), /251 por hora/);
+  assert.match(panel.step(town(), 3, 2, { days: 0, gives }), /251 por hora/);
 });
