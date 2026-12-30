@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   chosen,
+  factionSize,
   door,
   elective,
   gathers,
@@ -126,4 +127,20 @@ test("What is kept of a season is told in a line", () => {
   assert.deepEqual([one, at, two].map(elective), [false, true, true]);
   // And beginning close to the faction is offered in the same ones.
   assert.deepEqual([one, at, two].map(gathers), [false, true, true]);
+});
+
+test("How big a faction is, beside the others", () => {
+  const sizes = [12, 40, 80, 1, 0];
+  assert.match(
+    factionSize(sizes, 2),
+    /width:100%.*80 caudillos, la más grande/,
+  );
+  assert.match(factionSize(sizes, 1), /width:50%.*40 caudillos</);
+  assert.match(factionSize(sizes, 3), /1 caudillo</);
+  assert.match(factionSize(sizes, 4), /width:0%.*Nadie todavía, la más chica/);
+  // Nobody is the biggest of equals, and an empty world has no bars.
+  assert.doesNotMatch(factionSize([5, 5, 1, 1, 1], 0), /la más/);
+  assert.match(factionSize([0, 0, 0, 0, 0], 0), /width:0%.*Nadie todavía</);
+  // A server from before says nothing.
+  assert.equal(factionSize(undefined, 0), "");
 });

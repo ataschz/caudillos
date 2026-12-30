@@ -23,7 +23,7 @@ import {
   TROOPER,
 } from "./elenco.js";
 import { Figures, SHADE, UNITS } from "./figuras.js";
-import { sway, swayVS, swayFS } from "./viento.js";
+import { flagFS, sway, swayVS, swayFS } from "./viento.js";
 import { GRAIN, net, grain, groundVS, groundFS } from "./suelo.js";
 import { Relief, SIZE } from "./lomas.js";
 import { chartWoods, Glade, plantWoods } from "./monte.js";
@@ -55,6 +55,7 @@ import campoSrc from "../art/campo.webp";
 import maskSrc from "../art/divisas.webp";
 import sueloSrc from "../art/suelo.webp";
 import aireSrc from "../art/aire.webp";
+import backsSrc from "../art/banderas.webp";
 import { Turf } from "./cesped.js";
 import { COLS, ROWS, Veil, veilFS } from "./bruma.js";
 import { MOAT } from "./plano.js";
@@ -137,7 +138,8 @@ const GREY = [1.22, 1.2, 1.16],
 const FLOOR = [0.13, 0.13, 0.07]; // of a wood
 const SHADOW = 0.59; // how dark, as in the sprites
 const MIST = 8, // the units of their textures
-  HILLS = 9;
+  HILLS = 9,
+  BACKS = 10; // what is behind the flags
 const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Which way the shade of something one pace tall falls: right, and away. */
 const CAST = [0.7576, 0.515];
@@ -148,18 +150,20 @@ uniform vec2 cam,ext;uniform float clock,px;`;
 const spriteVS = `${shared}
 in vec2 corner;in vec4 A,B,C,D,E;out vec2 uv,st;out vec4 team,coat;flat out vec4 opt,wind;flat out vec3 cell;
 ${swayVS}
-void main(){st=corner;uv=B.xy+vec2(corner.x,1.-corner.y)*B.zw;team=C;coat=D;opt=E;cell=vec3(B.z,-B.w,log2(max(abs(B.z*px/A.z),1e-6)));
- int mode=int(D.w);
+void main(){int mode=int(D.w);
+ // A flag that touches the top of its drawing needs some room above.
+ st=corner;if(mode==8)st.y*=1.04;
+ uv=B.xy+vec2(st.x,1.-st.y)*B.zw;team=C;coat=D;opt=E;cell=vec3(B.z,-B.w,log2(max(abs(B.z*px/A.z),1e-6)));
+ vec2 p=A.xy+st*A.zw;gl_Position=vec4(p/ext,0,1);
  wind=mode==9||mode>10||mode<6&&(mode>0||E.z<2.)?vec4(0):breath(mode,D.xyz,A,vec2(A.x+cam.x,E.w));
- if(mode>12){wind=B;st=corner*A.zw;}
- vec2 p=A.xy+corner*A.zw;gl_Position=vec4(p/ext,0,1);}`;
+ if(mode>12){wind=B;st=corner*A.zw;}}`;
 // Kinds of instance, in coat.w: 0 a sprite, 1 ring, 2 worn ground, 3 dot,
 // 4 glow, 5 pole, 9 smoke, 11 a figure from its cell, 12 the shade of all
 // figures, 13 a piece of a ditch and 14 the shade of a row of stakes. The others, from 6 on, are sprites that the wind moves.
 const spriteFS = (light) => `${shared}
 precision highp sampler2DArray;${SHADE}
 in vec2 uv,st;in vec4 team,coat;flat in vec4 opt,wind;flat in vec3 cell;out vec4 color;
-uniform sampler2DArray art,art2,tile;uniform sampler2D divisa,divisa2,aire;
+uniform sampler2DArray art,art2,tile;uniform sampler2D divisa,divisa2,aire,backs;
 ${toneGLSL}${swayFS}${digFS}
 // The camera is flat, so each sprite knows the size of its copy; a little larger
 // keeps the art crisp, and what the wind bends shows no seams.
@@ -170,6 +174,7 @@ vec4 look(vec2 p){
 vec2 cloth(vec2 p){vec2 m=opt.y>2.5?texture(divisa2,vec2(p.x,(p.y+opt.y-3.)/3.)).rg:texture(divisa,vec2(p.x,(p.y+opt.y)/3.)).rg;return min(m*1.12,1.);}
 bool straw(vec4 s){return s.a>.8&&s.r>s.b*1.3&&s.r<s.b*3.&&s.g>s.b*1.12&&s.r>.2;}
 vec3 dye(vec3 c,vec2 m,vec3 fur){c=mix(c,c*team.rgb,m.r);return mix(c,c*fur,m.g);}
+${flagFS}
 void main(){
  int mode=int(coat.w);
  if(mode==11){color=texture(cells,uv)*team.a;return;}
@@ -177,15 +182,14 @@ void main(){
  if(mode==13){color=ditch(st-wind.xy,wind.zw,team,coat.xyz,opt);return;}
  if(mode==14){color=row(st-wind.xy,wind.zw,team.xyz,team.a);return;}
  if(mode==0||mode>5&&mode!=9){
-  if(st.y>opt.x)discard;
+  if(st.y>opt.x&&opt.x<1.)discard;
   int kind=int(opt.z);bool dyed=opt.y<1.5||opt.y>2.5&&opt.y<5.5||kind%2==1;
-  // Where the wind brings this point from. Whatever moves looks twice, and a flag three times
-  // where it uncovers what is behind.
-  vec2 by=vec2(0);float curl=0.;
+  // Where the wind brings this point from. Whatever moves looks twice; a flag, see viento.js.
+  vec2 by=vec2(0);float curl=0.;bool flying=false;
   if(${light})by=vec2(0);
   else if(mode==6)by=-bend(st,wind);
   else if(mode==7)by=-crop(st,coat.x*.25,wind);
-  else if(mode==8){if(st.x>coat.x&&st.y>coat.y-.045&&st.y<coat.z+.045){
+  else if(mode==8){flying=flies(st);if(flying&&st.x>coat.x){
    // The pole holds one end; the wave grows towards the other.
    float u=(st.x-coat.x)*9.,f=clock*(4.+wind.x*3.)+wind.y,k=u*5.-f;
    by.y=sin(k)*.017*min(1.,u*1.6)*(.45+wind.x)+(1.-wind.x)*u*.012;curl=.24*cos(k)*min(1.,u*2.);}}
@@ -195,15 +199,13 @@ void main(){
    float n=floor(st.x*130.),r=.3+.7*fract(sin(n*12.99)*4375.5);
    by.y=r*.016*(.25+wind.x)*(1.+sin(clock*(2.5+r*2.)+r*40.));}
   vec2 to=uv+by*cell.xy;
-  vec4 c=look(mode==7?to:uv);vec2 m=dyed?cloth(uv):vec2(0);
-  if(${!light}&&mode!=7&&by!=vec2(0)){
+  vec4 c=mode==8&&st.y>1.?vec4(0):look(mode==7?to:uv);vec2 m=dyed?cloth(uv):vec2(0);
+  if(${!light}&&mode!=7&&!flying&&by!=vec2(0)){
    vec4 s=look(to);
    if(mode==6)c=plant(c,s);
    else if(mode==0){if(!straw(c)&&straw(s))c=s;}
-   else{vec2 q=cloth(to);if((mode==8?q.r:max(q.r,q.g))*s.a>.45){c=s;m=q;c.rgb*=1.+curl;}
-    // Where the painted flag was and the wind took it from: what is just past its
-    // nearest edge, close enough to be under the same shadow, or two flags would be seen.
-    else if(mode==8&&m.r>.08){float e=st.y*2.>coat.y+coat.z?coat.z:coat.y,y=e+(e-st.y)*.3;c=y<1.?look(uv+vec2(0,y-st.y)*cell.xy):vec4(0);m=vec2(0);}}}
+   else if(mode==10){vec2 q=cloth(to);if(max(q.r,q.g)*s.a>.45){c=s;m=q;c.rgb*=1.+curl;}}}
+  if(flying){c=flag(st,by.y,curl);m=vec2(0);}
   if(mode==6)c.rgb*=team.rgb;
   if(dyed)c.rgb=dye(c.rgb,m,mode==8?vec3(1):mode==10?team.rgb.brg:coat.rgb);
   if(c.a<.004)discard;
@@ -285,6 +287,7 @@ export function loadArt(detail = needsDetail()) {
     bitmap(maskSrc),
     bitmap(sueloSrc),
     bitmap(aireSrc),
+    bitmap(backsSrc),
   ]).catch((e) => {
     artwork = undefined;
     throw e;
@@ -433,7 +436,7 @@ export class World {
     this.furniture = null;
     this.folk = null;
   }
-  setup([tropa, tropa2, campo, mask, suelo, aire]) {
+  setup([tropa, tropa2, campo, mask, suelo, aire, backs]) {
     const gl = this.gl;
     this.land = program(gl, groundVS, groundFS(SPAN));
     this.sprites = program(gl, spriteVS, spriteFS(this.light));
@@ -516,6 +519,9 @@ export class World {
     );
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, aire);
     gl.generateMipmap(gl.TEXTURE_2D);
+    texture(BACKS, gl.TEXTURE_2D, gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, backs);
+    gl.generateMipmap(gl.TEXTURE_2D);
     texture(3, gl.TEXTURE_2D, gl.LINEAR, gl.CLAMP_TO_EDGE);
     texture(MIST, gl.TEXTURE_2D, gl.LINEAR, gl.CLAMP_TO_EDGE);
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG8, COLS, ROWS);
@@ -566,6 +572,7 @@ export class World {
     gl.uniform1i(this.sprites.u.art2, 4);
     gl.uniform1i(this.sprites.u.divisa2, 5);
     gl.uniform1i(this.sprites.u.aire, 6);
+    gl.uniform1i(this.sprites.u.backs, BACKS);
     gl.uniform1i(this.sprites.u.cells, UNITS.cells);
     gl.uniform1i(this.sprites.u.sun, UNITS.sun);
     gl.useProgram(this.sun.p);

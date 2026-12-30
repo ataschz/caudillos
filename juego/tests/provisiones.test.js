@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
+import { MULE } from "../src/establo.js";
+import { OPENS } from "../src/mercado.js";
 import { fewer, outfit, provisions } from "../src/provisiones.js";
 
 const rule = rulebook(
@@ -21,6 +23,7 @@ const plain = (html) =>
 function panels({
   draft = {},
   kept = { read: "1" },
+  market = 0,
   now = 0,
   pace = 1,
   slow = 1,
@@ -29,6 +32,7 @@ function panels({
     draft,
     fmt: (n) => String(Math.floor(n)),
     has: (t) => t.food,
+    market: () => market,
     now: () => now,
     pace: () => pace,
     plural: (n, one, many) => `${n} ${n === 1 ? one : many}`,
@@ -144,6 +148,23 @@ test("Si faltan mulas ofrece mandar menos o criar", () => {
     stock: { food: 5000, mules: less.mules + 1 },
   });
   assert.ok(sum(next) > sum(some));
+});
+
+test("Si faltan mulas dice dónde se compran, según el mercado que haya", () => {
+  const see = (market) =>
+    panels({ market }).pack(town(5000, 3), army(40, 10, 0), 4 * HOUR).html;
+  assert.match(plain(see(0)), /Con un mercado también las podés comprar/);
+  assert.doesNotMatch(see(0), /data-muleteer/);
+  assert.match(plain(see(1)), /se compran con oro: en Salta\. .*Comprar mulas/);
+  assert.match(plain(see(OPENS)), /en Salta, o a otro caudillo en Tratos/);
+  const fed = panels({ market: 3 }).pack(
+    town(60, 50),
+    army(30, 0, 0),
+    4 * HOUR,
+  );
+  assert.doesNotMatch(fed.html, /comprar|data-muleteer/i);
+  // Salta is the one that sells them, for the rules too.
+  assert.equal(rule(333, 8), MULE);
 });
 
 test("Si falta comida no manda a criar mulas, y si no hay nada no ofrece a nadie", () => {

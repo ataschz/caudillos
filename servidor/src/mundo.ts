@@ -1202,7 +1202,7 @@ export class Mundo {
    * be none. */
   private readonly realm: Realm | undefined;
   /** What the sign of this world says, for a while. */
-  private board: { at: number; people: number } | undefined;
+  private board: { at: number; people: number; sizes: number[] } | undefined;
   /** Test worlds may know what comes next. */
   private readonly omens: number[];
   private readonly calm: boolean;
@@ -2744,7 +2744,18 @@ export class Mundo {
       const [{ people }] = this.rows<{ people: number }>(
         "SELECT COUNT(DISTINCT owner) AS people FROM town WHERE owner IS NOT NULL"
       );
-      this.board = { at: now, people };
+      // Of each faction, only those who did not leave.
+      const sizes = [0, 0, 0, 0, 0];
+      for (const { faction, n } of this.rows<{ faction: number; n: number }>(
+        `SELECT json_extract(p.leader,'$.faction') AS faction, COUNT(*) AS n
+         FROM player p LEFT JOIN fate f ON f.owner=p.id
+         WHERE p.id IN (SELECT owner FROM town) AND COALESCE(f.seen,?1)>?1-?2 GROUP BY 1`,
+        now,
+        ASLEEP / this.rush
+      )) {
+        sizes[faction] = n;
+      }
+      this.board = { at: now, people, sizes };
     }
     const online = [...this.seen.values()].filter((s) => now - s.at < HERE);
     return {
@@ -2752,6 +2763,7 @@ export class Mundo {
       online: online.length,
       people: this.board.people,
       next: this.next,
+      sizes: this.board.sizes,
     };
   }
 
@@ -4695,6 +4707,7 @@ export class Mundo {
         full: this.brimming(),
         posts: [],
         sight: [],
+        sizes: this.sign(now).sizes,
         towns: all.flatMap(({ place }) => (place[3] ? [veiled(place)] : [])),
       };
     }
@@ -4743,6 +4756,7 @@ export class Mundo {
         ...old(mind.posts, new Set()).map(({ at, what }) => dated(what, at)),
       ],
       sight: eyes,
+      sizes: towns.length ? undefined : this.sign(now).sizes,
       vetas: this.riches(id, towns, eyes, now),
       // As always, and when it was last seen: 0 now, -1 never.
       towns: [

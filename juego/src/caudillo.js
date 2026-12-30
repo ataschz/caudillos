@@ -1,5 +1,6 @@
 import { civs, safe, skills } from "./game.js";
 import { THEM } from "./epoca.js";
+import { factionSize, MAIN } from "./mundos.js";
 import { livery } from "./world.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -82,6 +83,17 @@ export function editLeader({
     until = accounts.player.skillUntil,
     resting = settled && Date.now() < until;
   const choices = [2, 3, 4, 0, 1];
+  let sizes;
+  /** How big each one is in the first world, whose faction is the one of the
+   * account. Without an answer they choose as always. */
+  async function weigh() {
+    sizes ??= await accounts
+      .signs()
+      .then((all) => all.find((w) => w.id === MAIN)?.sizes)
+      .catch(() => undefined);
+    for (const el of document.querySelectorAll("[data-band] [data-size]"))
+      el.innerHTML = factionSize(sizes, Number(el.dataset.size));
+  }
   function factions() {
     modal(
       "Elegí tu facción",
@@ -89,7 +101,7 @@ export function editLeader({
       `
       ${host && host.faction !== null ? `<p class="convite"><b>${safe(host.user)}</b>, que te invitó, está con ${THEM[host.faction]}.</p>` : ""}
       <div class="roster-grid">
-        <div class="bands">${choices.map((i, n) => `<button data-band="${i}">${banner(i)}<span>${civs[i][0]}<em>${civs[i][2]} · ${n < 3 ? "Federal" : "Unitaria"}</em></span></button>`).join("")}</div>
+        <div class="bands">${choices.map((i, n) => `<button data-band="${i}">${banner(i)}<span>${civs[i][0]}<em>${civs[i][2]} · ${n < 3 ? "Federal" : "Unitaria"}</em><span data-size="${i}"></span></span></button>`).join("")}</div>
         <section id="allegiance" aria-live="polite"></section>
       </div>
       <footer><button id="leave-editor">${existing ? "Cancelar" : "Mi cuenta"}</button><button class="primary" id="to-leader">Continuar</button></footer>`,
@@ -107,6 +119,7 @@ export function editLeader({
         `<h2>${leader}</h2><p>${name}, ${civs[i][2]}. ${bonus}</p><div class="specialties"><figure>${tile(civs[i][4], i)}<figcaption>${unit}</figcaption></figure><figure>${tile(civs[i][6], i)}<figcaption>${building}</figcaption></figure></div>`;
     }
     pick(draft.faction);
+    weigh();
     document
       .querySelectorAll("[data-band]")
       .forEach((b) => (b.onclick = () => pick(Number(b.dataset.band))));

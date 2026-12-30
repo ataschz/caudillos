@@ -10,12 +10,40 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-30-17",
+    id: "2026-12-30-19",
     title: "Cancelar una obra empezada",
     items: [
       {
         title: "Si te equivocaste de obra",
         text: "Ahora una obra que ya empezó tiene el botón Cancelar, en su panel y en el resumen del pueblo. Vuelve la mitad de lo que costó, falte mucho o poco, hasta donde entre en tu galpón. Antes de hacerlo te pregunta y te dice cuánto vuelve. La cuadrilla queda libre y, si tenías una obra en espera, empieza esa. Lo pidió un jugador desde el juego.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-18",
+    title: "Qué tan grande es cada facción",
+    items: [
+      {
+        title: "Se ve antes de elegir",
+        text: "Al crear tu caudillo, cada facción dice cuántos caudillos tiene y cuál es la más grande y la más chica. Cuenta a los que tienen un pueblo y entraron en los últimos 10 días. En un mundo nuevo también lo ves al llegar. La idea salió del Discord.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-17",
+    title: "Correo, mulas y banderas",
+    items: [
+      {
+        title: "Para qué sirve el correo",
+        text: "Al mandar un chasqui, la casilla del correo ahora lo cuenta: vuelve siempre al mismo lugar y mantiene al día esa parte del mapa. Ocupa a ese chasqui hasta que lo cortes en la posta.",
+      },
+      {
+        title: "Mulas que se compran",
+        text: "Si no te alcanzan para un ataque lejano, además de criarlas te dice dónde comprarlas: en Salta con cualquier mercado, o a otro caudillo desde el nivel 3. Con un botón que te lleva.",
+      },
+      {
+        title: "Banderas de cerca",
+        text: "Al acercar mucho la vista quedaban manchas y tejas estiradas detrás de la tela. Ya no. Lo avisaron en el Discord.",
       },
     ],
   },

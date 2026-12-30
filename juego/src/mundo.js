@@ -54,7 +54,14 @@ import {
 import { LOTS } from "../../reglas/lugares.js";
 import { decorated, merit } from "./insignia.js";
 import { honour } from "./invitaciones.js";
-import { elective, gathers, MAIN, nextSeason, shelf } from "./mundos.js";
+import {
+  elective,
+  factionSize,
+  gathers,
+  MAIN,
+  nextSeason,
+  shelf,
+} from "./mundos.js";
 import { around, risen, later, news as unlike } from "./vista.js";
 import { Chart, provinces, terrains } from "./mapa.js";
 import { isRaid } from "./naciones.js";
@@ -1340,6 +1347,7 @@ export function realm({
     },
     fmt,
     has: (t, r) => has(t, r),
+    market: (t) => t.levels[SHOP],
     now,
     pace,
     plural,
@@ -3445,11 +3453,11 @@ export function realm({
     ]
       .map(
         (n) =>
-          `<button data-side="${n}" aria-pressed="${n === me().faction}" aria-label="${civs[n][0]}" title="${civs[n][0]}">${shield(n, me().emblem)}</button>`,
+          `<button data-side="${n}" aria-pressed="${n === me().faction}" aria-label="${civs[n][0]}" title="${civs[n][0]}">${shield(n, me().emblem)}${country.sizes ? `<small>${fmt(country.sizes[n])}</small>` : ""}</button>`,
       )
       .join(
         "",
-      )}</div><p><b>${civs[me().faction][0]}.</b> ${civs[me().faction][1]}</p>`;
+      )}</div>${factionSize(country.sizes, me().faction)}<p><b>${civs[me().faction][0]}.</b> ${civs[me().faction][1]}</p>`;
   /** Whoever invited them, and whether to begin next to that town. */
   const beside = () => !!host?.room && draft.junto !== false;
   /** Whether to begin close to their faction. It is only what the game suggests:
@@ -4280,6 +4288,13 @@ export function realm({
       board
         .querySelector("[data-form=ofrecer]")
         ?.scrollIntoView({ block: "start" });
+    } else if ("muleteer" in d) {
+      look({ site: SHOP });
+      // The cities that sell them, and the form for a deal, in case it is one.
+      draft.counter = "ciudades";
+      [draft.ogive, draft.oask] = [GOLD, MULE];
+      show();
+      board.querySelector("[data-herds]")?.scrollIntoView({ block: "center" });
     } else if (d.accept) {
       // The other deals stay in sight, even if none of them is for you.
       draft.counter = "tratos";

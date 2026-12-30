@@ -246,7 +246,7 @@ export function outposts(on) {
           ? `<p>${way === LOOK ? "Va, mira y vuelve a contarte." : "Sirve para saber qué hay en ese pueblo."}</p><p class="why">${stop}</p>${t.levels[POSTA] ? "" : `<button class="quiet" data-site="${POSTA}">Ver la posta</button>`}`
           : `${glances.choice(all, way)}${
               way === LOOK
-                ? `<p>Va, mira y vuelve. Entonces lo que vio aparece en el mapa. No pelea ni lo pueden atacar.</p><label class="check"><input type="checkbox" name="mail" ${on.draft.mail ? "checked" : ""}><span>Que haga el correo: va cada ${on.rule(59, 4) / on.pace()} horas</span></label>`
+                ? `<p>Va, mira y vuelve. Entonces lo que vio aparece en el mapa. No pelea ni lo pueden atacar.</p><label class="check"><input type="checkbox" name="mail" ${on.draft.mail ? "checked" : ""}><span>Que haga el correo: va cada ${on.rule(59, 4) / on.pace()} horas<small>Vuelve siempre acá y mantiene al día esta parte del mapa. Ocupa a ese chasqui hasta que lo cortes en la posta.</small></span></label>`
                 : `${glances.plan(way, { ...who, x, y })}<p>Cuando vuelva te llega un parte, y también lo leés acá.</p>`
             }${later ? `<p class="why">${later}</p>` : ""}
         <button class="go" data-ride="${x},${y}" data-way="${way}" ${later ? "disabled" : ""}>${{ [LOOK]: "Mandar", [SPY]: "Espiar" }[way] ?? "Visitar"} <small>ida y vuelta ${span(seconds)}</small></button>`
