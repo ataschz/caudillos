@@ -6253,6 +6253,17 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   color: var(--apagado);
   font-size: 13px;
 }
+#tarjeta.chica b {
+  position: absolute;
+  left: calc(50% + 8px);
+  top: 6px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #d2452f;
+  color: #fff;
+  font-size: 12px;
+}
 #tarjeta header button {
   width: 44px;
   height: 44px;

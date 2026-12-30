@@ -1178,6 +1178,12 @@ option:disabled {
   #tarjeta.chica button::after {
     content: none;
   }
+  #tarjeta.chica b {
+    left: auto;
+    right: -4px;
+    top: -4px;
+    line-height: 18px;
+  }
   #news,
   #talk {
     inset: 44px 0 54px;
