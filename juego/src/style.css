@@ -6160,9 +6160,6 @@ details.pass summary {
   display: block;
   font-weight: 400;
 }
-.fold > svg:last-child {
-  transition: transform 0.15s;
-}
 .fold[aria-expanded="true"] > svg:last-child {
   transform: rotate(180deg);
 }

@@ -4123,6 +4123,29 @@ export function realm({
       },
     );
   };
+  /** What was just unfolded opens, and its arrow turns. The board was drawn
+   * again, so there is nothing for a transition to start from: it is told once,
+   * after the touch, and never when the board is drawn again by itself. */
+  function unfold(id) {
+    const head = board.querySelector(`.fold[data-que="${id}"]`);
+    if (!head || quiet()) return;
+    const open = head.getAttribute("aria-expanded") === "true",
+      turn = ["none", "rotate(180deg)"],
+      how = { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
+    head.lastElementChild.animate(
+      { transform: open ? turn : turn.reverse() },
+      how,
+    );
+    if (!open) return;
+    const body = head.nextElementSibling;
+    body.animate(
+      [
+        { height: 0, paddingBlock: 0, opacity: 0, overflow: "clip" },
+        { height: `${body.offsetHeight}px`, opacity: 1, overflow: "clip" },
+      ],
+      how,
+    );
+  }
   // The reports have some of the same buttons.
   news.onclick = board.onclick = (e) => {
     const b = e.target.closest("button, [data-go], [data-post]");
@@ -4135,7 +4158,11 @@ export function realm({
       preview(Number(d.peek), Number(d.level), Number(d.trade) || undefined);
     } else if (d.comercio) {
       const order = trades.press(d);
-      if (!order) return show();
+      if (!order) {
+        show();
+        if (d.comercio === "abrir") unfold(d.que);
+        return;
+      }
       send(order[0], () => {
         delete draft.closing;
         show();
