@@ -191,7 +191,7 @@ export function shops(on) {
       lost = !waits && t.espera?.what === place ? on.held(t) : "",
       job = t.jobs.find((j) => j.kind === "obra" && j.what === place),
       building = job
-        ? `<div class="line">${on.hammer}<span>En obra</span>${on.clockTag(job.done)}</div>`
+        ? `<div class="line">${on.hammer}<span>En obra</span>${on.halt(t, job)}${on.clockTag(job.done)}</div>${on.halting(t, job)}`
         : "";
     if (!level && !job && !waits) {
       const { open, next, taken } = pitches(on.rule, t);

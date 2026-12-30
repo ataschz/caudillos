@@ -2884,6 +2884,17 @@ kbd {
   margin: 0;
   padding: 0 4px;
 }
+/* To call off a work: a thumb finds it, and nobody does it by accident */
+.line .halt,
+.halting .quiet {
+  flex: none;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 4px;
+}
+.halting {
+  margin-bottom: 10px;
+}
 section.held {
   display: flex;
   gap: 10px;
