@@ -90,7 +90,7 @@ fn town(mut w: [f64], aux: [f64], t: u64, team: f64, country: bool) {
 /// lancers, riflemen, riders; then 1 for a settlement and its ten levels. Its
 /// militia comes after what reckon writes: see milicia.blood.
 @export("deploy")
-pub fn deploy(mut w: [f64], aux: [f64]) {
+pub fn deploy(mut w: [f64], mut aux: [f64]) {
     for slot in mut w { slot = 0.0 }
     w[0] = 32.0
     w[28] = aux[IDS]+1.0
@@ -118,6 +118,7 @@ pub fn deploy(mut w: [f64], aux: [f64]) {
         let team = side.to_f64()
         let s = IDS+1+side*6
         let front: f64 = if side == 1 { 9.5 } else { 5.0 }
+        hold_back(mut w,mut aux,s)
         if aux[s+2] > 0.0 {
             let leader = muster(mut w,team,4.0,1.0,90,front)
             w[base(team)+10] = w[3]
@@ -164,8 +165,8 @@ fn soldiers(w: [f64], team: f64) -> f64 {
 /// Who still resists: soldiers and, for the defence, watchtowers.
 fn verdict(mut w: [f64]) {
     if w[2] != 0.0 { return }
-    if soldiers(w,0.0) == 0.0 || w[1] >= w[30] { w[2] = 2.0; return }
-    if soldiers(w,1.0) == 0.0 && first(w,1.0,8.0) == 0 { w[2] = 1.0 }
+    if soldiers(w,0.0)+waiting(w,0.0) == 0.0 || w[1] >= w[30] { w[2] = 2.0; return }
+    if soldiers(w,1.0)+waiting(w,1.0) == 0.0 && first(w,1.0,8.0) == 0 { w[2] = 1.0 }
 }
 
 /// Whom to go for, of those his side knows about.
@@ -200,7 +201,7 @@ const LINE_Z: f64 = -7.0
 /// With woods, the riders of both leave whoever is in one to the infantry, and a
 /// part of the defence waits in ambush there: see monte.blood.
 fn lieutenant(mut w: [f64], team: f64) {
-    let ours = soldiers(w,team)
+    let ours = soldiers(w,team)+waiting(w,team)
     let theirs = sighted(w,team)
     if team == 0.0 && w[1] > 20.0 && ours > 0.0 && ours*5.0 < theirs {
         w[2] = 2.0
@@ -296,6 +297,8 @@ fn command_battle(mut w: [f64], mut aux: [f64]) {
     w[29] = w[1]+1.0
     turn_back(mut w,0.0)
     turn_back(mut w,1.0)
+    relieve(mut w,0.0)
+    relieve(mut w,1.0)
     // They change formation every ten seconds at most.
     if w[1].to_u64()%10 < 2 {
         if w[15] == 1.0 { adapt(mut w,mut aux,0.0) }
@@ -321,7 +324,7 @@ test "Two lieutenants fight a battle to its end and the larger army wins" {
         aux[IDS+11] = 3.0
         aux[IDS+12] = 0.0
         aux[IDS+13] = 0.0
-        deploy(mut w,aux)
+        deploy(mut w,mut aux)
         assert soldiers(w,0.0) == 29.0
         assert soldiers(w,1.0) == 8.0
         let step: u64 = 0

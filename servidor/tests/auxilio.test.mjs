@@ -439,12 +439,10 @@ async function wall(t) {
     s.reports.find((r) => r.kind === "batalla")
   );
   const { foe, foeLeft } = state.reports.find((r) => r.kind === "batalla");
-  assert.ok(sum(foe) <= rule(26, 1) && sum(foe) > rule(26, 1) - 4);
-  // Everybody sends their share, and nobody who waited is hurt.
+  // Nobody stays inside, though they do not all fit at once.
+  assert.equal(sum(foe), 165);
   const [one, two] = state.auxilio.aca;
-  assert.ok(
-    Math.abs(tale("batalla")(await look(1)).troops[0] / 40 - 110 / 165) < 0.05
-  );
+  assert.equal(tale("batalla")(await look(1)).troops[0], 40);
   assert.equal(
     one.troops[0] + two.troops[0] + state.towns[0].troops[0],
     165 - sum(foe) + sum(foeLeft)

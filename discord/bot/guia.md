@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-32.
+Novedades incluidas hasta: 2026-12-30-33.
 
 # Qué es Caudillos
 
@@ -83,10 +83,10 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Un lancero montado pelea a caballo: le gana al fusilero, pierde con el lancero y vale más o menos medio jinete. Un fusilero montado se baja y pelea a pie. En la defensa de un pueblo nadie monta, salvo los jinetes.
 - Esos caballos vuelven con la tropa y en los viajes largos piden más comida y más mulas. A un puesto o un mangrullo no van.
 - Cada nivel de cuartel baja el tiempo un 6 %.
-- Un ejército lleva hasta 90. En la defensa de un pueblo pelean hasta 110. Cada soldado a pie carga 45 de botín y cada jinete, 75.
+- Un ejército va sin tope. Pelean 90 a la vez, y 110 al defender; el resto espera y va entrando. A pie cargan 45 de botín; a caballo, 75.
 - Mover tropa a otro pueblo o ciudad tuya: en el panel del pueblo, Mandar tropa o Traer tropa. Puede ir el caudillo. Al llegar come ahí y puede atacar desde ahí. En viaje puede volver.
 - Vecinos con lanza: en la herrería forjás lanzas, a 60 de madera y 30 de oro cada una, hasta 5 por nivel. Si atacan el pueblo, cada hombre de 18 a 49 que está en casa toma una y pelea, aunque no estés. No cobran ni marchan. Valen la mitad que un lancero. De los que caen, la mitad muere y la otra queda herida; esas lanzas se pierden. Podés elegir que no salgan.
-- Cañones: se encargan en el parque de artillería, que mantiene uno por nivel. Cuesta 60 de alimento, 150 de madera, 350 de oro, 180 de piedra y 100 de cueros, y lleva 3 hombres, que cobran y comen. Para salir lo tiran 4 mulas del Establo; para defender, no. Ocupa 3 lugares del ejército. Rompen edificios desde más lejos que un mangrullo. El ejército va a su paso. Tardan 4 s en acomodarse, tiran cada 5 y de muy cerca no pueden. No salen solos ni van a puestos ni contra pueblos de jugadores con comandancia menor a 5. Si perdés la batalla, la mitad queda para el que gana.
+- Cañones: se encargan en el parque de artillería, que mantiene uno por nivel. Cuesta 60 de alimento, 150 de madera, 350 de oro, 180 de piedra y 100 de cueros, y lleva 3 hombres, que cobran y comen. Para salir lo tiran 4 mulas del Establo; para defender, no. Ocupa 3 lugares. Rompen edificios desde más lejos que un mangrullo. El ejército va a su paso. Tardan 4 s en acomodarse, tiran cada 5 y de muy cerca no pueden. No salen solos ni van a puestos ni contra pueblos de jugadores con comandancia menor a 5. Si perdés la batalla, la mitad queda para el que gana.
 - Mejoras de la herrería: son del pueblo entero y se hace una a la vez. Cada una tiene 3 niveles, que piden la herrería en nivel 1, 4 y 7 y tardan 4, 12 y 24 horas (la mitad en el mundo rápido). Por nivel: armas, la tropa pega 3 % más fuerte; ropa, recibe 3 % menos daño; arados, 4 % más de alimento; hachas y sierras, 4 % más de madera; picos, 4 % más de oro y de piedra.
 - La tropa pelea con las armas y la ropa que tenía su pueblo cuando salió. Los vecinos con lanza no llevan mejoras.
 - Heridos: una parte de los que caen no muere. Se reponen en su pueblo y vuelven a la tropa. Mientras, comen pero no cobran ni pelean. Sin hospital se salva el 15 % y tardan 24 horas (la mitad en el mundo rápido). Cada nivel del hospital suma 2 % y saca 5 % de la espera: en nivel 10, 35 % y 12 horas. Defendiendo un pueblo con capilla se suma 15 %. Si perdés lejos se salva la mitad.

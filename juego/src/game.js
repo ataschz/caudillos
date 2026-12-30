@@ -338,6 +338,11 @@ export class Game {
         a.push(i);
     return a;
   }
+  /** Those of your side who have not come in yet, all or of a kind: 0 lancers, 1
+   * neighbours or lancers who ride, 2 riflemen, 3 riders, 4 riders of an ally. */
+  waiting(kind = 9) {
+    return this.battle ? this.cmd(17, this.me, kind) : 0;
+  }
   leader(team = this.me) {
     const generation = this.w[14 + 12 * team];
     return (

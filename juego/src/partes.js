@@ -101,7 +101,7 @@ export function reports({ provinces, safe, tellers }) {
       oferta: `${safe(r.user ?? "")} le propone un trato a ${place}`,
       vencida: `Nadie tomó tu trato. Lo que ofrecías volvió a ${place}.`,
       refuerzo: `Llegaron refuerzos a ${place}`,
-      sobra: `En ${place} no había lugar para que pelearan todos. Los demás salieron y vuelven enteros`,
+      sobra: `En ${place} no llegaron a pelear todos. Los que esperaban en la reserva salieron y vuelven enteros`,
       tarde: r.place
         ? `Tu tropa llegó tarde a ${place} y vuelve entera`
         : "Tu tropa ya no encontró el lugar y vuelve entera",

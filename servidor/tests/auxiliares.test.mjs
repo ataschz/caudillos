@@ -209,7 +209,7 @@ describe("Riders of a treaty", { concurrency: 4 }, () => {
 
 async function calling(t) {
   const { ask, edit, look } = await open(t, [bond({ until: 0 })], {
-    home: [rule(26, 0), 20, 10, 0],
+    home: [rule(26, 2) + 1, 20, 10, 0],
   });
   let state = await look();
   assert.equal(state.auxiliares, undefined);
@@ -245,8 +245,7 @@ async function calling(t) {
   assert.equal(now.mouths, was.mouths);
   assert.deepEqual(state.tropa, before.tropa);
   await ask(0, talk("auxiliares"), "Ya tenés auxiliares");
-  const many = [rule(26, 0) - SENT + 1, 0, 0];
-  await ask(0, march(many), "contando los auxiliares");
+  await ask(0, march([rule(26, 2) + 1, 0, 0]), "de cada tropa");
   state = await ask(0, talk("despedir"));
   assert.equal(state.auxiliares, undefined);
   assert.equal(last(state, "auxiliares").why, "volver");

@@ -58,7 +58,7 @@ test "Some of the lancers ride, and none is lost or added" {
     aux[IDS+6] = 2.0
     aux[IDS+10] = 5.0
     aux[IDS+RIDING] = 4.0
-    deploy(mut w,aux)
+    deploy(mut w,mut aux)
     assert soldiers(w,0.0) == 8.0 && soldiers(w,1.0) == 5.0
     let riders: f64 = 0.0
     let i: u64 = 32
@@ -73,7 +73,7 @@ test "Some of the lancers ride, and none is lost or added" {
     assert riders == 4.0
     // There are never more of them than lancers.
     aux[IDS+RIDING] = 40.0
-    deploy(mut w,aux)
+    deploy(mut w,mut aux)
     assert soldiers(w,0.0) == 8.0
 }
 test "On paper a horse helps against rifles and never against lances" {

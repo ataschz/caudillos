@@ -31,6 +31,8 @@ const ENCLOSED = 46;
 const FRIENDS = 47;
 const HOLD = 49;
 const ALIVE = 51;
+/** Whether somebody brought more than fight at once. See reservas.blood. */
+const CROWDED = 53;
 /** Where the field keeps those of each side who already left it. */
 const PARTED = 8188;
 export interface Allied {
@@ -130,6 +132,8 @@ export interface Outcome {
   allied: [number, number];
   foe: Troops;
   foeHero: boolean;
+  /** Of the defence, those who never got to fight: they waited for a place. */
+  fresh?: Troops;
   /** Guns of each side that still have who serves them. */
   guns: [number, number];
   hero: boolean;
@@ -147,6 +151,7 @@ export function withMore(
   setup: number[],
   {
     allied = [],
+    crowded = false,
     guns: [ours, theirs],
     kits,
     militia,
@@ -155,6 +160,7 @@ export function withMore(
   }: {
     /** Of the attack and of the defence. */
     allied?: (Allied | undefined)[];
+    crowded?: boolean;
     guns: number[];
     kits: (Kit | undefined)[];
     militia: number;
@@ -173,6 +179,7 @@ export function withMore(
     [ENCLOSED, moat],
     ...allied.map((some, side) => [FRIENDS + side, some?.n ?? 0]),
     ...allied.map((some, side) => [HOLD + side, some?.hold ?? 0]),
+    [CROWDED, Number(crowded)],
   ].filter(([, n]) => n);
   if (!more.length) {
     return setup;
@@ -190,7 +197,7 @@ export function reckon(setup: number[]): Outcome {
   page ||= shared.memory.grow(Math.ceil((AUX * 8) / 65_536)) * 65_536;
   const aux = new Float64Array(shared.memory.buffer, page, AUX);
   // Most setups are shorter, and must not find what the last one left.
-  aux.fill(0, IDS, IDS + ALIVE + 2);
+  aux.fill(0, IDS, IDS + CROWDED + 1);
   aux.set(setup, IDS);
   shared.reckon(page, AUX, Math.random(), Math.random(), Math.random());
   const [won, l, f, j, hero, fl, ff, fj, foeHero] = aux.subarray(IDS + 24);
@@ -363,15 +370,25 @@ export class Field {
     }
     left[0] += riding;
     left[2] -= riding;
+    // Whoever was still waiting for a place is as well as when he came.
+    const [ours, theirs] = [this.waiting(0), this.waiting(1)];
+    for (const [side, kept] of [ours, theirs].entries()) {
+      const men = side ? foe : left;
+      men[0] += kept[0] + (side ? 0 : kept[1]);
+      men[1] += kept[2];
+      men[2] += kept[3];
+      allied[side] += kept[4];
+    }
     return {
       allied,
       foe,
       foeHero,
+      ...(theirs.some(Boolean) && { fresh: [theirs[0], theirs[2], theirs[3]] }),
       guns: [this.count(CANNON, 0), this.count(CANNON, 1)],
       hero,
       left,
-      militia,
-      riding,
+      militia: militia + theirs[1],
+      riding: riding + ours[1],
       won: this.w[2] === 1,
     };
   }
@@ -385,6 +402,14 @@ export class Field {
     }
     // biome-ignore lint/suspicious/noBitwiseOperators: Unsigned like the browser's.
     return h >>> 0;
+  }
+
+  /** Those of a side who did not come in: lancers, neighbours or lancers who
+   * ride, riflemen, riders and riders of an ally. */
+  private waiting(team: number) {
+    return [0, 1, 2, 3, 4].map((kind) =>
+      this.blood.command(this.at, WORLD, 17, team, kind, 0, 0)
+    );
   }
 
   private count(kind: number, team: number) {

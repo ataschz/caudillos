@@ -224,7 +224,8 @@ fn garrison(n: f64, k: f64) -> f64 {
 }
 /// Share gained by a faction whose cities of one gift add up to some weight.
 fn boost(weight: f64) -> f64 { std.num.min(0.3,0.02*weight) }
-/// The most a field can hold: marching army and defence.
+/// The most that fight at once on a field: marching army and defence. The rest
+/// wait for their turn: see reservas.blood.
 const ARMY: f64 = 90.0
 const WALLS: f64 = 110.0
 /// Battlefield that matches the land of a cell.
@@ -474,7 +475,8 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
     let won = attack > defence
     let ratio = if won { attack/std.num.max(0.01,defence) } else { defence/std.num.max(0.01,attack) }
     let toll: f64 = if !won && walls > 0.0 { 0.82 } else { 0.53 }
-    let kept = 1.0-toll/(ratio*std.f64.sqrt(ratio))
+    let paid = toll/(ratio*std.f64.sqrt(ratio))
+    let kept = if aux[IDS+CROWDED] > 0.0 { std.num.max(0.0,1.0-paid*(if won { dearer(aux,IDS+1,IDS+7) } else { dearer(aux,IDS+7,IDS+1) })) } else { 1.0-paid }
     if won { remain(mut aux,IDS+1,t+1,kept,fate) }
     else {
         remain(mut aux,IDS+7,t+5,kept,fate)
@@ -522,7 +524,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 22 { return if a >= 1.0 && a <= CITIES.to_f64() { (if b == 0.0 { CITY_X[a.to_u64()-1] } else { CITY_Y[a.to_u64()-1] }).to_f64() } else { -1.0 } }
     if op == 24 { return if vacant(a,b) { 1.0 } else { 0.0 } }
     if op == 25 { return garrison(a,b) }
-    if op == 26 { return if a == 0.0 { ARMY } else { WALLS } }
+    if op == 26 { return if a == 0.0 { ARMY } else if a == 1.0 { WALLS } else { FIGURES } }
     if op == 27 { return if a >= 1.0 && a <= CITIES.to_f64() { GIFT[a.to_u64()-1] } else { -1.0 } }
     if op == 28 { return if a >= 1.0 && a <= CITIES.to_f64() { WEIGHT[a.to_u64()-1] } else { 0.0 } }
     if op == 29 { return boost(a) }

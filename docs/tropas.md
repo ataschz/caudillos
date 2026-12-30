@@ -15,7 +15,7 @@ La herrería guarda lanzas, cinco por nivel. Cuando atacan un pueblo con dueño,
 
 - Una lanza cuesta 60 de madera y 30 de oro.
 - Un vecino tiene el 70 % de la vida y el 60 % de la fuerza de un lancero. Para las cuentas de una batalla sin nadie presente vale medio lancero.
-- Salen tantos como lanzas y hombres haya, sin pasar de 110 defensores entre todos. El dueño puede pedir que no salga nadie.
+- Salen tantos como lanzas y hombres haya, sin pasar de 110 defensores entre todos. Si la tropa ya es más que eso, no salen. El dueño puede pedir que no salga nadie.
 - De los que caen muere la mitad, redondeando para arriba. Los demás quedan heridos y vuelven al trabajo cuando se reponen, con la misma cuenta que los soldados: está en [salud.md](salud.md). La lanza se pierde siempre.
 
 Medido con el motor en los cuatro campos, de los dos lados y gastando lo mismo, 32 batallas por cruce:
