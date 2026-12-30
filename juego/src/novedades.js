@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-27",
+    title: "Qué tenés en marcha",
+    items: [
+      {
+        title: "Todo en un solo lugar",
+        text: "Abajo, en cualquier pantalla, está el botón En marcha. Muestra las obras, las mejoras, la tropa que se entrena y los viajes de todos tus pueblos, con lo que falta para cada cosa y lo que sigue en la cola. Tocá una para ir al lugar. La idea salió del Discord.",
+      },
+      {
+        title: "Qué pasó mientras no estabas",
+        text: "Ahí mismo hay un registro con lo que empezó y lo que terminó, y a qué hora. Se anota desde hoy. Además, el cuartel, la posta y el parque de artillería ahora muestran su propia cola.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-25",
     title: "La interfaz de época, más prolija",
     items: [
