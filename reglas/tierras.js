@@ -10,7 +10,7 @@
 
 /** @type {number[][]} */
 export const HOMELANDS = [
-  [1, 14], // Buenos Aires, and the Banda Oriental of the exiles
+  [14, 1], // The Banda Oriental of the exiles, with more room, and Buenos Aires
   [5, 6, 7, 8], // Córdoba, Santiago del Estero, Tucumán, Salta
   [1], // Buenos Aires
   [2, 3, 4], // Santa Fe, Entre Ríos, Corrientes

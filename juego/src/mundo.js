@@ -3500,7 +3500,7 @@ export function realm({
   }
   const kinship = () =>
     gathers(accounts.realm) && !beside()
-      ? `<div class="convite"><label class="check"><input type="checkbox" name="cerca" ${amongKin() ? "checked" : ""}><span>Fundar cerca de tu facción</span></label>${amongKin() ? "<p>Te buscamos un lugar libre cerca de los tuyos. Si todavía no hay nadie, cerca de su ciudad.</p>" : ""}</div>`
+      ? `<div class="convite"><label class="check"><input type="checkbox" name="cerca" ${amongKin() ? "checked" : ""}><span>Fundar cerca de tu facción</span></label>${amongKin() ? `<p>Te buscamos un lugar libre cerca de los tuyos. Si todavía no hay nadie, en ${provinces[homeland()[0]]}.</p>` : ""}</div>`
       : "";
   function arrival() {
     const p = chosen(),

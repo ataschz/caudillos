@@ -15,7 +15,7 @@ export const UPDATES = [
     items: [
       {
         title: "Dónde se arranca",
-        text: "El primer pueblo ahora se funda en la tierra de tu facción. Si se llena, se abren las provincias de al lado. Los pueblos que ya están no se mueven, y las expediciones siguen yendo a cualquier lugar. La idea salió del Discord.",
+        text: "El primer pueblo ahora se funda en la tierra de tu facción. Si se llena, se abren las provincias de al lado. A los Unitarios porteños se les ofrece primero la Banda Oriental, porque en Buenos Aires queda poco lugar. Los pueblos que ya están no se mueven, y las expediciones siguen yendo a cualquier lugar. La idea salió del Discord.",
       },
       {
         title: "Si te invitó un amigo",

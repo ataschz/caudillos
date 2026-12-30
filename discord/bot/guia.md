@@ -19,7 +19,7 @@ Facciones y ventajas:
 - Federales del Interior (Quiroga): lanceros más baratos (70 de alimento en vez de 110) y 20 % más de oro.
 - Unitarios porteños (Lavalle): la caballería ataca 35 % más fuerte.
 - Liga del Interior (Paz): los fusileros atacan 35 % más fuerte.
-- El primer pueblo va en la tierra de tu facción. Bonaerenses: Buenos Aires. Litoral: Santa Fe, Entre Ríos o Corrientes. Interior: La Rioja, Catamarca, San Juan, Mendoza o San Luis. Unitarios: Buenos Aires o Banda Oriental. Liga: Córdoba, Santiago del Estero, Tucumán o Salta. Si se llena, se abren provincias vecinas. Las expediciones, a cualquier lado.
+- El primer pueblo va en la tierra de tu facción. Bonaerenses: Buenos Aires. Litoral: Santa Fe, Entre Ríos o Corrientes. Interior: La Rioja, Catamarca, San Juan, Mendoza o San Luis. Unitarios: Banda Oriental o Buenos Aires. Liga: Córdoba, Santiago del Estero, Tucumán o Salta. Si se llena, se abren provincias vecinas. Las expediciones, a cualquier lado.
 
 Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteranía (15 % más de vida para la tropa), Baqueano (10 % más rápido el ejército en el que va el caudillo). Con un pueblo fundado, la habilidad se cambia una vez cada 7 días; el primer cambio es libre. Se hace en Editar caudillo, en el menú.
 

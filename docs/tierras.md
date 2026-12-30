@@ -4,7 +4,7 @@ El primer pueblo de cada caudillo se funda en la tierra de su facción, en todos
 
 | Facción                | Provincias                                        |
 | ---------------------- | ------------------------------------------------- |
-| Unitarios porteños     | Buenos Aires y Banda Oriental, por los exiliados  |
+| Unitarios porteños     | Banda Oriental, por los exiliados, y Buenos Aires |
 | Liga del Interior      | Córdoba, Santiago del Estero, Tucumán y Salta     |
 | Federales bonaerenses  | Buenos Aires                                      |
 | Federales del Litoral  | Santa Fe, Entre Ríos y Corrientes                 |
@@ -15,6 +15,7 @@ Paraguay, el Alto Perú y Chile no son de nadie.
 ## Cómo es
 
 - Se elige entre las provincias propias que tienen lugar. El mapa deja en sombra a las demás.
+- La primera de cada lista es la que viene elegida. A los unitarios les toca la Banda Oriental porque en Buenos Aires, que comparten con los bonaerenses, queda poco lugar. Pueden cambiarla.
 - **Si se llena toda la tierra** se abren las provincias de al lado: primero las que no son de nadie y, si no hay, las de otra facción. Si también se llenan, las que siguen. Ahí el pueblo va lo más cerca posible de su tierra.
 - **Quien viene invitado** funda al lado de su amigo si es de su misma facción, esté donde esté. Si es de otra, arranca en su propia tierra.
 - Vale solo para el primer pueblo. Las expediciones van adonde quieran.

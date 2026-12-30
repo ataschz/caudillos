@@ -230,7 +230,8 @@ for (const [name, world, more] of [
     const guest = await found(9, { cerca: true, junto: true }, "persona-3");
     assert.ok(apart(guest, NORTH) < 20);
     // Nobody of theirs yet: the land of their faction.
-    assert.ok(apart(await found(10, { cerca: true }), cityOf(1)) < 15);
+    const first = await found(10, { cerca: true });
+    assert.ok(apart(first, cityOf(cradleOf(FOLK[10]))) < 15);
     await here.close();
   });
 }
