@@ -58,9 +58,11 @@ test("Nada del tablero tapa algo que se trae de otro archivo", () => {
     imported = [...code.matchAll(/^import \{([^}]+)\} from/gm)].flatMap((m) =>
       m[1].split(",").flatMap((s) => s.trim().split(" as ").at(-1) || []),
     ),
-    own = [...code.matchAll(/^ *(?:async )?function\*? (\w+)/gm)].map(
-      (m) => m[1],
-    );
+    own = [
+      ...code.matchAll(
+        /^ *(?:async )?function\*? (\w+)|^ {2}const (\w+) = (?:async )?\(/gm,
+      ),
+    ].map((m) => m[1] ?? m[2]);
   assert.ok(imported.length > 100 && own.length > 50);
   assert.deepEqual(
     own.filter((name) => imported.includes(name)),

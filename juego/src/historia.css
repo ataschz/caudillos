@@ -682,7 +682,6 @@
     top: 6px;
     bottom: 9px;
     width: calc(100% - 14px);
-    animation-timing-function: ease-in;
   }
   #libro nav span {
     font-size: 13px;

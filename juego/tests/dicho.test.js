@@ -1,11 +1,27 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pieces, said } from "../src/dicho.js";
+import { author, pieces, said } from "../src/dicho.js";
 
 const html = (text, extra) => said({ text, ...extra }, "Ana");
 const urls = (text) => pieces(text).flatMap(([s, link]) => (link ? [s] : []));
 const link = (escaped, n = 0) =>
   `<a href="${escaped}" target="_blank" rel="noopener noreferrer nofollow" data-link="${n}">${escaped}</a>`;
+
+test("La charla muestra el caudillo y la cuenta entre paréntesis", () => {
+  assert.equal(
+    author({ name: "pa pu", user: "valenturion" }),
+    "pa pu (valenturion)",
+  );
+  assert.equal(
+    author({ name: " <Paz> ", user: "a&b" }),
+    "&lt;Paz&gt; (a&amp;b)",
+  );
+});
+
+test("Sin nombre de caudillo se muestra solo la cuenta", () => {
+  for (const name of ["", "   ", undefined])
+    assert.equal(author({ name, user: "valenturion" }), "valenturion");
+});
 
 test("Las direcciones http y https se abren en otra pestaña", () => {
   assert.equal(

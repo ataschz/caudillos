@@ -1,4 +1,5 @@
-// Finding a place on the map: by its column and row, X and Y, or by its name.
+// Finding a place on the map: by its column and row, X and Y, by its name, or by
+// the player who has it.
 // The numbers are the ones of the server: X grows to the east and Y to the south.
 
 /** Without accents or capitals, as people type when they are in a hurry. */
@@ -21,25 +22,29 @@ export function pair(text) {
   const found = PAIR.exec(text);
   return found && [Number(found[1]), Number(found[2])];
 }
-/** The places that a text could mean, the likeliest first. Among those that
- * match alike, the order they come in decides. */
+/** How much a name looks like what is wanted: 0 when it is the same, 9 when it
+ * has nothing to do with it. */
+const likeness = (name, want) =>
+  name === want
+    ? 0
+    : name.startsWith(want)
+      ? 1
+      : ` ${name}`.includes(` ${want}`)
+        ? 2
+        : name.includes(want)
+          ? 3
+          : 9;
+/** The places that a text could mean, the likeliest first: by their name or by
+ * the player who has them. Among those that match alike a name goes before a
+ * player, and then the order they come in decides. */
 export function matches(text, places) {
   const want = plain(text);
   if (!want) return [];
   return places
     .map((place, n) => {
-      const name = plain(place.name);
-      const worth =
-        name === want
-          ? 0
-          : name.startsWith(want)
-            ? 1
-            : ` ${name}`.includes(` ${want}`)
-              ? 2
-              : name.includes(want)
-                ? 3
-                : 9;
-      return { place, n, worth };
+      const byName = likeness(plain(place.name), want),
+        byUser = place.user ? likeness(plain(place.user), want) : 9;
+      return { place, n, worth: Math.min(byName, byUser + 0.5) };
     })
     .filter(({ worth }) => worth < 9)
     .sort((a, b) => a.worth - b.worth || a.n - b.n)
@@ -59,8 +64,8 @@ export function seek(text, places, [cols, rows]) {
   return (
     matches(text, places)[0] ?? {
       error: plain(text)
-        ? "No encontré ese lugar entre los que conocés. También podés poner X e Y, como 120, 85."
-        : "Poné un nombre, o X e Y, como 120, 85.",
+        ? "No encontré ese nombre entre lo que conocés. También podés poner X e Y, como 120, 85."
+        : "Poné un lugar, un jugador, o X e Y, como 120, 85.",
     }
   );
 }

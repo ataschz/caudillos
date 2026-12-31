@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-35.
+Novedades incluidas hasta: 2026-12-30-36.
 
 # Qué es Caudillos
 
@@ -161,7 +161,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - Espiar un pueblo ajeno: tocalo en el mapa y mandá de 1 a 3 chasquis. Traen los edificios (sin nivel) y cuántos soldados, más o menos; nunca recursos. Más chasquis cuentan mejor y se notan más. Los descubren del 10 al 90 % de las veces (se ve antes), según mangrullo y guardia: el dueño sabe quién fue y no averiguás nada. No se espía a los tuyos ni a quien tiene protección. Al mismo caudillo, una vez cada 6 horas.
 - Visitar a un aliado: un chasqui trae sus edificios con el nivel, y el dueño se entera. En la posta elegís quién te visita: tu facción y la Coalición, y hasta 20 más. No se actualiza solo.
 - Por camino se viaja más rápido.
-- El buscador acepta coordenadas, como 120, 85, o un lugar que conozcas.
+- El buscador acepta coordenadas, como 120, 85, o un lugar o jugador que conozcas.
 
 # Ciudades históricas
 
