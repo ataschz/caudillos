@@ -10,7 +10,7 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-31-9",
+    id: "2026-12-31-10",
     title: "La gente, más clara",
     items: [
       {
@@ -24,7 +24,7 @@ export const UPDATES = [
     ],
   },
   {
-    id: "2026-12-31-8",
+    id: "2026-12-31-9",
     title: "La leva, solo si la confirmás",
     items: [
       {
@@ -34,6 +34,26 @@ export const UPDATES = [
       {
         title: "Ninguna leva sin confirmar",
         text: "El juego rechaza cualquier leva que no haya pasado por Confirmar la leva, y un doble toque en Llamarlos no la confirma. Lo que cuesta sigue igual.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-8",
+    title: "La batalla, más a mano",
+    items: [
+      {
+        title: "Un mando para el celular",
+        text: "En pantallas chicas hay un botón grande por cada tropa y tres órdenes: Atacar, Aguantar y Retirarse. Los tres puntos abren las posturas y las formaciones. Los grupos numerados, Avanzar y Alto quedan para la computadora: con la postura en Ataque, tocar el piso ya es avanzar peleando.",
+        poster: AT + "2026-12-31-8-mando.jpg",
+        alt: "Una batalla en un celular acostado, con un botón por tropa abajo a la izquierda y las órdenes a la derecha",
+      },
+      {
+        title: "Banderines en vez de barritas",
+        text: "También en el celular, cada grupo lleva un banderín con cuántos son. El de los rivales tiene el borde cortado, y si lo tocás, los atacan. En las batallas grandes cada figura representa a varios soldados: pelean todos, y los números son los de siempre.",
+      },
+      {
+        title: "Una tecla por tropa",
+        text: "En la computadora, Q elige a los lanceros, W a los cañones, E a los fusileros, R a los jinetes y G a todos, y la cámara va hasta ellos. Si mantenés la letra, los sigue. Cargar es la Y y Alto, la U. En la batalla, WASD ya no mueve el mapa: usá las flechas o el borde de la pantalla. Todo esto lo hizo Tute, un jugador. ¡Gracias!",
       },
     ],
   },
