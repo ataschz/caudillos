@@ -1,6 +1,7 @@
 // The persistent world on screen: your settlements, the map of the viceroyalty
 // and the news. The server keeps the truth and Blood sets every price. Nothing
 // here has to stay open for the world to go on.
+import { less, more } from "./cuenta.js";
 import {
   Bell,
   Castle,
@@ -31,7 +32,7 @@ import {
 import { dangers, SHOUTS, sidebar, signal } from "./barra.js";
 import { matches, seek, spell } from "./buscador.js";
 import { shelter } from "./amparo.js";
-import { pick, swap } from "./cambio.js";
+import { goods, most, swap } from "./cambio.js";
 import { boxes, listing } from "./casillas.js";
 import { banner, shield } from "./caudillo.js";
 import { pathfinder, stops } from "./caminos.js";
@@ -144,6 +145,7 @@ import {
   inWords,
   lesson,
   offer,
+  turn,
   worklist,
 } from "./obras.js";
 import { CAMP, veins } from "./vetas.js";
@@ -422,7 +424,7 @@ export function realm({
     <div id="places" role="group" aria-label="Qué mirar">${AREAS.map((name, n) => `<button data-area="${n}">${name}</button>`).join("")}<span></span></div>
     <button id="riches" aria-pressed="true" hidden>Tierras ricas</button>
     <header id="crown">
-      <button id="r-leader" data-tip="Tu caudillo"><span class="pennant"></span></button>
+      <button id="r-leader" data-tip="Tu caudillo" aria-label="Tu caudillo"><span class="pennant"></span></button>
       <label id="r-town"><select aria-label="Asentamiento"></select>${icon(ChevronDown, 15)}</label>
       <div id="r-stock">${GOODS.map((g, r) => `<button data-good="${r}">${tile(g)}<span><b></b><small></small></span><i></i></button>`).join("")}<button data-good="${PEOPLE}">${icon(Users, 18)}<span><b></b><small>gente</small></span></button></div>
       <form id="r-find" role="search" hidden>${icon(Search, 17)}<input name="find" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" placeholder="Lugar, jugador o X, Y" aria-label="Buscar en el mapa: un lugar, un jugador, o X e Y"><ul id="found" role="listbox" aria-label="Lo que encontró" hidden></ul></form>
@@ -442,7 +444,7 @@ export function realm({
       )
       .join(
         "",
-      )}<button id="r-running" aria-haspopup="dialog">${icon(Hourglass, 21)}<span>En marcha</span><b hidden></b></button></nav>
+      )}<button id="r-running" aria-haspopup="dialog">${icon(Hourglass, 21)}<span>Marcha</span><b hidden></b></button></nav>
     <section id="news" hidden></section>
     <section id="talk" aria-label="Charla" hidden></section>
     <div id="asa" hidden><button id="r-fold" aria-controls="board">${icon(ChevronRight, 20)}</button><button id="r-signal" hidden></button></div>
@@ -1624,9 +1626,10 @@ export function realm({
   }
   /** Takes the camera to what changes, over the card that tells about it. */
   function aim(box) {
-    const [top, bottom] = [
-        56 * size.now,
-        ((sheet() ? 56 : 0) + glass.offsetHeight + 24) * size.now,
+    const [above, , below] = edges(),
+      [top, bottom] = [
+        above + 56 * size.now,
+        below + ((sheet() ? 56 : 0) + glass.offsetHeight + 24) * size.now,
       ],
       was = [world.x, world.z, world.zoom],
       to = clamp(fit(box, innerWidth, innerHeight - top - bottom), 0.5, 1.5),
@@ -1695,7 +1698,8 @@ export function realm({
   function frame(glide = true) {
     const [right, bottom] = taken();
     // On a phone the switch and the name take a good part of the height.
-    const top = (sheet() ? 120 : innerHeight < 520 ? 88 : 44) * size.now,
+    const top =
+        edges()[0] + (sheet() ? 120 : innerHeight < 520 ? 88 : 44) * size.now,
       [w, h] = [innerWidth - right, innerHeight - bottom - top];
     const [ox, oz, oldZoom] = [world.x, world.z, world.zoom];
     const grown = growth(town().levels);
@@ -1773,8 +1777,11 @@ export function realm({
     const { x, z, zoom } = rig.goal ?? world,
       unit = (world.unit * zoom) / world.zoom,
       [right, bottom] = sheet()
-        ? [innerWidth, innerHeight - (56 + board.offsetHeight) * size.now]
-        : [innerWidth - column(), innerHeight];
+        ? [
+            innerWidth,
+            innerHeight - edges()[2] - (56 + board.offsetHeight) * size.now,
+          ]
+        : [innerWidth - edges()[1] - column(), innerHeight];
     const over = innerWidth / 2 + (spot[0] - x) * unit + 80 - right,
       under = innerHeight / 2 + (spot[1] - z) * FLAT * unit + 50 - bottom;
     if (over <= 0 && under <= 0) return;
@@ -2135,7 +2142,7 @@ export function realm({
   /** Moves the map if the sheet hides the place that was tapped. */
   function uncover(x, y) {
     // Not where it is now: it may still be coming.
-    const top = innerHeight - (56 + board.offsetHeight) * size.now,
+    const top = innerHeight - edges()[2] - (56 + board.offsetHeight) * size.now,
       [across, at] = chart.screen(x + 0.5, y + 0.5);
     const high = chart.inset.top;
     // The name of the town covers a corner.
@@ -2198,7 +2205,8 @@ export function realm({
       if (n === MOAT) return worksAt(rule, l);
       return l ? `Carretas para ${fmt(rule(21, l))}` : "Sin carretas";
     };
-    let action;
+    let action,
+      lacking = "";
     if (held(t)?.what === n) action = works.panel(t);
     else if (next > 10) action = "<p>Ya está en el nivel máximo.</p>";
     else if (t.levels[HOME] < need)
@@ -2208,6 +2216,7 @@ export function realm({
         ? `<p>${edge.taken ? "Para trabajar otro lugar de las afueras" : "Para trabajar las afueras"} necesitás la comandancia en nivel ${edge.next}. Vos elegís cuál de los ${EAST.length}.</p><button class="quiet" data-site="${HOME}">Ver la comandancia</button>${glimpse(t, n, next)}`
         : `<p>Ya elegiste tus ${edge.taken} lugares de las afueras.</p>`;
     else {
+      lacking = turn(rule, t, n) === "ya" ? short(t, price) : "";
       const takes = buildTime(t, n, next),
         soon = t.levels.map((_, site) => planned(t, site));
       action = `<div class="step"><span>Nivel ${next}</span><b>${effect(next)}</b></div>
@@ -2228,6 +2237,11 @@ export function realm({
         ${reason(BUILDING, t)}${depot.bring(t, price)}`;
     }
     const recruits = n === BARRACKS && level ? [2, 3, 4] : [];
+    // People come here to recruit: a level that is still to be afforded folds.
+    const later =
+      recruits.length && lacking
+        ? `<details class="tuck upgrade" data-fold="ampliar" ${draft.ampliar ? "open" : ""}><summary>Ampliar al nivel ${next}<small>${lacking}</small></summary>${action}</details>`
+        : action;
     return `<header>${tile(face, me().faction)}<div><h2>${name}</h2><small>${level ? "Nivel " + level + ". " : ""}${about}</small></div></header>
       ${level && !over && !mineral(kind) ? `<div class="step"><span>Hoy${kind >= 0 && reaped(sums, t) < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level))}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
       ${pits.panel(t, n, kind, gives)}
@@ -2246,7 +2260,7 @@ export function realm({
       ${LINES[n] ? ongoing.line(t, LINES[n]) : ""}
       ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${workTag(job.done)}</div>` : ""}
       ${t.espera?.why && t.espera.what === n ? works.panel(t) : ""}
-      ${action}
+      ${later}
       ${recruits.length ? reason(TRAINING, t) : ""}
       ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${fmt(t.mouths - t.wagons)} en la tropa.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>${force.panel(t)}` : ""}
       ${recruits.map((k) => recruit(t, k)).join("")}
@@ -2333,7 +2347,7 @@ export function realm({
       ${matchup(k)}
       ${priceTag(t, price)}
       ${k === RIDER ? `<div data-mounts>${ranch.mounts(t, count)}</div>` : ""}
-      <div class="count"><input type="number" name="n${k}" min="1" max="50" value="${count}" aria-label="Cantidad de ${TROOPS[k].toLowerCase()}"><button data-max="${k}" data-n="${max}">Máx. ${max}</button><button class="go" data-do="train" data-k="${k}" ${spareRanks(state) ? "" : "disabled"}>Reclutar</button></div>
+      <div class="count">${less}<input type="number" name="n${k}" min="1" max="50" value="${count}" aria-label="Cantidad de ${TROOPS[k].toLowerCase()}">${more}<button data-max="${k}" data-n="${max}">Máx. ${max}</button><button class="go" data-do="train" data-k="${k}" ${spareRanks(state) ? "" : "disabled"}>Reclutar</button></div>
       <p class="why" data-toll="${k}">${levying(t, k, count)}</p></section>`;
   }
   const levying = (t, k, count) =>
@@ -2440,10 +2454,20 @@ export function realm({
     const side = customs(state.restaurador, me().faction),
       rate = change(t),
       { amount, give, take } = swapping(),
-      { said, stop } = swapped(t);
+      { said, stop } = swapped(t),
+      face = (r) => tile(GOODS[r]),
+      top =
+        give === undefined
+          ? 0
+          : most({
+              has: has(t, give),
+              rate,
+              space: take === undefined ? Infinity : cap(t) - has(t, take),
+            });
     return `<form data-form="cambiar" class="swap">
-      <input name="amount" type="number" min="1" max="${Math.floor(cap(t))}" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${pick(wares, give, { hint: "Das…" })}</select>
-      <span>por <output>${fmt(amount * rate)}</output></span><select name="take" aria-label="Recibís">${pick(wares, take, { hint: "Recibís…", except: give })}</select>
+      ${goods(wares, give, { name: "give", title: "Das", face })}
+      ${goods(wares, take, { name: "take", title: `Recibís <small>${Math.floor(rate * 100)} por cada 100</small>`, face, except: give })}
+      <div class="count"><button type="button" data-step="-50" aria-label="50 menos">−</button><input name="amount" type="number" min="1" max="${Math.floor(cap(t))}" value="${amount}" aria-label="Cantidad"><button type="button" data-step="50" aria-label="50 más">+</button><button type="button" data-amount="${top}" ${give === undefined ? "disabled" : ""}>Máx.${give === undefined ? "" : ` ${fmt(top)}`}</button></div>
       <p class="why" data-check="cambiar">${stop}</p><button class="go" data-words="cambiar" ${stop ? "disabled" : ""}>${said}</button></form>${reason(SHOPPING)}${side ? `<p class="epoca">${side === 1 ? "La aduana es de tu facción: te dan un 15 % más." : `La aduana es de ${THEM[state.restaurador.faction]}: te dan un 15 % menos.`}</p>` : ""}`;
   }
   /** Sends goods to another settlement of the same person. */
@@ -3845,9 +3869,7 @@ export function realm({
       [draft.troops, draft.guns] = [[0, 0, 0], 0];
     if (name === "amount") {
       const out = board.querySelector("output");
-      out.textContent = fmt(
-        value * (Number(out.dataset.rate) || change(town())),
-      );
+      if (out) out.textContent = fmt(value * Number(out.dataset.rate));
     }
     // Travel time depends on who goes and where.
     if (
@@ -4135,6 +4157,29 @@ export function realm({
       },
     );
   };
+  /** What was just unfolded opens, and its arrow turns. The board was drawn
+   * again, so there is nothing for a transition to start from: it is told once,
+   * after the touch, and never when the board is drawn again by itself. */
+  function unfold(id) {
+    const head = board.querySelector(`.fold[data-que="${id}"]`);
+    if (!head || quiet()) return;
+    const open = head.getAttribute("aria-expanded") === "true",
+      turn = ["none", "rotate(180deg)"],
+      how = { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
+    head.lastElementChild.animate(
+      { transform: open ? turn : turn.reverse() },
+      how,
+    );
+    if (!open) return;
+    const body = head.nextElementSibling;
+    body.animate(
+      [
+        { height: 0, paddingBlock: 0, opacity: 0, overflow: "clip" },
+        { height: `${body.offsetHeight}px`, opacity: 1, overflow: "clip" },
+      ],
+      how,
+    );
+  }
   // The reports have some of the same buttons.
   news.onclick = board.onclick = (e) => {
     const b = e.target.closest("button, [data-go], [data-post]");
@@ -4147,7 +4192,11 @@ export function realm({
       preview(Number(d.peek), Number(d.level), Number(d.trade) || undefined);
     } else if (d.comercio) {
       const order = trades.press(d);
-      if (!order) return show();
+      if (!order) {
+        show();
+        if (d.comercio === "abrir") unfold(d.que);
+        return;
+      }
       send(order[0], () => {
         delete draft.closing;
         show();
@@ -4411,8 +4460,21 @@ export function realm({
           show();
         },
       );
-    else if (d.max) {
+    else if (d.step) {
+      const input = b.parentNode.querySelector("input"),
+        { min, max } = input;
+      input.value = clamp(
+        (Number(input.value) || 0) + Number(d.step),
+        Number(min) || 0,
+        max === "" ? Infinity : Number(max),
+      );
+      // As if it had been written.
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    } else if (d.max) {
       draft["n" + d.max] = Math.max(1, Number(d.n));
+      show();
+    } else if (d.amount) {
+      draft.amount = Number(d.amount);
       show();
     } else if (d.all) {
       draft.troops[d.all] = fame.spare(moving()?.from ?? t)[d.all];
@@ -4836,19 +4898,21 @@ export function realm({
         (state.alarms?.length ?? 0) +
         state.deals.length +
         proposals(offers(), state.towns).length;
-    for (const [id, n] of [
-      ["partes", tab === "partes" ? 0 : fresh],
-      ["pueblo", alarms],
-      ["charla", tab === "charla" ? 0 : talk.waiting],
+    for (const [which, n, what] of [
+      ['[data-tab="partes"]', tab === "partes" ? 0 : fresh, "sin leer"],
+      ['[data-tab="pueblo"]', alarms, "por atender"],
+      ['[data-tab="charla"]', tab === "charla" ? 0 : talk.waiting, "sin leer"],
+      ["#r-running", running(state), "en curso"],
     ]) {
-      const b = root.querySelector(`[data-tab="${id}"] b`);
+      const button = root.querySelector(which),
+        b = button.querySelector("b");
       b.hidden = !n;
       b.textContent = n > 99 ? "99+" : n;
+      // Read aloud, the name and the number would be one word: «Partes1».
+      const name = button.querySelector("span").textContent;
+      if (n) button.setAttribute("aria-label", `${name}, ${n} ${what}`);
+      else button.removeAttribute("aria-label");
     }
-    const busyness = running(state),
-      count = root.querySelector("#r-running b");
-    count.hidden = !busyness;
-    count.textContent = busyness > 99 ? "99+" : busyness;
     document.title =
       (alarms + fresh ? `(${alarms + fresh}) ` : "") + "Caudillos";
   }
@@ -4915,22 +4979,37 @@ export function realm({
   // On an upright phone the board is a sheet at the bottom, else a column.
   const sheet = () => innerWidth <= 860 && innerHeight >= innerWidth;
   const column = () => (innerWidth <= 860 ? 270 : 312) * size.now;
+  /** What the notch, the clock and the round corners of the screen take from
+   * above, the right, below and the left: see bordes.css. */
+  const edges = () => {
+    const { paddingTop, paddingRight, paddingBottom, paddingLeft } =
+      getComputedStyle(root);
+    return [paddingTop, paddingRight, paddingBottom, paddingLeft].map(
+      (p) => (parseFloat(p) || 0) * size.now,
+    );
+  };
   /** What the board takes from the right and from below. A card that comes by
    * itself does not count: it goes over the picture, without moving it. */
-  const taken = () =>
-    sheet()
-      ? [0, 56 * size.now + (bar.hidden ? 0 : innerHeight * 0.32)]
-      : [bar.hidden ? 0 : column(), 0];
+  const taken = () => {
+    const [, right, bottom] = edges();
+    return sheet()
+      ? [0, bottom + 56 * size.now + (bar.hidden ? 0 : innerHeight * 0.32)]
+      : [bar.hidden ? 0 : right + column(), 0];
+  };
   function inset(still = false) {
     const low = sheet(),
       founded = state.towns.length > 0,
-      tabs = root.querySelector("#tabs");
+      tabs = root.querySelector("#tabs"),
+      [above, aside, below, left] = edges();
     const room = {
       low,
-      right: low || (founded && bar.hidden) ? 0 : column(),
-      bottom: low ? (56 + (founded ? 0 : board.offsetHeight)) * size.now : 0,
-      top: 44 * size.now,
-      tabs: tabs.offsetHeight * size.now,
+      right: low || (founded && bar.hidden) ? 0 : aside + column(),
+      bottom: low
+        ? below + (56 + (founded ? 0 : board.offsetHeight)) * size.now
+        : 0,
+      top: above + 44 * size.now,
+      left,
+      tabs: below + tabs.offsetHeight * size.now,
       size: size.now,
     };
     if (still) chart.refit(room);

@@ -152,7 +152,15 @@ export class Chart {
     this.x = this.cols / 2;
     this.y = this.rows / 2;
     this.scale = 0;
-    this.inset = { low: false, right: 0, bottom: 0, top: 44, tabs: 0, size: 1 };
+    this.inset = {
+      low: false,
+      right: 0,
+      bottom: 0,
+      top: 44,
+      left: 0,
+      tabs: 0,
+      size: 1,
+    };
     this.towns = [];
     this.marches = [];
     this.deals = [];
@@ -720,10 +728,10 @@ export class Chart {
   /** Where the scale goes: the corner by the board, or below the date, the score
    * and the sources when the board comes from below. */
   ruler(s) {
-    const { low, top, tabs, size } = this.inset,
+    const { low, top, left, tabs, size } = this.inset,
       wide = rule(s).wide + 16,
       // Next to a column it goes over the tabs: the other corner is for notices.
-      x = low ? Math.round(innerWidth - 8 - wide) : 8,
+      x = low ? Math.round(innerWidth - 8 - wide) : 8 + left,
       y = low ? top + 144 * size : Math.round(innerHeight - tabs - 8);
     return [x, y - 30, x + wide, y];
   }
@@ -760,7 +768,10 @@ export class Chart {
   edges(s) {
     const { c } = this,
       [, , top] = this.box,
-      [tall, wide] = EDGE,
+      // The numbers of the rows start where the notch ends.
+      { left } = this.inset,
+      tall = EDGE[0],
+      wide = EDGE[1] + left,
       { strap, number } = inks(),
       [W, H] = [innerWidth, innerHeight];
     c.fillStyle = strap + "e6";
@@ -787,7 +798,7 @@ export class Chart {
     });
     row(y0, y1, this.rows, every(s, 24), this.chosen?.[1], (n) => {
       const [, b] = this.screen(0, n + 0.5);
-      if (b > top + tall + 8) c.fillText(String(n), wide / 2, b + 1);
+      if (b > top + tall + 8) c.fillText(String(n), (left + wide) / 2, b + 1);
     });
   }
   names(s) {

@@ -102,7 +102,7 @@
   top: 50px;
   right: 10px;
   bottom: auto;
-  max-height: calc(100% - 56px);
+  max-height: calc(100% - 56px - var(--norte) - var(--sur));
   padding: 4px 6px 8px;
   background: none;
   border: 22px solid #0000;
@@ -317,6 +317,10 @@
 }
 .roster .faces button[aria-pressed="true"] {
   border-color: var(--sello);
+}
+.goods-in label:has(:checked) {
+  border-color: var(--sello);
+  box-shadow: inset 0 0 0 1px var(--sello);
 }
 /* What is longer than its sheet fades at the edge instead of being cut. It only
    moves with the finger, and where it is not understood nothing is seen. */
@@ -716,8 +720,8 @@
   border-image: var(--hoja) 42 fill / 32px stretch;
 }
 #news {
-  min-height: 300px;
-  max-height: calc(100% - 150px);
+  min-height: calc(300px - var(--norte) - var(--sur));
+  max-height: calc(100% - 150px - var(--norte) - var(--sur));
   padding: 8px 22px 16px;
 }
 #news > * {
@@ -748,8 +752,33 @@
 #news details:first-of-type {
   border-top: 0;
 }
+/* The same seals, on the sheet that tells how a battle ended. */
+.waxed {
+  display: block;
+  width: 76px;
+  height: 76px;
+  margin: 2px auto 12px;
+  background: var(--lacre-verde) center / 100% 100%;
+}
+.waxed.lost {
+  background-image: var(--lacre);
+}
+.waxed.falls {
+  animation: stamped 0.32s cubic-bezier(0.23, 1, 0.32, 1) 0.15s both;
+}
+@keyframes stamped {
+  from {
+    opacity: 0;
+    transform: scale(1.4) rotate(-12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waxed.falls {
+    animation-name: asoma;
+  }
+}
 #talk {
-  height: calc(100% - 150px);
+  height: calc(100% - 150px - var(--norte) - var(--sur));
   padding: 0 8px;
 }
 #talk .top {
@@ -802,8 +831,8 @@
   width: min(560px, 98%);
 }
 #close {
-  right: 2px;
-  top: 2px;
+  right: -5px;
+  top: -5px;
 }
 #dialog > button:not(#close, #back-bands, .primary, .danger) {
   min-height: 40px;
@@ -1006,6 +1035,11 @@ option:disabled {
     font-size: 16px;
     line-height: 18px;
   }
+  /* As tall as a finger, without making the slip any taller. */
+  #r-town select {
+    height: 44px;
+    margin: -13px 0;
+  }
   #r-era {
     background: none;
   }
@@ -1054,11 +1088,11 @@ option:disabled {
     border-image-width: 20px;
   }
   #news {
-    max-height: calc(100% - 107px);
+    max-height: calc(100% - 107px - var(--norte) - var(--sur));
     padding: 4px 12px 8px;
   }
   #talk {
-    height: calc(100% - 107px);
+    height: calc(100% - 107px - var(--norte) - var(--sur));
     padding: 0 4px;
   }
 }
@@ -1116,10 +1150,22 @@ option:disabled {
   }
   /* A finger needs more than the slip. */
   #places button::after,
-  #r-score::after {
+  #r-score::after,
+  #r-era::after,
+  .charted #sources::after,
+  #board .coords::after {
     content: "";
     position: absolute;
     inset: -12px 0;
+  }
+  #board .coords {
+    position: relative;
+  }
+  /* As the date and the scale: straight over the map it was not read. */
+  .charted #sources {
+    background: #1a0d05b8;
+    border-radius: 3px;
+    font-size: 12px;
   }
   #places button {
     position: relative;
@@ -1182,6 +1228,12 @@ option:disabled {
   }
   #tarjeta.chica button::after {
     content: none;
+  }
+  #tarjeta.chica b {
+    left: auto;
+    right: -4px;
+    top: -4px;
+    line-height: 18px;
   }
   #news,
   #talk {

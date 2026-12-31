@@ -71,6 +71,7 @@ test("Las teclas no mueven nada mientras se escribe o se elige", () => {
   for (const tab of ["pueblo", "mapa"]) {
     assert(steers(body, body, tab));
     assert(steers(inside("button", "#asa"), body, tab));
+    assert(steers(inside("#crown button"), body, tab), "al cerrar el menú");
     for (const where of ["input", "select", "textarea", "[contenteditable]"])
       assert(!steers(inside(where), body, tab), where);
     // The arrows go down these.

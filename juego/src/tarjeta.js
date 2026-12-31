@@ -8,6 +8,12 @@ import { DISCORD } from "./accounts.js";
  * and `open` something of the game, by the name it has in main.js. */
 export const NOTICES = [
   {
+    id: "instalar",
+    title: "Instalá el juego",
+    text: "Se abre desde su ícono, sin las pestañas del navegador.",
+    action: { label: "Instalar", open: "instalar" },
+  },
+  {
     id: "invitar",
     title: "Traé a tus amigos",
     text: "Con tu link arrancan en tu facción y cerca de tu pueblo.",
@@ -57,6 +63,10 @@ export const standing = (notices, marks) =>
 /** Small only while there is nothing that arrived after making it so. */
 export const tucked = (notices, marks) =>
   standing(notices, marks).every((n) => marks[n.id] === SMALL);
+/** On a phone the open card would cover the town, so there it opens only when it
+ * is tapped, however new the notice is. */
+export const folded = (notices, marks, { phone, opened }) =>
+  phone ? !opened : tucked(notices, marks);
 export const close = (id, marks, store) =>
   keep(store, { ...marks, [id]: CLOSED });
 /** Makes the card small, or big again, with everything it has. */
@@ -69,16 +79,23 @@ export function shrink(small, notices, marks, store) {
 }
 
 /** Puts the card next to the board. `doors` are the things of the game that a
- * notice can open. The styles decide where it goes and when it is in the way. */
+ * notice can open, and `fits` tells the ones that are of use in this browser.
+ * The styles decide where it goes and when it is in the way. Gives back how to
+ * draw it again when that changes. */
 export function noticeCard({
   icon,
   doors = {},
-  notices = NOTICES,
+  fits = () => true,
+  notices: all = NOTICES,
   store = () => localStorage,
 }) {
   const board = document.querySelector("#board"),
     card = document.createElement("aside");
+  // Where the board is a sheet and the card rests on it, as in the styles.
+  const upright = matchMedia("(max-width: 860px) and (orientation: portrait)");
   let marks = recall(store),
+    notices = all.filter(fits),
+    opened = false, // tapped on this phone, since the page was loaded
     at = 0;
   card.id = "tarjeta";
   card.setAttribute("aria-label", "Avisos");
@@ -92,14 +109,14 @@ export function noticeCard({
   /** `focus` is the button to go on from, once the one pressed is gone. */
   function draw(focus) {
     const list = standing(notices, marks),
-      small = tucked(notices, marks);
+      small = folded(notices, marks, { phone: upright.matches, opened });
     at = list.length ? at % list.length : 0;
     card.hidden = !list.length;
     card.className = small ? "chica" : "";
     if (!list.length) return card.replaceChildren();
     const { title, text, action } = list[at];
     card.innerHTML = small
-      ? `<button type="button" data-do="show" aria-label="Ver avisos" aria-expanded="false">${icon(Megaphone, 22)}<span>Avisos</span></button>`
+      ? `<button type="button" data-do="show" aria-label="Ver avisos, hay ${list.length}" aria-expanded="false">${icon(Megaphone, 22)}<span>Avisos</span><b>${list.length}</b></button>`
       : `<header><h2>${title}</h2><button type="button" data-do="hide" aria-label="Minimizar">${icon(Minus, 18)}</button><button type="button" data-do="close" aria-label="Cerrar este aviso">${icon(X, 18)}</button></header>
       <p>${text}</p>
       ${
@@ -125,10 +142,16 @@ export function noticeCard({
       marks = close(notice.id, marks, store);
       at = 0;
     } else {
+      opened = what === "show";
       marks = shrink(what === "hide", notices, marks, store);
       at = 0;
     }
     draw({ hide: "show", show: "hide" }[what] ?? what);
   };
+  upright.addEventListener("change", () => draw());
   draw();
+  return () => {
+    notices = all.filter(fits);
+    draw();
+  };
 }
