@@ -10,6 +10,24 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-31-11",
+    title: "Pelean todos",
+    items: [
+      {
+        title: "Si atacás con 200, pelean los 200",
+        text: "Ya no hay reserva ni un máximo de soldados en el campo. Todos los que mandás están desde el principio, y los que defienden también.",
+      },
+      {
+        title: "Mandá toda la tropa que quieras a defender",
+        text: "En el pueblo de un aliado ya no hay un máximo de 110 soldados que nadie pidió. Siguen comiendo lo que llevan, vuelven solos cuando se termina y el dueño los puede mandar de vuelta.",
+      },
+      {
+        title: "Pedí los soldados que necesites",
+        text: "Tampoco está el máximo de 55 por pueblo, ni se van a las 48 horas. Se quedan hasta que vos o su dueño los hagan volver. Mientras tanto comen de tu galpón.",
+      },
+    ],
+  },
+  {
     id: "2026-12-31-10",
     title: "La gente, más clara",
     items: [
@@ -120,24 +138,6 @@ export const UPDATES = [
       {
         title: "La zanja rodea el campo",
         text: "En la esquina de la izquierda, la zanja pasaba por encima de una parcela. Ahora la rodea, y los peones y las vacas ya no la pisan. Es solo el dibujo: las batallas siguen igual.",
-      },
-    ],
-  },
-  {
-    id: "2026-12-31-3",
-    title: "Pelean todos",
-    items: [
-      {
-        title: "Si atacás con 200, pelean los 200",
-        text: "Ya no hay reserva ni un máximo de soldados en el campo. Todos los que mandás están desde el principio, y los que defienden también.",
-      },
-      {
-        title: "Mandá toda la tropa que quieras a defender",
-        text: "En el pueblo de un aliado ya no hay un máximo de 110 soldados que nadie pidió. Siguen comiendo lo que llevan, vuelven solos cuando se termina y el dueño los puede mandar de vuelta.",
-      },
-      {
-        title: "Pedí los soldados que necesites",
-        text: "Tampoco está el máximo de 55 por pueblo, ni se van a las 48 horas. Se quedan hasta que vos o su dueño los hagan volver. Mientras tanto comen de tu galpón.",
       },
     ],
   },
