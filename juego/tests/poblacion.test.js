@@ -7,6 +7,7 @@ import {
   arriving,
   brigade,
   callable,
+  callUp,
   cramped,
   fallen,
   household,
@@ -260,10 +261,48 @@ test("La pirámide muestra a todos y marca a la tropa entre los hombres", () => 
   // The carts of settlers are not soldiers.
   const cart = town({ mouths: 17, wagons: 1 });
   assert.match(words(panels().census(cart)), /16 están en la tropa/);
-  assert.match(
-    words(panels().census(town({ barred: 5000 }))),
-    /llamar a los muchachos o de mandar a fundar, no viene nadie hasta dentro de 5000/,
-  );
+});
+test("Nadie carga con una leva que no hizo", () => {
+  const HOUR = 3.6e6,
+    levy = rule(128) * HOUR,
+    says = (barred, pace) =>
+      words(panels(undefined, { pace }).census(town({ barred })));
+  // The server keeps until when, but not why: both causes are told.
+  const either = says(1000 + levy);
+  assert.match(either, /No viene nadie a vivir hasta dentro de \d+\./);
+  assert.match(either, /mandar gente a fundar.+llamar a los muchachos/);
+  assert.match(either, /Si no confirmaste una leva, es por la fundación/);
+  // The levy never lasts this long, so it can only be the other one.
+  for (const text of [
+    says(1000 + levy + HOUR),
+    says(1000 + levy / 2 + HOUR, 2),
+  ]) {
+    assert.match(text, /Porque mandaste gente a fundar, no viene nadie/);
+    assert.doesNotMatch(text, /confirmaste una leva/);
+  }
+  assert.doesNotMatch(says(0), /no viene nadie a vivir/i);
+});
+test("La leva sale solo si se confirmó, en ese pueblo y con otro toque", () => {
+  const draft = {},
+    press = (what, more = {}) =>
+      callUp({ do: what, count: "3" }, { draft, least: 14, town: 1, ...more });
+  const order = {
+    count: 3,
+    leva: 14,
+    op: "entrenar",
+    segura: true,
+    town: 1,
+    what: 2,
+  };
+  assert.equal(press("leva"), undefined, "Nobody asked for it");
+  assert.equal(press("llamar"), undefined);
+  assert.equal(draft.sure, 1);
+  // The second half of a double tap lands where the first button was.
+  assert.equal(press("leva", { taps: 2 }), undefined);
+  assert.equal(press("leva", { town: 2 }), undefined);
+  assert.deepEqual(press("leva", { taps: 1 }), order);
+  assert.equal(press("noleva"), undefined);
+  assert.equal(press("leva"), undefined, "They said no");
 });
 test("Los heridos se nombran aparte de la tropa", () => {
   const beds = [
