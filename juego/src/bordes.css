@@ -63,8 +63,22 @@
   }
 }
 @media (min-width: 861px) and (max-height: 480px) {
-  /* The longest phones, lying down: the card would reach the date. */
+  /* The longest phones, lying down: the same half-height card as the others,
+     or it would reach the date and the tab that folds the board. */
+  #tarjeta:not(.chica) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 6px;
+  }
+  #tarjeta header {
+    grid-column: 1 / -1;
+  }
   #tarjeta p {
     display: none;
+  }
+  #tarjeta .go,
+  #tarjeta .next {
+    margin: 0;
   }
 }
