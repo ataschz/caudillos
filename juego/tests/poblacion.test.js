@@ -291,6 +291,15 @@ test("La leva dice todo lo que cuesta antes de confirmar", () => {
   assert.equal(lastResort(town({ folk: but({ 5: 0, 7: 0 }) }), ask), "");
   assert.equal(lastResort(t, { ...ask, least: undefined }), "");
 });
+test("El detalle de un recurso dice cuándo el galpón está lleno", () => {
+  const { account } = panels(),
+    limit = rule(4, town().levels[5]),
+    says = (kept) =>
+      words(account(town({ res: [500, kept, 500, 500, 500] }), 1));
+  assert.match(says(limit), /El galpón está lleno: lo que entra se pierde\./);
+  assert.match(says(limit - 100), /El galpón se llena en /);
+  assert.doesNotMatch(says(limit - 100), /está lleno/);
+});
 test("El desglose del oro y del alimento dice lo que entra y lo que se paga", () => {
   const t = town({ hands: [4, 0, 0, 0, 0] }),
     { account, crew } = panels();

@@ -2355,6 +2355,9 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
 #r-stock .full b {
   color: var(--aviso);
 }
+#r-stock .full:not(.falling) small {
+  color: var(--aviso);
+}
 #r-stock .full i:not(.tile) {
   background: var(--aviso);
 }
@@ -5720,6 +5723,22 @@ button.line b {
     letter-spacing: -0.2px;
   }
   #r-stock small {
+    display: none;
+  }
+  /* The only thing worth its room here: that nothing else comes in. */
+  #r-stock .full:not(.falling) small {
+    display: block;
+    font-size: 10px;
+    line-height: 9px;
+  }
+  #r-stock .full:not(.falling) b {
+    line-height: 11px;
+  }
+  #r-stock .full:not(.falling) .tile {
+    width: 18px;
+    margin-bottom: -3px;
+  }
+  #r-stock .full:not(.falling) i:not(.tile) {
     display: none;
   }
   /* There is no room to say it: a mark by the picture. */
