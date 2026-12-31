@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Game } from "../src/game.js";
 import {
+  commandsTroops,
   DRILL,
+  firstSelection,
   formations,
   infantry,
   intent,
@@ -14,6 +16,24 @@ import {
 const engine = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
+test("En la práctica la tropa usa el mando de batalla y los peones y edificios conservan sus órdenes", () => {
+  const game = new Game(engine),
+    mine = game.all(game.me),
+    worker = mine.find((i) => game.w[i] === 1),
+    army = mine.filter((i) => game.w[i] > 1 && game.w[i] <= 4);
+  assert.ok(army.length);
+  const phone = firstSelection(game, true, army);
+  assert.deepEqual(phone, army);
+  assert.ok(commandsTroops(game, phone));
+  assert.deepEqual(firstSelection(game, false, army), [game.bases[game.me]]);
+  assert.deepEqual(firstSelection(game, true, []), [game.bases[game.me]]);
+  assert.ok(commandsTroops(game, [army[0]]));
+  assert.ok(!commandsTroops(game, [worker]));
+  assert.ok(!commandsTroops(game, [worker, ...army]));
+  assert.ok(!commandsTroops(game, [game.bases[game.me]]));
+  assert.ok(!commandsTroops(game, [game.all(1).find((i) => game.w[i] === 2)]));
+});
+
 test("El clic derecho distingue trabajo, combate, reunión y objetivos inválidos", () => {
   const game = new Game(engine),
     {
