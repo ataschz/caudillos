@@ -837,6 +837,18 @@ const costOf = ({ land }: Pick<Town, "land">, what: number, level: number) =>
     : cost(workAt(what, land), level);
 const covers = (stock: number[], price: number[]) =>
   price.every((v, r) => stock[r] >= v);
+const TOO_DEAR = "No entra en tu galpón. Ampliálo primero.";
+/** Whether a price can ever be gathered in a town, with the store it will have
+ * once its works end. */
+const isWithin = (
+  { levels, res }: Pick<Town, "levels" | "res">,
+  price: number[],
+  jobs: Job[]
+) => {
+  const stores = levels[STORE] + jobs.filter((j) => j.what === STORE).length;
+  const cap = rule(4, Math.min(TOP, stores));
+  return price.every((v, r) => v <= Math.max(cap, res[r]));
+};
 /** How big a settlement looks from outside. The outer works do not count: they
  * bring goods, and raids would grow past what any town can hold. */
 const bulk = (town: Town) => sum(town.levels.slice(0, 10));
@@ -2993,6 +3005,9 @@ export class Mundo {
       case "quitarobra":
         this.unqueue(mine(), order.what);
         break;
+      case "cancelarobra":
+        this.stopWork(mine(), order.obra, now);
+        break;
       case "negocio":
         this.keepShop(mine(), order);
         break;
@@ -3655,11 +3670,8 @@ export class Mundo {
       this.erect(town, plan, now);
       return;
     }
-    const stores =
-      town.levels[STORE] + jobs.filter((j) => j.what === STORE).length;
-    const cap = rule(4, Math.min(TOP, stores));
-    if (plan.price.some((v, r) => v > Math.max(cap, town.res[r]))) {
-      refuse("No entra en tu galpón. Ampliálo primero.");
+    if (!isWithin(town, plan.price, jobs)) {
+      refuse(TOO_DEAR);
     }
     this.waiting.keep({
       at: 0,
@@ -3685,13 +3697,70 @@ export class Mundo {
   private unqueue(town: Town, what: unknown) {
     if (!this.waiting.of(town.id)) {
       refuse(
-        "No hay ninguna obra en espera. Si ya empezó, sigue hasta el final."
+        "No hay ninguna obra en espera. Si ya empezó, podés cancelarla desde su panel."
       );
     }
     if (this.waiting.of(town.id)?.what !== what) {
       refuse("Esa obra ya cambió. Miralo de nuevo.");
     }
     this.waiting.forget(town.id);
+  }
+
+  /** Stops a work that began. Part of its price comes back, and what does not
+   * fit in the store is lost. It is asked for by its number, so the same order
+   * twice never reaches the one that comes after. */
+  private stopWork(town: Town, id: unknown, now: number) {
+    const jobs = this.jobs(town.id, "obra");
+    const job = jobs.find((j) => j.id === id);
+    if (!job) {
+      return refuse("Esa obra ya no está: terminó o la cancelaste.");
+    }
+    const { what } = job;
+    const same = jobs.filter((j) => j.what === what);
+    if (same.at(-1) !== job) {
+      refuse("Primero cancelá el nivel que le sigue.");
+    }
+    this.sql.exec("DELETE FROM job WHERE id=?", job.id);
+    if (town.owner) {
+      this.log.finish(town.owner, "work", this.taskOf(town, job), {
+        at: now,
+        cut: true,
+      });
+    }
+    // The next level of the same place has nothing to stand on any more.
+    if (this.waiting.of(town.id)?.what === what) {
+      this.waiting.forget(town.id);
+    }
+    const level = town.levels[what] + same.length;
+    if (level === 1 && stallAt(what) >= 0) {
+      town.shops[stallAt(what)] = 0;
+    }
+    const before = town.res;
+    this.stow(
+      town,
+      costOf(town, what, level).map((v) => Math.floor(v * rule(472)))
+    );
+    weigh(
+      this.sql,
+      dayOf(now),
+      "gasta",
+      town.res.map((v, r) => before[r] - v)
+    );
+    this.note("obra:cancelada", now);
+    this.beginHeld(town, now);
+    // Whoever left it waiting was counting on a bigger store.
+    const held = this.waiting.live(town.id);
+    if (
+      what === STORE &&
+      held &&
+      !isWithin(
+        town,
+        costOf(town, held.what, this.nextLevel(town, held)),
+        this.jobs(town.id, "obra")
+      )
+    ) {
+      this.waiting.keep({ ...held, at: 0, why: TOO_DEAR });
+    }
   }
 
   /** What it takes to build something now, or a refusal if it cannot be done.

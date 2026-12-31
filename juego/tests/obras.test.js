@@ -201,3 +201,46 @@ test("Lo que tarda días se dice en palabras", () => {
   assert.equal(lasting(24 * HOUR - 1), "86399 s");
   assert.equal(lasting(0), "0 s");
 });
+test("Cancelar una obra pregunta antes, y dice cuánto vuelve", () => {
+  const page = (halting, cap = 1000) =>
+    worklist({
+      ...{ cap: () => cap, fmt: String, halting: () => halting, rule },
+      has: (t, r) => t.res[r],
+      loot: (goods) => (goods.some(Boolean) ? `[${goods}]` : ""),
+      name: (_, what) => `obra ${what}`,
+      price: (_, what, level) => [200, 0, 101, 0, level],
+      safe: String,
+    });
+  const t = town([work(FARM), work(SAW)]),
+    [, farm] = t.jobs;
+  assert.match(page().halt(t, farm), /data-do="halt" data-job="1"/);
+  assert.equal(page().sure(t, farm), "");
+  // With the question open, its button is the one that does it.
+  const asks = page(1);
+  assert.equal(asks.halt(t, farm), "");
+  const said = asks.sure(t, farm);
+  assert.match(said, /se queda en nivel 4.*\[100,0,50,0,2\]/s);
+  assert.match(said, /data-do="halted" data-job="1"/);
+  assert.doesNotMatch(said, /se pierde|espera/);
+  assert.equal(asks.sure(t, t.jobs[2]), "");
+  // What does not fit is told before, and not after.
+  assert.match(
+    page(1, 540).sure(t, farm),
+    /\[40,0,40,0,2\].*se pierde:.*\[60,0,10,0,0\]/s,
+  );
+  assert.match(page(1, 100).sure(t, farm), /no entra en tu galpón y se pierde/);
+  // And what happens with the one that waits.
+  const other = town([work(FARM), work(SAW)], wait(HOUSES));
+  assert.match(
+    asks.sure(other, other.jobs[1]),
+    /empieza la que espera, obra 6/,
+  );
+  const next = town([work(FARM)], wait(FARM));
+  assert.match(asks.sure(next, next.jobs[1]), /También se quita el nivel/);
+  // A place with nothing yet, and two levels of the same one.
+  const bare = { ...t, levels: t.levels.with(FARM, 0) };
+  assert.match(asks.sure(bare, farm), /no se construye/);
+  const two = town([work(FARM), { ...work(FARM), id: 7 }]);
+  assert.equal(page().halt(two, two.jobs[1]), "");
+  assert.match(page(7).sure(two, two.jobs[2]), /se queda en nivel 5/);
+});
