@@ -10,6 +10,24 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-31-5",
+    title: "Tres cosas que confundían",
+    items: [
+      {
+        title: "Cuántos vienen a atacarte",
+        text: "Si un mangrullo tuyo ve al ejército, también el de campaña, el aviso dice cuántos son. Antes lo decía solo el mapa.",
+      },
+      {
+        title: "Dónde están tus hombres",
+        text: "En La gente y en el Cuartel, los heridos aparecen aparte de la tropa. Y si te faltan hombres, te cuenta por qué: cuando mueren en una batalla, su lugar lo llenan familias, y los hombres se reponen de a poco.",
+      },
+      {
+        title: "Tu pueblo se guarda solo",
+        text: "Mi cuenta ya no dice que falta una partida guardada. Eso era de las batallas de práctica, y ahora aparece solo si hay una.",
+      },
+    ],
+  },
+  {
     id: "2026-12-31",
     title: "Todo más a mano, sobre todo en el teléfono",
     items: [

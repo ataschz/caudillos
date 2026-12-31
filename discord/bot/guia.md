@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-31.
+Novedades incluidas hasta: 2026-12-31-5.
 
 # Qué es Caudillos
 
@@ -59,7 +59,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 - Lugar para la gente: casas, 40 el nivel 1 y 2 más cada nivel siguiente, hasta 58 el 10. Por nivel, la comandancia da 16 y cada obra del campo 2.
 - No llega de golpe: por hora entra cerca del 4 % del lugar, hasta llenarse. Tocá la gente, arriba, para ver cuánta y por qué.
-- Los hombres perdidos en la guerra vuelven más lento, en unos 4 días: cerca de 1 % por hora de los que debería haber.
+- Los hombres perdidos en la guerra tardan unos 4 días (cerca de 1 % por hora); su lugar lo llenan familias.
 - Cambia cuánta llega: trato con la Iglesia (hasta 15 % más o menos), capilla (10 % más), trato con los pueblos originarios (15 % más o menos), tu nombre en las ciudades (20 % más o menos), alimento de sobra (hasta 15 % más) y tropa en casa (hasta 10 % más, con un soldado cada cinco vecinos). Atacar y ofender espanta.
 - Trabajan hombres y mujeres de 14 a 49 años; los demás solo comen. Cada obra del campo pide 3 peones por nivel, o 2 en las afueras, y los toma sola. Si faltan, rinde menos (mínimo 25 %).
 - Si faltan peones, tocá el contador de gente: lo primero dice qué hacer. También sirve licenciar soldados.

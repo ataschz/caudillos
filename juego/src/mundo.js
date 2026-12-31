@@ -186,7 +186,7 @@ import { homebound, isCart, recallable, stores } from "./reservas.js";
 import { faceOf, marks, sorted, wayOf } from "./rumbo.js";
 import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
-import { encounters } from "./encuentro.js";
+import { encounters, strength } from "./encuentro.js";
 import { support } from "./apoyo.js";
 import { alone, auxiliaries, camped } from "./auxiliares.js";
 import { crowd, guests, sendBack, turnBack } from "./auxilio.js";
@@ -2264,7 +2264,7 @@ export function realm({
       ${t.espera?.why && t.espera.what === n ? works.panel(t) : ""}
       ${later}
       ${recruits.length ? reason(TRAINING, t) : ""}
-      ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${fmt(t.mouths - t.wagons)} en la tropa.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>${force.panel(t)}` : ""}
+      ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${home.serving(t)}.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>${force.panel(t)}` : ""}
       ${recruits.map((k) => recruit(t, k)).join("")}
       ${n === BARRACKS && level ? cavalry.school(t) : ""}
       ${n === BARRACKS && level ? conscription(t) : ""}
@@ -2360,7 +2360,7 @@ export function realm({
           k,
           Math.min(count, recruitable(rule, t, k), spareRanks(state)),
         )
-      : "No quedan hombres para reclutar. Con más casas viene más gente.");
+      : home.nobody(t));
   const levied = () => clamp(draft.leva ?? 1, 1, 50);
   /** The boys, only when there are no men left. */
   const conscription = (t) => {
@@ -3326,10 +3326,7 @@ export function realm({
         <button class="go" data-fight="${b.id}">${b.live ? "Entrar a la batalla" : "Dirigir la batalla"}</button>
         ${b.live || !b.play ? "" : `<button class="quiet" data-skip="${b.id}">Que se resuelva sola</button>`}</div></section>`);
     }
-    const howMany = (size) =>
-      size === null
-        ? "Con un mangrullo sabrías cuántos son."
-        : plural(size, "hombre", "hombres") + ".";
+    const howMany = (size) => strength(size, plural);
     for (const m of state.threats) {
       const target = state.towns.find((o) => o.id === m.town);
       if (!target) continue;

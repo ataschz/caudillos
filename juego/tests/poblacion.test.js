@@ -8,6 +8,7 @@ import {
   brigade,
   callable,
   cramped,
+  fallen,
   household,
   jobsFor,
   ledger,
@@ -264,6 +265,69 @@ test("La pirámide muestra a todos y marca a la tropa entre los hombres", () => 
     /Por la leva de muchachos no viene nadie hasta dentro de 5000/,
   );
 });
+test("Los heridos se nombran aparte de la tropa", () => {
+  const beds = [
+      { n: 2, until: 5000 },
+      { n: 1, until: 6000 },
+    ],
+    home = panels(),
+    text = words(home.census(town({ beds })));
+  assert.match(text, /13 están en la tropa, también en camino o entrenando\./);
+  assert.match(text, /3 están heridos y se están curando\./);
+  assert.match(text, /46, 13 en la tropa y 3 heridos/);
+  assert.equal(home.serving(town({ beds })), "13 en la tropa y 3 heridos");
+  assert.equal(home.serving(town()), "16 en la tropa");
+  // Nobody else is left in the troops, and one of them is in bed.
+  const last = town({ beds: [beds[1]], mouths: 1, troops: [0, 0, 0, 0] });
+  assert.equal(home.serving(last), "1 herido");
+  assert.match(words(home.census(last)), /1 está herido y se está curando\./);
+  assert.doesNotMatch(words(home.census(last)), /en la tropa/);
+});
+test("Después de una batalla dice que faltan hombres y que vuelven de a poco", () => {
+  // As many people as before, with families where the fallen were.
+  const usual = Array.from({ length: 10 }, (_, g) => rule(125, g, 200)),
+    all = (lost) =>
+      town({
+        folk: usual.with(MEN, usual[MEN] - lost).with(6, usual[6] + lost),
+        mouths: 0,
+        troops: [0, 0, 0, 0],
+      });
+  const home = panels(),
+    says = (t) => words(home.census(t));
+  assert.equal(fallen(rule, all(0)), 0);
+  assert.doesNotMatch(says(all(0)), /para lo normal/);
+  assert.equal(all(12).people, all(0).people);
+  assert.match(
+    says(all(12)),
+    /Faltan 12 hombres de 18 a 49 años para lo normal\. .+ se reponen de a poco/,
+  );
+  assert.match(says(all(1)), /Falta un hombre de 18 a 49/);
+  // Those who are away or in bed are not missing.
+  const away = town({
+    folk: usual.with(MEN, 0),
+    mouths: usual[MEN],
+    troops: [usual[MEN], 0, 0, 0],
+  });
+  assert.equal(fallen(rule, away), 0);
+  // The barracks does not promise that houses alone bring them back.
+  assert.match(home.nobody(away), /Con más casas viene más gente\./);
+  assert.match(home.nobody(all(usual[MEN])), /se reponen de a poco\./);
+});
+test("Un pueblo que crece no dice que le falten hombres", () => {
+  const small = town({
+    folk: Array.from({ length: 10 }, (_, g) => rule(125, g, 60)),
+    gives: [900, 80, 900, 80, 0],
+    mouths: 0,
+    room: 400,
+    troops: [0, 0, 0, 0],
+  });
+  let grown = small.people;
+  for (const { folk, people } of later(small)) {
+    assert.equal(fallen(rule, { ...small, folk, people }), 0);
+    grown = people;
+  }
+  assert.ok(grown > 300, String(grown));
+});
 test("La leva dice todo lo que cuesta antes de confirmar", () => {
   const { lastResort } = panels();
   const ask = {
@@ -395,7 +459,7 @@ function* later(t) {
     folk = [...a.slice(64, 84)];
     people = a[24];
     res = [...a.slice(15, 20)];
-    yield { able: a[84], hour, needed: a[55], people };
+    yield { able: a[84], folk, hour, needed: a[55], people };
   }
 }
 /** The hours that they take to bring the peons. */

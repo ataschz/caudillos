@@ -12518,6 +12518,13 @@ export class Mundo {
       watching ??= this.watchers(id, towns, now);
       return sighted(m, watching, now) ?? null;
     };
+    // On the road they are counted just as on the map, from any mangrullo.
+    let lookouts: Eye[] | undefined;
+    const counted = (m: March) => {
+      const { x, y } = whereabouts(m, now);
+      lookouts ??= this.eyes(id, towns, true);
+      return sees(lookouts, x, y);
+    };
     const approach = (m: March, seen = spotted(m)) => {
       const open =
         seen === undefined
@@ -12562,7 +12569,9 @@ export class Mundo {
           const seen = approach(m);
           // An outpost gives warning, but only a mangrullo counts them.
           const counts =
-            (post.kind === LOOKOUT && sum(post.troops)) || seen.seen?.counts;
+            (post.kind === LOOKOUT && sum(post.troops)) ||
+            seen.seen?.counts ||
+            counted(m);
           return {
             ...seen,
             place: post.name,
@@ -12581,7 +12590,10 @@ export class Mundo {
         // Only those without a caudillo can be bought off.
         price: outsider(m.owner) ? this.tribute(town) : null,
         // A watchtower lets you count them on the road.
-        size: town.levels[TOWER] || seen.seen?.counts ? marchers(m) : null,
+        size:
+          town.levels[TOWER] || seen.seen?.counts || counted(m)
+            ? marchers(m)
+            : null,
         user: this.player(m.owner)?.user ?? alias(m.owner),
       }));
     const incoming = visitors
