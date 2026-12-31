@@ -3665,6 +3665,23 @@ button.chief:hover {
   font-size: 13px;
   line-height: 1.5;
 }
+/* What the levy costs, before confirming it */
+.toll {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px;
+  background: var(--alto);
+  border-left: 3px solid var(--aviso);
+}
+.toll > svg {
+  flex: none;
+  color: var(--aviso);
+}
+.last .toll ul {
+  margin: 6px 0 0;
+  color: inherit;
+}
 .sure {
   display: grid;
   grid-template-columns: 1fr 1fr;

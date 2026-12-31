@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-31-9",
+    title: "La gente, más clara",
+    items: [
+      {
+        title: "Lo que cuesta la leva, antes de confirmarla",
+        text: "Al llamar a los muchachos, el último paso repite cuántos se van y todo lo que cuesta, ahora también el respeto. Ya lo bajaba, pero no lo decía ahí.",
+      },
+      {
+        title: "Por qué no viene gente y cuánto falta",
+        text: "Si por ahora no viene nadie, La gente lo dice arriba de todo, con el tiempo que falta. Y si perdiste hombres, te cuenta cuántos habría sin las bajas, por qué vuelven lento y cuándo se completan.",
+      },
+    ],
+  },
+  {
     id: "2026-12-31-8",
     title: "La leva, solo si la confirmás",
     items: [
