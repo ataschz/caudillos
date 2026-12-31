@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-31-4",
+    title: "Cada casa en su lugar",
+    items: [
+      {
+        title: "Las casas ya no se enciman",
+        text: "Al ampliar las casas, algunas quedaban dibujadas encima de la posta o de la casa de un vecino. Ahora cada una tiene su lugar, y la posta y su corral están un poco más abajo. Lo avisaron en el Discord.",
+      },
+      {
+        title: "La zanja rodea el campo",
+        text: "En la esquina de la izquierda, la zanja pasaba por encima de una parcela. Ahora la rodea, y los peones y las vacas ya no la pisan. Es solo el dibujo: las batallas siguen igual.",
+      },
+    ],
+  },
+  {
     id: "2026-12-31-2",
     title: "La tropa se luce en la batalla",
     items: [

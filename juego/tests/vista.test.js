@@ -9,6 +9,7 @@ import {
   FIELDS,
   FIRST_LAND,
   MOAT,
+  moved,
   SITES,
   stage,
   workOf,
@@ -45,7 +46,7 @@ test("Casas y mangrullos se cuentan donde los pone el motor", () => {
         return game
           .all()
           .filter((i) => game.w[i] === kind)
-          .map((i) => [game.w[i + 2], game.w[i + 3]]);
+          .map((i) => moved(game.w[i + 2], game.w[i + 3]));
       };
       const before = place(level - 1),
         real = place(level).filter(

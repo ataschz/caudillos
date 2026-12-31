@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import atlas from "../art/atlas.json" with { type: "json" };
 import extra from "../art/pueblo.json" with { type: "json" };
+import { PLACES } from "../../reglas/lugares.js";
 import { census, grow, neighbourhood } from "../src/barrio.js";
 import { Game } from "../src/game.js";
 import {
   FIELDS,
+  moved,
   paths,
   PLACED,
   pieces,
@@ -60,7 +62,7 @@ test("El barrio es siempre el mismo y crece sin mover ninguna casa", () => {
         assert(now.houses.length - before.length <= 1, "de a una");
         before = spots(now);
       }
-      assert(before.length >= 66, `${before.length} casas, mapa ${map}`);
+      assert(before.length >= 64, `${before.length} casas, mapa ${map}`);
       assert.equal(before.length, neighbourhood(map, seed).houses);
     }
   const [a, b] = [neighbourhood(1, 3), neighbourhood(1, 4)];
@@ -69,6 +71,53 @@ test("El barrio es siempre el mismo y crece sin mover ninguna casa", () => {
     b.lots.map((l) => l.x),
     "cada pueblo tiene el suyo",
   );
+});
+test("Las casas de la obra no se enciman con nada, en ningún nivel", () => {
+  const HOUSE = 6,
+    trades = [1, 2, 3, 4];
+  let seen = 0;
+  for (const map of MAPS)
+    for (let level = 1; level <= 10; level++)
+      // At the pace of the town, ahead of it and behind it.
+      for (const [own, rest] of [
+        [level, level],
+        [level, 10],
+        [10, level],
+      ]) {
+        const levels = PLACES.map((_, n) => (n === HOUSE ? own : rest)),
+          game = Game.village(engine, {
+            ...{ map, civ: 3, hero: false, troops: [0, 0, 0] },
+            levels: levels.slice(0, 10),
+          }),
+          { w } = game,
+          built = game.all().map((i) => {
+            const [x, z] = moved(w[i + 2], w[i + 3]);
+            return { name: `edificio ${w[i]}`, kind: w[i], x, z, r: w[i + 6] };
+          }),
+          mine = built.filter((b) => b.kind === HOUSE);
+        assert.equal(mine.length, Math.ceil(own / 2));
+        for (const seed of SEEDS) {
+          const hood = grow(map, seed, crowd(800), stage(levels)),
+            others = [0, 1, 2].flatMap((chapel) =>
+              pieces(map, levels, undefined, chapel, trades),
+            );
+          for (const h of mine)
+            for (const p of [
+              ...built,
+              ...others,
+              ...hood.houses,
+              ...hood.things,
+            ]) {
+              if (p === h) continue;
+              seen++;
+              assert(
+                Math.hypot(p.x - h.x, p.z - h.z) > h.r + p.r + 0.3,
+                `casa en ${plot(h.x, h.z).map((v) => v.toFixed(1))} con ${p.name}, mapa ${map}, casas ${own}, el resto ${rest}`,
+              );
+            }
+        }
+      }
+  assert(seen > 1e5);
 });
 test("Las casas y la gente a la vista salen de la población", () => {
   let last = { built: 0, out: 0 };
