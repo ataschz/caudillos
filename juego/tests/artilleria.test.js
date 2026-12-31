@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   artillery,
-  behind,
   CANNON,
   GUNS,
   heads,
@@ -176,22 +175,4 @@ test("La figura rueda, retrocede con el tiro y vuelve a su lugar", () => {
   assert.equal(gun.playing, "shoot");
   run({ pace: 0 }, 1.6);
   assert.equal(gun.playing, "idle");
-});
-
-test("Quien no entra en la batalla espera, y se sabe cuántos antes de salir", () => {
-  assert.equal(behind(rule, [60, 20, 10, 0, 0]), 0);
-  assert.equal(behind(rule, [60, 20, 10, 0, 0], 4), 4);
-  // The crew of a gun takes the place of three.
-  assert.equal(behind(rule, [60, 20, 10, 0, 2]), 6);
-  const place = [...new Array(10).fill(3), 0, 0, 0];
-  for (const crowded of [0, 1]) {
-    const setup = [1, 2, 0, 1, 120, 50, 30, 2, 0, 0, 20, 10, 5, 1, ...place];
-    while (setup.length < 53) setup.push(0);
-    const game = new Game(engine, 0, 0, 1, 0, {
-      call: "deploy",
-      setup: [...setup, crowded],
-    });
-    game.battle = {};
-    assert.equal(game.waiting(), crowded ? behind(rule, [120, 50, 30]) : 0);
-  }
 });

@@ -96,7 +96,12 @@ export class Thumb {
     if (this.on === on) return;
     this.on = on;
     document.body.classList.toggle("pulgar", on);
-    if (!on) document.body.classList.remove("mando-largo");
+    if (!on) {
+      document.body.classList.remove("mando-largo");
+      this.bar
+        .querySelector("[data-more]")
+        .setAttribute("aria-expanded", "false");
+    }
   }
   begin() {
     this.first = new Map(); // the most life each kind has had

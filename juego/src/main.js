@@ -79,7 +79,9 @@ import {
 import { DISCORD, playerAccounts } from "./accounts.js";
 import {
   byTouch,
+  commandsTroops,
   DRILL,
+  firstSelection,
   FORMATIONS,
   formations,
   infantry,
@@ -215,6 +217,7 @@ let world,
   game,
   w,
   selected = [],
+  commanding = false,
   hover = 0,
   speed = 1,
   paused = false,
@@ -388,11 +391,10 @@ function start(match, saved = false) {
   world.load(game);
   world.reach = law(315);
   thumb.begin();
-  fit();
   rig.stop();
   rig.least = LEAST;
   setMood("batalla");
-  selected = game.battle ? troops() : [game.bases[me]];
+  selected = firstSelection(game, small(), troops());
   groups = new Groups(game.id ?? link?.code);
   stages = new Stages();
   hover = 0;
@@ -682,6 +684,12 @@ const forward = () => ({
   tip: "Avanzar peleando\nMarchan al lugar que elijas y enfrentan lo que encuentren.",
   run: () => aim(!aiming),
 });
+const assault = () => ({
+  label: "Asaltar",
+  image: icon(Flag, 24),
+  tip: "Atacar la comandancia enemiga",
+  run: () => order(game.bases[1 - game.me], 0, 0),
+});
 /** In a battle there is nothing to buy: only men to move. */
 function manoeuvres() {
   const { me } = game,
@@ -742,6 +750,7 @@ function manoeuvres() {
       },
     },
   );
+  if (!game.battle) list.push({ ...assault(), letter: "T" });
   return list;
 }
 // Where the troops of the other side draw up, seen from the first. The same as
@@ -931,7 +940,7 @@ const thumb = new Thumb({
 });
 /** Whether this battle has that command, and how many each figure stands for. */
 function fit() {
-  const on = !!game?.battle && small();
+  const on = !!game && commanding && small();
   thumb.show(on);
   if (!game || !world) return;
   if (!on) return (world.sample = null);
@@ -968,7 +977,7 @@ function banners() {
   );
 }
 function actions(i) {
-  if (game.battle) return manoeuvres();
+  if (commanding) return manoeuvres();
   const k = i ? w[i] : 0,
     list = [];
   const add = (label, image, tip, run, dim = false) =>
@@ -1042,11 +1051,7 @@ function actions(i) {
         send([3, selected]);
         play();
       });
-      if (k !== 1)
-        add("Asaltar", icon(Flag, 24), "Atacar la comandancia enemiga", () =>
-          order(game.bases[1 - game.me], 0, 0),
-        );
-      if (k !== 1) list.push(forward());
+      if (k !== 1) list.push(assault(), forward());
     }
   }
   if (k !== 1 || w[i + 1] !== game.me) {
@@ -1070,35 +1075,6 @@ function actions(i) {
     );
   return list;
 }
-/** How many of yours wait behind for a place. Nobody knows that of the others. */
-function reserve() {
-  const n = game.waiting();
-  if (!n) return "";
-  const [lancers, more, rifles, riders, allies] = [0, 1, 2, 3, 4].map((k) =>
-      game.waiting(k),
-    ),
-    who = [
-      [lancers + (game.me ? 0 : more), "lanceros"],
-      [game.me ? more : 0, "vecinos con lanza"],
-      [rifles, "fusileros"],
-      [riders, "jinetes"],
-      [allies, "auxiliares"],
-    ].filter(([many]) => many);
-  const text = `${n} en reserva: ${who.map(([many, name]) => `${many} ${name}`).join(", ")}. Entran por tu lado a medida que caen los de adelante.`;
-  return `<button id="reserve" data-tip="${text}" aria-label="${text}">${icon(Users, 14)}<b>${n}</b> en reserva</button>`;
-}
-/** The first time that somebody comes in, and when nobody is left to do it. */
-let relief = { game: null, first: 0, last: 0 };
-function reliefs() {
-  if (!game.battle || game.over) return;
-  const n = game.waiting();
-  if (relief.game !== game) relief = { game, first: n, last: n };
-  if (n >= relief.last) return;
-  if (!n) notice("Entraron los últimos de la reserva", 2600);
-  else if (relief.last === relief.first)
-    notice("Entra gente de la reserva y va con los tuyos", 3200);
-  relief.last = n;
-}
 /** Men left on each side, yours first. Of the others, only those in sight. */
 function tally() {
   const { me } = game,
@@ -1111,7 +1087,7 @@ function tally() {
           .filter((i) => w[i] === k && !homebound(w, i) && game.known(i))
           .length,
     );
-    return `<div>${team === me ? reserve() : ""}<small>${name}</small>${n.map((v, i) => (v ? `<span>${tile(ROSTER[i], game.skins[team])}<b>${v}</b></span>` : "")).join("") || "<b>0</b>"}</div>`;
+    return `<div><small>${name}</small>${n.map((v, i) => (v ? `<span>${tile(ROSTER[i], game.skins[team])}<b>${v}</b></span>` : "")).join("") || "<b>0</b>"}</div>`;
   };
   const html =
     side(me, "Vos") +
@@ -1122,11 +1098,6 @@ function tally() {
     el.innerHTML = html;
   }
 }
-// A finger has no tooltip.
-$("#tally").onclick = (e) => {
-  const b = e.target.closest("#reserve");
-  if (b) notice(b.dataset.tip, 5000);
-};
 /** The groups that are kept, and a place for the next one. */
 function ranks() {
   const mine = movable(),
@@ -1295,13 +1266,13 @@ function update() {
   if (selected.length > 1) selected = selected.filter((i) => !homebound(w, i));
   contact();
   farewells();
-  reliefs();
   const i = selected[0] || 0,
     k = i ? w[i] : 0,
     team = w[i + 1];
   if (!game.battle) production.draw(game, selected);
+  commanding = commandsTroops(game, selected);
   const state = [
-    game.battle ? ROSTER.map((n) => troops(n).length > 0) : "",
+    commanding ? ROSTER.map((n) => troops(n).length > 0) : "",
     selected.join(","),
     mixture(),
     atop(),
@@ -1318,6 +1289,7 @@ function update() {
   ].join(":");
   if (state !== dirty) {
     dirty = state;
+    fit();
     const list = actions(i);
     // The letters go in order. Who has one of its own does not take another.
     hotkeys = list.filter((a) => !a.key && !a.letter);
@@ -1818,8 +1790,7 @@ window.onpointerup = (e) => {
     select(group.includes(j) ? group.filter((i) => i !== j) : [...group, j]);
   } else {
     // With the bar, a finger on one of yours means all of his kind.
-    if (thumb.on && j && w[j] <= 4 && w[j + 1] === game.me)
-      select(troops(w[j]));
+    if (j && small() && soldiers([j])) select(troops(w[j]));
     else select(j ? [j] : []);
     if (!j && lofty(tx, tz))
       notice(
@@ -2262,6 +2233,7 @@ async function home(report = false) {
   news.left();
   book.left();
   game = w = null;
+  thumb.show(false);
   mode = "";
   veiled(false);
   $("#loading p").textContent = "Llegando a tu provincia…";
@@ -2637,6 +2609,8 @@ function menu() {
 }
 /** What the trees take from the pace of each, or from a charge, in percent. */
 const slower = (what) => Math.round((1 - law(362, what)) * 100);
+const battleHelp = () =>
+  `<p>${icon(MousePointerClick)} En la batalla: ${byTouch() ? "tocá la tropa y después adónde va o a quién ataca. En un teléfono, abajo tenés un botón por cada tipo de tropa y tres órdenes: Atacar, Aguantar y Retirarse. Con los tres puntos aparecen las posturas y las formaciones. En las batallas grandes, cada figura representa a varios soldados. Arrastrá con un dedo para mover la vista y separá dos para acercarla." : "arrastrá para seleccionar, clic derecho para mover o atacar. Con Mayús, esa orden espera a que terminen la anterior. Q elige a los lanceros, W a los cañones, E a los fusileros y R a los jinetes, y la cámara va hasta ellos. Si mantenés apretada la letra, los sigue hasta que la soltás. G selecciona a todos. El mapa se mueve con las flechas o llevando el mouse al borde."}</p>`;
 /** What is the same in a battle and in practice. */
 const command = () => `${
   small()
@@ -2682,11 +2656,12 @@ function guide() {
      ? `<p>${icon(MousePointerClick)} Tocá una unidad o un edificio para seleccionarlo, y después tocá el destino: el suelo para ir, un recurso para recoger, una obra para construir o un enemigo para atacar.</p>
  <p>${icon(Move)} Arrastrá con un dedo para mover la vista y separá dos para acercarla. El minimapa te lleva a cualquier punto.</p>`
      : `<p>${icon(MousePointerClick)} Clic para seleccionar, arrastrá para formar un grupo. Mayús suma unidades. Clic derecho para mover, recoger, construir o atacar. Con Mayús, esa orden espera a que terminen la anterior.</p>
- <p>${icon(Move)} Llevá el mouse al borde del mapa o arrastrá con el botón central. La rueda acerca y el minimapa te lleva a cualquier punto. También andan WASD y las flechas.</p>`
+ <p>${icon(Move)} Llevá el mouse al borde del mapa o arrastrá con el botón central. La rueda acerca y el minimapa te lleva a cualquier punto. También andan las flechas y, cuando no dirigís la tropa, WASD.</p>`
  }
  <p>${icon(Pickaxe)} Mandá peones a una granja, frutales, monte, oro o piedra. Poné varios en una obra para acelerarla. Las casas aumentan tu límite hasta 60.</p>
  <p>${icon(Flag)} Seleccioná la comandancia o un cuartel y ${byTouch() ? "tocá un lugar" : "hacé clic derecho"} para fijar el destino de las próximas unidades. Los peones pueden ir directo a trabajar o reparar. ${byTouch() ? "Tocá un puesto de la cola para cancelarlo." : "Clic en un puesto de la cola para cancelarlo. Mayús + clic entrena hasta cinco."}</p>
- <p>${icon(Swords)} Entrená soldados en el cuartel. ${byTouch() ? "Con Ejército los seleccionás a todos, y con Asaltar atacan." : "Con G los seleccionás a todos y Asaltar para atacar."} Completá la movilización en la comandancia para desbloquear jinetes.</p>
+ <p>${icon(Swords)} Entrená soldados en el cuartel. ${byTouch() ? "Tocá Ejército o a un soldado para volver al mando de batalla. Tocá un peón o un edificio para ver sus órdenes." : "Con G los seleccionás a todos y pasás a las teclas de batalla. Con Asaltar atacan la comandancia."} Completá la movilización en la comandancia para desbloquear jinetes.</p>
+ ${battleHelp()}
  ${command()}
  ${
    byTouch()
@@ -2711,7 +2686,7 @@ function rules() {
  <p>${icon(Star)} Tu caudillo gana respeto peleando parejo, tratando bien a los vecinos y ayudando a las ciudades. No pega más fuerte: con 25 de respeto lo empieza a seguir una partida de bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Se cuentan con la tropa del pueblo, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel para ver cómo le va.</p>
  <p>${icon(Handshake)} Una nación que tiene tratado con vos y te tiene confianza te puede mandar auxiliares: jinetes que pelean con vos sin cobrar ni ocupar lugar. No son tuyos. Se vuelven a su tierra si se vence o se rompe el tratado, si te quedás sin comida o si cae la mitad.</p>
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
- <p>${icon(MousePointerClick)} En la batalla: ${byTouch() ? "tocá la tropa y después adónde va o a quién ataca. En un teléfono, abajo tenés un botón por cada tipo de tropa y tres órdenes: Atacar, Aguantar y Retirarse. Con los tres puntos aparecen las posturas y las formaciones. En las batallas grandes, cada figura representa a varios soldados. Arrastrá con un dedo para mover la vista y separá dos para acercarla." : "arrastrá para seleccionar, clic derecho para mover o atacar. Con Mayús, esa orden espera a que terminen la anterior. Q elige a los lanceros, W a los cañones, E a los fusileros y R a los jinetes, y la cámara va hasta ellos. Si mantenés apretada la letra, los sigue hasta que la soltás. G selecciona a todos. El mapa se mueve con las flechas o llevando el mouse al borde."}</p>
+ ${battleHelp()}
  ${command()}
  <p>${icon(Castle)} Las ciudades históricas se conquistan y le dan ventajas a toda tu facción. Los pueblos sólo se saquean: nadie te puede quitar uno.</p>
  <p>${icon(WheatOff)} A las ciudades históricas les pasan cosas: hambrunas, epidemias y motines, que las dejan con menos defensa mientras duran, y ferias, donde se cambia mejor. Se anuncian un día antes en el mapa. Desde la ficha de la ciudad podés mandar carretas con alimento u oro: si entre todos juntan lo que falta, termina antes. La guarnición no pierde a nadie.</p>
@@ -2964,7 +2939,7 @@ window.onkeydown = (e) => {
     const i = game.all(game.me).find((i) => w[i] === 7);
     if (i) center(i);
   }
-  if (k === "g" && !game.battle) army();
+  if (k === "g" && !commanding) return army();
   if (k === "i" && !game.battle) idle();
   if (k === "f1") {
     e.preventDefault();
@@ -3046,7 +3021,7 @@ function turn(t) {
     dt = Math.min(0.2, gap / 1000);
   last = t;
   // In a battle the letters go to the troops, and only the arrows move it.
-  const [dx, dz] = heading(keys, realm.on || !game?.battle);
+  const [dx, dz] = heading(keys, realm.on || !commanding);
   // A match against a person goes on behind any open panel.
   if (realm.on) {
     last = t;

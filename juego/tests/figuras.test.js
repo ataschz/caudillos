@@ -582,13 +582,15 @@ test("Lo que se lleva puesto entra en el recuadro de cada figura", () => {
   assert.equal(kept.size, 1);
   assert.deepEqual(s.reach(layer, 1, empty()), plain);
 });
-test("Quien queda fuera del cuadro da sombra, pero no se pinta en la celda de otro", () => {
-  // A stand-in for WebGL that only counts how many of each are drawn.
+
+/** Figures over a stand-in for WebGL that only counts how many of each are drawn,
+ * with a lancer already here. */
+function counting(most = 4096) {
   const drawn = {};
   let using;
   const gl = new Proxy(
     {
-      getParameter: () => 4,
+      getParameter: () => most,
       useProgram: (p) => (using = p),
       drawElementsInstanced: (_, count, type, from, many) =>
         (drawn[using] = (drawn[using] ?? 0) + many),
@@ -617,17 +619,41 @@ test("Quien queda fuera del cuadro da sombra, pero no se pinta en la celda de ot
     { x: 0, z: 0, ex: 7, ey: 5, canvas: { width: 700, height: 500 } },
     false,
   );
+  return { drawn, figures };
+}
+const LANCER = { rider: "lancero", team: [1, 1, 1], coat: [1, 1, 1] };
+const STILL = { dt: 0.03, moved: 0, pace: 0 };
+test("Quien queda fuera del cuadro da sombra, pero no se pinta en la celda de otro", () => {
+  const { drawn, figures } = counting();
   // Two in sight and three just past the right edge.
   for (const px of [-2, 2, 9, 9.5, 10])
-    figures.add(
-      { px, pz: 0, seed: 0.3, angle: 0 },
-      { rider: "lancero", team: [1, 1, 1], coat: [1, 1, 1] },
-      { dt: 0.03, moved: 0, pace: 0 },
-    );
+    figures.add({ px, pz: 0, seed: 0.3, angle: 0 }, LANCER, STILL);
   figures.layout();
   figures.render();
   assert.equal(figures.items.length, 5);
   assert.equal(figures.shown, 2);
   assert.equal(drawn.sun, 5);
   assert.equal(drawn.body, 2);
+});
+test("Con cientos por lado nadie queda sin cuerpo", () => {
+  const crowd = (figures, n) =>
+    Array.from({ length: n }, (_, i) =>
+      figures.add(
+        { px: (i % 40) / 4 - 5, pz: (i % 23) / 4 - 3, seed: 0.3, angle: 0 },
+        LANCER,
+        STILL,
+      ),
+    );
+  let { drawn, figures } = counting();
+  crowd(figures, 1201);
+  figures.layout();
+  figures.render();
+  assert.equal(drawn.sun, 1201);
+  assert.equal(drawn.body, 1201);
+  // On a card with no room for so many, the rest are told to be the flat ones.
+  ({ drawn, figures } = counting(1024));
+  assert.equal(crowd(figures, 1201).filter(Boolean).length, 1024);
+  figures.layout();
+  figures.render();
+  assert.equal(drawn.body, 1024);
 });

@@ -5,15 +5,16 @@ namespace dominios
 /// Orders a group in loose ranks. Identifiers sit in aux from IDS onwards.
 const IDS: u64 = 9001
 fn march(mut w: [f64], mut aux: [f64], count: u64, j: u64, x: f64, z: f64) {
+    let list = ids(aux)
     if j == 0 && ranked(w) && !pressed(w,aux,count) {
         let men: u64 = 0
-        for n in 0..count { if soldier(w,aux[IDS+n].to_u64()) { men += 1 } }
+        for n in 0..count { if soldier(w,aux[list+n].to_u64()) { men += 1 } }
         if men > 0 && men == count { parade(mut w,mut aux,count,x,z); return }
     }
     let movers: u64 = 0
     let wide: f64 = 0.0
     for n in 0..count {
-        let i = aux[IDS+n].to_u64()
+        let i = aux[list+n].to_u64()
         if mobile(w,i) {
             movers += 1
             if w[i] > 1.0 { wide += wider(w[i+13]) }
@@ -26,7 +27,7 @@ fn march(mut w: [f64], mut aux: [f64], count: u64, j: u64, x: f64, z: f64) {
     let gap = GAP+wide/movers.to_f64()
     let place: u64 = 0
     for n in 0..count {
-        let i = aux[IDS+n].to_u64()
+        let i = aux[list+n].to_u64()
         if mobile(w,i) {
             let own = j > 0 && w[j+1] == w[i+1]
             // Only workers gather, build or repair, and nobody attacks a friend.

@@ -19,7 +19,7 @@ Una sola ciudad tiene que alcanzar para jugar, y fundar otra no puede ser la for
 | Los que se entrenan o se especializan            | Sí, una sola vez. Especializar no suma a nadie                         |
 | Los heridos de la tropa                          | Sí, porque vuelven a la tropa. Los vecinos heridos no                  |
 | Los que prestaste a un amigo, peleen o esperen   | Sí, para quien los mandó                                               |
-| Los que te prestaron                             | No. Tienen su propio tope, en [auxilio.md](auxilio.md)                 |
+| Los que te prestaron                             | No. Son del límite de quien los manda, en [auxilio.md](auxilio.md)     |
 | Los cañones                                      | Sus 3 artilleros cada uno                                              |
 | La partida del caudillo                          | No. No se reclutan, son 12 como mucho y tienen su límite en el respeto |
 | Los vecinos con lanza                            | No. Siguen siendo gente del pueblo                                     |

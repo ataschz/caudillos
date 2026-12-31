@@ -23,20 +23,42 @@ fn fit(w: [f64], team: f64, x: f64, z: f64) -> bool {
     let (d,_) = beyond(plan_x(x),plan_z(z))
     d < -0.7
 }
-/// Next free place of a formation that faces the enemy along the diagonal.
+/// Next free place of a formation that faces the enemy along the diagonal, 14
+/// abreast unless they are many: see draw_up.
 fn rankfile(w: [f64], team: f64, slot: u64, ahead: f64) -> (f64, f64) {
     let s = 1.0-2.0*team
-    let col = (slot%14).to_f64()-6.5
-    let row = (slot/14).to_f64()
+    let cols = files(w,team)
+    let near = squeeze(w,team)
+    let col = ((slot%cols).to_f64()-(cols.to_f64()-1.0)/2.0)*near
+    let row = (slot/cols).to_f64()*near
     let a = ahead-row*1.05
     let ux: f64 = 0.68
     let uz: f64 = -0.733
     (s*(-13.0+ux*a-uz*col*0.98),s*(14.0+uz*a+ux*col*0.98))
 }
+/// Up to where a side looks for places. A large one, along the whole field.
+fn last_place(w: [f64], team: f64, usual: u64) -> u64 {
+    let cols = files(w,team)
+    if cols == 14 { usual } else { cols*DEEPEST }
+}
+/// The first of the next row.
+fn next_row(w: [f64], team: f64, slot: u64) -> u64 {
+    let cols = files(w,team)
+    (slot+cols-1)/cols*cols
+}
 fn muster(mut w: [f64], team: f64, k: f64, count: f64, from: u64, ahead: f64) -> u64 {
     let slot = from
     let left = count
-    while left > 0.0 && slot < from+400 {
+    let end = last_place(w,team,from+400)
+    let since = left
+    while left > 0.0 {
+        if slot >= end {
+            // Nobody is left out: they share a place, and make room for each other.
+            if files(w,team) == 14 || left == since { return slot }
+            since = left
+            slot = 0
+        }
+
         let (x,z) = rankfile(w,team,slot,ahead)
         slot += 1
         if fit(w,team,x,z) {
@@ -90,8 +112,9 @@ fn town(mut w: [f64], aux: [f64], t: u64, team: f64, country: bool) {
 /// lancers, riflemen, riders; then 1 for a settlement and its ten levels. Its
 /// militia comes after what reckon writes: see milicia.blood.
 @export("deploy")
-pub fn deploy(mut w: [f64], mut aux: [f64]) {
+pub fn deploy(mut w: [f64], aux: [f64]) {
     for slot in mut w { slot = 0.0 }
+    measure(mut w)
     w[0] = 32.0
     w[28] = aux[IDS]+1.0
     w[30] = BATTLE_TIME
@@ -114,11 +137,12 @@ pub fn deploy(mut w: [f64], mut aux: [f64]) {
             enclose(mut w,aux[IDS+ENCLOSED])
         }
     }
+    fence_yard(mut w)
     for side in 0..2u64 {
         let team = side.to_f64()
         let s = IDS+1+side*6
         let front: f64 = if side == 1 { 9.5 } else { 5.0 }
-        hold_back(mut w,mut aux,s)
+        draw_up(mut w,team,aux[s+3]+aux[s+4]+aux[s+5]+levies(aux,s),aux[IDS+GUNS+side],front)
         if aux[s+2] > 0.0 {
             let leader = muster(mut w,team,4.0,1.0,90,front)
             w[base(team)+10] = w[3]
@@ -127,11 +151,11 @@ pub fn deploy(mut w: [f64], mut aux: [f64]) {
         let astride = riding(aux,s)
         let next = muster(mut w,team,2.0,aux[s+3]-astride,0,front)
         if side == 1 { next = neighbours(mut w,team,aux[IDS+CALLED],next,front) }
-        next = muster(mut w,team,3.0,aux[s+4],((next+13)/14)*14,front)
-        next = muster(mut w,team,4.0,aux[s+5]-friends(aux,s),((next+13)/14)*14,front)
+        next = muster(mut w,team,3.0,aux[s+4],next_row(w,team,next),front)
+        next = muster(mut w,team,4.0,aux[s+5]-friends(aux,s),next_row(w,team,next),front)
         next = mounted(mut w,team,astride,next,front)
         next = allied(mut w,aux,s,next,front)
-        batteries(mut w,team,aux[IDS+GUNS+side],((next+13)/14)*14,front)
+        batteries(mut w,team,aux[IDS+GUNS+side],next_row(w,team,next),front)
     }
     census(mut w)
     unveil(mut w)
@@ -165,8 +189,8 @@ fn soldiers(w: [f64], team: f64) -> f64 {
 /// Who still resists: soldiers and, for the defence, watchtowers.
 fn verdict(mut w: [f64]) {
     if w[2] != 0.0 { return }
-    if soldiers(w,0.0)+waiting(w,0.0) == 0.0 || w[1] >= w[30] { w[2] = 2.0; return }
-    if soldiers(w,1.0)+waiting(w,1.0) == 0.0 && first(w,1.0,8.0) == 0 { w[2] = 1.0 }
+    if soldiers(w,0.0) == 0.0 || w[1] >= w[30] { w[2] = 2.0; return }
+    if soldiers(w,1.0) == 0.0 && first(w,1.0,8.0) == 0 { w[2] = 1.0 }
 }
 
 /// Whom to go for, of those his side knows about.
@@ -177,7 +201,7 @@ fn prey(w: [f64], i: u64) -> (u64, f64) {
     let trees = wooded(w)
     let j: u64 = 32
     while j < w[0].to_u64() {
-        if w[j] > 0.0 && w[j+1] == 1.0-w[i+1] && (w[j] <= 5.0 || w[j] == 8.0) && !homebound(w,j) && (!fog || w[mark(j)] > 0.0) {
+        if w[j] > 0.0 && w[j+1] == 1.0-w[i+1] && (w[j] <= 5.0 || w[j] == 8.0) && !homebound(w,j) && (!fog || w[mark(w,j)] > 0.0) {
             // Who is farther in one axis alone cannot be nearer.
             let dx = w[j+2]-w[i+2]
             let dz = w[j+3]-w[i+3]
@@ -201,7 +225,7 @@ const LINE_Z: f64 = -7.0
 /// With woods, the riders of both leave whoever is in one to the infantry, and a
 /// part of the defence waits in ambush there: see monte.blood.
 fn lieutenant(mut w: [f64], team: f64) {
-    let ours = soldiers(w,team)+waiting(w,team)
+    let ours = soldiers(w,team)
     let theirs = sighted(w,team)
     if team == 0.0 && w[1] > 20.0 && ours > 0.0 && ours*5.0 < theirs {
         w[2] = 2.0
@@ -297,8 +321,6 @@ fn command_battle(mut w: [f64], mut aux: [f64]) {
     w[29] = w[1]+1.0
     turn_back(mut w,0.0)
     turn_back(mut w,1.0)
-    relieve(mut w,0.0)
-    relieve(mut w,1.0)
     // They change formation every ten seconds at most.
     if w[1].to_u64()%10 < 2 {
         if w[15] == 1.0 { adapt(mut w,mut aux,0.0) }
@@ -324,7 +346,7 @@ test "Two lieutenants fight a battle to its end and the larger army wins" {
         aux[IDS+11] = 3.0
         aux[IDS+12] = 0.0
         aux[IDS+13] = 0.0
-        deploy(mut w,mut aux)
+        deploy(mut w,aux)
         assert soldiers(w,0.0) == 29.0
         assert soldiers(w,1.0) == 8.0
         let step: u64 = 0

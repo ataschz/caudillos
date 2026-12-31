@@ -384,7 +384,7 @@ describe("The cities", { concurrency: 4 }, () => {
     );
   });
 
-  test("Whoever never got to fight leaves a falling city whole", async (t) => {
+  test("A whole garrison falls with its city, but not the help that came late", async (t) => {
     const all = [100, 60, 20];
     const { ask, reopen, world } = await open(t, {
       ruler: 1,
@@ -403,10 +403,9 @@ describe("The cities", { concurrency: 4 }, () => {
     await reopen(arrive());
     const [fight] = (await ask(0)).battles;
     await world("entrar", { id: fight.id, seat: seat(0, 2) });
-    // All of them go out, though not all fit at once.
-    assert.ok(sum(all) > rule(26, 1));
+    // All of them go out, however many they are.
+    assert.ok(sum(all) > 110);
     assert.deepEqual(at(await ask(1), 4).troops.slice(0, 3), [0, 0, 0]);
-    const fresh = [30, 20, 5];
     // Help comes when it has begun.
     await ask(1, {
       hero: false,
@@ -426,7 +425,6 @@ describe("The cities", { concurrency: 4 }, () => {
         // The comandancia fell while some were still fighting.
         foe: [34, 21, 5],
         foeHero: false,
-        fresh,
         guns: [0, 0],
         hero: false,
         left: [30, 20, 10],
@@ -442,11 +440,9 @@ describe("The cities", { concurrency: 4 }, () => {
     assert.deepEqual(more, []);
     assert.equal(home.kind, "vuelta");
     // Those who fought are lost, and nobody comes from nowhere.
-    const [a, ...others] = fresh;
-    assert.deepEqual(home.troops, [a + 6, ...others, 0, 0]);
-    // Each group is told on its own.
+    assert.deepEqual(home.troops, [6, 0, 0, 0, 0]);
     const told = (kind) => state.reports.find((r) => r.kind === kind)?.troops;
-    assert.deepEqual(told("sobra"), [...fresh, 0, 0]);
+    assert.deepEqual(told("sobra"), undefined);
     assert.deepEqual(told("tarde"), [6, 0, 0, 0, 0]);
     assert.deepEqual(
       at(await ask(0), 4).troops.slice(0, 3),

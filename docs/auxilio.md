@@ -6,20 +6,20 @@ Desde un grupo de la charla se pueden pedir soldados para defender un pueblo, ig
 
 ## Cómo funciona
 
-| Qué                | Cómo                                                                                                                                                                                   |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Quién              | Caudillos de la misma facción, en el mismo mundo y en el mismo grupo. Con la protección de principiante se puede pedir, pero no mandar.                                                |
-| A quién se manda   | Lanceros, fusileros y jinetes con su caballo. Ni el caudillo, ni su partida, ni cañones, ni caballos sueltos.                                                                          |
-| Quién los dirige   | El dueño del pueblo, en la batalla. No puede atacar con ellos, mandarlos a otro lado ni despedirlos.                                                                                   |
-| Quién los mantiene | Comen del galpón que defienden. El sueldo lo paga el pueblo que los mandó, y ahí siguen ocupando su lugar.                                                                             |
-| Cuánto se quedan   | 48 horas. Un pedido nuevo de ese pueblo las renueva. Quien los mandó los llama cuando quiere, y quien los tiene los puede mandar de vuelta. En medio de una batalla no se mueve nadie. |
-| Qué ve cada uno    | Quien los manda sabe dónde están y cómo les fue. No ve el pueblo, ni lo que hay cerca, ni quién viene.                                                                                 |
+| Qué                | Cómo                                                                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Quién              | Caudillos de la misma facción, en el mismo mundo y en el mismo grupo. Con la protección de principiante se puede pedir, pero no mandar. |
+| A quién se manda   | Lanceros, fusileros y jinetes con su caballo. Ni el caudillo, ni su partida, ni cañones, ni caballos sueltos.                           |
+| Quién los dirige   | El dueño del pueblo, en la batalla. No puede atacar con ellos, mandarlos a otro lado ni despedirlos.                                    |
+| Quién los mantiene | Comen del galpón que defienden. El sueldo lo paga el pueblo que los mandó, y ahí siguen ocupando su lugar.                              |
+| Cuánto se quedan   | Hasta que quien los mandó los llame o quien los tiene los mande de vuelta. No hay plazo. En medio de una batalla no se mueve nadie.     |
+| Qué ve cada uno    | Quien los manda sabe dónde están y cómo les fue. No ve el pueblo, ni lo que hay cerca, ni quién viene.                                  |
 
 Se van solos si el pueblo se queda sin comida, si no hay oro para pagarles o si alguno cambia de facción. No pasan hambre ni desertan.
 
 ## En la batalla
 
-- En la defensa pelean 110 a la vez. Si entre todos son más, el resto espera atrás y va entrando a medida que caen los de adelante ([reservas.md](reservas.md)).
+- En la defensa pelean todos a la vez, los propios y los prestados ([aforo.md](aforo.md)).
 - Pelean con las armas del pueblo que defienden, porque un bando lleva un solo equipo. Los vecinos con lanza salen igual que antes.
 - Si nadie dirige, la batalla se resuelve sola contando a todos.
 - Las bajas se reparten en proporción a cuántos puso cada uno, por tipo de tropa.
@@ -46,7 +46,7 @@ Al tocar un pueblo ajeno de la propia facción, el panel tiene **Mandar a defend
 | Qué              | Cómo                                                                                                                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A qué pueblos    | Los de un caudillo de la misma facción que uno ya conoce. Si es enemigo, propio, está vacío o no se conoce, el servidor contesta lo mismo, para que el error no sirva para espiar.                     |
-| Cuántos          | Hasta 110 por pueblo, sumando los de todos y los que vienen. Es una defensa completa. No cuentan para los 55 que se pueden pedir. Al que no entra, el servidor no le dice cuántos hay.                 |
+| Cuántos          | Los que se quieran. No cuentan para los que se pidieron.                                                                                                                                               |
 | Qué comen        | Solo los víveres que les dio su pueblo al salir, en el camino y allá. Quien los recibe no gasta nada. El panel propone ida, vuelta y un día allá, y no deja salir sin lo que hace falta para llegar.   |
 | Cuánto se quedan | Mientras les dure la comida. Quien los mandó ve hasta cuándo puede llamarlos sin que se muera nadie.                                                                                                   |
 | Si se termina    | Salen de vuelta. Aguantan 2 horas del mundo sin comer; después muere por hora el 10 % de los que eran, y a las 12 horas no queda nadie. Llega un parte con los que murieron.                           |
@@ -57,40 +57,12 @@ Al tocar un pueblo ajeno de la propia facción, el panel tiene **Mandar a defend
 
 También se van si no hay oro para el sueldo en su pueblo o si alguno de los dos cambia de facción. En el camino no pelean: en un puesto con peaje, pagan o lo rodean.
 
-**Por qué 110.** Sin tope, cada soldado de más adentro le costaba al que ataca cerca de uno y medio. La tropa afuera come lo mismo que en su casa, así que la comida no frenaba a una facción organizada. Lo simulamos con batallas que se resuelven solas, 2.000 series por renglón, ataques seguidos de 90 y tropa en partes iguales. Los caídos son los del que ataca hasta vaciar el pueblo:
-
-| Sin pedir adentro | Pueblo de nivel 5, 54 propios | Pueblo de nivel 8, 90 propios |
-| ----------------- | ----------------------------- | ----------------------------- |
-| 0                 | 1 ataque, 33 caídos           | 2 ataques, 101 caídos         |
-| **110, el tope**  | 3 ataques, 200 caídos         | 4 ataques, 261 caídos         |
-| 110 y 55 pedidos  | 4 ataques, 284 caídos         | 5 ataques, 342 caídos         |
-| 300               | 6 ataques, 485 caídos         | 7 ataques, 542 caídos         |
-| 600               | 12 ataques, 929 caídos        | 12 ataques, 986 caídos        |
-
-**Los relevos** no tienen una regla aparte: los que vienen ya ocupan su lugar, así que con el pueblo lleno hay que esperar a que se vayan algunos.
+**Por qué no hay tope.** Hubo uno de 110 por pueblo. Se sacó el 30 de diciembre de 2026: si alguien quiere mandar toda su tropa a defender a un aliado, la manda. Lo que frena es lo que cuesta. Esa tropa no está en su casa, come víveres que salieron de ahí y hay que seguir pagándole. Con batallas que se resuelven solas y ataques seguidos de 90, un pueblo de nivel 5 con 54 propios caía al primero; con 300 más adentro hacían falta 6 ataques, y con 600, 12.
 
 Los números están al final de [reglas/auxilio.blood](../reglas/auxilio.blood) y los límites en [arrimo.ts](../servidor/src/arrimo.ts).
 
-## El tope
+## Sin tope ni plazo
 
-Vale para la tropa que se pide desde un grupo.
+Un pueblo puede pedir los soldados que quiera. Al pedido le faltan los que se pidieron menos los que ya están y los que vienen. Hasta el 30 de diciembre de 2026 entraban 55 por pueblo y se iban solos a las 48 horas. A los que estaban ese día tampoco se les vence el plazo.
 
-Un pueblo puede tener **55 soldados prestados**, sumando los que están, los que vienen y los que esperan adentro. Son la mitad de una defensa completa. Sin contar a los que esperan, una facción grande podría dejar cientos en un pueblo y no habría forma de tomarlo.
-
-Está en un solo lugar, `LENT` en [reglas/auxilio.blood](../reglas/auxilio.blood), y las horas en `LOAN`, al lado.
-
-Lo medimos con las cuentas del juego, 3.000 veces por renglón. Ataca un ejército de 110 con partes iguales de cada tropa, una y otra vez, hasta que el pueblo cae:
-
-| Tropa propia | Prestada | Frena el primer ataque | Ataques que aguanta | Bajas del atacante |
-| ------------ | -------- | ---------------------- | ------------------- | ------------------ |
-| 30           | 0        | 0 %                    | 0                   | 11                 |
-| 30           | 55       | 10 %                   | 0,1                 | 52                 |
-| 30           | 165      | 69 %                   | 1,2                 | 167                |
-| 60           | 0        | 0 %                    | 0                   | 28                 |
-| 60           | 55       | 73 %                   | 0,7                 | 105                |
-| 60           | 165      | 70 %                   | 1,3                 | 183                |
-| 110          | 0        | 76 %                   | 0,8                 | 104                |
-| 110          | 55       | 70 %                   | 1,0                 | 142                |
-| 110          | 165      | 70 %                   | 1,6                 | 216                |
-
-Con 55 prestados, un pueblo a medio defender se vuelve difícil. Uno casi vacío sigue cayendo, y a uno lleno le agrega poco. Las diferencias de unos pocos puntos entre renglones son azar.
+Como no se van solos, siguen comiendo del galpón que defienden y cobrando de su pueblo hasta que alguno de los dos los haga volver.

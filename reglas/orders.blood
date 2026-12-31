@@ -46,16 +46,17 @@ pub fn issue(mut w: [f64], mut aux: [f64], team: f64, op: u32, count: u32, targe
         return 1.0
     }
     // Units may die or change hands while an order travels. Keep what remains.
+    let list = ids(aux)
     let kept: u64 = 0
-    let asked = std.num.min(count.to_u64(),248u64)
+    let asked = std.num.min(count.to_u64(),PLACES+spare(w))
     for n in 0..asked {
-        if owned(w,aux[IDS+n],team) && !homebound(w,aux[IDS+n].to_u64()) {
-            aux[IDS+kept] = aux[IDS+n]
+        if owned(w,aux[list+n],team) && !homebound(w,aux[list+n].to_u64()) {
+            aux[list+kept] = aux[list+n]
             kept += 1
         }
     }
     if kept == 0 { return -1.0 }
-    let i = aux[IDS].to_u64()
+    let i = aux[list].to_u64()
     let j = target.to_u64()
     if j != 0 && !(j >= 32 && j < w[0].to_u64() && (j-32)%24 == 0 && w[j] > 0.0) { return -1.0 }
     // Nobody can be sent against someone his side does not see.
@@ -70,7 +71,7 @@ pub fn issue(mut w: [f64], mut aux: [f64], team: f64, op: u32, count: u32, targe
     if op == 10 {
         march(mut w,mut aux,kept,0,px,pz)
         for n in 0..kept {
-            let unit = aux[IDS+n].to_u64()
+            let unit = aux[list+n].to_u64()
             if soldier(w,unit) { w[unit+22] = 2.0 }
         }
         return 1.0
@@ -79,7 +80,7 @@ pub fn issue(mut w: [f64], mut aux: [f64], team: f64, op: u32, count: u32, targe
         if !(k == 0.0 || k == 1.0 || k == 2.0 || k == 3.0) { return -1.0 }
         let done: f64 = -1.0
         for n in 0..kept {
-            let unit = aux[IDS+n].to_u64()
+            let unit = aux[list+n].to_u64()
             if soldier(w,unit) { posture(mut w,unit,k); done = 1.0 }
         }
         return done
@@ -91,7 +92,7 @@ pub fn issue(mut w: [f64], mut aux: [f64], team: f64, op: u32, count: u32, targe
     }
     if op == 3 {
         for n in 0..kept {
-            let unit = aux[IDS+n].to_u64()
+            let unit = aux[list+n].to_u64()
             if mobile(w,unit) { send(mut w,unit,0,0.0,0.0,false) }
         }
         return 1.0

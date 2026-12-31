@@ -14,8 +14,9 @@
 /// In soldiers on the march 23 goes below zero: see filas.blood.
 /// Keeping rally orders separate from 7 lets a citadel keep firing.
 /// Team header +9 is the talent, +10 the mounted leader generation.
-/// Slots 6000 onward hold projectiles, and from SEEN what each side sees of the
-/// other. Header 28..31 belong to the map and rival.
+/// Slots 6000 onward hold projectiles, and from 7936 what each side sees of the
+/// other. With more than 248 bodies all that moves on: see aforo.blood. Header
+/// 28..31 belong to the map and rival.
 ///
 /// The auxiliary buffer keeps what a frame needs but a save does not: positions
 /// before the step in 0..6000, events from 6000, a list of identifiers from IDS
@@ -58,7 +59,7 @@ fn life(k: f64) -> f64 {
 fn spawn(mut w: [f64], k: f64, team: f64, x: f64, z: f64) -> u64 {
     let i: u64 = 32
     while i < w[0].to_u64() && w[i] != 0.0 { i += 24 }
-    if i+24 > 6000 || i+24 > w.len() { return 0 }
+    if i+24 > shots(w) || i+24 > w.len() { return 0 }
     if i == w[0].to_u64() { w[0] += 24.0 }
     for n in 0..24u64 { w[i+n] = 0.0 }
     w[i] = k
@@ -76,7 +77,7 @@ fn spawn(mut w: [f64], k: f64, team: f64, x: f64, z: f64) -> u64 {
     if k >= 2.0 && k <= 4.0 { w[i+12] = 1.0 }
     w[3] += 1.0
     w[i+19] = w[3]
-    if w.len() > SEEN { w[mark(i)] = 0.0 }
+    if w.len() > seen(w) { w[mark(w,i)] = 0.0 }
     i
 }
 
@@ -174,6 +175,7 @@ fn buy(mut w: [f64], i: u64, k: f64, x: f64, z: f64) -> f64 {
 /// Nearest enemy in sight and within reach, or 0. With a leash, only who can do harm (men,
 /// towers and the comandancia) and stands within that distance of the post.
 fn closest(w: [f64], i: u64, reach: f64, leash: f64) -> u64 {
+    if squared(w) { return nearby(w,i,reach,leash) }
     let j: u64 = 32
     let best: u64 = 0
     let limit = reach + 0.01
@@ -193,7 +195,7 @@ fn closest(w: [f64], i: u64, reach: f64, leash: f64) -> u64 {
             let dz = w[j+3]-z
             if dx < far && -dx < far && dz < far && -dz < far {
                 let d = distance(w,i,j)-w[j+6]
-                if d < limit && (!fog || w[mark(j)] == 2.0) && (leash == 0.0 || (harmful(w[j]) && !astray(w,i,j,leash))) && !(wary && d > 1.5 && among(w,j)) && !(shut && walled(w,x,z,w[j+2],w[j+3])) {
+                if d < limit && (!fog || w[mark(w,j)] == 2.0) && fair(w,i,j,d,leash,wary,shut) {
                     limit = d
                     best = j
                 }
@@ -202,6 +204,10 @@ fn closest(w: [f64], i: u64, reach: f64, leash: f64) -> u64 {
         j += 24
     }
     best
+}
+/// Whether a soldier would go for that one, who is that far.
+fn fair(w: [f64], i: u64, j: u64, d: f64, leash: f64, wary: bool, shut: bool) -> bool {
+    (leash == 0.0 || (harmful(w[j]) && !astray(w,i,j,leash))) && !(wary && d > 1.5 && among(w,j)) && !(shut && walled(w,w[i+2],w[i+3],w[j+2],w[j+3]))
 }
 fn harmful(k: f64) -> bool { k <= 5.0 || k == 8.0 }
 /// Whether j, that may be the soldier himself, is that far from his post.
@@ -321,9 +327,10 @@ fn produce(mut w: [f64], i: u64, dt: f64) {
 // A projectile keeps its original trajectory even if its shooter dies.
 // The generation prevents an arrow from striking a replacement in a reused slot.
 fn shoot(mut w: [f64], i: u64, j: u64, power: f64, d: f64) {
-    let p: u64 = 6000
-    while p < SEEN && w[p] > 0.0 { p += 8 }
-    if p >= SEEN { return }
+    let p = shots(w)
+    let end = seen(w)
+    while p < end && w[p] > 0.0 { p += 8 }
+    if p >= end { return }
     let flight = std.num.max(0.15,d/17.0)
     w[p] = flight
     w[p+1] = j.to_f64()
@@ -340,8 +347,9 @@ fn shoot(mut w: [f64], i: u64, j: u64, power: f64, d: f64) {
 }
 
 fn impacts(mut w: [f64], dt: f64) {
-    let p: u64 = 6000
-    while p+8 <= w.len() && p < SEEN {
+    let p = shots(w)
+    let end = seen(w)
+    while p+8 <= w.len() && p < end {
         if w[p] > 0.0 {
             w[p] -= dt
             if w[p] <= 0.0 && w[p+1] < 0.0 { burst(mut w,p) }
@@ -458,49 +466,60 @@ fn act(mut w: [f64], i: u64, dt: f64) {
     w[i+3] += w[i+15]*dt
 }
 
+/// Where somebody at x z ends up because of j, whom he may not even touch.
+fn shoved(w: [f64], i: u64, j: u64, reach: f64, x: f64, z: f64) -> (f64, f64) {
+    if w[j] <= 0.0 || j == i || w[j] == STAKES { return (x,z) }
+    let room = reach+w[j+6]
+    let dx = x-w[j+2]
+    let dz = z-w[j+3]
+    if dx >= room || -dx >= room || dz >= room || -dz >= room { return (x,z) }
+    let d = std.f64.sqrt(sq(dx)+sq(dz))
+    let overlap = w[i+6]+w[j+6]-d
+    let push: f64 = 0.0
+    if overlap > 0.0 { push = if w[j] <= 4.0 { overlap*0.48 } else { overlap } }
+    else if d < room && w[j+1] == w[i+1] && w[j] <= 4.0 { push = (room-d)*0.3 }
+    if push <= 0.0 { return (x,z) }
+    if d > 0.0001 { (x+dx*push/d,z+dz*push/d) } else { (x+push,z) }
+}
 fn separate(mut w: [f64], i: u64) {
+    // Who is open also keeps away, gently, from his own. One step in four will do.
+    let reach = w[i+6]
+    if w[i+13] > 0.0 && w[i] > 1.0 && ((w[1]*20.0).to_u64()+i/24)%4 == 0 { reach += SPREAD*std.num.max(0.0,formed(w[i+13])) }
+    if squared(w) && elbow(mut w,i,reach) { return }
     let j: u64 = 32
     let end = w[0].to_u64()
     let x = w[i+2]
     let z = w[i+3]
-    // Who is open also keeps away, gently, from his own. One step in four will do.
-    let reach = w[i+6]
-    if w[i+13] > 0.0 && w[i] > 1.0 && ((w[1]*20.0).to_u64()+i/24)%4 == 0 { reach += SPREAD*std.num.max(0.0,formed(w[i+13])) }
     while j < end {
         let room = reach+w[j+6]
         let dx = x-w[j+2]
         if dx < room && -dx < room {
-            let dz = z-w[j+3]
-            if dz < room && -dz < room && w[j] > 0.0 && j != i && w[j] != STAKES {
-                let d = distance(w,i,j)
-                let overlap = w[i+6]+w[j+6]-d
-                let push: f64 = 0.0
-                if overlap > 0.0 { push = if w[j] <= 4.0 { overlap*0.48 } else { overlap } }
-                else if d < room && w[j+1] == w[i+1] && w[j] <= 4.0 { push = (room-d)*0.3 }
-                if push > 0.0 {
-                    if d > 0.0001 {
-                        x += dx*push/d
-                        z += dz*push/d
-                    } else { x += push }
-                    w[i+2] = x
-                    w[i+3] = z
-                }
-            }
+            let (a,b) = shoved(w,i,j,reach,x,z)
+            x = a
+            z = b
         }
         j += 24
     }
+    w[i+2] = x
+    w[i+3] = z
 }
 
 fn tick(mut w: [f64], dt: f64) {
     w[1] += dt
     impacts(mut w,dt)
+    take_squares(mut w)
+    let squares = squared(w)
     let i: u64 = 32
     let end = w[0].to_u64()
     while i < end {
         let k = w[i]
         if k > 0.0 && w[i+4] > 0.0 && w[i+11] <= 0.0 {
             if k == 5.0 || k == 7.0 { produce(mut w,i,dt) }
-            if k <= 5.0 || k == 8.0 { act(mut w,i,dt) }
+            if squares && k <= 4.0 {
+                let at = square(w[i+2],w[i+3])
+                act(mut w,i,dt)
+                change_square(mut w,i,at)
+            } else if k <= 5.0 || k == 8.0 { act(mut w,i,dt) }
         }
         i += 24
     }
@@ -521,7 +540,11 @@ fn tick(mut w: [f64], dt: f64) {
                 j += 24
             }
         }
-        if w[i] > 0.0 && w[i] <= 4.0 { separate(mut w,i) }
+        if w[i] > 0.0 && w[i] <= 4.0 {
+            let at = if squares { square(w[i+2],w[i+3]) } else { 0 }
+            separate(mut w,i)
+            if squares { change_square(mut w,i,at) }
+        }
         i += 24
     }
     census(mut w)
@@ -624,15 +647,18 @@ pub fn advance(mut w: [f64], mut aux: [f64], mut g: [u16], dt: f64) -> f64 {
         if command_rival(mut w,mut aux) { report(mut aux,1.0,0.0,0.0,0.0) }
     }
     survey(w,mut aux,mut g)
-    for n in 0..6000u64 { aux[n] = w[n] }
+    let old = before(aux)
+    let shots = shots(w)
+    for n in 0..shots { aux[old+n] = w[n] }
     let i: u64 = 32
     while i < w[0].to_u64() {
         if mobile(w,i) { steer(mut w,mut g,i) }
         i += 24
     }
     tick(mut w,dt)
-    let p: u64 = 6000
-    while p < SEEN {
+    let p = shots
+    let end = seen(w)
+    while p < end {
         if w[p] > 0.0 && w[p+7] == w[1] {
             i = w[p+6].to_u64()
             let e = report(mut aux,2.0,w[i+2],w[i+3],w[i])
@@ -643,11 +669,11 @@ pub fn advance(mut w: [f64], mut aux: [f64], mut g: [u16], dt: f64) -> f64 {
         p += 8
     }
     i = 32
-    while i < aux[0].to_u64() {
-        let k = aux[i]
+    while i < aux[old].to_u64() {
+        let k = aux[old+i]
         if k > 0.0 {
-            let x = aux[i+2]
-            let z = aux[i+3]
+            let x = aux[old+i+2]
+            let z = aux[old+i+3]
             if w[i] == 0.0 { report(mut aux,3.0,x,z,k) }
             else if w[i+18] == 3.0 && k != 3.0 && k != 5.0 && k != 8.0 && k != CANNON {
                 let j = w[i+7].to_u64()
@@ -699,7 +725,6 @@ pub fn command(mut w: [f64], op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
     if op == 13 { return eyes(w,a.to_u64()) }
     if op == 14 { return height(w,a,b) }
     if op == 16 { return spinney(w,a.to_u64(),b.to_u64()) }
-    if op == 17 { return waiting_of(w,a,b.to_u64()) }
     if op == 15 { return if grove(w,a,b) { 1.0 } else { 0.0 } }
     let i = a.to_u64()
     if op == 8 { return cancel_training(mut w,i,b.to_u64()) }

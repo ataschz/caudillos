@@ -71,7 +71,7 @@ test "Whoever follows is a handful, whatever the respect" {
     assert esteem(0.0) == 0.0 && esteem(24.9) == 0.0 && esteem(25.0) == 1.0 && esteem(60.0) == 2.0 && esteem(100.0) == 3.0
     for n in 1..4u64 { assert BANDS[n] > BANDS[n-1] }
     // Less than a quarter of an army, and they take the place of others in it.
-    assert BANDS[3]*4.0 < ARMY
+    assert BANDS[3]*4.0 < 90.0
     for l in 1..6u64 {
         let k = l.to_f64()
         assert turncoats(k) <= outlaws(k,2.0)+outlaws(k,3.0)+outlaws(k,4.0)

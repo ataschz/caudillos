@@ -808,22 +808,11 @@ function apart(battle: Battle, outcome: Outcome) {
   return {
     alone: {
       battle: { ...battle, foe: mine },
-      outcome: {
-        ...outcome,
-        foe: alive,
-        // Each waited in the same proportion.
-        fresh: outcome.fresh?.map((n, k) =>
-          Math.min(alive[k], Math.floor((n * mine[k]) / battle.foe[k]))
-        ) as Troops | undefined,
-      },
+      outcome: { ...outcome, foe: alive },
     },
     others,
   };
 }
-/** Whether a side is more than those who fight at once. It never was before there
- * were reserves, so the battles from then go on as they began. */
-const packed = ({ foe, trip, troops }: Battle) =>
-  heads(troops) + (trip.allied ?? 0) > rule(26, 0) || sum(foe) > rule(26, 1);
 /** Of some defenders, those who are not lent. */
 const own = (foe: Troops, aids: Aid[] = []) =>
   together(aids).map((n, k) => foe[k] - n) as Troops;
@@ -4169,7 +4158,7 @@ export class Mundo {
 
   /** Soldiers who are in a town go back to the plough. */
   private discharge(town: Town, order: Record<string, unknown>) {
-    if (!(naturals(order.troops, 3, 1000) && sum(order.troops as Troops))) {
+    if (!(naturals(order.troops, 3, 1e6) && sum(order.troops as Troops))) {
       return refuse("Elegí a quiénes licenciar.");
     }
     const troops = army(order.troops as Troops);
@@ -5079,7 +5068,7 @@ export class Mundo {
   /** Neighbours who come out when somebody attacks. */
   private summon(battle: Battle, town: Town) {
     const militia = town.owner
-      ? this.smithy.called(town.id, men(town.folk), battle.foe)
+      ? this.smithy.called(town.id, men(town.folk))
       : 0;
     if (militia) {
       battle.trip = { ...battle.trip, militia };
@@ -5280,7 +5269,6 @@ export class Mundo {
     if (stop) {
       refuse(stop);
     }
-    this.crowdOf(to, sum(troops));
     const chosen = army(troops);
     this.spare(from, chosen);
     const pass = order.paso === "rodear" ? "rodear" : "pagar";
@@ -5326,24 +5314,6 @@ export class Mundo {
       user: player.user,
     });
     this.note("tropa:sinpedir", now);
-  }
-
-  /** Whether some more that nobody asked for fit in a town, with those on their
-   * way. It does not say how many there are: that is for its owner to know. */
-  private crowdOf(town: Town, more: number) {
-    const most = rule(346);
-    if (more > most) {
-      refuse(`A un pueblo se le pueden mandar hasta ${most} sin que los pida.`);
-    }
-    const coming = this.heading(town.x, town.y).filter(
-      (m) => isLent(m) && m.trip.offered
-    );
-    const all = [...this.lent.in(town.id).filter(offered), ...coming];
-    if (more + sum(together(all)) > most) {
-      refuse(
-        `Con esa tropa pasa de ${most} soldados que no pidió, contando los que van. Mandá menos o esperá a que se vayan algunos.`
-      );
-    }
   }
 
   /** The town of somebody else of the same faction, if whoever asks knows it.
@@ -5494,33 +5464,16 @@ export class Mundo {
     const beat = HOUR / this.haste;
     const { rates } = this.live(town, now);
     const why = this.reasonToLeave(guest, town, rates, now);
-    if (why === "plazo" && !offered(guest)) {
-      const until = this.support.renewed(town, guest.since, now);
-      if (until) {
-        this.lent.keep({ ...guest, due: now + 1, since: now, until });
-        this.report(guest.owner, now, {
-          kind: "auxilio",
-          place: town.name,
-          que: "siguen",
-          troops: guest.troops,
-          until,
-          user: this.player(town.owner)?.user,
-        });
-        return;
-      }
-    }
     if (why) {
       this.dislodge(guest, why, now);
       return;
     }
     const lasts =
       rates[0] < 0 && !offered(guest) ? (town.res[0] / -rates[0]) * beat : beat;
+    const next = Math.ceil(now + Math.max(1, Math.min(beat, lasts)));
     this.lent.keep({
       ...guest,
-      due: Math.min(
-        guest.until,
-        Math.ceil(now + Math.max(1, Math.min(beat, lasts)))
-      ),
+      due: offered(guest) ? Math.min(guest.until, next) : next,
     });
   }
 
@@ -5561,7 +5514,7 @@ export class Mundo {
         return "sueldo";
       }
     }
-    return now >= guest.until ? "plazo" : undefined;
+    return;
   }
 
   /** They go back to their own, and both sides know why. */
@@ -5764,11 +5717,11 @@ export class Mundo {
         sinpedir: offered(guest) || undefined,
         town: town.id,
         troops: guest.troops,
-        until: guest.until,
         user: this.player(user)?.user ?? "",
         ...(offered(guest) && {
           // Until when all of them can still get home alive.
           salvo: safeUntil(guest, this.haste),
+          until: guest.until,
           viveres: Math.floor(rest(guest, now, this.haste)),
         }),
         x: town.x,
@@ -6711,7 +6664,7 @@ export class Mundo {
     if (!(natural(x, rule(23, 0) - 1) && natural(y, rule(23, 1) - 1))) {
       return refuse("Elegí un lugar en el mapa.");
     }
-    if (!naturals(order.troops, 3, 1000)) {
+    if (!naturals(order.troops, 3, 1e6)) {
       return refuse("Elegí la guarnición.");
     }
     const troops = army(order.troops as Troops);
@@ -7191,7 +7144,7 @@ export class Mundo {
     if (Math.hypot(vein.x - town.x, vein.y - town.y) > wayTo(vein.kind)) {
       refuse(`Queda demasiado lejos de ${town.name}.`);
     }
-    if (!naturals(order.troops, 3, 1000)) {
+    if (!naturals(order.troops, 3, 1e6)) {
       return refuse("Elegí la guardia.");
     }
     this.vacant(player, vein, now);
@@ -8147,7 +8100,7 @@ export class Mundo {
     order: Record<string, unknown>,
     now: number
   ): { party: boolean; troops: Army } {
-    if (!naturals(order.troops, 3, 1000)) {
+    if (!naturals(order.troops, 3, 1e6)) {
       return refuse("Elegí las tropas.");
     }
     const hero = order.hero === true;
@@ -8160,15 +8113,6 @@ export class Mundo {
     }
     if (!(sum(troops) || hero)) {
       refuse("Elegí al menos un soldado.");
-    }
-    // As many as one likes: who does not fit at once waits for a place in the
-    // battle. See reservas.blood, that can only count so many of each kind.
-    if (troops.slice(0, 3).some((n) => n > rule(26, 2))) {
-      refuse(`Un ejército lleva hasta ${rule(26, 2)} de cada tropa.`);
-    }
-    const guns = Math.floor(rule(26, 0) / rule(311));
-    if (troops[GUNS] > guns) {
-      refuse(`Un ejército lleva hasta ${guns} cañones.`);
     }
     if (party && this.fighting(town.id)) {
       refuse("Tu partida está peleando. Esperá a que termine la batalla.");
@@ -9828,22 +9772,13 @@ export class Mundo {
     return outsider(foeowner) ? Number(foeowner?.slice(2)) : rule(15, x, y);
   }
 
-  /** Everybody defends, in turns if they do not fit: see reservas.blood. First the
-   * soldiers of the town, and then each of those who were lent to it. Only past
-   * what a battle can count does each one send a fair share. */
+  /** Everybody defends: first the soldiers of the town, and then each of those who
+   * were lent to it. */
   private defenders(town: Town, lent: Guest[]): Troops[] {
-    const all = [
+    return [
       town.troops.slice(0, 3) as Troops,
       ...lent.map(({ troops }) => troops),
     ];
-    const most = Math.max(
-      1,
-      ...[0, 1, 2].map((k) => sum(all.map((t) => t[k])))
-    );
-    const share = Math.min(1, rule(26, 2) / most);
-    return all.map(
-      (troops) => troops.map((n) => Math.floor(n * share)) as Troops
-    );
   }
 
   /** How much it rains over a province on the day of some moment, or today. */
@@ -9897,7 +9832,6 @@ export class Mundo {
         ],
         {
           allied: [{ hold, n: allied }, foeallied],
-          crowded: packed(battle),
           guns: [battle.troops[GUNS], battle.trip.guns ?? 0],
           kits: [battle.trip.kit, battle.trip.foekit],
           militia: battle.trip.militia ?? 0,
@@ -10027,8 +9961,7 @@ export class Mundo {
         respect: respect[1],
         dropped: this.pickUp(battle, outcome),
         lent: friends.lent,
-        // Nobody goes back to work for whoever lost the place.
-        militia: conquered ? common.militia : militia,
+        militia,
         spoils: outcome.won ? undefined : this.spoils(battle),
         side: 1,
         won: !outcome.won,
@@ -10077,6 +10010,10 @@ export class Mundo {
       this.afterStand(post, outcome, now);
     }
     const militia = this.bury(battle, town, outcome, now);
+    if (militia && conquered) {
+      // Nobody goes back to work for whoever lost the place.
+      militia.until = undefined;
+    }
     const guns = barrage(
       { foe: battle.trip.guns ?? 0, sent: battle.troops[GUNS] },
       outcome,
@@ -10385,7 +10322,7 @@ export class Mundo {
     now: number
   ) {
     town.rest = now;
-    const saved = conquered ? this.spared(battle, town, outcome) : undefined;
+    const saved = conquered ? this.spared(battle, town) : undefined;
     if (outcome.won && !conquered) {
       const taken = this.plunder(battle, town, outcome, now);
       town.res = town.res.map((v, r) => v - taken[r]) as Goods;
@@ -10478,14 +10415,9 @@ export class Mundo {
     this.renown.cut(owner, add(after, fell), after);
   }
 
-  /** Those who were not at their post, who found no room on the walls or who came
-   * when it had begun, with what these brought. They did not fight, and leave
-   * before it changes hands. */
-  private spared(
-    { foeowner, trip }: Battle,
-    town: Town,
-    { fresh = [0, 0, 0] }: Outcome
-  ) {
+  /** Those who were not at their post or who came when it had begun, with what
+   * these brought. They did not fight, and leave before it changes hands. */
+  private spared({ foeowner, trip }: Battle, town: Town) {
     const { apart = [0, 0, 0], before } = trip;
     if (!before) {
       // It had begun before anybody took note of who was there.
@@ -10497,10 +10429,7 @@ export class Mundo {
       Math.max(0, n - before.crowd[k])
     ) as Army;
     // Only soldiers go. Whatever else was there stays with the city.
-    // With them, those who went out and were still waiting for a place.
-    const crowd = army(
-      town.troops.slice(0, 3).map((n, k) => n - rest[k] + fresh[k]) as Troops
-    );
+    const crowd = army(town.troops.slice(0, 3).map((n, k) => n - rest[k]));
     const drove = {
       horses: Math.max(0, town.herd.horses - before.horses),
       mules: Math.max(0, town.herd.mules - before.mules),

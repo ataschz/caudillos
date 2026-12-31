@@ -175,6 +175,13 @@ export class Figures {
     );
     this.table = texture(UNIT.data, gl.NEAREST);
     this.width = 0;
+    /** How many bodies there is room for. A horse is one more. */
+    this.room = ROWS;
+    this.most = Math.max(
+      ROWS,
+      Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)),
+    );
+    this.parts = 0;
     this.stretch(HEAD + 48 * 3);
     this.cover(4, 4);
     this.sheet(256, 256);
@@ -346,14 +353,14 @@ export class Figures {
   stretch(width) {
     const { gl } = this;
     this.width = width;
-    this.rows = new Float32Array(width * 4 * ROWS);
+    this.rows = new Float32Array(width * 4 * this.room);
     gl.activeTexture(gl.TEXTURE0 + UNIT.data);
     gl.texImage2D(
       gl.TEXTURE_2D,
       0,
       gl.RGBA32F,
       width,
-      ROWS,
+      this.room,
       0,
       gl.RGBA,
       gl.FLOAT,
@@ -431,14 +438,15 @@ export class Figures {
   // A picture -----------------------------------------------------------------
   /** Starts a picture seen by this camera. light asks for the cheap version. */
   begin({ x, z, ex, ey, canvas }, light) {
-    this.items.length = 0;
+    this.items.length = this.parts = 0;
     this.eye = { x, z, ex, ey };
     this.light = light;
     this.px = [canvas.width / 2 / ex, canvas.height / 2 / ey];
     this.view = [canvas.width, canvas.height];
     this.cost = 0;
   }
-  /** Adds a figure, or says that its model is not here. `o` remembers its body
+  /** Adds a figure, or says that its model is not here or there is no more
+   * room, and it has to be the flat one. `o` remembers its body
    * between pictures. who: { rider, mount, team, coat, cloth, scale }, or
    * { cart, crew: [{ model, at: [x, z], angle }], shift } for what others pull.
    * gala is what they wear on top: { own, armas, ropa }, the troop that is the
@@ -452,6 +460,9 @@ export class Figures {
       crew = who.crew?.map((c) => this.get(c.model));
     if ((who.rider && !rider) || (base && !mount) || crew?.includes(null))
       return null;
+    // Counted before they are drawn, so that nobody is left without a body.
+    const bodies = (rider ? 1 : 0) + (mount ? 1 : 0) + (crew?.length ?? 0);
+    if (this.parts + bodies > this.most) return null;
     let b = o.body;
     if (
       !b ||
@@ -498,6 +509,7 @@ export class Figures {
     if (b.mount && b.rider) b.rider.tick(now.dt, b.phase);
     b.crew?.forEach((c, n) => this.pull(c, who.crew[n], o, who, scale, now.dt));
     const item = this.stage(o, b, who, scale, alpha);
+    this.parts += item?.parts.length ?? 0;
     this.cost += performance.now() - began;
     return item ?? true;
   }
@@ -711,13 +723,19 @@ export class Figures {
   }
   /** Poses everybody and draws the map of the sun and the cells. */
   render() {
-    const { gl, eye, rows, width } = this;
+    const { gl, eye, width } = this;
     if (!this.items.length) return this.empty();
-    const began = performance.now(),
+    if (this.parts > this.room) {
+      while (this.room < this.parts) this.room *= 2;
+      this.room = Math.min(this.room, this.most);
+      this.stretch(this.width);
+    }
+    const { rows } = this,
+      began = performance.now(),
       groups = new Map();
     let n = 0;
     const take = (p, item) => {
-      if (p.row !== undefined || n >= ROWS) return;
+      if (p.row !== undefined || n >= this.room) return;
       const { model } = p.actor,
         key = p.gala ?? model;
       let g = groups.get(key);
