@@ -1,5 +1,6 @@
 // Chasquis and mangrullos on the board: who goes to have a look, who stays on
 // watch and what they need. What each thing costs is in reglas/caminos.blood.
+import { ask, points } from "./ayuda.js";
 import { entrance, whereabouts } from "./caminos.js";
 import { ago } from "./niebla.js";
 import { safe } from "./game.js";
@@ -407,6 +408,37 @@ export function outposts(on) {
       : { x, y, far: on.rule(53, kind) };
   }
 
+  /** What the postas, fords and passes that the map shows are good for. */
+  function stop([, , kind, name]) {
+    const { rule } = on,
+      need = (k) => fmt(rule(55, PUESTO, k)),
+      price = (r) => fmt(rule(54, PUESTO, r)),
+      what = [
+        /^Posta/.test(name) ? "Es una posta" : "Es una parada",
+        "Es un cruce de río",
+        "Es un paso de montaña",
+      ][kind];
+    return `<p>${what} de los caminos viejos. Acá podés levantar un puesto de avanzada.</p>${ask(
+      "¿Para qué sirve este lugar?",
+      `${points([
+        [
+          "El camino",
+          "Por camino se viaja más rápido que a campo, así que por acá pasan ejércitos y carretas. No hace falta tomar la posta para usarlo.",
+        ],
+        [
+          "El puesto",
+          `Quien lo levanta decide qué hacer con los que pasan a ${fmt(rule(57))} leguas o menos: cobrarles peaje, dejarlos pasar o cerrarles el paso. También se puede en cualquier otro punto de un camino.`,
+        ],
+        [
+          "Qué pide",
+          `Comandancia en nivel ${need(2)}, un mercado y de ${need(0)} a ${need(1)} soldados de guardia. Cuesta ${price(1)} de madera, ${price(2)} de oro y ${price(3)} de piedra, más los víveres. Tiene que quedar a ${need(4)} leguas o menos de tu pueblo.`,
+        ],
+        ["Bandoleros", "Nunca acampan en estos lugares."],
+      ])}<p>No es la Posta de tu pueblo, que es el edificio donde se entrenan los chasquis.</p>`,
+      { key: "paradas", draft: on.draft },
+    )}`;
+  }
+
   /** Soldiers, wood and food to raise something here. */
   function raise(kind, x, y, ruin) {
     const t = on.town(),
@@ -703,6 +735,7 @@ export function outposts(on) {
     spot,
     stable,
     stale,
+    stop,
     theirs,
     write,
   };

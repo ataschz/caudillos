@@ -6883,6 +6883,64 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   color: var(--apagado);
   cursor: pointer;
 }
+/* A question that opens its answer: see ayuda.js */
+.ask {
+  margin: 8px 0;
+  border-bottom: 1px solid var(--linea);
+}
+.ask + .ask {
+  margin-top: -9px;
+}
+.ask summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.ask summary::-webkit-details-marker {
+  display: none;
+}
+.ask summary::before {
+  content: "?";
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 13px;
+  line-height: 1;
+}
+.ask[open] summary::before {
+  content: "−";
+}
+.ask > div {
+  padding-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ask ul {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+#board .ask :is(p, li) {
+  color: inherit;
+  font-size: 14px;
+}
+.marcador .ask li {
+  display: block;
+  padding: 0;
+  border: 0;
+  line-height: inherit;
+}
 .upgrade {
   margin-top: 10px;
 }

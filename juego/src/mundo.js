@@ -35,7 +35,7 @@ import { shelter } from "./amparo.js";
 import { goods, most, swap } from "./cambio.js";
 import { boxes, listing } from "./casillas.js";
 import { banner, shield } from "./caudillo.js";
-import { pathfinder, stops } from "./caminos.js";
+import { pathfinder, stopAt, stops } from "./caminos.js";
 import { Talk } from "./charla.js";
 import { civs, clamp, Game, safe, skills, unitName, wares } from "./game.js";
 import { dateOf, dayOf } from "./cronica.js";
@@ -1026,6 +1026,7 @@ export function realm({
   const home = household({
     clockTag,
     day: () => age()?.day,
+    draft: () => draft,
     fmt,
     goods: GOODS,
     has: (t, r) => has(t, r),
@@ -2922,6 +2923,9 @@ export function realm({
         ${party([2, 3, 4].map((k) => rule(16, level, k)))}
         <p>Si los vencés te llevás ${fmt(rule(17, level))} de cada recurso.</p>${army(x, y, "ataque")}`;
     }
+    // The postas, fords and passes that the map shows along the roads.
+    const stop = stopAt(x, y),
+      halt = stop ? camp.stop(stop) : "";
     if (!p)
       return head("", 0, "Fuera del territorio", "Acá no llega el virreinato.");
     if (
@@ -2930,19 +2934,19 @@ export function realm({
     )
       return folk.place(
         [x, y],
-        choices([scouting(x, y), lookout(x, y), ...barrier(x, y)]),
+        halt + choices([scouting(x, y), lookout(x, y), ...barrier(x, y)]),
       );
     if (!rule(24, x, y))
       return `${head(
         "",
         0,
-        wiped ? "Campamento vacío" : provinces[p],
+        wiped ? "Campamento vacío" : (stop?.[3] ?? provinces[p]),
         p >= 24 && p < 27
           ? "Tierra del Imperio. No se puede fundar, pero sus ciudades se conquistan."
           : wiped
             ? "Los bandoleros van a volver."
             : "Territorio de las naciones indígenas. No se puede fundar.",
-      )}${choices([lookout(x, y), ...barrier(x, y), scouting(x, y)])}`;
+      )}${halt}${choices([lookout(x, y), ...barrier(x, y), scouting(x, y)])}`;
     const t = town();
     const crowded = country.towns.some(
       (o) => Math.abs(o[1] - x) <= 1 && Math.abs(o[2] - y) <= 1,
@@ -2959,7 +2963,7 @@ export function realm({
         return `${folk.warning(x, y, "town")}${settling.plan(t, { name: draft.name, seconds, unseen })}${prospects(x, y, kind)}`;
       return `${folk.warning(x, y, "town")}<p>Tenés una carreta de colonos preparada en ${safe(t.name)}. Funda como antes, sin expedición.</p><form data-form="fundar" class="inline"><input name="name" minlength="2" maxlength="24" required placeholder="Nombre del pueblo" value="${safe(draft.name ?? "")}"><button class="go">Fundar</button></form><p>La carreta llega en ${span(seconds)}. ${unseen ? "No ves si ya vive alguien: si está ocupado, vuelven con todo." : ""}</p>${prospects(x, y, kind)}`;
     };
-    return `${head("", 0, kind < 0 ? "Tierra libre" : `Tierra rica en ${wares[kind].toLowerCase()}`, misty(x, y) ? `${where(x, y)} Hoy nadie tuyo la está viendo.` : where(x, y))}${choices(
+    return `${head("", 0, stop ? stop[3] : kind < 0 ? "Tierra libre" : `Tierra rica en ${wares[kind].toLowerCase()}`, misty(x, y) ? `${where(x, y)} Hoy nadie tuyo la está viendo.` : where(x, y))}${halt}${choices(
       [
         ["fundar", "Fundar", settle],
         lookout(x, y),
@@ -3333,7 +3337,7 @@ export function realm({
       out.push(`<section class="alarm">${icon(Shield, 18)}<div><h3>${marching(m, target.name)}</h3>
         ${m.nation ? folk.warned(m, target) : `<small>${m.unseen ? "No sabés de dónde vienen. " : ""}${howMany(m.size)} Llega en ${clockTag(m.arrive)}</small>`}
         ${stanceSwitch("march", m.id, m.play, "La defiendo yo")}
-        ${m.price ? `<div class="offer"><small>${gang(m.user) ? "Si les pagás, no atacan." : "Con raciones y plata se vuelven, como en los tratados de frontera."}</small>${priceTag(target, m.price)}<button class="go" data-parley="${m.id}" data-town="${m.town}">${gang(m.user) ? "Pagar para que se vayan" : "Parlamentar"}</button></div>` : ""}</div></section>`);
+        ${m.price ? `<div class="offer"><small>${gang(m.user) ? "Si les pagás, no atacan." : "Con raciones y plata se vuelven, como en los tratados de frontera."}</small>${priceTag(target, m.price)}<button class="go" data-parley="${m.id}" data-town="${m.town}">${gang(m.user) ? "Pagar para que se vayan" : "Parlamentar"}</button></div>` : ""}${m.nation ? folk.raids(m.nation) : ""}</div></section>`);
     }
     for (const m of state.alarms ?? [])
       out.push(`<section class="alarm">${icon(Shield, 18)}<div><h3>${marching(m, m.place)}</h3>

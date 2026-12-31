@@ -2,6 +2,7 @@
 // was recruited, and what they all eat and are paid. The sums are the same the
 // server makes, in reglas/poblacion.blood, so that whoever is about to give an
 // order can be told first what will come of it.
+import { ask, points } from "./ayuda.js";
 import { less, more } from "./cuenta.js";
 import { start } from "./motor.js";
 import { herdSlots } from "./establo.js";
@@ -294,6 +295,7 @@ export const shortages = (sums, stock) =>
 /** The panels about the people. They know the board through what they are given. */
 export function household({
   day,
+  draft,
   fmt,
   goods,
   has,
@@ -421,7 +423,7 @@ export function household({
       n = hour.come * pace(),
       born = hour.born * pace();
     if (t.barred > now())
-      return `${plague?.(t) ? "Por la epidemia" : "Por la leva de muchachos"} no viene nadie hasta dentro de ${clockTag(t.barred)}.`;
+      return `${plague?.(t) ? "Por la epidemia" : "Después de llamar a los muchachos o de mandar a fundar,"} no viene nadie hasta dentro de ${clockTag(t.barred)}.`;
     if (t.people + t.mouths >= t.room)
       return "Está lleno. Para que venga más gente, ampliá las casas.";
     if (n && hour.only.length) {
@@ -475,6 +477,43 @@ export function household({
         })
         .join("")}
       <p>También nacen chicos: cuantas más mujeres de 18 a 49 haya, más nacen. Y las casas dan lugar: un pueblo más grande crece más rápido.</p></div>`;
+  }
+  /** Why a town grows, what brings more people and what stops them. */
+  function why(t) {
+    const all = rule(),
+      top = (...a) => `${Math.round(all(134, ...a) * 100)} %`,
+      hours = all(128) / pace();
+    return ask(
+      "¿Por qué crece la población?",
+      `<p>Llega gente sola, a toda hora, hasta llenar el lugar que hay. Con lugar para ${fmt(t.room)}, el ritmo normal es de ${fmt(all(83, t.room, 0) * pace())} por hora.</p>
+      ${points([
+        [
+          "Más lugar",
+          "Es lo que más pesa: entran más personas y llegan más rápido. Lo dan sobre todo las casas, y también la comandancia y las obras del campo.",
+        ],
+        [
+          "Alimento",
+          "Vienen mientras lo que sobra por hora alcance para darles de comer. Si faltan peones, esos vienen igual.",
+        ],
+        [
+          "Lo que apura la llegada",
+          `Alimento de sobra, hasta ${top(4, 1, 1)} más. Tropa en el pueblo, hasta ${top(5, 1, 1)}: el tope es un soldado cada cinco habitantes. Una capilla, ${top(1, 1)}.`,
+        ],
+        [
+          "Lo que apura o frena",
+          `Tu nombre en las ciudades, hasta ${top(3, 100)} más o menos. El trato con la Iglesia y con los pueblos originarios, hasta ${top(0, 100)} cada uno. Si falta leña, llega hasta un ${Math.round(all(384) * 100)} % menos.`,
+        ],
+        [
+          "Lo que la corta",
+          `No viene nadie si el pueblo está lleno, si no queda alimento, ni en una epidemia. Tampoco por ${plural(hours, "hora", "horas")} después de llamar a los muchachos, ni por un tiempo si mandaste gente a fundar.`,
+        ],
+        [
+          "Por qué baja",
+          "Salen vecinos cuando reclutás tropa o mandás a fundar. Y con hambre, mueren.",
+        ],
+      ])}`,
+      { key: "crece", draft: draft?.() },
+    );
   }
   /** The men of a town who are soldiers, with the wounded apart. */
   function serving(t) {
@@ -620,7 +659,7 @@ export function household({
       ${s.clerks >= 1 ? row("Dependientes", fmt(s.clerks), "Atienden los negocios.") : ""}
       ${row("Sin tarea", fmt(s.idle))}
       <p>${able(t)}</p></section>
-      <section><h3>Crece</h3><p>${growth(t, s)}</p>${calling(t, s)}${first.includes("houses") ? "" : roomier(t)}</section>
+      <section><h3>Crece</h3><p>${growth(t, s)}</p>${why(t)}${calling(t, s)}${first.includes("houses") ? "" : roomier(t)}</section>
       ${pyramid(t)}
       <section><h3>Comen por hora</h3>
       <button class="line" data-good="${FOOD}">${tile(goods[FOOD])}<span>El pueblo${young ? "<small>Hasta los 13 años, media ración</small>" : ""}</span><b>${each(s.eaten.people)}</b></button>

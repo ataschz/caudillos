@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-31-5.
+Novedades incluidas hasta: 2026-12-31-6.
 
 # Qué es Caudillos
 
@@ -57,7 +57,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 # Gente
 
 - Lugar para la gente: casas, 40 el nivel 1 y 2 más cada nivel siguiente, hasta 58 el 10. Por nivel, la comandancia da 16 y cada obra del campo 2.
-- Por hora entra cerca del 4 % del lugar, hasta llenarse. Tocá la gente, arriba, para ver cuánta y por qué.
+- Por hora entra cerca del 4 % del lugar, hasta llenarse. Tocá la gente, arriba: en Crece, «¿Por qué crece la población?» lo explica.
 - Los hombres perdidos en la guerra tardan unos 4 días (cerca de 1 % por hora); su lugar lo llenan familias.
 - Cambia cuánta llega: trato con la Iglesia (hasta 15 % más o menos), capilla (10 % más), trato con los pueblos originarios (15 % más o menos), tu nombre en las ciudades (20 % más o menos), alimento de sobra (hasta 15 % más) y tropa en casa (hasta 10 % más, con un soldado cada cinco vecinos). Atacar y ofender espanta.
 - Trabajan hombres y mujeres de 14 a 49 años; los demás solo comen. Cada obra del campo pide 3 peones por nivel, o 2 en las afueras, y los toma sola. Si faltan, rinde menos (mínimo 25 %).
@@ -115,7 +115,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - El próximo ejército recuerda si dirigís y si paga o rodea puestos, no quién va.
 - Si nadie la dirige cuentan la fuerza, qué tropa llevó cada uno y algo de suerte (15 % por lado). Una batalla dirigida dura 13 minutos como mucho.
 - Si cae tu caudillo no se pierde: queda herido y se repone en 6 horas (3 si el pueblo tiene capilla). En esa batalla no sigue.
-- Respeto del caudillo: sube por pelear parejo, por limosnas, obsequios, trueques y tratados, y por ayudar a las ciudades. Baja si rompés un tratado, atacás una capilla o llamás a muchachos de 14 a 17. No pega más fuerte, pero lo sigue una partida: desde 25, bandoleros vencidos y desde 60, jinetes de una nación con tratado. Son hasta 4, 8 o 12, comen y cobran como los demás y solo salen con él.
+- Respeto del caudillo (su ficha explica cómo se gana y se pierde): sube hasta 6 por día, por pelear parejo, rechazar malones, por limosnas, obsequios, trueques y tratados, y por ayudar a las ciudades. Baja si rompés un tratado, atacás una capilla o llamás a muchachos de 14 a 17. No pega más fuerte, pero lo sigue una partida: desde 25, bandoleros vencidos y desde 60, jinetes de una nación con tratado. Son hasta 4, 8 o 12, comen y cobran como los demás y solo salen con él.
 - Bandoleros: campamentos en el mapa, de nivel 1 a 5. No acampan en postas. Nivel 1: 3 lanceros, botín de hasta 110 de cada cosa. Nivel 2: 5 lanceros y 3 fusileros, 190. Nivel 3: 9, 6 y 2 jinetes, 340. Nivel 4: 14, 11 y 6, 590. Nivel 5: 22, 18 y 12, 1030. Vuelven entre 8 y 16 horas después.
 
 Cómo dirigir una batalla (más en el menú, en Cómo jugar):
@@ -159,7 +159,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - Chasquis: se entrenan en la posta (60 de alimento, 30 de cueros, 2 minutos). Entra uno más que su nivel. Miran un lugar, hacen correo (cada 6 horas al mismo lugar, para tenerlo al día, hasta que lo cortes en la posta) y desvían ejércitos (si lo hacés volver antes, la orden se cancela). Lo que ven queda en el mapa y, si es nuevo, en un parte. Uno sale solo si tu tropa vio algo nuevo; las carretas cuentan al llegar.
 - Espiar un pueblo ajeno: tocalo y mandá de 1 a 3 chasquis. Traen los edificios (sin nivel) y cuántos soldados, más o menos; nunca recursos. Más chasquis cuentan mejor y se notan más. Los descubren del 10 al 90 % de las veces (se ve antes), según mangrullo y guardia: ahí el dueño sabe quién fue y no traen nada. No se espía a los tuyos ni a quien tiene protección. Al mismo caudillo, una vez cada 6 horas.
 - Visitar a un aliado: un chasqui trae sus edificios con nivel, y el dueño se entera. En la posta elegís quién te visita: tu facción y la Coalición, y hasta 20 más.
-- Por camino se viaja más rápido.
+- Por camino se viaja más rápido. Las postas, vados y pasos del mapa son lugares de los caminos viejos: solos no dan nada, y ahí conviene un puesto de avanzada. No son la Posta del pueblo.
 - El buscador acepta coordenadas, como 120, 85, o un lugar o jugador que conozcas.
 
 # Ciudades históricas
@@ -172,6 +172,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - Casi una vez por día pasa algo en un pueblo tuyo: malón o bandoleros (avisan 8 horas antes o más), contrabandistas (se quedan 12 horas) o sequía (la chacra rinde la mitad durante un día; con pozos, 85 %). Los primeros 3 días, solo contrabandistas. Si no entrás por 10 días, no pasa nada.
 - Lluvia: por provincia, según zona y época, igual para todos. Se oye un minuto (se saca en Ambiente). Con gráficos Mínimos no hay gotas.
 - Temporal: cada tanto cae uno, 18 horas en una provincia; se avisa al empezar. Quien sale tarda hasta 20 % más en carreta, 25 % con cañones, 10 % a pie y 5 % a caballo; chasquis, igual. El campo da 10 % más de alimento.
+- Malón: sale de una nación a 50 leguas o menos, sin tratado ni amistad con vos. Podés pagarles para que se vuelvan, firmar un tratado (da paz) o defenderte. Si ganan, se llevan lo que el galpón no esconde, nunca el pueblo, y los podés perseguir. Se explica en el aviso y en la ficha de cada nación.
 - Hay 15 naciones originarias. El trato mejora con obsequios, trueques y tratados (duran 5 días) y empeora si fundás en su tierra. Las tolderías no se atacan.
 - Auxiliares: con tratado y 50 de trato, algunas naciones mandan de 2 a 8 jinetes, a 25 de alimento cada uno. Se piden en su ficha, un grupo por jugador. No cobran, comen como un jinete, defienden y salen con cualquier ejército; para atacar hacen falta al menos tantos soldados tuyos. Se van si vence o se rompe el tratado, si falta comida o si queda la mitad. Cada caído baja 2 el trato.
 - La Iglesia tiene 15 lugares en el mapa. El trato va de 0 a 100 y arranca en 50: una visita suma 6 (cada 12 horas) y una limosna, 8 (cada 24). Desde 60 podés levantar una capilla por pueblo: 200 de alimento, 500 de madera, 150 de oro y 400 de piedra, 12 horas. Además de curar, avisa los malones 4 horas antes.
@@ -179,7 +180,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 # Temporada y mundos
 
 - El Mundo 1 empezó el 27 de diciembre de 2026 y dura 90 días, de 1810 a 1852. Cada dos o tres días se abre un capítulo de la Crónica, y casi todos cambian alguna regla. Tocá la fecha para ver qué rige y hasta cuándo. Lo que viene es sorpresa.
-- Gana la facción que más puntos junta gobernando ciudades (en Marcador). Desde el día 63 y medio, la que va primera es el Restaurador, y las demás pueden sumarse a la Coalición.
+- Gana la facción que más puntos junta gobernando ciudades (en Marcador). Desde el día 63 y medio, la que va primera es el Restaurador. Contra ella está la Coalición: cada caudillo de otra facción con pueblo se suma con Sumarme, en el Marcador. No se atacan entre sí, y al sacarle una ciudad al Restaurador se les suman voluntarios. No se sale mientras esa facción siga primera. Los puntos siguen siendo de cada facción.
 - Desde el día 90 no se ataca. Una semana después empieza otra temporada con el mapa vacío. Quedan la cuenta, el caudillo y los privados; no los pueblos, la tropa ni los recursos.
 - El Mundo 2 va al doble de velocidad y dura 45 días. No abrió y no hay fecha.
 

@@ -10,6 +10,28 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-31-6",
+    title: "Tocá el signo de pregunta",
+    items: [
+      {
+        title: "Las dudas se responden donde aparecen",
+        text: "Cinco pantallas tienen ahora una pregunta con un signo. Tocala y se abre la respuesta, con los números de hoy. Ninguna regla cambió. Las cinco preguntas llegaron por el Discord.",
+      },
+      {
+        title: "Por qué crece la población",
+        text: "Tocá la gente, arriba, y bajá hasta Crece: ahí dice qué trae gente, cuánto pesa cada cosa y qué la frena.",
+      },
+      {
+        title: "Malones y respeto",
+        text: "En el aviso de un malón y en la ficha de cada nación, cómo funcionan y qué podés hacer. En la ficha de tu caudillo, cómo se gana y cómo se pierde respeto, más arriba que antes.",
+      },
+      {
+        title: "La Coalición y las postas",
+        text: "En el Marcador, qué es la Coalición, desde cuándo se puede entrar y cómo. En el mapa, tocá una posta, un vado o un paso: ahora dice su nombre y para qué sirve.",
+      },
+    ],
+  },
+  {
     id: "2026-12-31-5",
     title: "Tres cosas que confundían",
     items: [

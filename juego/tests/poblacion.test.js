@@ -262,7 +262,7 @@ test("La pirámide muestra a todos y marca a la tropa entre los hombres", () => 
   assert.match(words(panels().census(cart)), /16 están en la tropa/);
   assert.match(
     words(panels().census(town({ barred: 5000 }))),
-    /Por la leva de muchachos no viene nadie hasta dentro de 5000/,
+    /llamar a los muchachos o de mandar a fundar, no viene nadie hasta dentro de 5000/,
   );
 });
 test("Los heridos se nombran aparte de la tropa", () => {
