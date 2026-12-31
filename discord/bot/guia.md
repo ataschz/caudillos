@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-31.
+Novedades incluidas hasta: 2026-12-31-2.
 
 # Qué es Caudillos
 
@@ -28,7 +28,7 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 - Las afueras son 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra.
 - Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 1 vecino y deja oro: pulpería y platería según la gente, fonda según los caminos y ciudades cercanas; saladero y curtiembre compran el alimento y los cueros que sobran de la cosecha, no lo guardado.
 - Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Cada nivel hace que el galpón esconda menos oro.
-- Ver cómo queda, en una obra: muestra el próximo nivel sin gastar nada.
+- Ver cómo queda, en una obra: muestra el próximo nivel gratis.
 - Marcha, abajo: obras, mejoras, tropa y viajes de todos tus pueblos, y un registro de lo que empezó y terminó.
 - Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis.
 - No se puede cancelar una obra empezada, demoler ni abandonar un pueblo.
@@ -87,9 +87,10 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Mover tropa a otro pueblo o ciudad tuya: en el panel del pueblo, Mandar tropa o Traer tropa. Puede ir el caudillo. Al llegar come ahí y puede atacar desde ahí. En viaje puede volver.
 - Vecinos con lanza: en la herrería forjás lanzas, a 60 de madera y 30 de oro cada una, hasta 5 por nivel. Si atacan el pueblo, cada hombre de 18 a 49 que está en casa toma una y pelea, aunque no estés. No cobran ni marchan. Valen la mitad que un lancero. De los que caen, la mitad muere y la otra queda herida; esas lanzas se pierden. Podés elegir que no salgan.
 - Cañones: se encargan en el parque de artillería, que mantiene uno por nivel. Cuesta 60 de alimento, 150 de madera, 350 de oro, 180 de piedra y 100 de cueros, y lleva 3 hombres, que cobran y comen. Para salir lo tiran 4 mulas del Establo; para defender, no. Ocupa 3 lugares. Rompen edificios desde más lejos que un mangrullo. El ejército va a su paso. Tardan 4 s en acomodarse, tiran cada 5 y de muy cerca no pueden. No salen solos ni van a puestos ni contra pueblos de jugadores con comandancia menor a 5. Si perdés la batalla, la mitad queda para el que gana.
-- Mejoras de la herrería: son del pueblo entero y se hace una a la vez. Cada una tiene 3 niveles, que piden la herrería en nivel 1, 4 y 7 y tardan 4, 12 y 24 horas (la mitad en el mundo rápido). Por nivel: armas, la tropa pega 3 % más fuerte; ropa, recibe 3 % menos daño; arados, 4 % más de alimento; hachas y sierras, 4 % más de madera; picos, 4 % más de oro y de piedra.
+- Mejoras de la herrería: son del pueblo entero y se hace una a la vez. Cada una tiene 3 niveles, que piden la herrería en nivel 1, 4 y 7 y tardan 4, 12 y 24 horas. Por nivel: armas, la tropa pega 3 % más fuerte; ropa, recibe 3 % menos daño; arados, 4 % más de alimento; hachas y sierras, 4 % más de madera; picos, 4 % más de oro y de piedra.
 - La tropa pelea con las armas y la ropa que tenía su pueblo cuando salió. Los vecinos con lanza no llevan mejoras.
-- Heridos: una parte de los que caen no muere. Se reponen en su pueblo y vuelven a la tropa. Mientras, comen pero no cobran ni pelean. Sin hospital se salva el 15 % y tardan 24 horas (la mitad en el mundo rápido). Cada nivel del hospital suma 2 % y saca 5 % de la espera: en nivel 10, 35 % y 12 horas. Defendiendo un pueblo con capilla se suma 15 %. Si perdés lejos se salva la mitad.
+- Tropa distinguida (solo aspecto, de Tute): Coracero de Lavalle, unitarios; Fusilero veterano, Liga; Colorado del Monte, bonaerenses; Lancero del Litoral; Montonero, Interior. En batalla se ve la herrería de los dos bandos: 1, detalles blancos; 2, dorados; 3, capa y bandera o mochila. Con gráficos Completos.
+- Heridos: una parte de los que caen no muere. Se reponen en su pueblo y vuelven a la tropa. Mientras, comen pero no cobran ni pelean. Sin hospital se salva el 15 % y tardan 24 horas. Cada nivel del hospital suma 2 % y saca 5 % de la espera: en nivel 10, 35 % y 12 horas. Defendiendo un pueblo con capilla se suma 15 %. Si perdés lejos se salva la mitad.
 
 # Establo, caballos y mulas
 
@@ -113,20 +114,20 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Un ataque en camino se puede cancelar: vuelve y tarda lo que ya viajó.
 - Si viene un ejército te avisa cuándo llega; cuántos son, solo si lo ve un mangrullo tuyo o aliado.
 - Al mandar un ejército, o verlo venir, elegís si dirigís la batalla. Hay hasta 2 horas para entrar desde que llega. Si nadie la dirige, se resuelve al llegar; si uno entra, empieza ahí, con la IA por el que falta.
-- La próxima tropa sale como la última: si dirigís, y si paga o rodea puestos. No recuerda quién va.
+- El próximo ejército recuerda si dirigís y si paga o rodea puestos, no quién va.
 - Si nadie la dirige cuentan la fuerza, qué tropa llevó cada uno y algo de suerte (15 % por lado). Una batalla dirigida dura 13 minutos como mucho.
 - Si cae tu caudillo no se pierde: queda herido y se repone en 6 horas (3 si el pueblo tiene capilla). En esa batalla no sigue.
 - Respeto del caudillo: sube por pelear parejo, por limosnas, obsequios, trueques y tratados, y por ayudar a las ciudades. Baja si rompés un tratado, atacás una capilla o llamás a muchachos de 14 a 17. No pega más fuerte, pero lo sigue una partida: desde 25, bandoleros vencidos y desde 60, jinetes de una nación con tratado. Son hasta 4, 8 o 12, comen y cobran como los demás y solo salen con él.
-- Bandoleros: campamentos en el mapa, de nivel 1 a 5, buenos para empezar. No acampan en postas. Nivel 1: 3 lanceros, botín de hasta 110 de cada cosa. Nivel 2: 5 lanceros y 3 fusileros, 190. Nivel 3: 9, 6 y 2 jinetes, 340. Nivel 4: 14, 11 y 6, 590. Nivel 5: 22, 18 y 12, 1030. Vuelven entre 8 y 16 horas después.
+- Bandoleros: campamentos en el mapa, de nivel 1 a 5. No acampan en postas. Nivel 1: 3 lanceros, botín de hasta 110 de cada cosa. Nivel 2: 5 lanceros y 3 fusileros, 190. Nivel 3: 9, 6 y 2 jinetes, 340. Nivel 4: 14, 11 y 6, 590. Nivel 5: 22, 18 y 12, 1030. Vuelven entre 8 y 16 horas después.
 
 Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 - Guardá grupos, mandá cada tropa contra la que le gana y usá el terreno. Con Avanzar marcha peleando con lo que encuentre.
-- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Con un enemigo a menos de 12 pasos, cada uno va a lo suyo. Si el enemigo viene, los jinetes no esperan. Solos van rápido. En la compu, Mayús y clic derecho deja 12 órdenes en espera.
+- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Con un enemigo a menos de 12 pasos, cada uno va a lo suyo. Si el enemigo viene, los jinetes no esperan. En la compu, Mayús y clic derecho deja 12 órdenes en espera.
 - Posturas: Ataque (persigue), Defensiva (cuida su lugar, es la de siempre), Mantener (no se mueve) y Alto el fuego.
 - Formaciones: Línea para todo; Abierta contra fusiles y torres, sufre a los jinetes; Cerrada, solo a pie, contra jinetes, marcha lento y sufre a los fusiles. Formarse lleva 4 s.
 - Niebla: ves lo que ven los tuyos. Desde una loma se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
-- Zanja: en las batallas rodea la comandancia y deja tres portones. Los tuyos pasan; a quien ataca lo frena, sobre todo a caballo. Del 1 al 3 se ensancha. En el 4 llegan los palos (palo a pique): tapan parte de los tiros y hay que abrir una brecha, más rápido con cañón. Conviene con fusileros detrás. En duelos y práctica no hay.
+- Zanja: en las batallas rodea la comandancia y deja tres portones. Los tuyos pasan; a quien ataca lo frena, sobre todo a caballo. Del 1 al 3 se ensancha. En el 4 llegan los palos (palo a pique): tapan parte de los tiros y hay que abrir una brecha, más rápido con cañón. En duelos y práctica no hay.
 - Monte: árboles oscuros en el norte, el Chaco y el Litoral. Adentro se ve y te ven a 5 pasos; quien tira o pega se delata. A pie se va 28 % más lento, a caballo 58 % y con cañones 70 %; los jinetes pegan 20 % menos. En duelos y práctica, solo en la Llanura del Litoral.
 - Uno contra uno, con código de sala: menú, Practicar una batalla, Jugar contra otra persona. No cambia el mundo.
 
@@ -194,14 +195,14 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - Invitar amigos: hay un link en el menú. Quien entra con él puede fundar cerca, hasta 10 casilleros, en tu facción. Da título y laureles, no recursos.
 - Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone: iOS 16.4 y el juego en la pantalla de inicio.
 - Esconder el panel: la flecha del borde o P.
-- En el menú, en Ajustes: tamaño de interfaz (70 a 130 %), sonido (aun con el iPhone en silencio), papel (Claro, Oscuro o automático), gráficos (si va lento, Mínimos), interfaz (De época, de Tute, un jugador, o Clásica) y colores: Bien distintos es para daltónicos, en facciones y avisos.
+- En el menú, en Ajustes: tamaño de interfaz (70 a 130 %), sonido (aun con el iPhone en silencio), papel (Claro, Oscuro o automático), gráficos (si va lento, Mínimos), interfaz (De época, de Tute o Clásica) y colores: Bien distintos es para daltónicos.
 
 # Lo que hoy no está en el juego
 
-Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras empezadas. Comprar ventajas con plata: no se vende nada. Se proponen en #ideas. No prometas nada.
+Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores. Conquistar pueblos de otros jugadores. Comprar ventajas con plata: no se vende nada. No prometas nada.
 
 # El Discord
 
 - #ideas para proponer, #errores para avisar fallas, #novedades con lo publicado, #hoja-de-ruta con lo hecho y lo que se mira, #votaciones.
-- Para un error: qué hacías, aparato, navegador y una captura. Sin Discord, con Mandar al equipo.
+- Para un error: qué hacías, aparato, navegador y una captura.
 - El código es abierto: https://github.com/ataschz/caudillos
