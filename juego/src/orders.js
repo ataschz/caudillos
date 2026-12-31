@@ -34,6 +34,14 @@ export const FORMATIONS = [
 export const DRILL = 4;
 const soldiers = ({ w, me }, ids) =>
   ids.filter((i) => w[i] > 1 && w[i] <= 4 && w[i + 1] === me);
+/** Practice also has buildings and workers. Keep their orders when selected. */
+export const commandsTroops = (game, ids) =>
+  game.battle || (ids.length > 0 && soldiers(game, ids).length === ids.length);
+
+/** On a phone, open practice with the same command as a battle. */
+export const firstSelection = (game, phone, army) =>
+  game.battle || (phone && army.length) ? army : [game.bases[game.me]];
+
 /** The postures there are among your soldiers of a selection. */
 export function postures(game, ids) {
   const men = soldiers(game, ids);
