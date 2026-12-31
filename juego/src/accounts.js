@@ -8,6 +8,7 @@ import { asked, chosen, keep, keepsake, kept, MAIN } from "./mundos.js";
 import { arrive, origin, settle } from "./origen.js";
 import { at, forgets, leaves, marked, plays, seen } from "./puerta.js";
 import { silence } from "./push.js";
+import { hands } from "./senal.js";
 import { version } from "./version.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -57,6 +58,7 @@ export function playerAccounts({
   locked,
   notice,
 }) {
+  const given = hands(window);
   const badge = document.createElement("button");
   badge.id = "account";
   badge.innerHTML = icon(CircleUserRound, 19) + "<span></span>";
@@ -531,7 +533,14 @@ export function playerAccounts({
     world: (order) =>
       request(
         "mundo",
-        { name: player.user, order, world: place, season: realmAt().season },
+        {
+          name: player.user,
+          order,
+          world: place,
+          season: realmAt().season,
+          // Looking again happens alone: only what somebody orders tells how.
+          senal: order.op === "estado" ? undefined : given(),
+        },
         false,
       ),
     /** Who invited them and what is known of that caudillo in this world. */
