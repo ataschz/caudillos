@@ -56,6 +56,7 @@ export async function site(
       DOMINIOS_MUNDO: { className: "Mundo", useSQLite: true },
       DOMINIOS_BATALLA: { className: "Batalla", useSQLite: true },
       DOMINIOS_CHARLA: { className: "Charla", useSQLite: true },
+      DOMINIOS_VIGIA: { className: "Vigia", useSQLite: true },
     },
     ratelimits: {
       DOMINIOS_LIMIT: { simple: { limit: 40, period: 60 } },
