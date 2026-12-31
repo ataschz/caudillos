@@ -15,6 +15,7 @@ import {
   glide,
 } from "../src/actuar.js";
 import { march } from "../src/elenco.js";
+import { Figures } from "../src/figuras.js";
 import { Game } from "../src/game.js";
 import { NAMES, figure } from "../tools/figuras-prueba.mjs";
 
@@ -372,4 +373,53 @@ test("En una batalla real nadie tiembla ni se aleja de su lugar", () => {
   const high = (l, q) => l.sort((a, b) => a - b)[Math.floor(l.length * q)];
   assert(high(jolts, 0.99) < 0.9, "cambio de velocidad en un cuadro");
   assert(high(lags, 0.99) < 0.5, "distancia al lugar verdadero");
+});
+test("Quien queda fuera del cuadro da sombra, pero no se pinta en la celda de otro", () => {
+  // A stand-in for WebGL that only counts how many of each are drawn.
+  const drawn = {};
+  let using;
+  const gl = new Proxy(
+    {
+      getParameter: () => 4,
+      useProgram: (p) => (using = p),
+      drawElementsInstanced: (_, count, type, from, many) =>
+        (drawn[using] = (drawn[using] ?? 0) + many),
+    },
+    { get: (o, k) => o[k] ?? (/^[A-Z]/.test(k) ? k : () => ({})) },
+  );
+  let made = 0;
+  const figures = new Figures(gl, () => ({
+    p: ["sun", "body"][made++],
+    u: {},
+  }));
+  const f = file("lancero"),
+    bones = new Skeleton(f);
+  for (const clip of Object.values(bones.clips)) {
+    bones.bake(clip);
+    bones.outline(clip, f.lods.at(-1));
+  }
+  figures.stretch(8 + bones.count * 3);
+  figures.models.set("lancero", {
+    name: "lancero",
+    bones,
+    levels: f.lods.map((l) => ({ from: 0, count: l.index.length })),
+    silla: -1,
+  });
+  figures.begin(
+    { x: 0, z: 0, ex: 7, ey: 5, canvas: { width: 700, height: 500 } },
+    false,
+  );
+  // Two in sight and three just past the right edge.
+  for (const px of [-2, 2, 9, 9.5, 10])
+    figures.add(
+      { px, pz: 0, seed: 0.3, angle: 0 },
+      { rider: "lancero", team: [1, 1, 1], coat: [1, 1, 1] },
+      { dt: 0.03, moved: 0, pace: 0 },
+    );
+  figures.layout();
+  figures.render();
+  assert.equal(figures.items.length, 5);
+  assert.equal(figures.shown, 2);
+  assert.equal(drawn.sun, 5);
+  assert.equal(drawn.body, 2);
 });

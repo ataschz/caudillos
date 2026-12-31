@@ -3,6 +3,11 @@
 import { CROWD } from "./charla.js";
 import { safe } from "./game.js";
 
+export function author({ name, user }) {
+  const caudillo = name?.trim();
+  return safe(caudillo ? `${caudillo} (${user})` : user);
+}
+
 const EVERYBODY = new RegExp(
   `(^|[^\\p{L}\\p{M}\\p{N}_@])(@(?:${CROWD.join("|")}))(?![\\p{L}\\p{M}\\p{N}_])`,
   "giu",

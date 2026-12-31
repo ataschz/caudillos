@@ -75,6 +75,7 @@
 #info,
 #chart,
 #notice,
+#found,
 #tooltip {
   --hueso: var(--tintero);
   --apagado: var(--sepia);
@@ -488,6 +489,10 @@
 #r-find ::placeholder {
   color: #cdb78c;
 }
+#found {
+  background: var(--fondo);
+  border-radius: 3px;
+}
 /* The date is a slip of paper tucked in the strap. */
 #r-era {
   align-self: center;
@@ -743,6 +748,31 @@
 #news details:first-of-type {
   border-top: 0;
 }
+/* The same seals, on the sheet that tells how a battle ended. */
+.waxed {
+  display: block;
+  width: 76px;
+  height: 76px;
+  margin: 2px auto 12px;
+  background: var(--lacre-verde) center / 100% 100%;
+}
+.waxed.lost {
+  background-image: var(--lacre);
+}
+.waxed.falls {
+  animation: stamped 0.32s cubic-bezier(0.23, 1, 0.32, 1) 0.15s both;
+}
+@keyframes stamped {
+  from {
+    opacity: 0;
+    transform: scale(1.4) rotate(-12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waxed.falls {
+    animation-name: asoma;
+  }
+}
 #talk {
   height: calc(100% - 150px);
   padding: 0 8px;
@@ -797,8 +827,8 @@
   width: min(560px, 98%);
 }
 #close {
-  right: 2px;
-  top: 2px;
+  right: -5px;
+  top: -5px;
 }
 #dialog > button:not(#close, #back-bands, .primary, .danger) {
   min-height: 40px;
@@ -1001,6 +1031,11 @@ option:disabled {
     font-size: 16px;
     line-height: 18px;
   }
+  /* As tall as a finger, without making the slip any taller. */
+  #r-town select {
+    height: 44px;
+    margin: -13px 0;
+  }
   #r-era {
     background: none;
   }
@@ -1111,10 +1146,22 @@ option:disabled {
   }
   /* A finger needs more than the slip. */
   #places button::after,
-  #r-score::after {
+  #r-score::after,
+  #r-era::after,
+  .charted #sources::after,
+  #board .coords::after {
     content: "";
     position: absolute;
     inset: -12px 0;
+  }
+  #board .coords {
+    position: relative;
+  }
+  /* As the date and the scale: straight over the map it was not read. */
+  .charted #sources {
+    background: #1a0d05b8;
+    border-radius: 3px;
+    font-size: 12px;
   }
   #places button {
     position: relative;
@@ -1177,6 +1224,12 @@ option:disabled {
   }
   #tarjeta.chica button::after {
     content: none;
+  }
+  #tarjeta.chica b {
+    left: auto;
+    right: -4px;
+    top: -4px;
+    line-height: 18px;
   }
   #news,
   #talk {
