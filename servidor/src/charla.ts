@@ -1275,16 +1275,16 @@ export class Charla {
     }
     const answers = new Map(
       this.rows<Message & { n: number }>(
-        `SELECT t.n, m.*, p.user FROM (
+        `SELECT t.n, m.*, p.user, p.name FROM (
            SELECT thread, COUNT(*) AS n, MAX(id) AS last FROM message
            WHERE thread IN (SELECT value FROM json_each(?1)) AND thread>0 AND hidden=0 AND author NOT IN (${SILENT}?2)
            GROUP BY thread
          ) t JOIN message m ON m.id=t.last JOIN person p ON p.id=m.author`,
         ids,
         person.id
-      ).map((m) => [
-        m.thread,
-        { last: { at: m.at, id: m.id, text: m.text, user: m.user }, n: m.n },
+      ).map(({ thread, n, at, id, name, text, user }) => [
+        thread,
+        { last: { at, id, name, text, user }, n },
       ])
     );
     const called = new Set(calls.map((m) => m.id));

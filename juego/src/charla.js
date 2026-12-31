@@ -301,12 +301,12 @@ export class Talk {
     if (this.forMe(message)) this.mentions.push(message);
   }
   answered({ message, root }) {
-    const { id, mine, thread, user, text, at } = message;
+    const { id, mine, thread, name, user, text, at } = message;
     for (const o of this.copies(thread)) {
       if (o.answers?.last?.id >= id) return;
       o.answers = {
         n: (o.answers?.n ?? 0) + 1,
-        last: { id, user, text, at },
+        last: { id, name, user, text, at },
       };
     }
     if (this.thread?.id === thread && this.thread.messages)

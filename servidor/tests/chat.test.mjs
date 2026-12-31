@@ -261,6 +261,7 @@ test("Messages gather reactions and answers", async (t) => {
   const { answers } = late.rooms[0].messages[0];
   assert.equal(answers.n, 2);
   assert.equal(answers.last.text, "A mí me sobra");
+  assert.equal(answers.last.name, "Ana Benicio");
   assert.deepEqual(
     late.threads.map((o) => [o.id, o.unread]),
     [[id, 2]]
