@@ -5105,7 +5105,13 @@ export class Mundo {
       town.levels[HOSPITAL],
       now
     );
-    return { dead: fell - hurt, hurt, out: trip.militia };
+    const n = hurt?.n ?? 0;
+    return {
+      dead: fell - n,
+      hurt: n,
+      out: trip.militia,
+      until: hurt?.until,
+    };
   }
 
   // The wounded ---------------------------------------------------------------
@@ -10005,7 +10011,8 @@ export class Mundo {
       conquered,
       guns,
       loot,
-      militia,
+      // Whoever attacks is not told when they will be well.
+      militia: militia && { ...militia, until: undefined },
       name: attacker?.user ?? alias(battle.owner),
       nation: (nationOf(battle.owner) ?? nationOf(battle.foeowner))?.nation,
       place: fight.place,
@@ -10020,6 +10027,8 @@ export class Mundo {
         respect: respect[1],
         dropped: this.pickUp(battle, outcome),
         lent: friends.lent,
+        // Nobody goes back to work for whoever lost the place.
+        militia: conquered ? common.militia : militia,
         spoils: outcome.won ? undefined : this.spoils(battle),
         side: 1,
         won: !outcome.won,

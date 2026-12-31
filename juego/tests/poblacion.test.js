@@ -183,7 +183,7 @@ test("Avisa lo que se gasta de más y cuánto dura", () => {
   assert.deepEqual([gold.good, gold.hours, rest.length], [2, 10, 0]);
 });
 
-const panels = (t, { pace = 1, shield = 0 } = {}) =>
+const panels = (t, { at = 1000, pace = 1, reports, shield = 0 } = {}) =>
   household({
     clockTag: (at) => `<time>${at}</time>`,
     day: () => 0,
@@ -191,13 +191,13 @@ const panels = (t, { pace = 1, shield = 0 } = {}) =>
     goods: ["alimento", "madera", "oro", "piedra", "cueros"],
     has: (o, r) => o.res[r],
     icon: "",
-    now: () => 1000,
+    now: () => at,
     pace: () => pace,
     plural: (n, one, many) => `${n} ${n === 1 ? one : many}`,
     rule: () => rule,
     safe: (text) => text.replaceAll("<", "&lt;"),
     span: (s) => `${Math.round(s / 3600)} h`,
-    state: () => ({ shield }),
+    state: () => ({ reports, shield }),
     sums: () => sums,
     tile: () => "",
     wares: ["Alimento", "Madera", "Oro", "Piedra", "Cueros"],
@@ -335,6 +335,54 @@ test("Los heridos se nombran aparte de la tropa", () => {
   assert.equal(home.serving(last), "1 herido");
   assert.match(words(home.census(last)), /1 está herido y se está curando\./);
   assert.doesNotMatch(words(home.census(last)), /en la tropa/);
+});
+test("La gente dice cuántos vecinos cayeron defendiendo y cuándo vuelven", () => {
+  const DAY = 864e5,
+    at = 30 * DAY;
+  const fight = (more = {}) => ({
+    at: at - DAY,
+    kind: "batalla",
+    militia: { dead: 9, hurt: 8, out: 17 },
+    side: 1,
+    x: 5,
+    y: 6,
+    ...more,
+  });
+  const says = (reports, beds = []) =>
+    words(
+      panels(null, { at, reports }).census(
+        town({ beds, mouths: 24, x: 5, y: 6 }),
+      ),
+    );
+  const beds = [
+    { folk: 8, n: 8, until: at + 500 },
+    { n: 2, until: at + 900 },
+  ];
+  const text = says([fight()], beds);
+  assert.match(text, /Cayeron vecinos defendiendo el pueblo/);
+  assert.match(text, /En los últimos 7 días murieron 9: ya no cuentan/);
+  // The soldiers in bed are not neighbours, and have their own time.
+  assert.ok(
+    text.includes(
+      `8 están heridos y no trabajan: vuelven todos en ${at + 500}.`,
+    ),
+    text,
+  );
+  assert.match(
+    says([fight({ militia: { dead: 1 } })]),
+    /murió uno: ya no cuenta /,
+  );
+  assert.doesNotMatch(says([fight()]), /no trabajan: vuelven/);
+  // Neither other towns, attacks, old battles nor wounded soldiers count.
+  const others = [
+    fight({ x: 7 }),
+    fight({ side: 0 }),
+    fight({ at: at - 8 * DAY }),
+    fight({ militia: undefined }),
+    { at, kind: "venta" },
+  ];
+  assert.doesNotMatch(says(others, beds.slice(1)), /Cayeron vecinos/);
+  assert.doesNotMatch(says(undefined), /Cayeron vecinos/);
 });
 test("Después de una batalla dice que faltan hombres y que vuelven de a poco", () => {
   // As many people as before, with families where the fallen were.

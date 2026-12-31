@@ -67,6 +67,9 @@ test("La ventana ofrece lo que entra y lo que alcanza", () => {
   assert.match(html, /6 de 15/);
   assert.match(html, /salen 6 vecinos/);
   assert.match(html, /data-muster="1" checked/);
+  // What it costs to have lances, and what it may cost to use them.
+  assert.match(html, /Tener lanzas no le saca gente al pueblo/);
+  assert.match(html, /no trabaja por 86400 s\. Si el pueblo pierde/);
   assert.match(html, /data-max="7" data-n="8"/); // 500 of wood, 60 each
   assert.deepEqual(order(town())[0], { count: 4, op: "lanzas", town: 1 });
   const full = panel(town({ forge: { lances: 15, out: false } }));
@@ -81,15 +84,25 @@ test("La ventana ofrece lo que entra y lo que alcanza", () => {
 });
 
 test("El parte cuenta cómo les fue a los vecinos", () => {
-  assert.equal(defence({}, plural), "");
-  const all = defence({ militia: { dead: 0, hurt: 0, out: 1 } }, plural);
+  const board = on({ left: (at) => at - 100 });
+  assert.equal(defence({}, board), "");
+  const all = defence({ militia: { dead: 0, hurt: 0, out: 1 } }, board);
   assert.match(all, /1 vecino salió .* Volvieron todos/);
   const some = defence(
     { militia: { dead: 2, hurt: 1, out: 9 }, side: 1 },
-    plural,
+    board,
   );
   assert.match(some, /9 vecinos salieron/);
   assert.match(some, /2 murieron y 1 quedó herido\. Las lanzas/);
+  // Its owner is also told when they go back to work.
+  const back = (hurt, until) =>
+    defence({ militia: { dead: 9, hurt, out: 17, until }, side: 1 }, board);
+  assert.match(
+    back(8, 900),
+    /9 murieron y 8 quedaron heridos\. Los heridos no trabajan: vuelven en \[900\]\. Las lanzas/,
+  );
+  assert.match(back(1, 900), /El herido no trabaja: vuelve en \[900\]/);
+  assert.match(back(8, 50), /Los heridos ya volvieron al trabajo\./);
 });
 
 test("En la batalla los vecinos pelean del lado del pueblo y valen menos", () => {
