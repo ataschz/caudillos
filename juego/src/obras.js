@@ -141,10 +141,52 @@ export function worklist(on) {
   /** What a work in progress took, if it began while nobody was looking. */
   const alone = (t, j) =>
     j.sola ? "<small>Empezó sola y ya se pagó.</small>" : "";
+  /** What the place would be left at, or 0 if this one cannot be called off:
+   * only the last level of a place can, or the next would have no ground. */
+  const reaches = (t, j) => {
+    const same = under(t).filter((o) => o.what === j.what);
+    return same.at(-1)?.id === j.id ? t.levels[j.what] + same.length : 0;
+  };
+  /** The button to call off a work that began, which asks before doing it. */
+  const halt = (t, j) =>
+    reaches(t, j) && on.halting() !== j.id
+      ? `<button class="quiet halt" data-do="halt" data-job="${j.id}" aria-label="Cancelar la obra: ${safe(on.name(t, j.what))}">Cancelar</button>`
+      : "";
+  /** What comes back of its price: what fits in the store, and what is lost
+   * because it does not. The server counts it the same way. */
+  function salvage(t, j) {
+    const back = on
+      .price(t, j.what, reaches(t, j))
+      .map((v) => Math.floor(v * rule(472)));
+    const fits = back.map((v, r) =>
+      Math.floor(Math.min(v, Math.max(0, on.cap(t) - on.has(t, r)))),
+    );
+    return { fits, lost: back.map((v, r) => v - fits[r]) };
+  }
+  /** And the question, with all that would happen. */
+  function sure(t, j) {
+    const level = reaches(t, j);
+    if (!level || on.halting() !== j.id) return "";
+    const { fits, lost } = salvage(t, j),
+      other = held(t);
+    return `<section class="halting"><h3>¿Cancelar esta obra?</h3>
+      <p>${safe(on.name(t, j.what))} ${level > 1 ? `se queda en nivel ${level - 1}` : "no se construye"}. Vuelve la mitad de lo que costó${fits.some(Boolean) ? ":" : ", pero no entra en tu galpón y se pierde."}</p>${on.loot(fits)}
+      ${fits.some(Boolean) && lost.some(Boolean) ? `<p class="why">No entra en tu galpón y se pierde:</p>${on.loot(lost)}` : ""}
+      ${
+        other
+          ? `<p>${
+              other.what === j.what
+                ? "También se quita el nivel que esperaba. Por ese no habías pagado nada."
+                : `Con la cuadrilla libre empieza la que espera, ${safe(on.name(t, other.what, other.trade))}, si te alcanza para pagarla.`
+            }</p>`
+          : ""
+      }
+      <div class="sure"><button class="go" data-do="halted" data-job="${j.id}">Sí, cancelar</button><button class="quiet" data-do="unhalt">Seguir la obra</button></div></section>`;
+  }
   /** That one more can be left, for whoever does not know. */
   const hint = (t) =>
     under(t).length >= rule(470) && !t.espera
       ? '<p class="why">Podés dejar una obra más en espera: elegí un edificio.</p>'
       : "";
-  return { alone, ask, hint, now, panel, row };
+  return { alone, ask, halt, hint, now, panel, row, sure };
 }

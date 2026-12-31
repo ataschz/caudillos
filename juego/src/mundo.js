@@ -1232,11 +1232,14 @@ export function realm({
   const queueing = lesson();
   const works = worklist({
     bring: (t, price) => depot.bring(t, price),
+    cap: (t) => cap(t),
     each,
     fmt,
     glimpse: (...a) => glimpse(...a),
+    halting: () => draft.halt,
     has: (t, r) => has(t, r),
     icons: { wait: icon(Hourglass, 16) },
+    loot: (goods) => loot(goods),
     name: titleOf,
     next: (t, what) => planned(t, what) + 1,
     price: priceAt,
@@ -1255,7 +1258,9 @@ export function realm({
   });
   const street = shops({
     ask: (...a) => works.ask(...a),
+    halt: (t, j) => works.halt(t, j),
     held: (t) => works.panel(t),
+    halting: (t, j) => works.sure(t, j),
     bring: (t, price) => depot.bring(t, price),
     clerks: () => rule(307),
     clockTag: workTag,
@@ -2285,7 +2290,7 @@ export function realm({
       ${n === PARK && level ? guns.panel(t) : ""}
       ${n === MOAT ? worksPanel(rule, level) : ""}
       ${LINES[n] ? ongoing.line(t, LINES[n]) : ""}
-      ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${workTag(job.done)}</div>` : ""}
+      ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${works.halt(t, job)}${workTag(job.done)}</div>${works.sure(t, job)}` : ""}
       ${t.espera?.why && t.espera.what === n ? works.panel(t) : ""}
       ${later}
       ${recruits.length ? reason(TRAINING, t) : ""}
@@ -3564,7 +3569,7 @@ export function realm({
     for (const j of t.jobs) {
       const [face, name] = making(t, j);
       lines.push(
-        `<div class="line">${face}<span>${name}${after(t, j)}${works.alone(t, j)}</span>${j.kind === "obra" ? workTag(j.done) : clockTag(j.done + (j.qty - 1) * j.each)}</div>`,
+        `<div class="line">${face}<span>${name}${after(t, j)}${works.alone(t, j)}</span>${j.kind === "obra" ? works.halt(t, j) + workTag(j.done) : clockTag(j.done + (j.qty - 1) * j.each)}</div>${j.kind === "obra" ? works.sure(t, j) : ""}`,
       );
     }
     const part = (task) => attempt(task, "") ?? "";
@@ -4449,7 +4454,26 @@ export function realm({
       send({ op: "quitarobra", town: t.id, what: Number(d.what) }, () =>
         notice("La quitaste. No habías pagado nada."),
       );
-    else if (d.do === "train")
+    else if (d.do === "halt" || d.do === "unhalt") {
+      draft.halt = d.do === "halt" ? Number(d.job) : undefined;
+      show();
+    } else if (d.do === "halted") {
+      const obra = Number(d.job),
+        job = t.jobs.find((j) => j.id === obra),
+        name = job ? titleOf(t, job.what) : "La obra";
+      delete draft.halt;
+      send({ op: "cancelarobra", town: t.id, obra }, () => {
+        const next = begun(
+          t,
+          state.towns.find((o) => o.id === t.id),
+        );
+        notice(
+          `${name}: obra cancelada.${next ? ` Empezó la que esperaba: ${titleOf(t, next.what)}.` : ""}`,
+          5000,
+        );
+        show();
+      });
+    } else if (d.do === "train")
       send({
         op: "entrenar",
         town: t.id,
