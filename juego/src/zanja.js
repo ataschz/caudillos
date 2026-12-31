@@ -7,11 +7,14 @@ import { land } from "./shore.js";
 
 /** What the rules call a stretch of stakes. */
 export const STAKES = 17;
-/** Between two stakes. The real ones stood shoulder to shoulder. */
-const STEP = 0.27;
+/** Between two stakes. They stand shoulder to shoulder, as the real ones did:
+ * each one is a little wider than this. */
+export const STEP = 0.235;
 /** How many kinds of stake there are in the sheet. */
-const KINDS = 4;
+const KINDS = 6;
 const [BRINK, BANK] = [0.6, 2.1];
+/** How long the bank takes to die away where the ditch stops. */
+export const ROUND = 1.1;
 /** The middle of the ditch, from the line of the stakes. */
 export const MIDDLE = (BRINK + BANK) / 2;
 
@@ -104,7 +107,8 @@ export function inTheWay(x, z) {
 const turn = ({ a, b }) => Math.atan2(b[1] - a[1], b[0] - a[0]);
 /** The ditch, in pieces that the ground can be painted from: where the line of
  * the stakes goes, and how each end closes. An end is the tangent of half the
- * turn towards the next side, or null where the ditch stops. */
+ * turn towards the next side, or null where the ditch stops. `left` and `right`
+ * say how far that is. */
 export function trench(sides, free) {
   const all = sides.flatMap((side) => {
     if (side.gate) return [null];
@@ -131,6 +135,17 @@ export function trench(sides, free) {
     const [from, to] = [end(all[n - 1], piece), end(piece, all[n + 1])];
     runs.at(-1).push({ ...piece, from, to });
   });
+  // How far each piece begins and ends from where the ditch stops. One that goes
+  // on, around the ring, does not.
+  for (const run of runs) {
+    let [left, right] = [
+      run[0]?.from === null ? 0 : Infinity,
+      run.at(-1)?.to === null ? 0 : Infinity,
+    ];
+    const size = ({ a, b }) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (const p of run) left = (p.left = left) + size(p);
+    for (const p of run.toReversed()) right = (p.right = right) + size(p);
+  }
   // A hole by itself, between two streets, is no ditch.
   return runs.filter((run) => run.length > 1).flat();
 }
@@ -235,16 +250,16 @@ const ease = (a, b, v) => {
  * same slopes are in zanja-luz.js. */
 export function mound(pieces, { bank, wide }) {
   return (x, z) => {
-    for (const { a, b, out, from, to } of pieces) {
+    for (const { a, b, out, left, right } of pieces) {
       if (Math.abs(a[0] - x) > 3 || Math.abs(a[1] - z) > 3) continue;
       const long = Math.hypot(b[0] - a[0], b[1] - a[1]),
         d = (x - a[0]) * out[0] + (z - a[1]) * out[1],
         s = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / long;
       if (Math.abs(d) > 1 || s < -0.05 || s > long + 0.05) continue;
-      const end = Math.min(from === null ? s : 9, to === null ? long - s : 9),
+      const end = Math.min(left + s, right + long - s),
         inside = ease(-0.25 - 0.75 * bank, -0.02, d),
         outside = ease(0.2, MIDDLE - 0.44 * wide, d);
-      return bank * ease(0, 0.6, end) * inside * (1 - outside);
+      return bank * ease(0, ROUND, end) * inside * (1 - outside);
     }
     return 0;
   };
@@ -352,11 +367,13 @@ export function works({ rule, level, map, path, solid }) {
     if (!line[k].open || n - k < 4) continue;
     const row = line.slice(k, n),
       [p, q] = [last, row[0]].map((o) => o && [o.x, o.z]);
-    // Where a street goes through, and it is not too wide for a beam.
+    const gap = p ? Math.hypot(p[0] - q[0], p[1] - q[1]) : 0;
+    // Where a street goes through, and it is not too wide for a beam. One stake
+    // less is no way in: its two posts would stand on each other.
     if (
-      p &&
-      line.slice(line.indexOf(last) + 1, k).some((o) => o.street) &&
-      Math.hypot(p[0] - q[0], p[1] - q[1]) < 5
+      gap > 0.7 &&
+      gap < 5 &&
+      line.slice(line.indexOf(last) + 1, k).some((o) => o.street)
     )
       doors.push([p, q]);
     last = row.at(-1);

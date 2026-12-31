@@ -10,6 +10,66 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-31-10",
+    title: "La gente, más clara",
+    items: [
+      {
+        title: "Lo que cuesta la leva, antes de confirmarla",
+        text: "Al llamar a los muchachos, el último paso repite cuántos se van y todo lo que cuesta, ahora también el respeto. Ya lo bajaba, pero no lo decía ahí.",
+      },
+      {
+        title: "Por qué no viene gente y cuánto falta",
+        text: "Si por ahora no viene nadie, La gente lo dice arriba de todo, con el tiempo que falta. Y si perdiste hombres, te cuenta cuántos habría sin las bajas, por qué vuelven lento y cuándo se completan.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-9",
+    title: "La leva, solo si la confirmás",
+    items: [
+      {
+        title: "Por qué no viene gente",
+        text: "Si habías mandado gente a fundar, La gente decía que no venía nadie por la leva de muchachos, aunque no la hubieras hecho. Ahora cuenta las dos causas posibles, y cuando se sabe que fue la fundación, lo dice.",
+      },
+      {
+        title: "Ninguna leva sin confirmar",
+        text: "El juego rechaza cualquier leva que no haya pasado por Confirmar la leva, y un doble toque en Llamarlos no la confirma. Lo que cuesta sigue igual.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-8",
+    title: "La batalla, más a mano",
+    items: [
+      {
+        title: "Un mando para el celular",
+        text: "En pantallas chicas hay un botón grande por cada tropa y tres órdenes: Atacar, Aguantar y Retirarse. Los tres puntos abren las posturas y las formaciones. Los grupos numerados, Avanzar y Alto quedan para la computadora: con la postura en Ataque, tocar el piso ya es avanzar peleando.",
+        poster: AT + "2026-12-31-8-mando.jpg",
+        alt: "Una batalla en un celular acostado, con un botón por tropa abajo a la izquierda y las órdenes a la derecha",
+      },
+      {
+        title: "Banderines en vez de barritas",
+        text: "También en el celular, cada grupo lleva un banderín con cuántos son. El de los rivales tiene el borde cortado, y si lo tocás, los atacan. En las batallas grandes cada figura representa a varios soldados: pelean todos, y los números son los de siempre.",
+      },
+      {
+        title: "Una tecla por tropa",
+        text: "En la computadora, Q elige a los lanceros, W a los cañones, E a los fusileros, R a los jinetes y G a todos, y la cámara va hasta ellos. Si mantenés la letra, los sigue. Cargar es la Y y Alto, la U. En la batalla, WASD ya no mueve el mapa: usá las flechas o el borde de la pantalla. Todo esto lo hizo Tute, un jugador. ¡Gracias!",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-7",
+    title: "Una zanja de verdad",
+    items: [
+      {
+        title: "La zanja y el palo a pique, redibujados",
+        text: "Las estacas van pegadas, con corteza y la punta cortada a hachazos. La zanja muestra la tierra que se cavó, y las más hondas juntan agua. Se ve en tu pueblo y en las batallas. Es solo el dibujo: defiende y cuesta lo mismo. Lo hizo Tute, un jugador. ¡Gracias!",
+        poster: AT + "2026-12-31-7-zanja.jpg",
+        alt: "La esquina de un pueblo rodeado por estacas con punta, y delante la zanja con agua en el fondo",
+      },
+    ],
+  },
+  {
     id: "2026-12-31-6",
     title: "Tocá el signo de pregunta",
     items: [

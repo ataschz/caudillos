@@ -5,8 +5,9 @@ const { exp, hypot, max, min } = Math;
 const FLAT = 38 / hypot(38, 41);
 const FRICTION = 4.2, // of a throw, per second
   ANSWER = 9, // of the keys and the edges
-  APPROACH = 13, // of the wheel
-  GLIDE = 5.5; // of the trips the game makes on its own
+  APPROACH = 13; // of the wheel
+/** Of the trips the game makes on its own. */
+export const GLIDE = 5.5;
 const still = () =>
   typeof matchMedia === "function" &&
   matchMedia("(prefers-reduced-motion: reduce)").matches;

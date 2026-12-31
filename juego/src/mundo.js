@@ -112,6 +112,7 @@ import { openings } from "./comandancia.js";
 import { founding } from "./fundar.js";
 import {
   callable,
+  callUp,
   household,
   jobsFor,
   ledger,
@@ -4477,25 +4478,21 @@ export function realm({
     } else if (d.guns) {
       draft.guns = Number(d.guns);
       show();
-    } else if (d.do === "llamar" || d.do === "noleva") {
-      draft.sure = d.do === "llamar" ? t.id : undefined;
-      show();
-    } else if (d.do === "leva")
-      send(
-        {
-          op: "entrenar",
-          town: t.id,
-          what: 2,
-          count: Number(d.count),
-          leva: state.leva,
-        },
-        () => {
+    } else if (d.do === "llamar" || d.do === "noleva" || d.do === "leva") {
+      const order = callUp(d, {
+        draft,
+        least: state.leva,
+        taps: e.detail,
+        town: t.id,
+      });
+      if (order)
+        send(order, () => {
           delete draft.sure;
           delete draft.leva;
           show();
-        },
-      );
-    else if (d.step) {
+        });
+      else show();
+    } else if (d.step) {
       const input = b.parentNode.querySelector("input"),
         { min, max } = input;
       input.value = clamp(
