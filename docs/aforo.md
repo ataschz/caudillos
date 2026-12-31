@@ -48,4 +48,17 @@ Con gráficos completos y 600 por lado, el dibujo se siente más lento. El juego
 ## Quién gana
 
 - **Sin nadie dirigiendo.** En 97 batallas de 120 a 400 por lado, la cuenta acierta quién gana el 85 % de las veces, y en los que quedan vivos se equivoca en 10 puntos de cada 100. En las chicas, de 30 a 88, son 88 % y 11.
-- **Con lugartenientes en el campo.** Con 200 idénticos por lado y sin pueblo, el que ataca gana el 64 % de 171 batallas. Con 90 por lado gana el 40 % de 339. No le encontramos la causa.
+- **Con lugartenientes en el campo.** Con ejércitos idénticos y sin pueblo, cuantos más son, más gana el que ataca:
+
+| Por lado | Batallas | Gana el que ataca |
+| --- | --- | --- |
+| 60 | 813 | 33 % |
+| 90 | 629 | 41 % |
+| 120 | 483 | 59 % |
+| 150 | 187 | 61 % |
+| 200 | 515 | 65 % |
+| 300 | 68 | 56 % |
+
+Una parte parece venir de la fila ancha, la que se arma con más de 110. Con 200 por lado y la fila de 14 de siempre, el que ataca gana el 54 % de 126. Con 90 y con 120 el ancho no cambia nada. El resto sube con la cantidad y no sabemos por qué.
+
+No es el orden en que se mueven los bandos, la distancia a la que arrancan, los lugares para caminos, la emboscada, cuándo sale el que defiende ni la retirada del que ataca: con cada una cambiada por separado, con 200 sigue ganando entre el 59 % y el 68 %.
