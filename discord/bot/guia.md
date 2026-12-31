@@ -1,8 +1,8 @@
-Novedades incluidas hasta: 2026-12-30-37.
+Novedades incluidas hasta: 2026-12-31-2.
 
 # Qué es Caudillos
 
-Juego de estrategia gratis, por navegador (compu o teléfono), en https://caudillos.xyz. Pide WebGL 2 y WebAssembly. Está en Alpha. Fundás un pueblo en un mapa que comparten todos, crece aunque no estés conectado, y dirigís las batallas en tiempo real. Época: guerras civiles del Río de la Plata. Si algo se ve raro: menú, Recargar el juego. No hay app.
+Juego de estrategia gratis, por navegador (compu o teléfono), en https://caudillos.xyz. Pide WebGL 2 y WebAssembly. Está en Alpha. Fundás un pueblo en un mapa que comparten todos, crece aunque no estés conectado, y dirigís las batallas en tiempo real. Época: guerras civiles del Río de la Plata. Si algo se ve raro: menú, Ajustes, Recargar el juego. Se instala desde el menú.
 
 # Empezar
 
@@ -29,7 +29,7 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 - Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 1 vecino y deja oro: pulpería y platería según la gente, fonda según los caminos y ciudades cercanas; saladero y curtiembre compran el alimento y los cueros que sobran de la cosecha, no lo guardado.
 - Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Cada nivel hace que el galpón esconda menos oro.
 - Ver cómo queda, en una obra: muestra el próximo nivel sin gastar nada.
-- En marcha, abajo: obras, mejoras, tropa y viajes de todos tus pueblos, y un registro de lo que empezó y terminó.
+- Marcha, abajo: obras, mejoras, tropa y viajes de todos tus pueblos, y un registro de lo que empezó y terminó.
 - Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis.
 - No se puede cancelar una obra empezada, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %, y su panel lista qué abre cada uno.
@@ -194,7 +194,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - Invitar amigos: hay un link en el menú. Quien entra con él puede fundar cerca, hasta 10 casilleros, en tu facción. Da título y laureles, no recursos.
 - Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone: iOS 16.4 y el juego en la pantalla de inicio.
 - Esconder el panel: la flecha del borde o P.
-- En el menú: tamaño de interfaz (70 a 130 %), sonido (aun con el iPhone en silencio), papel (Claro, Oscuro o automático), gráficos (si va lento, Mínimos), interfaz (De época, de Tute, un jugador, o Clásica) y colores: Bien distintos es para daltónicos, en facciones y avisos.
+- En el menú, en Ajustes: tamaño de interfaz (70 a 130 %), sonido (aun con el iPhone en silencio), papel (Claro, Oscuro o automático), gráficos (si va lento, Mínimos), interfaz (De época, de Tute, un jugador, o Clásica) y colores: Bien distintos es para daltónicos, en facciones y avisos.
 
 # Lo que hoy no está en el juego
 

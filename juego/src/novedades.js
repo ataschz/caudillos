@@ -10,7 +10,7 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-30-37",
+    id: "2026-12-31-2",
     title: "Pelean todos",
     items: [
       {
@@ -24,6 +24,32 @@ export const UPDATES = [
       {
         title: "Pedí los soldados que necesites",
         text: "Tampoco está el máximo de 55 por pueblo, ni se van a las 48 horas. Se quedan hasta que vos o su dueño los hagan volver. Mientras tanto comen de tu galpón.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31",
+    title: "Todo más a mano, sobre todo en el teléfono",
+    items: [
+      {
+        title: "Reclutar y cambiar con un toque",
+        text: "En el Cuartel, reclutar queda arriba, y la obra que todavía no podés pagar se pliega en un renglón. Con el dedo, la cantidad cambia con − y +. En el mercado tocás qué das y qué recibís, y Máx. pone lo más que podés cambiar.",
+      },
+      {
+        title: "Un menú más corto",
+        text: "Tamaño, gráficos, interfaz, papel, colores, sonido y Recargar el juego ahora están juntos, en el menú, en Ajustes.",
+      },
+      {
+        title: "Pensado para el dedo",
+        text: "En el teléfono los avisos empiezan chicos y no tapan el pueblo. La batalla y Cómo jugar dicen qué tocar, en vez de hablar del mouse. El botón En marcha ahora se llama Marcha, para entrar en cualquier pantalla. Y si tu teléfono tiene notch, el juego llega hasta los bordes.",
+      },
+      {
+        title: "Instalá el juego",
+        text: "En el menú, Instalar el juego lo deja con su ícono en tu teléfono o tu compu. En iPhone te muestra los pasos. Aparece solo si tu navegador lo permite.",
+      },
+      {
+        title: "Detalles que se notan",
+        text: "Las ventanas y los botones responden con movimientos cortos, que se apagan si tu equipo pide menos movimiento. La carta del final de una batalla lleva su sello de lacre. Y el juego se entiende mejor con lector de pantalla. Todo esto lo hizo alguien de la comunidad. ¡Gracias!",
       },
     ],
   },

@@ -301,7 +301,7 @@ function relieve() {
   applyPower();
   world.resize();
   notice(
-    "Pasamos a gráficos livianos para que ande fluido. Se cambia en el menú.",
+    "Pasamos a gráficos livianos para que ande fluido. Se cambia en el menú, en Ajustes.",
     6000,
   );
 }
