@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-31-8.
+Novedades incluidas hasta: 2026-12-31-9.
 
 # Qué es Caudillos
 
@@ -67,7 +67,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Comida por hora: vecino 0,3 (los chicos hasta 13, la mitad), lancero y fusilero 2, jinete 4.
 - Leña: los primeros 150 vecinos de cada pueblo juntan la suya. Cada uno de los demás gasta madera por hora: 0,05 en primavera y verano, 0,08 en otoño y 0,12 en invierno, según la fecha del juego. Los pueblos nuevos no gastan por 3 días, y los que ya estaban empiezan el 2 de enero. Si falta, llega hasta un 20 % menos de gente; nadie muere ni se va.
 - Por qué baja la gente: la reclutaste, salió una expedición a fundar o hay hambre. Sin alimento mueren de a poco (0,5 % por hora, el doble niños y mayores) y la tropa se va. Sin oro paran los conchabados, después los peones trabajan a media fuerza y la tropa se va un 4 % por hora.
-- Si no queda ningún hombre de 18 a 49 se puede llamar a muchachos de 14 a 17, solo como lanceros: tardan el doble, no llega gente por 48 horas y baja el trato con la Iglesia.
+- Si no queda ningún hombre de 18 a 49 se puede llamar a muchachos de 14 a 17, solo como lanceros: tardan el doble, no llega gente por 48 horas y baja el trato con la Iglesia. Solo sale con Confirmar la leva. Fundar también corta la llegada: si no confirmaste una leva, es por eso.
 
 # Tropa
 
