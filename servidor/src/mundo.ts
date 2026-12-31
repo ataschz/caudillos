@@ -10398,8 +10398,8 @@ export class Mundo {
     this.renown.cut(owner, add(after, fell), after);
   }
 
-  /** Those who were not at their post or who came when it had begun, with what these brought. They did not fight, and leave
-   * before it changes hands. */
+  /** Those who were not at their post or who came when it had begun, with what
+   * these brought. They did not fight, and leave before it changes hands. */
   private spared({ foeowner, trip }: Battle, town: Town) {
     const { apart = [0, 0, 0], before } = trip;
     if (!before) {

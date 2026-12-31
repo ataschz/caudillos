@@ -23,6 +23,9 @@
   ],
   // A copy of the world, every night, and a look at the stores that fill up.
   "triggers": { "crons": ["17 7 * * *", "*/10 * * * *"] },
+  // A battle that nobody leads is played out in one go. With a thousand on each
+  // side that is more than the 30 s there are by default.
+  "limits": { "cpu_ms": 120000 },
   "workers_dev": false,
   "preview_urls": false,
   "observability": {

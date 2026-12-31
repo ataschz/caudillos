@@ -65,7 +65,7 @@ La salida siguiente arranca como la última: quién dirige y si en los puestos d
 | Uno solo   | En tiempo real, y la IA maneja al ausente               |
 | Nadie      | Se calcula con la fuerza de cada bando y algo de suerte |
 
-Un ejército no tiene tope. Pelean a la vez 90 de los que atacan y 110 de los que defienden; los demás esperan en la reserva y van entrando a medida que caen los de adelante. Los que no llegan a entrar vuelven enteros. Los números están en [docs/reservas.md](docs/reservas.md).
+Un ejército no tiene tope, y pelean todos a la vez: si atacás con 200, los 200 están en el campo desde el principio. Lo mismo vale para el que defiende. Cómo entran y cuánto cuesta en el servidor y en la pantalla está en [docs/aforo.md](docs/aforo.md).
 
 Importa qué tropa mandás. A igual costo, cada una le gana a otra y pierde con la tercera:
 
@@ -163,9 +163,9 @@ Un **grupo** es una charla cerrada, de hasta 20 personas. Quien lo arma le pone 
 
 Desde un grupo se puede **pedir ayuda**: qué recurso, cuánto y para qué pueblo. El pedido queda en la charla como una tarjeta, que leen solo los de la misma facción en ese mundo, y ellos mandan desde ahí lo que quieran con las carretas de su mercado. Dice dónde queda ese pueblo porque su dueño lo pide, y nada más del mapa. Dura dos días y hay uno por pueblo. En un día se puede recibir hasta lo que los pueblos propios producen en seis horas, y 1.500 como mínimo, sumando a todos los que mandan. Quien está bajo la protección de principiante puede pedir, pero no mandar. Está en [apoyo.ts](servidor/src/apoyo.ts) y [apoyo.js](juego/src/apoyo.js).
 
-Del mismo modo se pide **tropa para defender** un pueblo: hasta 55 soldados prestados por pueblo, por 48 horas. Siguen siendo de quien los manda, que les paga y los puede llamar; comen donde están, y ahí nadie puede atacar con ellos. Las bajas se reparten en proporción. Todo lo que pasa con ellos, y cómo se midió el tope, está en [docs/auxilio.md](docs/auxilio.md).
+Del mismo modo se pide **tropa para defender** un pueblo: los que hagan falta, por el tiempo que haga falta. Siguen siendo de quien los manda, que les paga y los puede llamar; comen donde están, y ahí nadie puede atacar con ellos. Las bajas se reparten en proporción. Todo lo que pasa con ellos está en [docs/auxilio.md](docs/auxilio.md).
 
-También se puede **mandar a defender** un pueblo conocido de la misma facción sin que nadie lo pida, desde el mapa. Entran hasta 110 por pueblo, sumando los de todos y los que vienen. Se quedan sin límite de tiempo: esa tropa come solo los víveres que le dio su pueblo y vuelve sola cuando se terminan. Quien la recibe la puede mandar de vuelta, o cerrarle la tranquera en la Comandancia.
+También se puede **mandar a defender** un pueblo conocido de la misma facción sin que nadie lo pida, desde el mapa. No hay tope de soldados ni de tiempo: esa tropa come solo los víveres que le dio su pueblo y vuelve sola cuando se terminan. Quien la recibe la puede mandar de vuelta, o cerrarle la tranquera en la Comandancia.
 
 ### Avisos en el celular
 
