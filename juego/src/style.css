@@ -2616,6 +2616,32 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
 #plots.far button:not(.doing, .chosen, :hover, :focus-visible) span {
   display: none;
 }
+/* Keep the upgrade seal over the building when its name appears. Leave the
+   name measurable even while hidden so the camera can pick the free side. */
+@media (hover: hover) and (min-width: 861px) {
+  #plots.far button.ready span,
+  #plots button.ready[data-left] span {
+    position: absolute;
+    margin: 0;
+    background: inherit;
+    min-height: 24px;
+    align-content: center;
+  }
+  #plots.far button.ready:not([data-left]) span {
+    left: calc(100% + 8px);
+  }
+  #plots button.ready[data-left] span {
+    right: calc(100% + 8px);
+  }
+  /* At a distance leave the neighbouring seals visible too. */
+  #plots.far button.ready[data-above] span {
+    bottom: calc(100% + 18px);
+  }
+  #plots.far button.ready:not(.chosen, :hover, :focus-visible) span {
+    display: block;
+    visibility: hidden;
+  }
+}
 #plots .ready b {
   background: var(--hueso);
   color: var(--tinta);

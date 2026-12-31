@@ -1931,16 +1931,26 @@ export function realm({
     ]
       .map((el) => el.getBoundingClientRect())
       .filter((r) => r.width);
+  const hoverNames = matchMedia("(hover: hover) and (min-width: 861px)");
   /** What hangs over the town, and how big each sign is, in pixels of the
    * screen. It is looked at once per second and not on every frame. */
   let eaves = null,
     sizes = [],
+    rightEdge,
     looked = 0;
   function roofs() {
     eaves = hanging("#crown, #places, #places span");
-    sizes = [...signs].map((el) =>
-      [el.offsetWidth, el.offsetHeight].map((n) => n * size.now),
-    );
+    rightEdge =
+      board.inert || sheet() ? innerWidth : board.getBoundingClientRect().left;
+    sizes = [...signs].map((el) => {
+      const name = hoverNames.matches && el.querySelector(".ready > span");
+      return [
+        el.offsetWidth * size.now,
+        el.offsetHeight * size.now,
+        name && name.offsetWidth * size.now,
+        name && el.firstElementChild.offsetWidth * size.now,
+      ];
+    });
   }
   /** Whether a sign standing there would be partly behind any of them. */
   const hiddenBy = (x, y, [w, h]) =>
@@ -1959,7 +1969,7 @@ export function realm({
     if (look) looked = now;
     const { levels, land } = town();
     // From afar there is only room for the levels.
-    plots.classList.toggle("far", world.unit < 20);
+    const far = plots.classList.toggle("far", world.unit < 20);
     if (!bell.hidden) {
       const [x, y] = world.screen(CHURCH[0], 3.4, CHURCH[1]);
       bell.style.transform = stand(x, y);
@@ -1978,6 +1988,21 @@ export function realm({
       );
       el.style.transform = stand(x, y);
       if (look) el.toggleAttribute("data-under", hiddenBy(x, y, sizes[i]));
+      const [, height, name, seal] = sizes[i];
+      if (!name) return;
+      // Up close the whole sign is centred. From afar only the seal is.
+      const gap = 8 * size.now,
+        reach = far ? seal / 2 + gap + name : (seal + name) / 2,
+        left = x + reach + gap > rightEdge;
+      el.toggleAttribute("data-left", left);
+      if (far && look) {
+        const center = x + (left ? -1 : 1) * (seal / 2 + gap + name / 2),
+          bottom = y - height - 18 * size.now;
+        el.toggleAttribute(
+          "data-above",
+          bottom > height && !hiddenBy(center, bottom, [name, height]),
+        );
+      }
     });
   }
   field.addEventListener("pointerdown", (e) => {
