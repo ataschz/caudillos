@@ -4,11 +4,14 @@ import { stallAt, STALLS } from "../../reglas/negocios.js";
 import {
   face,
   FIELDS,
+  HOMES,
+  LOOKOUTS,
   millOf,
   MOAT,
   pieces,
   sawsOf,
   SITES,
+  spot,
   stage,
   workOf,
 } from "./plano.js";
@@ -16,23 +19,6 @@ import {
 const [HOME, STORE, HOUSES, BARRACKS, TOWER, MARKET] = [0, 5, 6, 7, 8, 9],
   SAWMILL = 2,
   MINE = 3;
-// The five houses and the five watchtowers of reglas/batalla.blood, one for
-// every two levels. tests/vista.test.js checks that both agree.
-const ROOFS = [
-  [-20.41, 11.69],
-  [-14.96, 9.69],
-  [-21.83, 7.1],
-  [-15.8, 26.59],
-  [-21.4, 28.11],
-];
-const LOOKOUTS = [
-  [-7.52, 15.13],
-  [-24.05, 10.09],
-  [-12.58, 25.17],
-  [-31.91, 22.57],
-  [-13.74, 4.5],
-];
-
 /** The town as it would be. `doing` are the places with works going on, which
  * stop being so where this one is already done. */
 export const later = (t, { site, level, trade }, doing = []) => ({
@@ -57,10 +43,10 @@ function standing({ levels, land, shops }, { map, chapel }, rank) {
   if (levels[BARRACKS])
     put(face(7, levels[HOUSES], rank) ?? "cuartel", SITES[BARRACKS]);
   if (levels[MARKET]) put("pulperia", SITES[MARKET]);
-  for (const at of ROOFS.slice(0, Math.ceil(levels[HOUSES] / 2)))
-    put(face(6, levels[HOUSES], rank), at);
+  for (const at of HOMES.slice(0, Math.ceil(levels[HOUSES] / 2)))
+    put(face(6, levels[HOUSES], rank), spot(...at));
   for (const at of LOOKOUTS.slice(0, Math.ceil(levels[TOWER] / 2)))
-    put("mangrullo", at);
+    put("mangrullo", spot(...at));
   for (const n of FIELDS)
     if (workOf(n, land) === MINE && millOf(n, levels[n]))
       put("tahona", millOf(n, levels[n]));

@@ -1,11 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PLACES } from "../../reglas/lugares.js";
+import { LOTS, PLACES } from "../../reglas/lugares.js";
 import { census, grow } from "../src/barrio.js";
 import { Game, rulebook } from "../src/game.js";
 import { intent } from "../src/orders.js";
-import { FIRST_LAND, MOAT, SITES } from "../src/plano.js";
+import {
+  FIELDS,
+  FIRST_LAND,
+  millOf,
+  MOAT,
+  pieces,
+  SITES,
+  workOf,
+} from "../src/plano.js";
 import { land } from "../src/shore.js";
 import { Life } from "../src/vida.js";
 import {
@@ -156,6 +164,75 @@ test("Al hacerla no se pierde ninguna casa: las del borde se mudan", () => {
     assert.equal(shut.houses.length, free.houses.length);
     assert(shut.houses.every((h) => inTheWay(h.x, h.z) >= h.r * 0.8));
   }
+});
+const KINDS = [0, 1, 2, 3, 4]; // chacra, aserradero, mina, cantera, vaquería
+/** The field in the corner of the ditch. */
+const CORNER = 15;
+test("Ninguna obra del campo pisa la zanja, en ningún nivel", () => {
+  let seen = 0;
+  for (const map of MAPS)
+    for (const kind of KINDS)
+      for (let level = 0; level <= 10; level++) {
+        const lots = new Array(LOTS).fill(kind),
+          only = PLACES.map((_, n) => (FIELDS.includes(n) ? level : 0)),
+          // Without the works, what is left is the town.
+          town = new Set(
+            pieces(
+              map,
+              only.map(() => 0),
+              lots,
+              0,
+              [],
+              0,
+            )
+              .filter((p) => p.wild === null)
+              .map((p) => [p.name, p.x, p.z].join()),
+          ),
+          mills = FIELDS.filter((n) => workOf(n, lots) === 3).flatMap((n) => {
+            const at = millOf(n, level);
+            return at ? [{ name: "tahona", x: at[0], z: at[1], r: 1.95 }] : [];
+          });
+        for (const p of [...pieces(map, only, lots, 0, [], 0), ...mills]) {
+          if (town.has([p.name, p.x, p.z].join())) continue;
+          // The mine by the gate has its trough and its mill on the brink.
+          const spare =
+            p.x > -20 ? ({ lavadero: 0.7, tahona: 1.7 }[p.name] ?? 0) : 0;
+          seen++;
+          assert(
+            inTheWay(p.x, p.z) > p.r * 0.8 - spare,
+            `${p.name} en ${p.x.toFixed(1)}, ${p.z.toFixed(1)}, mapa ${map}, tierra ${kind}, nivel ${level}`,
+          );
+        }
+      }
+  assert(seen > 1e4);
+});
+test("Ni la gente ni los animales de la parcela de la esquina andan por la zanja", () => {
+  const WORK = /^(work|hold|carry|tread|plough|herd|roam)$/,
+    [sx, sz] = SITES[CORNER];
+  for (const map of MAPS)
+    for (const kind of KINDS)
+      for (const level of [3, 10]) {
+        const levels = PLACES.map((_, n) =>
+            n === MOAT || n === CORNER ? level : 0,
+          ),
+          life = new Life({
+            ...{ id: 7, map, rule, levels, troops: [0, 0, 0], hero: false },
+            ...{ lots: new Array(LOTS).fill(kind), tint: [1, 1, 1] },
+            ...{ busy: [], solid: [], crowd: census({ people: 60 }) },
+          }),
+          own = life.agents.filter(
+            (a) => WORK.test(a.go) && Math.hypot(a.x - sx, a.z - sz) < 7,
+          );
+        assert(own.length, `tierra ${kind}, mapa ${map}`);
+        for (let t = 0; t < 500; t++) {
+          life.step(0.2);
+          for (const a of own)
+            assert(
+              inTheWay(a.x, a.z) > 0,
+              `${a.kind} ${a.go} en ${a.x.toFixed(1)}, ${a.z.toFixed(1)}, mapa ${map}, tierra ${kind}, nivel ${level}`,
+            );
+        }
+      }
 });
 test("Cada nivel se ve distinto del anterior, y nunca más chico", () => {
   for (let l = 2; l <= 10; l++) {

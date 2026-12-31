@@ -45,6 +45,15 @@ const beyond = (levels) => sum(OUTER.map((n) => levels[n] ?? 0));
 export const folkOf = (t) => t.folk.slice(0, GROUPS);
 /** Soldiers of a place, wherever they are. They are counted among its men. */
 const soldiers = (t) => t.mouths - (t.wagons ?? 0);
+/** Those of them who are in bed. They are not at anybody's orders until then. */
+const abed = (t) => sum((t.beds ?? []).map((b) => b.n));
+/** Men who are missing for the people there are, soldiers included. Growing
+ * never leaves a gap: only a war does, and it closes little by little. */
+export const fallen = (rule, t) =>
+  Math.max(
+    0,
+    Math.floor(rule(125, MEN, t.people + t.mouths) - t.folk[MEN] - soldiers(t)),
+  );
 
 /** Makes the sums of a settlement as it is now, or as it would be with other
  * `hands`, with `recruits` of each kind [lancers, riflemen, riders, carts], who
@@ -467,6 +476,38 @@ export function household({
         .join("")}
       <p>También nacen chicos: cuantas más mujeres de 18 a 49 haya, más nacen. Y las casas dan lugar: un pueblo más grande crece más rápido.</p></div>`;
   }
+  /** The men of a town who are soldiers, with the wounded apart. */
+  function serving(t) {
+    const hurt = abed(t),
+      armed = soldiers(t) - hurt;
+    return [
+      (armed || !hurt) && `${fmt(armed)} en la tropa`,
+      hurt && plural(hurt, "herido", "heridos"),
+    ]
+      .filter(Boolean)
+      .join(" y ");
+  }
+  /** Why there is nobody to recruit. */
+  const nobody = (t) =>
+    `No quedan hombres para reclutar. ${fallen(rule(), t) ? "Los que mueren en una batalla se reponen de a poco." : "Con más casas viene más gente."}`;
+  /** Where the men are who are not at home, and why some are missing though the
+   * place is as full as before. */
+  function absent(t) {
+    const hurt = abed(t),
+      armed = soldiers(t) - hurt,
+      gone = fallen(rule(), t);
+    const key = [
+      armed &&
+        `${fmt(armed)} ${armed === 1 ? "está" : "están"} en la tropa, también en camino o entrenando.`,
+      hurt &&
+        `${fmt(hurt)} ${hurt === 1 ? "está herido y se está" : "están heridos y se están"} curando.`,
+    ].filter(Boolean);
+    return `${key.length ? `<p class="key"><i class="men armed"></i>${key.join(" ")}</p>` : ""}${
+      gone
+        ? `<p>${gone === 1 ? "Falta un hombre" : `Faltan ${fmt(gone)} hombres`} de 18 a 49 años para lo normal. Cuando mueren en una batalla, su lugar lo llenan familias. Los hombres se reponen de a poco, mientras haya alimento.</p>`
+        : ""
+    }`;
+  }
   /** Everybody by age, the women on one side and the men on the other. It is a
    * table with a bar behind each number, so it can also be read aloud. */
   function pyramid(t) {
@@ -478,11 +519,11 @@ export function household({
     const rows = AGES.map((age, n) => {
       const [women, men] = [folk[n * 2], folk[n * 2 + 1]],
         away = n * 2 + 1 === MEN ? armed : 0;
-      return `<tr><td><b>${fmt(women)}</b><span>${bar(women, "women")}</span></td><th scope="row">${age}</th><td><span>${bar(men, "men")}${bar(away, "men armed")}</span><b>${fmt(men + away)}</b>${away ? `<em>, ${fmt(away)} en la tropa</em>` : ""}</td></tr>`;
+      return `<tr><td><b>${fmt(women)}</b><span>${bar(women, "women")}</span></td><th scope="row">${age}</th><td><span>${bar(men, "men")}${bar(away, "men armed")}</span><b>${fmt(men + away)}</b>${away ? `<em>, ${serving(t)}</em>` : ""}</td></tr>`;
     }).reverse();
     return `<table class="pyramid"><caption>Cuántas personas hay de cada edad</caption>
       <thead><tr><th scope="col">Mujeres</th><th scope="col">Años</th><th scope="col">Hombres</th></tr></thead><tbody>${rows.join("")}</tbody></table>
-      ${armed ? `<p class="key"><i class="men armed"></i>${fmt(armed)} ${armed === 1 ? "está" : "están"} en la tropa, también en camino o entrenando</p>` : ""}`;
+      ${absent(t)}`;
   }
   /** Who can work, in words. */
   function able(t) {
@@ -796,6 +837,8 @@ export function household({
     headline: fire.headline,
     lastResort,
     missing,
+    nobody,
+    serving,
     toll,
   };
 }

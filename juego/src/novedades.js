@@ -10,6 +10,38 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-31-5",
+    title: "Tres cosas que confundían",
+    items: [
+      {
+        title: "Cuántos vienen a atacarte",
+        text: "Si un mangrullo tuyo ve al ejército, también el de campaña, el aviso dice cuántos son. Antes lo decía solo el mapa.",
+      },
+      {
+        title: "Dónde están tus hombres",
+        text: "En La gente y en el Cuartel, los heridos aparecen aparte de la tropa. Y si te faltan hombres, te cuenta por qué: cuando mueren en una batalla, su lugar lo llenan familias, y los hombres se reponen de a poco.",
+      },
+      {
+        title: "Tu pueblo se guarda solo",
+        text: "Mi cuenta ya no dice que falta una partida guardada. Eso era de las batallas de práctica, y ahora aparece solo si hay una.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-4",
+    title: "Cada casa en su lugar",
+    items: [
+      {
+        title: "Las casas ya no se enciman",
+        text: "Al ampliar las casas, algunas quedaban dibujadas encima de la posta o de la casa de un vecino. Ahora cada una tiene su lugar, y la posta y su corral están un poco más abajo. Lo avisaron en el Discord.",
+      },
+      {
+        title: "La zanja rodea el campo",
+        text: "En la esquina de la izquierda, la zanja pasaba por encima de una parcela. Ahora la rodea, y los peones y las vacas ya no la pisan. Es solo el dibujo: las batallas siguen igual.",
+      },
+    ],
+  },
+  {
     id: "2026-12-31-3",
     title: "Pelean todos",
     items: [

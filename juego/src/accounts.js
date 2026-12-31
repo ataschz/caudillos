@@ -39,6 +39,13 @@ function returned() {
   return "No se pudo entrar con Google. Probá de nuevo.";
 }
 
+/** The practice battle in the cloud, only for whoever has one or could save one.
+ * Many took it for their town, which needs no saving. */
+export const practice = (saved, savable) =>
+  saved || savable
+    ? `<div><small>Batalla de práctica</small><p>${saved ? `Guardada en la nube: ${saved}` : "Todavía no guardaste ninguna"}. Tu pueblo se guarda solo.</p></div>`
+    : "";
+
 export function playerAccounts({
   modal,
   canSave,
@@ -379,12 +386,12 @@ export function playerAccounts({
         save: snapshot(),
       });
       profile();
-      message("Partida guardada en la nube.");
+      message("Práctica guardada en la nube.");
     };
     if (player.saved)
       confirm(
-        "Reemplazar partida",
-        "Tu partida actual va a reemplazar a la que guardaste en la nube.",
+        "Reemplazar práctica",
+        "Tu práctica de ahora va a reemplazar a la que guardaste en la nube.",
         "Reemplazar",
         send,
       );
@@ -392,15 +399,15 @@ export function playerAccounts({
   }
   function load() {
     confirm(
-      "Cargar partida",
-      "Se cargará tu última partida de la nube. Si estás jugando, vas a perder los cambios sin guardar.",
+      "Cargar práctica",
+      "Se carga tu última práctica de la nube. Si estás en una, perdés lo que no guardaste. A tu pueblo no le pasa nada.",
       "Cargar",
       async () => {
         const result = await request("load", { name: player.user });
         if (!result.save)
-          throw new Error("La cuenta no tiene ninguna partida guardada.");
+          throw new Error("La cuenta no tiene ninguna práctica guardada.");
         await restore(result.save);
-        notice("Partida recuperada de la nube");
+        notice("Práctica recuperada de la nube");
       },
     );
   }
@@ -428,15 +435,20 @@ export function playerAccounts({
       form();
       return;
     }
-    const saved = player.saved;
+    const saved = player.saved,
+      slot = practice(
+        saved &&
+          `${civs[saved.civ][0]} · ${maps[saved.map][0]} · ${clock(saved.seconds)}`,
+        canSave(),
+      );
     show(
       "Mi cuenta",
       `
       <h3 id="player-name"></h3>
       ${merit(player.user, true)}
-      <div class="save-slot">${icon(Cloud, 24)}<div><small>Práctica guardada en la nube</small><p>${saved ? civs[saved.civ][0] + " · " + maps[saved.map][0] + " · " + clock(saved.seconds) : "Todavía no hay una partida guardada."}</p></div></div>
-      ${saved && player.caudillo ? '<button class="primary" id="cloud-load">Cargar partida</button>' : ""}
-      ${canSave() ? '<button id="cloud-save">' + icon(CloudUpload, 19) + "Guardar en la nube</button>" : ""}
+      ${slot && `<div class="save-slot">${icon(Cloud, 24)}${slot}</div>`}
+      ${saved && player.caudillo ? '<button class="primary" id="cloud-load">Cargar práctica</button>' : ""}
+      ${canSave() ? '<button id="cloud-save">' + icon(CloudUpload, 19) + "Guardar práctica</button>" : ""}
       ${locked() ? '<button class="primary" id="to-setup">Volver al juego</button>' : ""}
       ${player.keepsakes.length ? `<div class="keepsakes"><h3>Tus temporadas</h3><ul>${player.keepsakes.map((k) => `<li>${keepsake(k, player.worlds)}</li>`).join("")}</ul></div>` : ""}
       ${player.google === false ? GOOGLE.replace("Continuar", "Vincular") : ""}

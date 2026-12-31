@@ -806,7 +806,7 @@ test("Only from a mangrullo can an army be counted", async (t) => {
     state.map.armies.map((m) => m[8]),
     [25, 25]
   );
-  assert.deepEqual([state.threats[0].size, state.alarms[0].size], [25, null]);
+  assert.deepEqual([state.threats[0].size, state.alarms[0].size], [25, 25]);
   // Where there are no soldiers there is no number.
   await edit(["UPDATE town SET riders=1 WHERE id=2"]);
   await edit([
@@ -831,4 +831,16 @@ test("Only from a mangrullo can an army be counted", async (t) => {
     state.map.armies.map((m) => m[8]),
     [25, 25]
   );
+  // So does the warning for a town that has none, from the one on the map.
+  assert.equal(state.threats[0].size, 25);
+  // With nobody in it, or too far away to see them, there is no number.
+  await edit(["UPDATE post SET troops='[0,0,0]'"]);
+  assert.equal((await look(0)).threats[0].size, null);
+  await edit(["UPDATE post SET troops='[8,0,0]', y=y+30"]);
+  state = await look(0);
+  assert.deepEqual(
+    state.map.armies.map((m) => m[8]),
+    [null, null]
+  );
+  assert.equal(state.threats[0].size, null);
 });
