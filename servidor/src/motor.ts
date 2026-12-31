@@ -3,8 +3,22 @@ import file from "../../reglas/engine.wasm?url&inline";
 
 // The same Blood engine the browsers run. Here it prices the world and referees
 // its battles, so nothing a browser says about them has to be believed.
-const WORLD = 8192;
 const AUX = 9600;
+/** The buffers for so many bodies beyond the usual 248, as reglas/aforo.blood
+ * reads them and the game.js of the browser makes them. */
+const layout = (more: number) => ({
+  aux: more ? 15_848 + 25 * more : AUX,
+  /** Where the identifiers of an order go. */
+  ids: more ? 15_600 + 24 * more : IDS,
+  /** Where the field keeps, after PARTED, those who already left it. */
+  tail: 8184 + 33 * more,
+  world: more ? 11_498 + 36 * more : 8192,
+});
+/** Everybody who goes to a battle, by its setup: leaders, troops, neighbours and
+ * guns of both. */
+const MEN = [3, 4, 5, 6, 9, 10, 11, 12, 33, 40, 41];
+const bodies = (setup: number[]) =>
+  MEN.reduce((n, slot) => n + (setup[slot] ?? 0), 0);
 /** Room for the paths, as in the game.js of the browser: a slot per soldier. It
  * changes how long a step takes and never what happens in it. */
 const grid = (slots: number) => 20_480 * (3 + slots) + 2 + 2 * slots;
@@ -31,10 +45,8 @@ const ENCLOSED = 46;
 const FRIENDS = 47;
 const HOLD = 49;
 const ALIVE = 51;
-/** Whether somebody brought more than fight at once. See reservas.blood. */
-const CROWDED = 53;
-/** Where the field keeps those of each side who already left it. */
-const PARTED = 8188;
+/** Those of each side who already left the field, after its tail. */
+const PARTED = 4;
 export interface Allied {
   /** With how many of them left they turn back. */
   hold: number;
@@ -132,8 +144,6 @@ export interface Outcome {
   allied: [number, number];
   foe: Troops;
   foeHero: boolean;
-  /** Of the defence, those who never got to fight: they waited for a place. */
-  fresh?: Troops;
   /** Guns of each side that still have who serves them. */
   guns: [number, number];
   hero: boolean;
@@ -151,7 +161,6 @@ export function withMore(
   setup: number[],
   {
     allied = [],
-    crowded = false,
     guns: [ours, theirs],
     kits,
     militia,
@@ -160,7 +169,6 @@ export function withMore(
   }: {
     /** Of the attack and of the defence. */
     allied?: (Allied | undefined)[];
-    crowded?: boolean;
     guns: number[];
     kits: (Kit | undefined)[];
     militia: number;
@@ -179,7 +187,6 @@ export function withMore(
     [ENCLOSED, moat],
     ...allied.map((some, side) => [FRIENDS + side, some?.n ?? 0]),
     ...allied.map((some, side) => [HOLD + side, some?.hold ?? 0]),
-    [CROWDED, Number(crowded)],
   ].filter(([, n]) => n);
   if (!more.length) {
     return setup;
@@ -197,7 +204,7 @@ export function reckon(setup: number[]): Outcome {
   page ||= shared.memory.grow(Math.ceil((AUX * 8) / 65_536)) * 65_536;
   const aux = new Float64Array(shared.memory.buffer, page, AUX);
   // Most setups are shorter, and must not find what the last one left.
-  aux.fill(0, IDS, IDS + CROWDED + 1);
+  aux.fill(0, IDS, IDS + ALIVE + 2);
   aux.set(setup, IDS);
   shared.reckon(page, AUX, Math.random(), Math.random(), Math.random());
   const [won, l, f, j, hero, fl, ff, fj, foeHero] = aux.subarray(IDS + 24);
@@ -241,6 +248,9 @@ const ALLOWED: ReadonlyMap<unknown, number> = new Map([
   [12, 2],
 ]);
 
+/** The highest identifier that anybody could ask for. Which ones there are, and
+ * whose, is for the engine to say. */
+const LAST = 1e6;
 /** Complete order from a browser, or null when any part is out of range. */
 export function readOrder(value: unknown): Order | null {
   if (!Array.isArray(value)) {
@@ -252,9 +262,8 @@ export function readOrder(value: unknown): Order | null {
     !(
       most !== undefined &&
       Array.isArray(ids) &&
-      ids.length <= 248 &&
-      ids.every((id) => whole(id, 6000)) &&
-      whole(target, 6000) &&
+      ids.every((id) => whole(id, LAST)) &&
+      whole(target, LAST) &&
       whole(kind, most) &&
       Number.isFinite(x) &&
       Number.isFinite(z)
@@ -278,19 +287,22 @@ export class Field {
   private readonly ways: number;
   private readonly size: number;
   private readonly blood = engine();
+  private readonly room: ReturnType<typeof layout>;
 
   constructor(setup: number[] | Match) {
     const { memory } = this.blood;
+    this.room = layout(Array.isArray(setup) ? rule(26, bodies(setup)) : 0);
+    const { room } = this;
     const pages = (bytes: number) =>
       memory.grow(Math.ceil(bytes / 65_536)) * 65_536;
-    this.at = pages((WORLD + AUX) * 8);
-    const aux = this.at + WORLD * 8;
+    this.at = pages((room.world + room.aux) * 8);
+    const aux = this.at + room.world * 8;
     // Where there is a barracks, more will come.
     let soldiers = 64;
     if (Array.isArray(setup)) {
-      new Float64Array(memory.buffer, aux, AUX).set(setup, IDS);
-      this.blood.deploy(this.at, WORLD, aux, AUX);
-      const w = new Float64Array(memory.buffer, this.at, WORLD);
+      new Float64Array(memory.buffer, aux, room.aux).set(setup, IDS);
+      this.blood.deploy(this.at, room.world, aux, room.aux);
+      const w = new Float64Array(memory.buffer, this.at, room.world);
       soldiers = 0;
       for (let i = 32; i < w[0]; i += 24) {
         soldiers += Number(w[i] > 1 && w[i] <= 4);
@@ -300,13 +312,13 @@ export class Field {
       const { factions, map, skills } = setup;
       const ground = rule(220, map);
       const [one, two] = factions;
-      this.blood.start(this.at, WORLD, one, ground, two, ...skills);
+      this.blood.start(this.at, room.world, one, ground, two, ...skills);
     }
     this.size = grid(slotsFor(soldiers));
     this.ways = pages(this.size * 2);
     // Asking for memory moves the rest, so the views come last.
-    this.w = new Float64Array(memory.buffer, this.at, WORLD);
-    this.aux = new Float64Array(memory.buffer, aux, AUX);
+    this.w = new Float64Array(memory.buffer, this.at, room.world);
+    this.aux = new Float64Array(memory.buffer, aux, room.aux);
   }
 
   get over() {
@@ -314,20 +326,31 @@ export class Field {
   }
 
   step() {
-    const aux = this.at + WORLD * 8;
-    this.blood.advance(this.at, WORLD, aux, AUX, this.ways, this.size, 0.05);
+    const { room } = this;
+    const aux = this.at + room.world * 8;
+    this.blood.advance(
+      this.at,
+      room.world,
+      aux,
+      room.aux,
+      this.ways,
+      this.size,
+      0.05
+    );
   }
 
   /** One turn: the orders it carries and then two steps of the engine. */
   turn(orders: Turn) {
-    for (const [team, [op, ids, target, kind, x, z]] of orders) {
-      this.aux.set(ids, IDS);
-      const aux = this.at + WORLD * 8;
+    const { room } = this;
+    const aux = this.at + room.world * 8;
+    for (const [team, [op, all, target, kind, x, z]] of orders) {
+      const ids = all.slice(0, room.aux - room.ids);
+      this.aux.set(ids, room.ids);
       this.blood.issue(
         this.at,
-        WORLD,
+        room.world,
         aux,
-        AUX,
+        room.aux,
         team,
         op,
         ids.length,
@@ -366,29 +389,19 @@ export class Field {
     for (const side of [0, 1]) {
       const here = this.marked(4, ALLIED, side) + this.marked(4, LEAVING, side);
       (side ? foe : left)[2] -= here;
-      allied[side] = here + this.w[PARTED + side];
+      allied[side] = here + this.w[this.room.tail + PARTED + side];
     }
     left[0] += riding;
     left[2] -= riding;
-    // Whoever was still waiting for a place is as well as when he came.
-    const [ours, theirs] = [this.waiting(0), this.waiting(1)];
-    for (const [side, kept] of [ours, theirs].entries()) {
-      const men = side ? foe : left;
-      men[0] += kept[0] + (side ? 0 : kept[1]);
-      men[1] += kept[2];
-      men[2] += kept[3];
-      allied[side] += kept[4];
-    }
     return {
       allied,
       foe,
       foeHero,
-      ...(theirs.some(Boolean) && { fresh: [theirs[0], theirs[2], theirs[3]] }),
       guns: [this.count(CANNON, 0), this.count(CANNON, 1)],
       hero,
       left,
-      militia: militia + theirs[1],
-      riding: riding + ours[1],
+      militia,
+      riding,
       won: this.w[2] === 1,
     };
   }
@@ -396,7 +409,7 @@ export class Field {
   hash() {
     let h = 2_166_136_261;
     const { buffer, byteOffset } = this.w;
-    for (const n of new Uint32Array(buffer, byteOffset, WORLD * 2)) {
+    for (const n of new Uint32Array(buffer, byteOffset, this.w.length * 2)) {
       // biome-ignore lint/suspicious/noBitwiseOperators: FNV hash shared with the browser.
       h = Math.imul(h ^ n, 16_777_619);
     }
@@ -404,16 +417,8 @@ export class Field {
     return h >>> 0;
   }
 
-  /** Those of a side who did not come in: lancers, neighbours or lancers who
-   * ride, riflemen, riders and riders of an ally. */
-  private waiting(team: number) {
-    return [0, 1, 2, 3, 4].map((kind) =>
-      this.blood.command(this.at, WORLD, 17, team, kind, 0, 0)
-    );
-  }
-
   private count(kind: number, team: number) {
-    return this.blood.command(this.at, WORLD, 12, kind, team, 0, 0);
+    return this.blood.command(this.at, this.room.world, 12, kind, team, 0, 0);
   }
 
   /** Soldiers of a kind who are not of the line, by what slot 11 says. */

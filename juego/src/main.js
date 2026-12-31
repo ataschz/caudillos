@@ -875,35 +875,6 @@ function actions(i) {
     );
   return list;
 }
-/** How many of yours wait behind for a place. Nobody knows that of the others. */
-function reserve() {
-  const n = game.waiting();
-  if (!n) return "";
-  const [lancers, more, rifles, riders, allies] = [0, 1, 2, 3, 4].map((k) =>
-      game.waiting(k),
-    ),
-    who = [
-      [lancers + (game.me ? 0 : more), "lanceros"],
-      [game.me ? more : 0, "vecinos con lanza"],
-      [rifles, "fusileros"],
-      [riders, "jinetes"],
-      [allies, "auxiliares"],
-    ].filter(([many]) => many);
-  const text = `${n} en reserva: ${who.map(([many, name]) => `${many} ${name}`).join(", ")}. Entran por tu lado a medida que caen los de adelante.`;
-  return `<button id="reserve" data-tip="${text}" aria-label="${text}">${icon(Users, 14)}<b>${n}</b> en reserva</button>`;
-}
-/** The first time that somebody comes in, and when nobody is left to do it. */
-let relief = { game: null, first: 0, last: 0 };
-function reliefs() {
-  if (!game.battle || game.over) return;
-  const n = game.waiting();
-  if (relief.game !== game) relief = { game, first: n, last: n };
-  if (n >= relief.last) return;
-  if (!n) notice("Entraron los últimos de la reserva", 2600);
-  else if (relief.last === relief.first)
-    notice("Entra gente de la reserva y va con los tuyos", 3200);
-  relief.last = n;
-}
 /** Men left on each side, yours first. Of the others, only those in sight. */
 function tally() {
   const { me } = game,
@@ -916,7 +887,7 @@ function tally() {
           .filter((i) => w[i] === k && !homebound(w, i) && game.known(i))
           .length,
     );
-    return `<div>${team === me ? reserve() : ""}<small>${name}</small>${n.map((v, i) => (v ? `<span>${tile(ROSTER[i], game.skins[team])}<b>${v}</b></span>` : "")).join("") || "<b>0</b>"}</div>`;
+    return `<div><small>${name}</small>${n.map((v, i) => (v ? `<span>${tile(ROSTER[i], game.skins[team])}<b>${v}</b></span>` : "")).join("") || "<b>0</b>"}</div>`;
   };
   const html =
     side(me, "Vos") +
@@ -927,11 +898,6 @@ function tally() {
     el.innerHTML = html;
   }
 }
-// A finger has no tooltip.
-$("#tally").onclick = (e) => {
-  const b = e.target.closest("#reserve");
-  if (b) notice(b.dataset.tip, 5000);
-};
 /** The groups that are kept, and a place for the next one. */
 function ranks() {
   const mine = movable(),
@@ -1100,7 +1066,6 @@ function update() {
   if (selected.length > 1) selected = selected.filter((i) => !homebound(w, i));
   contact();
   farewells();
-  reliefs();
   const i = selected[0] || 0,
     k = i ? w[i] : 0,
     team = w[i + 1];

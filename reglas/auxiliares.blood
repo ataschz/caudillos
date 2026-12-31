@@ -14,9 +14,10 @@ const LEAVING: f64 = -4.0
 const FRIENDS: u64 = 47
 const HOLD: u64 = 49
 const ALIVE: u64 = 51
-/// Slots of the field, one for each side: the same limit and who already left it.
-const LEAST: u64 = 8186
-const PARTED: u64 = 8188
+/// Slots of the field after tail, one for each side: the same limit and who already
+/// left it.
+const LEAST: u64 = 2
+const PARTED: u64 = 4
 
 fn homebound(w: [f64], i: u64) -> bool { w[i+11] == LEAVING && w[i] == 4.0 }
 /// How many of the riders of the side in slot s are not its own.
@@ -35,7 +36,7 @@ fn allied(mut w: [f64], aux: [f64], s: u64, from: u64, ahead: f64) -> u64 {
         if w[i] == 4.0 && w[i+19] > since { w[i+11] = ALLIED }
         i += 24
     }
-    w[LEAST+side] = aux[IDS+HOLD+side]
+    w[tail(w)+LEAST+side] = aux[IDS+HOLD+side]
     next
 }
 fn counted(w: [f64], team: f64, mark: f64) -> f64 {
@@ -59,9 +60,8 @@ fn way_out(w: [f64], team: f64) -> (f64, f64) {
 /// the edge is out of the battle.
 fn turn_back(mut w: [f64], team: f64) {
     let side = team.to_u64()
-    let staying = counted(w,team,ALLIED)+(if waiting(w,team) > 0.0 { waiting_of(w,team,4) } else { 0.0 })
-    if staying+counted(w,team,LEAVING) == 0.0 || staying > w[LEAST+side] { return }
-    w[PARTED+side] += dismiss(mut w,team)
+    let staying = counted(w,team,ALLIED)
+    if staying+counted(w,team,LEAVING) == 0.0 || staying > w[tail(w)+LEAST+side] { return }
     let (x,z) = way_out(w,team)
     let i: u64 = 32
     while i < w[0].to_u64() {
@@ -75,7 +75,7 @@ fn turn_back(mut w: [f64], team: f64) {
             if hypot(w[i+2]-x,w[i+3]-z) < 4.0 {
                 forgive(mut w,i)
                 w[i] = 0.0
-                w[PARTED+side] += 1.0
+                w[tail(w)+PARTED+side] += 1.0
             } else { send(mut w,i,0,x,z,true) }
         }
         i += 24
@@ -130,9 +130,9 @@ test "Those of a treaty are riders like the rest, and none is added" {
     aux[IDS+FRIENDS] = 8.0
     aux[IDS+FRIENDS+1] = 3.0
     aux[IDS+HOLD] = 4.0
-    deploy(mut w,mut aux)
+    deploy(mut w,aux)
     assert soldiers(w,0.0) == 15.0 && soldiers(w,1.0) == 9.0
-    assert counted(w,0.0,ALLIED) == 8.0 && counted(w,1.0,ALLIED) == 3.0 && w[LEAST] == 4.0
+    assert counted(w,0.0,ALLIED) == 8.0 && counted(w,1.0,ALLIED) == 3.0 && w[tail(w)+LEAST] == 4.0
 }
 test "With half of them down the rest ride off, alive, and nobody commands them" {
     let w = Vec.filled<f64>(8192,0.0)
@@ -151,7 +151,7 @@ test "With half of them down the rest ride off, alive, and nobody commands them"
             for b in 0..10u64 { aux[IDS+14+b] = 5.0 }
             aux[IDS+ENCLOSED] = 7.0
         }
-        deploy(mut w,mut aux)
+        deploy(mut w,aux)
         let team = side.to_f64()
         let down: u64 = 0
         let last: u64 = 0
@@ -169,8 +169,8 @@ test "With half of them down the rest ride off, alive, and nobody commands them"
         aux[IDS] = last.to_f64()
         assert issue(mut w,mut aux,team,2,1,0,0.0,0.0,0.0) < 0.0
         let step: u64 = 0
-        while step < 1200 && w[2] == 0.0 && w[PARTED+side] < 4.0 { advance(mut w,mut aux,mut g,0.05); step += 1 }
-        assert w[PARTED+side] == 4.0 && counted(w,team,LEAVING) == 0.0
+        while step < 1200 && w[2] == 0.0 && w[tail(w)+PARTED+side] < 4.0 { advance(mut w,mut aux,mut g,0.05); step += 1 }
+        assert w[tail(w)+PARTED+side] == 4.0 && counted(w,team,LEAVING) == 0.0
     } }
 }
 test "Whoever is left with nobody else has lost" {
@@ -182,7 +182,7 @@ test "Whoever is left with nobody else has lost" {
     aux[IDS+10] = 12.0
     aux[IDS+FRIENDS] = 2.0
     aux[IDS+HOLD] = 2.0
-    deploy(mut w,mut aux)
+    deploy(mut w,aux)
     for s in 0..25u64 { advance(mut w,mut aux,mut g,0.05) }
     assert w[2] == 2.0
 }

@@ -36,13 +36,13 @@ fn neighbours(mut w: [f64], team: f64, count: f64, from: u64, ahead: f64) -> u64
 
 /// Lances of the herrería. 250: lances that fit at a level; 251: what one
 /// costs in resource b; 252: seconds it takes at a level; 253: how many men take
-/// one, of those at home, with some soldiers in the town; 254: how many of the
+/// one, of those at home; 254: how many of the
 /// fallen do not get up again; 255: life, blows and worth of a militiaman.
 fn arms(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 250 { return 5.0*std.num.max(0.0,std.num.min(TOP,a)) }
     if op == 251 { return if a == 1.0 { 60.0 } else if a == 2.0 { 30.0 } else { 0.0 } }
     if op == 252 { return std.f64.floor(60.0*(1.0-0.06*std.num.max(0.0,a-1.0))) }
-    if op == 253 { return std.num.max(0.0,std.num.min(std.num.min(a,b),WALLS-c)) }
+    if op == 253 { return std.num.max(0.0,std.num.min(a,b)) }
     if op == 254 { return std.f64.ceil(a/2.0) }
     if op == 255 { return if a == 0.0 { HARDY } else if a == 1.0 { FIERCE } else { NEIGHBOUR } }
     0.0
@@ -54,7 +54,7 @@ test "Neighbours with a lance fight as lancers do, though worse" {
     aux[IDS+4] = 3.0
     aux[IDS+10] = 2.0
     aux[IDS+CALLED] = 4.0
-    deploy(mut w,mut aux)
+    deploy(mut w,aux)
     assert soldiers(w,0.0) == 3.0 && soldiers(w,1.0) == 6.0
     let levies: f64 = 0.0
     let i: u64 = 32
@@ -89,11 +89,9 @@ test "The militia counts when nobody leads, and who falls is counted apart" {
     assert reckon(mut aux,0.5,0.5,0.5) == 0.0
     assert aux[IDS+STANDING] >= 1.0 && aux[IDS+29] == 0.0
 }
-test "There are never more militiamen than lances, men or room" {
-    assert arms(253,20.0,50.0,10.0) == 20.0
-    assert arms(253,20.0,6.0,10.0) == 6.0
-    assert arms(253,20.0,50.0,100.0) == 10.0
-    assert arms(253,20.0,50.0,130.0) == 0.0
+test "There are never more militiamen than lances or men" {
+    assert arms(253,20.0,50.0,0.0) == 20.0
+    assert arms(253,20.0,6.0,0.0) == 6.0
     for n in 0..10u64 { assert arms(250,n.to_f64()+1.0,0.0,0.0) > arms(250,n.to_f64(),0.0,0.0) }
     assert arms(254,5.0,0.0,0.0) == 3.0 && arms(254,0.0,0.0,0.0) == 0.0
 }

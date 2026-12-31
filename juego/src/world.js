@@ -70,7 +70,7 @@ const LEN = Math.hypot(38, 41),
   TALL = 41 / LEN, // screen height of one unit of altitude
   PPU = [...atlas.ppu, ...extra.ppu, air.ppu];
 const STRIDE = 20,
-  MAX = 4096;
+  MAX = 4096; // at first: with more on screen the list grows
 const HEIGHT = [
   0, 1.55, 1.6, 1.75, 2.25, 3.4, 1.9, 2.3, 4.6, 0.7, 2, 2.6, 1.3, 1.3, 0, 2.1,
   2,
@@ -538,7 +538,8 @@ export class World {
     this.spriteVAO = corner(this.sprites);
     this.buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
+    this.kept = this.data.byteLength;
+    gl.bufferData(gl.ARRAY_BUFFER, this.kept, gl.DYNAMIC_DRAW);
     ["A", "B", "C", "D", "E"].forEach((name, i) => {
       const a = this.sprites.at(name);
       gl.enableVertexAttribArray(a);
@@ -872,7 +873,11 @@ export class World {
     this.resize();
   }
   push(ax, ay, w, h, u, v, du, dv, c, alpha, d, mode, e0, e1, e2, e3) {
-    if (this.count >= MAX) return;
+    if ((this.count + 1) * STRIDE > this.data.length) {
+      const more = new Float32Array(this.data.length * 2);
+      more.set(this.data);
+      this.data = more;
+    }
     this.data.set(
       [
         ax,
@@ -1713,6 +1718,10 @@ export class World {
     gl.bindVertexArray(this.spriteVAO);
     this.view(this.sprites);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+    if (this.kept < this.data.byteLength) {
+      this.kept = this.data.byteLength;
+      gl.bufferData(gl.ARRAY_BUFFER, this.kept, gl.DYNAMIC_DRAW);
+    }
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.count * STRIDE);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
     if (!this.light) this.shine();
