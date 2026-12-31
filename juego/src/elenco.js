@@ -286,7 +286,7 @@ const uniform = (o, tint) => ({
       ? (pride(o.civ, o.k).coat ?? o.coat)
       : o.coat,
   cloth: linen(o.seed),
-  scale: TROOPER * (o.leader ? 1.06 : 1),
+  scale: TROOPER * (o.leader ? 1.06 : (o.bulk ?? 1)),
 });
 
 // The warriors of a nation ---------------------------------------------------

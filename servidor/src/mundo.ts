@@ -3852,6 +3852,11 @@ export class Mundo {
     }
     this.allow(player.id, count, now);
     const leaving = this.enlist(town, what, count, order.leva);
+    // The page asks twice. Whoever sends the order without that has not been
+    // told what it costs.
+    if (order.leva !== undefined && order.segura !== true) {
+      return outdated();
+    }
     const { faction } = player.leader;
     const stop =
       what === MOUNTED ? lendHerd(town, { horses: count }) : undefined;

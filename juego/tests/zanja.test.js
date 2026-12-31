@@ -148,6 +148,10 @@ test("En el pueblo rodean las casas, sin taparlas, en los cuatro terrenos", () =
       }
       // One gets in and out, at least by the street that goes to the country.
       for (const [a, b] of fort.fort.gates) assert(apart(a, b) < 5);
+      // Nor two posts on top of each other, in the works of any level.
+      for (const level of [4, 7])
+        for (const [a, b] of place(map, level, people).fort.gates)
+          assert(apart(a, b) > 0.7, `${map}, ${level}: ${a}`);
       assert(fort.fort.gates.some(([a]) => a[1] < 0));
     }
 });

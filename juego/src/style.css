@@ -2616,6 +2616,32 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
 #plots.far button:not(.doing, .chosen, :hover, :focus-visible) span {
   display: none;
 }
+/* Keep the upgrade seal over the building when its name appears. Leave the
+   name measurable even while hidden so the camera can pick the free side. */
+@media (hover: hover) and (min-width: 861px) {
+  #plots.far button.ready span,
+  #plots button.ready[data-left] span {
+    position: absolute;
+    margin: 0;
+    background: inherit;
+    min-height: 24px;
+    align-content: center;
+  }
+  #plots.far button.ready:not([data-left]) span {
+    left: calc(100% + 8px);
+  }
+  #plots button.ready[data-left] span {
+    right: calc(100% + 8px);
+  }
+  /* At a distance leave the neighbouring seals visible too. */
+  #plots.far button.ready[data-above] span {
+    bottom: calc(100% + 18px);
+  }
+  #plots.far button.ready:not(.chosen, :hover, :focus-visible) span {
+    display: block;
+    visibility: hidden;
+  }
+}
 #plots .ready b {
   background: var(--hueso);
   color: var(--tinta);
@@ -3638,6 +3664,23 @@ button.chief:hover {
   color: var(--apagado);
   font-size: 13px;
   line-height: 1.5;
+}
+/* What the levy costs, before confirming it */
+.toll {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px;
+  background: var(--alto);
+  border-left: 3px solid var(--aviso);
+}
+.toll > svg {
+  flex: none;
+  color: var(--aviso);
+}
+.last .toll ul {
+  margin: 6px 0 0;
+  color: inherit;
 }
 .sure {
   display: grid;
@@ -6859,6 +6902,64 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   padding: 10px 0;
   color: var(--apagado);
   cursor: pointer;
+}
+/* A question that opens its answer: see ayuda.js */
+.ask {
+  margin: 8px 0;
+  border-bottom: 1px solid var(--linea);
+}
+.ask + .ask {
+  margin-top: -9px;
+}
+.ask summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.ask summary::-webkit-details-marker {
+  display: none;
+}
+.ask summary::before {
+  content: "?";
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 13px;
+  line-height: 1;
+}
+.ask[open] summary::before {
+  content: "−";
+}
+.ask > div {
+  padding-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ask ul {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+#board .ask :is(p, li) {
+  color: inherit;
+  font-size: 14px;
+}
+.marcador .ask li {
+  display: block;
+  padding: 0;
+  border: 0;
+  line-height: inherit;
 }
 .upgrade {
   margin-top: 10px;

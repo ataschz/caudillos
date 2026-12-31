@@ -27,4 +27,4 @@ Antes de integrar el primer aporte de cada persona le pedimos que lo acepte por 
 
 ### Créditos
 
-- **Tute** ([Tutefaith](https://github.com/Tutefaith)): el aserradero, la mina, la cantera, la chacra y la vaquería que crecen en cada nivel, y los movimientos del pico, el hacha y la sierra. También la interfaz de papel, cuero y lacre, clara y oscura, con sus texturas, y la tropa distinguida de cada facción con lo que hace la herrería a la vista.
+- **Tute** ([Tutefaith](https://github.com/Tutefaith)): el aserradero, la mina, la cantera, la chacra y la vaquería que crecen en cada nivel, y los movimientos del pico, el hacha y la sierra. También la interfaz de papel, cuero y lacre, clara y oscura, con sus texturas, la tropa distinguida de cada facción con lo que hace la herrería a la vista, y las estacas y la zanja que rodean el pueblo.

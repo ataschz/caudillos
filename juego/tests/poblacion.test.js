@@ -7,11 +7,13 @@ import {
   arriving,
   brigade,
   callable,
+  callUp,
   cramped,
   fallen,
   household,
   jobsFor,
   ledger,
+  mended,
   peonsFor,
   reaped,
   recruitable,
@@ -260,10 +262,61 @@ test("La pirámide muestra a todos y marca a la tropa entre los hombres", () => 
   // The carts of settlers are not soldiers.
   const cart = town({ mouths: 17, wagons: 1 });
   assert.match(words(panels().census(cart)), /16 están en la tropa/);
-  assert.match(
-    words(panels().census(town({ barred: 5000 }))),
-    /Por la leva de muchachos no viene nadie hasta dentro de 5000/,
-  );
+});
+test("Nadie carga con una leva que no hizo", () => {
+  const HOUR = 3.6e6,
+    levy = rule(128) * HOUR,
+    says = (barred, pace) =>
+      words(panels(undefined, { pace }).census(town({ barred })));
+  // The server keeps until when, but not why: both causes are told.
+  const either = says(1000 + levy);
+  assert.match(either, /No viene nadie a vivir hasta dentro de \d+\./);
+  assert.match(either, /mandar gente a fundar.+llamar a los muchachos/);
+  assert.match(either, /Si no confirmaste una leva, es por la fundación/);
+  // The levy never lasts this long, so it can only be the other one.
+  for (const text of [
+    says(1000 + levy + HOUR),
+    says(1000 + levy / 2 + HOUR, 2),
+  ]) {
+    assert.match(text, /Porque mandaste gente a fundar, no viene nadie/);
+    assert.doesNotMatch(text, /confirmaste una leva/);
+  }
+  assert.doesNotMatch(says(0), /no viene nadie a vivir/i);
+});
+test("Mientras no viene nadie, La gente lo dice arriba y una sola vez", () => {
+  const says = (more) => words(panels().census(town(more))),
+    times = (text) => text.match(/hasta dentro de 5000/g).length;
+  const calm = says({ barred: 5000 });
+  assert.match(calm, /Por ahora no viene gente No viene nadie a vivir hasta/);
+  assert.match(calm, /Crece Por ahora no viene nadie\. Arriba dice/);
+  assert.equal(times(calm), 1);
+  // When peons are missing it is already the first thing it tells.
+  const short = says({ barred: 5000, folk: but({ 6: 0, 7: 0 }) });
+  assert.match(short, /Faltan \d+ peones.+No viene nadie a vivir hasta/);
+  assert.doesNotMatch(short, /Por ahora no viene gente/);
+  assert.doesNotMatch(says({}), /Por ahora no viene/);
+});
+test("La leva sale solo si se confirmó, en ese pueblo y con otro toque", () => {
+  const draft = {},
+    press = (what, more = {}) =>
+      callUp({ do: what, count: "3" }, { draft, least: 14, town: 1, ...more });
+  const order = {
+    count: 3,
+    leva: 14,
+    op: "entrenar",
+    segura: true,
+    town: 1,
+    what: 2,
+  };
+  assert.equal(press("leva"), undefined, "Nobody asked for it");
+  assert.equal(press("llamar"), undefined);
+  assert.equal(draft.sure, 1);
+  // The second half of a double tap lands where the first button was.
+  assert.equal(press("leva", { taps: 2 }), undefined);
+  assert.equal(press("leva", { town: 2 }), undefined);
+  assert.deepEqual(press("leva", { taps: 1 }), order);
+  assert.equal(press("noleva"), undefined);
+  assert.equal(press("leva"), undefined, "They said no");
 });
 test("Los heridos se nombran aparte de la tropa", () => {
   const beds = [
@@ -295,13 +348,40 @@ test("Después de una batalla dice que faltan hombres y que vuelven de a poco", 
   const home = panels(),
     says = (t) => words(home.census(t));
   assert.equal(fallen(rule, all(0)), 0);
-  assert.doesNotMatch(says(all(0)), /para lo normal/);
+  assert.doesNotMatch(says(all(0)), /se repone de las bajas/);
   assert.equal(all(12).people, all(0).people);
   assert.match(
     says(all(12)),
-    /Faltan 12 hombres de 18 a 49 años para lo normal\. .+ se reponen de a poco/,
+    /Sin las bajas, entre 200 habitantes habría unos 48 hombres de 18 a 49 años\. Hay 36, contando la tropa: faltan 12\./,
   );
-  assert.match(says(all(1)), /Falta un hombre de 18 a 49/);
+  assert.match(says(all(1)), /contando la tropa: falta uno\./);
+  // Why it is slow today, and until when, by the rules themselves.
+  let hours = 0;
+  for (const { folk, hour, people } of later(all(12))) {
+    hours = hour;
+    if (!fallen(rule, { ...all(12), folk, people })) break;
+  }
+  assert.equal(mended(all(12), sums), hours);
+  assert.ok(hours > 1 && hours < 1000, String(hours));
+  assert.match(
+    says(all(12)),
+    /van lento porque el pueblo está lleno.+ se completan en unas? /,
+  );
+  assert.match(
+    says({ ...all(12), room: 400 }),
+    /las familias que llegan son de todas las edades/,
+  );
+  assert.match(
+    says({ ...all(12), barred: 5000 }),
+    /no se reponen: no viene nadie hasta dentro de 5000\./,
+  );
+  const hungry = says({
+    ...all(12),
+    gives: [0, 80, 60, 80, 0],
+    res: [0, 500, 500, 500, 500],
+  });
+  assert.match(hungry, /no se reponen porque no queda alimento/);
+  assert.doesNotMatch(hungry, /se completan en/);
   // Those who are away or in bed are not missing.
   const away = town({
     folk: usual.with(MEN, 0),
@@ -345,12 +425,20 @@ test("La leva dice todo lo que cuesta antes de confirmar", () => {
   assert.match(text, /muchachos de 14 a 17\. Hay 5\./);
   assert.match(text, /Solo van de lanceros y tardan el doble/);
   assert.match(text, /El trato con la Iglesia baja 10 puntos/);
+  assert.match(text, /Tu respeto baja \d+\./);
   assert.match(text, /Por 48 horas no viene nadie.+110 de alimento/);
   assert.match(lastResort(t, { ...ask, afford: 0 }), /disabled/);
   assert.doesNotMatch(html, /data-do="leva"|<img/);
   const sure = lastResort(t, { ...ask, count: 9, sure: true });
   assert.match(words(sure), /Se van 5 muchachos a la guerra\. No se puede/);
   assert.match(sure, /data-do="leva"/);
+  // What it costs is told again, once and next to how many go.
+  const [, box] = sure.match(/<div class="toll">(.+?)<div class="sure">/s);
+  assert.match(
+    words(box),
+    /Se van 5 muchachos.+Iglesia baja 10 puntos.+respeto baja \d+.+Por 48 horas no viene nadie.+tarda varios días/,
+  );
+  assert.equal(sure.match(/Iglesia baja/g).length, 1);
   // Nor when there are none left, or this world does not allow it.
   assert.equal(lastResort(town({ folk: but({ 5: 0, 7: 0 }) }), ask), "");
   assert.equal(lastResort(t, { ...ask, least: undefined }), "");

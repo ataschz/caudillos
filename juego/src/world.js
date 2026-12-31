@@ -56,6 +56,7 @@ import maskSrc from "../art/divisas.webp";
 import sueloSrc from "../art/suelo.webp";
 import aireSrc from "../art/aire.webp";
 import backsSrc from "../art/banderas.webp";
+import { bulk } from "./muestra.js";
 import { Turf } from "./cesped.js";
 import { COLS, ROWS, Veil, veilFS } from "./bruma.js";
 import { MOAT } from "./plano.js";
@@ -109,13 +110,29 @@ const coats = [
   [0.6, 0.31, 0.19],
 ];
 const BEAM = [0.36, 0.29, 0.22],
-  RAIL = [0.44, 0.34, 0.25];
+  RAIL = [0.5, 0.39, 0.28],
+  HIDE = [0.27, 0.17, 0.11];
 /** One of the rails that hold the stakes, to be drawn in its turn. */
 const rail = ([a, b]) => [
   Math.max(a[2], b[2]) + 0.12,
   8,
   [0, a, b, 0.065, RAIL],
 ];
+/** The two together that lash a rail to the stakes behind it. */
+const lashes = ([a, b]) =>
+  [0.2, 0.7].map((t) => {
+    const [x, y, z] = a.map((v, k) => v + (b[k] - v) * t),
+      foot = [x - 0.03, y - 0.1, z];
+    return [
+      Math.max(a[2], b[2]) + 0.13,
+      8,
+      [0, foot, [x + 0.03, y + 0.1, z], 0.05, HIDE],
+    ];
+  });
+/** How a piece of the ditch closes and, if it is near, how far from there it
+ * stops, in one number for the shader: see zanja-luz.js. */
+const ending = (turn, far) =>
+  (turn ?? 0) + (far < 2.5 ? 100 * (1 + Math.round(far * 20)) : 0);
 const GREY = [1.22, 1.2, 1.16],
   LEAF = [1, 0.99, 0.95];
 const FLOOR = [0.13, 0.13, 0.07]; // of a wood
@@ -748,6 +765,7 @@ export class World {
     let best = 0,
       score = 1;
     for (const [i, o] of this.objects) {
+      if (o.apart) continue;
       if (o.k === STAKES) {
         // As long as it is, and behind whoever stands before it.
         const [p, q] = [o.a, o.b].map(([a, b]) => this.screen(a, o.y + 0.7, b)),
@@ -810,6 +828,7 @@ export class World {
   }
   effect(e) {
     if (e.raid || e.death) return;
+    if (e.i && this.objects.get(e.i)?.apart) return;
     const { x, z, k, tx, tz } = e;
     if (![3, 5, 8, CANNON].includes(k)) return;
     const d = Math.hypot(tx - x, tz - z) || 1,
@@ -917,8 +936,9 @@ export class World {
     divisa = 0,
     move = null,
   ) {
-    const [layer, u, v, w, h, ox, oy] = f,
-      k = scale / PPU[layer];
+    // Some are finer than their sheet: see tools/aire.mjs.
+    const [layer, u, v, w, h, ox, oy, dense = 1] = f,
+      k = scale / PPU[layer] / dense;
     if (layer > 2 && layer < 6 && !this.furniture) return;
     const sx = x - this.x - ox * k,
       sy = -(z - this.z) * FLAT + y * TALL - (h - oy) * k;
@@ -1032,7 +1052,7 @@ export class World {
     );
   }
   /** One piece of the ditch, painted on the ground. See zanja-luz.js. */
-  ditch({ a, b, out, from, to }) {
+  ditch({ a, b, out, from, to, left, right }) {
     const { wide, deep, bank } = this.works,
       at = ([x, z]) => [
         x - this.x,
@@ -1070,7 +1090,7 @@ export class World {
     this.push(
       ...[l, u, r - l, v - u],
       ...[p[0] - l, p[1] - u, q[0] - p[0], q[1] - p[1]],
-      [from ?? 99, to ?? 99, long],
+      [ending(from, left), ending(to, right), long],
       1,
       [out[0], out[1], wide],
       13,
@@ -1140,6 +1160,7 @@ export class World {
   }
   sync(selection, hover, dt, alpha) {
     const { game } = this,
+      chosen = new Set(selection),
       { w, map, skins, previous: old } = game;
     for (const [i, o] of this.objects)
       // Who goes into the fog is gone, and leaves nothing behind.
@@ -1147,6 +1168,8 @@ export class World {
       else if (!w[i] || o.id !== w[i + 19]) {
         this.objects.delete(i);
         if (o.leaving && atEdge(o)) continue;
+        // Nobody saw him, so nobody sees him fall.
+        if (o.apart) continue;
         if (o.k <= 4) this.remains.push({ ...o, t: 0, life: 9 });
         else if (o.k === STAKES) this.breach(o);
         else if (o.k <= 8 || o.k > 14) {
@@ -1226,7 +1249,7 @@ export class World {
         o.leader = k === 4 && w[14 + 12 * o.team] === o.id;
         o.leaving = homebound(w, i);
         o.smoke -= dt;
-        if (w[i + 18] === 1 && o.smoke < 0 && dt) {
+        if (w[i + 18] === 1 && o.smoke < 0 && dt && !o.apart) {
           const ride = k === 4 || k === CANNON;
           o.smoke = ride ? 0.13 : 0.4 + this.rand() * 0.3;
           this.air.dust(
@@ -1267,8 +1290,36 @@ export class World {
       if (seen || o.grow === undefined)
         o.grow =
           w[i + 11] > 0 ? clamp(1 - w[i + 11] / game.cmd(4, k), 0, 1) : 1;
-      o.ring = selection.includes(i) ? 2 : hover === i ? 1 : 0;
+      o.ring = chosen.has(i) ? 2 : hover === i ? 1 : 0;
       o.i = i;
+    }
+    this.muster();
+  }
+  /** On a small screen, who stands for the rest: see muestra.js. */
+  muster() {
+    const ratio = this.sample?.ratio ?? 1;
+    if (ratio < 2) {
+      if (this.sampled)
+        for (const o of this.objects.values()) o.apart = o.bulk = undefined;
+      this.sampled = false;
+      return;
+    }
+    this.sampled = true;
+    const men = [];
+    for (const [i, o] of this.objects)
+      if (o.k <= 4 && o.k !== CANNON && !o.leader)
+        men.push({
+          id: i + ":" + o.id,
+          key: o.team + ":" + o.k,
+          x: o.x,
+          z: o.z,
+          o,
+        });
+    const shown = this.sample.choose(men),
+      size = bulk(ratio);
+    for (const { id, o } of men) {
+      o.apart = !shown.has(id);
+      o.bulk = size;
     }
   }
   /** A stretch of stakes comes down, and its pieces stay there. */
@@ -1513,7 +1564,8 @@ export class World {
       Math.abs(x - this.x) < this.ex + 4 &&
       Math.abs(z - this.z) * FLAT < this.ey + 4;
     for (const p of this.fence) if (seen(p)) queue.push([p.z, 10, p, p.y]);
-    for (const line of this.rails) if (within(line)) queue.push(rail(line));
+    for (const line of this.rails)
+      if (within(line)) queue.push(rail(line), ...lashes(line));
     for (const [a, b] of this.gates) {
       const [p, q] = [a, b].map(([x, z]) => [x, this.floor(x, z), z]);
       for (const [x, y, z] of [p, q])
@@ -1527,6 +1579,7 @@ export class World {
         queue.push([near, 8, [0, from, to, 0.085 * this.works.post, BEAM]]);
     }
     for (const o of this.objects.values()) {
+      if (o.apart) continue;
       if (o.posts) {
         const light = o.ring ? 1.3 : 1;
         for (const [n, p] of o.posts.entries())
@@ -1537,7 +1590,8 @@ export class World {
           )
             queue.push([p.z, 10, p, p.y, light]);
         if (o.whole > 0.6)
-          for (const line of o.rails) if (within(line)) queue.push(rail(line));
+          for (const line of o.rails)
+            if (within(line)) queue.push(rail(line), ...lashes(line));
         if (o.ring) {
           const line = [o.a, o.b].map(([x, z]) => [
             x,

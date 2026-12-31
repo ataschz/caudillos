@@ -58,6 +58,7 @@ provinces[30] = "Gran Chaco";
 provinces[31] = "Tierra Adentro";
 const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
 const RICH = 11; // from this close the rich lands are marked
+const STAGES = 7; // and the postas, fords and passes
 const FAR = 5; // farther than this there is no place for rich places
 /** The ring of a rich place that nobody works. No faction nor enemy is violet,
  * and it does not look like any of them to whoever is colour blind. */
@@ -340,6 +341,7 @@ export class Chart {
       ...this.camps.map((p) => [p.x, p.y, 0.9]),
       ...this.missions.map((p) => [p.x, p.y, 0.9]),
       ...(this.scale > 9 ? this.bands : []).map(([a, b]) => [a, b, 1.3]),
+      ...(this.scale > STAGES ? stops : []).map(([a, b]) => [a, b, 1.2]),
       ...(this.scale > RICH ? this.rich : []).map(([a, b]) => [a, b, 1.3]),
     ];
     for (const [a, b, weight] of marks) {
@@ -559,7 +561,7 @@ export class Chart {
     geography(c, s, (x, y) => this.screen(x, y), [W, H]);
     this.names(s);
     this.notes = [];
-    if (s > 7) this.stages(s);
+    if (s > STAGES) this.stages(s);
     if (s > RICH) this.wealth(s);
     if (s > 9) this.outlaws(s);
     if (this.chosen) {

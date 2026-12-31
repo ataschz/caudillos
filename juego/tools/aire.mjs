@@ -30,8 +30,9 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".png"))) {
         t = Math.min(t, y);
         b = Math.max(b, y);
       }
-  const [ax, ay] = JSON.parse(readFileSync(`${dir}/${name}.json`));
-  list.push({ name, data, stride: info.width, l, t, ax, ay });
+  // `dense` is how many times finer than the sheet it was rendered.
+  const [ax, ay, dense = 1] = JSON.parse(readFileSync(`${dir}/${name}.json`));
+  list.push({ name, data, stride: info.width, l, t, ax, ay, dense });
   Object.assign(list.at(-1), { w: r - l + 1, h: b - t + 1 });
 }
 list.sort((a, b) => b.h - a.h || (a.name < b.name ? -1 : 1));
@@ -47,6 +48,8 @@ const kept = more
 let x = PAD,
   y = Math.max(0, ...Object.values(aire).map((s) => s[2] + s[4])) + PAD,
   row = 0;
+// What was there of those that are done again.
+sheet.fill(0, y * W * 4);
 for (const s of list) {
   if (x + s.w + PAD > W) {
     x = PAD;
@@ -59,6 +62,7 @@ for (const s of list) {
     s.data.copy(sheet, ((y + j) * W + x) * 4, from, from + s.w * 4);
   }
   aire[s.name] = [6, x, y, s.w, s.h, s.ax - s.l, +(s.ay - s.t).toFixed(1)];
+  if (s.dense !== 1) aire[s.name].push(s.dense);
   x += s.w + PAD;
   row = Math.max(row, s.h);
 }

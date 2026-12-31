@@ -2,6 +2,7 @@
 // was recruited, and what they all eat and are paid. The sums are the same the
 // server makes, in reglas/poblacion.blood, so that whoever is about to give an
 // order can be told first what will come of it.
+import { ask, points } from "./ayuda.js";
 import { less, more } from "./cuenta.js";
 import { start } from "./motor.js";
 import { herdSlots } from "./establo.js";
@@ -59,7 +60,8 @@ export const fallen = (rule, t) =>
  * `hands`, with `recruits` of each kind [lancers, riflemen, riders, carts], who
  * are men unless they are `lads`, and with those who are still in `training`
  * already at their posts. With `wait` it also lets up to so many hours go by, as
- * the server would, until all the peons are there. */
+ * the server would, until all the peons are there, and with `mend`, until there
+ * are as many men as is usual. */
 export function ledger(module) {
   const { memory, live, rule } = start(module),
     page = memory.grow(1) * 65_536;
@@ -68,6 +70,7 @@ export function ledger(module) {
     {
       hands,
       lads = false,
+      mend = 0,
       recruits = [0, 0, 0, 0],
       training = false,
       wait = 0,
@@ -157,18 +160,35 @@ export function ledger(module) {
       clerks,
       shops: { gold: a[137], [FOOD]: a[138], [HIDES]: a[139] },
     };
-    if (!wait) return result;
-    const short = () =>
-      a[84] - a[128] * rule(307, 0, 0, 0, 0, 0) * a[140] < a[55];
-    let hours = 0;
-    while (short() && hours < wait) {
-      // One hour in which nobody leaves: this is only about who comes.
-      a[31] = 1;
-      a[33] = 2;
-      live(page, LIFE);
-      hours++;
-    }
-    return { ...result, wait: short() ? Infinity : hours };
+    /** Hours until something is no longer short, at most so many. */
+    const until = (short, most) => {
+      let hours = 0;
+      while (short() && hours < most) {
+        // One hour in which nobody leaves: this is only about who comes.
+        a[31] = 1;
+        a[33] = 2;
+        live(page, LIFE);
+        hours++;
+      }
+      return short() ? Infinity : hours;
+    };
+    if (wait)
+      result.wait = until(
+        () => a[84] - a[128] * rule(307, 0, 0, 0, 0, 0) * a[140] < a[55],
+        wait,
+      );
+    if (mend)
+      result.mend = until(
+        () =>
+          fallen(rule, {
+            folk: a.subarray(64, 64 + GROUPS),
+            mouths: t.mouths,
+            people: a[24],
+            wagons: t.wagons,
+          }) > 0,
+        mend,
+      );
+    return result;
   };
 }
 /** How many people would fit with a work at another level. */
@@ -207,6 +227,9 @@ export function cramped(rule, t, sums) {
  * are not in ten days. Men take much longer than families, so the rules
  * themselves tell it, hour by hour. */
 export const relief = (t, sums) => sums(t, { wait: 240 }).wait;
+/** Hours until there are as many men as is usual, which are endless if it takes
+ * more than two months. */
+export const mended = (t, sums) => sums(t, { mend: 1440 }).mend;
 /** Peons that the works of a good need. */
 export function peonsFor(rule, t, good) {
   const levels = manned(t),
@@ -231,6 +254,23 @@ export const recruitable = (rule, t, kind) =>
     : t.folk[MEN];
 /** Boys who could be called to the war, and only when no men are left. */
 export const callable = (t) => (t.folk[MEN] ? 0 : t.folk[LADS]);
+/** What the buttons of the levy do. It gives the order to send, and only when
+ * somebody asked for it in this town and then confirmed it: the second half of a
+ * double tap on the first button does not count. */
+export function callUp(button, { draft, least, taps = 1, town }) {
+  if (button.do === "leva")
+    return draft.sure === town && taps < 2
+      ? {
+          op: "entrenar",
+          town,
+          what: LANCER,
+          count: Number(button.count),
+          leva: least,
+          segura: true,
+        }
+      : undefined;
+  draft.sure = button.do === "llamar" ? town : undefined;
+}
 /** What makes people come, and how much each thing adds to the usual pace or
  * takes from it: the Church, a chapel, the nations, the cities, the bread to
  * spare, the soldiers at home and the want of firewood. */
@@ -294,6 +334,7 @@ export const shortages = (sums, stock) =>
 /** The panels about the people. They know the board through what they are given. */
 export function household({
   day,
+  draft,
   fmt,
   goods,
   has,
@@ -338,13 +379,14 @@ export function household({
   /** How long the peons who are missing take, in words, if they are coming. */
   const coming = (t) => {
     const hours = Math.ceil(relief(t, sums()) / pace());
-    if (!hours || hours >= 1000) return "";
-    return hours === 1
+    return !hours || hours >= 1000 ? "" : lapse(hours);
+  };
+  const lapse = (hours) =>
+    hours === 1
       ? "una hora"
       : hours < 48
         ? `unas ${hours} horas`
         : `unos ${Math.round(hours / 24)} días`;
-  };
   /** When there will be enough peons, or what it takes. */
   const until = (t) => {
     if (packed(t))
@@ -416,12 +458,22 @@ export function household({
       : `${empty ? "Por eso" : "Cuando no quede,"} ${then}.`;
   };
 
+  /** Why nobody comes for a while. The server keeps until when, but not whether
+   * it was a levy or an expedition, so nobody is told that they made a levy: only
+   * when it lasts longer than any of them is it known. */
+  function shut(t) {
+    const until = clockTag(t.barred);
+    if (plague?.(t))
+      return `Por la epidemia no viene nadie hasta dentro de ${until}.`;
+    if (((t.barred - now()) / 3.6e6) * pace() > rule()(128))
+      return `Porque mandaste gente a fundar, no viene nadie a vivir hasta dentro de ${until}.`;
+    return `No viene nadie a vivir hasta dentro de ${until}. Pasa después de mandar gente a fundar un pueblo, y también después de llamar a los muchachos a la guerra. Si no confirmaste una leva, es por la fundación.`;
+  }
   const growth = (t, s) => {
     const hour = arriving(rule(), t, s),
       n = hour.come * pace(),
       born = hour.born * pace();
-    if (t.barred > now())
-      return `${plague?.(t) ? "Por la epidemia" : "Por la leva de muchachos"} no viene nadie hasta dentro de ${clockTag(t.barred)}.`;
+    if (t.barred > now()) return shut(t);
     if (t.people + t.mouths >= t.room)
       return "Está lleno. Para que venga más gente, ampliá las casas.";
     if (n && hour.only.length) {
@@ -476,6 +528,43 @@ export function household({
         .join("")}
       <p>También nacen chicos: cuantas más mujeres de 18 a 49 haya, más nacen. Y las casas dan lugar: un pueblo más grande crece más rápido.</p></div>`;
   }
+  /** Why a town grows, what brings more people and what stops them. */
+  function why(t) {
+    const all = rule(),
+      top = (...a) => `${Math.round(all(134, ...a) * 100)} %`,
+      hours = all(128) / pace();
+    return ask(
+      "¿Por qué crece la población?",
+      `<p>Llega gente sola, a toda hora, hasta llenar el lugar que hay. Con lugar para ${fmt(t.room)}, el ritmo normal es de ${fmt(all(83, t.room, 0) * pace())} por hora.</p>
+      ${points([
+        [
+          "Más lugar",
+          "Es lo que más pesa: entran más personas y llegan más rápido. Lo dan sobre todo las casas, y también la comandancia y las obras del campo.",
+        ],
+        [
+          "Alimento",
+          "Vienen mientras lo que sobra por hora alcance para darles de comer. Si faltan peones, esos vienen igual.",
+        ],
+        [
+          "Lo que apura la llegada",
+          `Alimento de sobra, hasta ${top(4, 1, 1)} más. Tropa en el pueblo, hasta ${top(5, 1, 1)}: el tope es un soldado cada cinco habitantes. Una capilla, ${top(1, 1)}.`,
+        ],
+        [
+          "Lo que apura o frena",
+          `Tu nombre en las ciudades, hasta ${top(3, 100)} más o menos. El trato con la Iglesia y con los pueblos originarios, hasta ${top(0, 100)} cada uno. Si falta leña, llega hasta un ${Math.round(all(384) * 100)} % menos.`,
+        ],
+        [
+          "Lo que la corta",
+          `No viene nadie si el pueblo está lleno, si no queda alimento, ni en una epidemia. Tampoco por ${plural(hours, "hora", "horas")} después de llamar a los muchachos, ni por un tiempo si mandaste gente a fundar.`,
+        ],
+        [
+          "Por qué baja",
+          "Salen vecinos cuando reclutás tropa o mandás a fundar. Y con hambre, mueren.",
+        ],
+      ])}`,
+      { key: "crece", draft: draft?.() },
+    );
+  }
   /** The men of a town who are soldiers, with the wounded apart. */
   function serving(t) {
     const hurt = abed(t),
@@ -502,11 +591,33 @@ export function household({
       hurt &&
         `${fmt(hurt)} ${hurt === 1 ? "está herido y se está" : "están heridos y se están"} curando.`,
     ].filter(Boolean);
-    return `${key.length ? `<p class="key"><i class="men armed"></i>${key.join(" ")}</p>` : ""}${
-      gone
-        ? `<p>${gone === 1 ? "Falta un hombre" : `Faltan ${fmt(gone)} hombres`} de 18 a 49 años para lo normal. Cuando mueren en una batalla, su lugar lo llenan familias. Los hombres se reponen de a poco, mientras haya alimento.</p>`
-        : ""
-    }`;
+    return `${key.length ? `<p class="key"><i class="men armed"></i>${key.join(" ")}</p>` : ""}${gone ? recovering(t, gone) : ""}`;
+  }
+  /** What the men of a town are measured against after a war, why they take so
+   * long to come back and until when. */
+  function recovering(t, gone) {
+    const s = sums()(t),
+      here = t.folk[MEN] + soldiers(t),
+      barred = Math.max(0, (t.barred - now()) / 3.6e6),
+      starved = t.res[FOOD] <= 0 && s.net[FOOD] < 0,
+      hours = Math.ceil(barred + mended(t, sums()) / pace());
+    const reason = barred
+      ? `Hoy no se reponen: no viene nadie hasta dentro de ${clockTag(t.barred)}.`
+      : starved
+        ? "Hoy no se reponen porque no queda alimento."
+        : t.people + t.mouths >= t.room
+          ? "Hoy van lento porque el pueblo está lleno: cada hombre ocupa el lugar de otro vecino."
+          : arriving(rule(), t, s).come
+            ? "Hoy van lento porque las familias que llegan son de todas las edades, y hombres solos vienen pocos."
+            : "Hoy van lento porque no sobra alimento para más gente.";
+    const time = starved
+      ? "Cuando haya, vuelven de a poco."
+      : hours < Infinity
+        ? `Si no hay más bajas, se completan en ${lapse(hours)}.`
+        : "A este ritmo, van a tardar más de dos meses.";
+    return `<section class="verdict"><h3>El pueblo se repone de las bajas</h3>
+      <p>Sin las bajas, entre ${fmt(t.people + t.mouths)} habitantes habría unos ${fmt(here + gone)} hombres de 18 a 49 años. Hay ${fmt(here)}, contando la tropa: ${gone === 1 ? "falta uno" : `faltan ${fmt(gone)}`}.</p>
+      <p>${reason} ${time}</p></section>`;
   }
   /** Everybody by age, the women on one side and the men on the other. It is a
    * table with a bar behind each number, so it can also be read aloud. */
@@ -611,16 +722,20 @@ export function household({
   function census(t) {
     const s = sums()(t),
       young = sum(folkOf(t).slice(0, YOUNG)),
-      first = verdict(t, s);
+      first = verdict(t, s),
+      // It is told once: with the peons who are missing, or by itself.
+      closed = t.barred > now(),
+      told = closed && first.includes(shut(t));
     return `<header>${tile("casa")}<div><h2>La gente</h2><small>${plural(t.people + t.mouths, "habitante", "habitantes")} en ${safe(t.name)}. Hay lugar para ${fmt(t.room)}.</small></div></header>
       ${first}
+      ${closed && !told ? `<section class="verdict short"><h3>Por ahora no viene gente</h3><p>${shut(t)}</p></section>` : ""}
       <section><h3>Trabajan ${fmt(s.covered + s.clerks + sum(s.hands))}</h3>
       ${row("Peones", `${fmt(s.covered)} de ${fmt(s.needed)}`, "Cuidan las obras.")}
       ${row("Conchabados", fmt(sum(s.hands)), "A sueldo, para que una obra rinda más.")}
       ${s.clerks >= 1 ? row("Dependientes", fmt(s.clerks), "Atienden los negocios.") : ""}
       ${row("Sin tarea", fmt(s.idle))}
       <p>${able(t)}</p></section>
-      <section><h3>Crece</h3><p>${growth(t, s)}</p>${calling(t, s)}${first.includes("houses") ? "" : roomier(t)}</section>
+      <section><h3>Crece</h3><p>${closed ? "Por ahora no viene nadie. Arriba dice por qué y hasta cuándo." : growth(t, s)}</p>${why(t)}${calling(t, s)}${first.includes("houses") ? "" : roomier(t)}</section>
       ${pyramid(t)}
       <section><h3>Comen por hora</h3>
       <button class="line" data-good="${FOOD}">${tile(goods[FOOD])}<span>El pueblo${young ? "<small>Hasta los 13 años, media ración</small>" : ""}</span><b>${each(s.eaten.people)}</b></button>
@@ -810,17 +925,18 @@ export function household({
     const most = Math.min(50, callable(t), places);
     if (!(most && least)) return "";
     const many = Math.max(1, Math.min(count, most, afford)),
-      lower = 50 - rule()(142, 50, 5);
+      lower = 50 - rule()(142, 50, 5),
+      costs = `<li>El trato con la Iglesia baja ${fmt(lower)} puntos.</li>
+      <li>Tu respeto baja ${fmt(Math.abs(rule()(233, 7)))}.</li>
+      <li>Por ${plural(rule()(128) / pace(), "hora", "horas")} no viene nadie a vivir a ${safe(t.name)}.</li>
+      <li>Su lugar tarda varios días en volver a llenarse.</li>`;
     return `<section class="last"><h3>La leva de muchachos</h3>
       <p>En ${safe(t.name)} no quedan hombres de 18 a 49 años. Como último recurso podés llamar a los muchachos de ${least} a 17. Hay ${fmt(callable(t))}.</p>
-      <ul><li>Solo van de lanceros y tardan el doble en estar listos: ${time} cada uno.</li>
-      <li>El trato con la Iglesia baja ${fmt(lower)} puntos.</li>
-      <li>Por ${plural(rule()(128) / pace(), "hora", "horas")} no viene nadie a vivir al pueblo.</li>
-      <li>Su lugar tarda varios días en volver a llenarse.</li></ul>
+      ${sure ? "" : `<ul><li>Solo van de lanceros y tardan el doble en estar listos: ${time} cada uno.</li>${costs}</ul>`}
       ${price}
       ${
         sure
-          ? `<p><b>${many === 1 ? "Se va un muchacho" : `Se van ${fmt(many)} muchachos`} a la guerra. No se puede deshacer.</b></p><div class="sure"><button class="go" data-do="leva" data-count="${many}">Confirmar la leva</button><button class="quiet" data-do="noleva">No llamarlos</button></div>`
+          ? `<div class="toll">${icon}<div><b>${many === 1 ? "Se va un muchacho" : `Se van ${fmt(many)} muchachos`} a la guerra. No se puede deshacer.</b><ul>${costs}</ul></div></div><div class="sure"><button class="go" data-do="leva" data-count="${many}">Confirmar la leva</button><button class="quiet" data-do="noleva">No llamarlos</button></div>`
           : `<div class="count">${less}<input type="number" name="leva" min="1" max="${most}" value="${many}" aria-label="Cantidad de muchachos">${more}<span></span><button class="go" data-do="llamar" ${afford < 1 ? "disabled" : ""}>Llamarlos</button></div>${afford < 1 ? '<p class="why">No te alcanzan los recursos.</p>' : ""}`
       }
       <p class="why" data-levy>${toll(t, LANCER, many, true)}</p></section>`;
