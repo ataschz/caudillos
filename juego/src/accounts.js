@@ -289,6 +289,30 @@ export function playerAccounts({
       });
     };
   }
+  /** The team changed their name. They go in once they know, and only once. */
+  function renamed() {
+    const mark = "caudillos-nombre";
+    try {
+      if (localStorage.getItem(mark) === player.user) return lobby();
+    } catch {
+      // A browser that cannot remember says it again.
+    }
+    show(
+      "Te cambiamos el nombre",
+      `
+      <p>Desde ahora sos <b>${safe(player.user)}</b>. El nombre que tenías ofende a otras personas y no se puede usar en Caudillos.</p>
+      <p>Tu caudillo, tus pueblos y la forma de entrar siguen igual.</p>
+      <button class="primary" id="understood">Entendido</button>`,
+    );
+    $("#understood").onclick = () => {
+      try {
+        localStorage.setItem(mark, player.user);
+      } catch {
+        // The same.
+      }
+      lobby();
+    };
+  }
   function form(action = "login") {
     if (nameless) return arrival();
     const register = action === "register",
@@ -493,11 +517,12 @@ export function playerAccounts({
         history.replaceState(null, "", location.pathname + location.search);
       try {
         called();
-        [, friend] = await Promise.all([
+        const [session, host] = await Promise.all([
           request("session", { from: arrive() || undefined, seen: seen() }),
           sender(),
         ]);
-        if (player) lobby();
+        friend = host;
+        if (player) session.renamed ? renamed() : lobby();
         else {
           // The mark said there was a session. Whoever did not come to sign in,
           // nor with an invitation, reads about the game instead.

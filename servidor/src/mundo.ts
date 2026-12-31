@@ -2885,7 +2885,10 @@ export class Mundo {
         user,
         JSON.stringify(caudillo)
       );
-    } else if (JSON.stringify(known.leader) !== JSON.stringify(caudillo)) {
+    } else if (
+      known.user !== user ||
+      JSON.stringify(known.leader) !== JSON.stringify(caudillo)
+    ) {
       for (const town of this.townsOf(id)) {
         this.settle(town, Date.now());
       }
