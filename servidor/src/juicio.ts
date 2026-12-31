@@ -140,8 +140,8 @@ const LIKE: Partial<
   reaccion: (d, _, limit) => d.other && d.gap !== null && d.gap < limit,
   sinentrada: alone,
   sininterfaz: (d, { since }) => !d.ui || (d.hand === null && d.at >= since),
-  sinmover: (d) => d.still,
   // Without any hand at all it is already `sinentrada`: one fact, one family.
+  sinmover: (d, rules) => d.still && !alone(d, rules),
   sintetica: (d, rules) => d.fake && d.hand !== null && !alone(d, rules),
   webdriver: (d) => d.driven,
 };

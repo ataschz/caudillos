@@ -24,7 +24,7 @@ export const RULES = {
     distinto: signal(10, 5, 4),
     navegador: signal(5, 20, 0, 0.9),
     reaccion: signal(35, 10, 100),
-    regular: signal(35, 15, 0.05),
+    regular: signal(35, 15, 0.1),
     sinentrada: signal(40, 20, 60_000, 0.5),
     sininterfaz: signal(40, 10, 0, 0.5),
     sinmover: signal(10, 30, 0, 0.9),

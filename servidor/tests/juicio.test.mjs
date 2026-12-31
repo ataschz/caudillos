@@ -121,7 +121,7 @@ test("A second family has to weigh something", () => {
 });
 
 test("Orders without a hand are one fact, not two", () => {
-  const { marks } = read(play(60, { fake: true, hand: -1 }));
+  const { marks } = read(play(60, { fake: true, hand: -1, still: true }));
   assert.deepEqual(Object.keys(marks), ["sinentrada"]);
 });
 

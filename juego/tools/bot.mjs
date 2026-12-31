@@ -99,7 +99,7 @@ async function api(url) {
 }
 
 const GATE = "[data-gatepost]",
-  PACE = 1500;
+  PACE = 2000;
 async function browser(url, name) {
   const { chromium } = createRequire(
       join(process.env.PLAYWRIGHT ?? process.cwd(), "x.js"),
@@ -132,12 +132,10 @@ async function browser(url, name) {
       (r) =>
         r.url().endsWith("/mundo") &&
         r.request().postData()?.includes('"tranquera"'),
-      { timeout: 3000 },
+      { timeout: name === "extension" ? 15_000 : 3000 },
     );
   const give = {
     comun: () => page.locator(GATE).click(),
-    // Never a hand: the page is clicked from inside.
-    extension: () => page.locator(GATE).evaluate((box) => box.click()),
     async agente() {
       // It waits until the box is still, as whoever looks at the screen does.
       await page.locator(GATE).hover();
@@ -146,7 +144,21 @@ async function browser(url, name) {
       await page.mouse.up();
     },
   }[name];
-  let next = Date.now();
+  if (name === "extension") {
+    // Without a graphics card, drawing a big screen would spoil its pace.
+    await page.setViewportSize({ width: 800, height: 400 });
+    // Inside the page, by the clock, and never with a hand.
+    await page.evaluate(
+      ([gate, pace]) =>
+        setInterval(() => document.querySelector(gate)?.click(), pace),
+      [GATE, PACE],
+    );
+    return {
+      act: () => answered(),
+      rest() {},
+      close: () => app.close(),
+    };
+  }
   return {
     async act() {
       // The panel may be drawn again under the click: then it tries again.
@@ -160,13 +172,7 @@ async function browser(url, name) {
           if (!left) throw err;
         }
     },
-    rest: () => {
-      if (name === "agente") return wait(400 + Math.random() * 1200);
-      if (name === "comun") return wait(400);
-      // By the clock, as a timer inside the page does.
-      next = Math.max(next + PACE, Date.now());
-      return wait(next - Date.now());
-    },
+    rest: () => wait(name === "agente" ? 400 + Math.random() * 1200 : 400),
     close: () => app.close(),
   };
 }
