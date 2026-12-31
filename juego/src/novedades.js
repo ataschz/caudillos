@@ -28,6 +28,32 @@ export const UPDATES = [
     ],
   },
   {
+    id: "2026-12-31-2",
+    title: "La tropa se luce en la batalla",
+    items: [
+      {
+        title: "Una tropa distinguida por facción",
+        text: "El Coracero de Lavalle, el Fusilero veterano, el Colorado del Monte, el Lancero del Litoral y el Montonero ahora tienen figura propia. Pelean igual que antes: cambia cómo se ven. Las hizo Tute, un jugador. ¡Gracias!",
+        poster: AT + "2026-12-31-2-tropas.jpg",
+        alt: "Las cinco tropas distinguidas, una al lado de la otra, cada una con su nombre",
+      },
+      {
+        title: "La herrería, a la vista",
+        text: "En la batalla, las armas y la ropa que mejoraste se notan en tu tropa: primero detalles blancos, después dorados, y en el nivel 3, capa y bandera o la mochila cargada. También ves la herrería del rival, y el rival ve la tuya. Hace falta tener los gráficos en Completos.",
+        video: AT + "2026-12-31-2-herreria.mp4",
+        poster: AT + "2026-12-31-2-herreria.jpg",
+        alt: "Cuatro coraceros a caballo, sin herrería y con los niveles 1, 2 y 3, cada vez con más adornos",
+      },
+      {
+        title: "Pelean con más cuerpo",
+        text: "La caballería carga, los lanceros se arrodillan para esperarla y los fusileros se defienden con la bayoneta. Los soldados son un poco más grandes y tienen más color, para reconocerlos de lejos. También es obra de Tute.",
+        video: AT + "2026-12-31-2-batalla.mp4",
+        poster: AT + "2026-12-31-2-batalla.jpg",
+        alt: "Tropa unitaria, con jinetes y fusileros, pelea contra otro ejército entre el humo de los tiros",
+      },
+    ],
+  },
+  {
     id: "2026-12-31",
     title: "Todo más a mano, sobre todo en el teléfono",
     items: [

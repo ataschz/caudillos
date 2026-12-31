@@ -51,13 +51,13 @@ Con gráficos completos y 600 por lado, el dibujo se siente más lento. El juego
 - **Con lugartenientes en el campo.** Con ejércitos idénticos y sin pueblo, cuantos más son, más gana el que ataca:
 
 | Por lado | Batallas | Gana el que ataca |
-| --- | --- | --- |
-| 60 | 813 | 33 % |
-| 90 | 629 | 41 % |
-| 120 | 483 | 59 % |
-| 150 | 187 | 61 % |
-| 200 | 515 | 65 % |
-| 300 | 68 | 56 % |
+| -------- | -------- | ----------------- |
+| 60       | 813      | 33 %              |
+| 90       | 629      | 41 %              |
+| 120      | 483      | 59 %              |
+| 150      | 187      | 61 %              |
+| 200      | 515      | 65 %              |
+| 300      | 68       | 56 %              |
 
 Una parte parece venir de la fila ancha, la que se arma con más de 110. Con 200 por lado y la fila de 14 de siempre, el que ataca gana el 54 % de 126. Con 90 y con 120 el ancho no cambia nada. El resto sube con la cantidad y no sabemos por qué.
 
