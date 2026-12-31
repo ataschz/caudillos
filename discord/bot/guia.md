@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-31-7.
+Novedades incluidas hasta: 2026-12-31-8.
 
 # Qué es Caudillos
 
@@ -120,7 +120,9 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
-- Guardá grupos, mandá cada tropa contra la que le gana y usá el terreno. Avanzar es marchar peleando.
+- En pantalla chica: un botón por tropa, más Atacar, Aguantar y Retirarse; los tres puntos abren posturas y formaciones. En batallas grandes cada figura son varios.
+- En la compu: Q lanceros, W cañones, E fusileros, R jinetes, G todos; mantenida, la cámara los sigue. Ahí WASD no mueve el mapa: flechas o borde. También hay grupos.
+- Mandá cada tropa contra la que le gana y usá el terreno. Avanzar es marchar peleando.
 - Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Con un enemigo a menos de 12 pasos, cada uno va a lo suyo. Si el enemigo viene, los jinetes no esperan. En la compu, Mayús y clic derecho deja 12 órdenes en espera.
 - Posturas: Ataque (persigue), Defensiva (cuida su lugar, es la de siempre), Mantener (no se mueve) y Alto el fuego.
 - Formaciones: Línea para todo; Abierta contra fusiles y torres, sufre a los jinetes; Cerrada, solo a pie, contra jinetes, marcha lento y sufre a los fusiles. Formarse lleva 4 s.
