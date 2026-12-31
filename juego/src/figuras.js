@@ -629,8 +629,9 @@ export class Figures {
       if (p.row !== undefined || n >= ROWS) return;
       const { model } = p.actor;
       let g = groups.get(model);
-      if (!g) groups.set(model, (g = [[], []]));
-      g[item.seen ? Math.min(p.level, model.levels.length - 1) : 1].push([
+      if (!g) groups.set(model, (g = [[], [], []]));
+      // The last list is for who is out of the picture: they only cast shade.
+      g[item.seen ? Math.min(p.level, model.levels.length - 1) : 2].push([
         p,
         item,
       ]);
@@ -710,7 +711,7 @@ export class Figures {
     gl.useProgram(this.sun.p);
     gl.uniform2f(this.sun.u.ext, ...ext);
     for (const [model, g] of groups) {
-      const many = g[0].length + g[1].length,
+      const many = g[0].length + g[1].length + g[2].length,
         { from, count } = model.levels.at(-1);
       gl.bindVertexArray(model.vao);
       gl.uniform1i(this.sun.u.first, g.from);
@@ -738,7 +739,8 @@ export class Figures {
       gl.bindVertexArray(model.vao);
       gl.bindTexture(gl.TEXTURE_2D, model.skin);
       let first = g.from;
-      g.forEach((list, level) => {
+      // Without a cell of their own, those outside would land on somebody else's.
+      g.slice(0, 2).forEach((list, level) => {
         const { from, count } = model.levels[level] ?? model.levels[0];
         gl.uniform1i(this.body.u.first, first);
         if (list.length)

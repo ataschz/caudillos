@@ -2,6 +2,7 @@
 // was recruited, and what they all eat and are paid. The sums are the same the
 // server makes, in reglas/poblacion.blood, so that whoever is about to give an
 // order can be told first what will come of it.
+import { less, more } from "./cuenta.js";
 import { start } from "./motor.js";
 import { herdSlots } from "./establo.js";
 import { chill, hearth } from "./lena.js";
@@ -779,7 +780,7 @@ export function household({
       ${
         sure
           ? `<p><b>${many === 1 ? "Se va un muchacho" : `Se van ${fmt(many)} muchachos`} a la guerra. No se puede deshacer.</b></p><div class="sure"><button class="go" data-do="leva" data-count="${many}">Confirmar la leva</button><button class="quiet" data-do="noleva">No llamarlos</button></div>`
-          : `<div class="count"><input type="number" name="leva" min="1" max="${most}" value="${many}" aria-label="Cantidad de muchachos"><span></span><button class="go" data-do="llamar" ${afford < 1 ? "disabled" : ""}>Llamarlos</button></div>${afford < 1 ? '<p class="why">No te alcanzan los recursos.</p>' : ""}`
+          : `<div class="count">${less}<input type="number" name="leva" min="1" max="${most}" value="${many}" aria-label="Cantidad de muchachos">${more}<span></span><button class="go" data-do="llamar" ${afford < 1 ? "disabled" : ""}>Llamarlos</button></div>${afford < 1 ? '<p class="why">No te alcanzan los recursos.</p>' : ""}`
       }
       <p class="why" data-levy>${toll(t, LANCER, many, true)}</p></section>`;
   }

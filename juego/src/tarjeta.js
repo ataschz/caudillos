@@ -57,6 +57,10 @@ export const standing = (notices, marks) =>
 /** Small only while there is nothing that arrived after making it so. */
 export const tucked = (notices, marks) =>
   standing(notices, marks).every((n) => marks[n.id] === SMALL);
+/** On a phone the open card would cover the town, so there it opens only when it
+ * is tapped, however new the notice is. */
+export const folded = (notices, marks, { phone, opened }) =>
+  phone ? !opened : tucked(notices, marks);
 export const close = (id, marks, store) =>
   keep(store, { ...marks, [id]: CLOSED });
 /** Makes the card small, or big again, with everything it has. */
@@ -78,7 +82,10 @@ export function noticeCard({
 }) {
   const board = document.querySelector("#board"),
     card = document.createElement("aside");
+  // Where the board is a sheet and the card rests on it, as in the styles.
+  const upright = matchMedia("(max-width: 860px) and (orientation: portrait)");
   let marks = recall(store),
+    opened = false, // tapped on this phone, since the page was loaded
     at = 0;
   card.id = "tarjeta";
   card.setAttribute("aria-label", "Avisos");
@@ -92,14 +99,14 @@ export function noticeCard({
   /** `focus` is the button to go on from, once the one pressed is gone. */
   function draw(focus) {
     const list = standing(notices, marks),
-      small = tucked(notices, marks);
+      small = folded(notices, marks, { phone: upright.matches, opened });
     at = list.length ? at % list.length : 0;
     card.hidden = !list.length;
     card.className = small ? "chica" : "";
     if (!list.length) return card.replaceChildren();
     const { title, text, action } = list[at];
     card.innerHTML = small
-      ? `<button type="button" data-do="show" aria-label="Ver avisos" aria-expanded="false">${icon(Megaphone, 22)}<span>Avisos</span></button>`
+      ? `<button type="button" data-do="show" aria-label="Ver avisos, hay ${list.length}" aria-expanded="false">${icon(Megaphone, 22)}<span>Avisos</span><b>${list.length}</b></button>`
       : `<header><h2>${title}</h2><button type="button" data-do="hide" aria-label="Minimizar">${icon(Minus, 18)}</button><button type="button" data-do="close" aria-label="Cerrar este aviso">${icon(X, 18)}</button></header>
       <p>${text}</p>
       ${
@@ -125,10 +132,12 @@ export function noticeCard({
       marks = close(notice.id, marks, store);
       at = 0;
     } else {
+      opened = what === "show";
       marks = shrink(what === "hide", notices, marks, store);
       at = 0;
     }
     draw({ hide: "show", show: "hide" }[what] ?? what);
   };
+  upright.addEventListener("change", () => draw());
   draw();
 }
