@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-31-11.
+Novedades incluidas hasta: 2026-12-31-12.
 
 # Qué es Caudillos
 
@@ -31,7 +31,7 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 - Ver cómo queda, en una obra: muestra el próximo nivel gratis.
 - Marcha, abajo: obras, mejoras, tropa y viajes de todos tus pueblos, y un registro de lo que empezó y terminó.
 - Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis.
-- No se puede cancelar una obra empezada, demoler ni abandonar un pueblo.
+- Cancelar una obra empezada, en su panel o en el resumen: vuelve la mitad de lo que costó, lo que entre en el galpón. No se puede demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %, y su panel lista qué abre cada uno.
 - Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más; los niveles 8, 9 y 10 tardan además 4, 7 y 12 veces eso. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5. Con la comandancia en 10: el 8, de 3 a 8 horas; el 9, de 9 a 27; el 10, de 28 a 85.
 

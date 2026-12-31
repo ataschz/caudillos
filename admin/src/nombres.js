@@ -63,6 +63,7 @@ export const ORDERS = {
   postura: "Elegir si dirige",
   pozos: "Cavar pozos",
   quitarobra: "Quitar una obra en espera",
+  cancelarobra: "Cancelar una obra empezada",
   programar: "Programar un envío",
   retirar: "Retirar una oferta",
   socorrer: "Ayudar a una ciudad",

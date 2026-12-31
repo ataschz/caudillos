@@ -27,7 +27,7 @@ Lo que pedía del recurso propio se repartió entre los otros que ya pedía, en 
 
 En los niveles altos cada recurso se redondea a 5 por separado, así que el total puede variar hasta 10.
 
-Lo que se paga es al encargar la obra, y las obras no se cancelan. Las que ya estaban en marcha siguieron igual.
+Lo que se paga es al encargar la obra. Si se cancela, vuelve la mitad ([espera.md](espera.md)). Las que ya estaban en marcha siguieron igual.
 
 ### Cómo se midió
 
