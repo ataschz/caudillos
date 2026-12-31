@@ -234,7 +234,10 @@ test("Boys are the last resort, and nobody under fourteen", async (t) => {
     row(2, 0),
   ]);
   const call = (count, leva, refused, more = {}) =>
-    ask({ count, leva, op: "entrenar", town: 1, what: 2, ...more }, refused);
+    ask(
+      { count, leva, op: "entrenar", segura: true, town: 1, what: 2, ...more },
+      refused
+    );
   await call(1, 14, "Todavía quedan hombres");
   await edit(settle(but(100, { [LADS]: 6, [MEN]: 0 })));
   for (const age of [13, 12, 10, 0, -1, "14", null, 14.5, true, 15]) {
@@ -246,6 +249,12 @@ test("Boys are the last resort, and nobody under fourteen", async (t) => {
   await call(0, 14, "cuántos");
   const faith = async () =>
     read((await dump()).faith ?? []).find((f) => f.owner === "persona-0");
+  // Nobody is called unless the caudillo said so twice.
+  for (const segura of [undefined, false, null, 1, "true"]) {
+    await call(4, 14, "Recargala", { segura });
+  }
+  const [same] = (await look()).towns;
+  assert.deepEqual([same.folk[LADS], same.barred, same.mouths], [6, 0, 0]);
   assert.equal(await faith(), undefined, "A refused order costs nothing");
 
   const now = Date.now();

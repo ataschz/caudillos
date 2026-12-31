@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-31-8",
+    title: "La leva, solo si la confirmás",
+    items: [
+      {
+        title: "Por qué no viene gente",
+        text: "Si habías mandado gente a fundar, La gente decía que no venía nadie por la leva de muchachos, aunque no la hubieras hecho. Ahora cuenta las dos causas posibles, y cuando se sabe que fue la fundación, lo dice.",
+      },
+      {
+        title: "Ninguna leva sin confirmar",
+        text: "El juego rechaza cualquier leva que no haya pasado por Confirmar la leva, y un doble toque en Llamarlos no la confirma. Lo que cuesta sigue igual.",
+      },
+    ],
+  },
+  {
     id: "2026-12-31-7",
     title: "Una zanja de verdad",
     items: [

@@ -232,6 +232,23 @@ export const recruitable = (rule, t, kind) =>
     : t.folk[MEN];
 /** Boys who could be called to the war, and only when no men are left. */
 export const callable = (t) => (t.folk[MEN] ? 0 : t.folk[LADS]);
+/** What the buttons of the levy do. It gives the order to send, and only when
+ * somebody asked for it in this town and then confirmed it: the second half of a
+ * double tap on the first button does not count. */
+export function callUp(button, { draft, least, taps = 1, town }) {
+  if (button.do === "leva")
+    return draft.sure === town && taps < 2
+      ? {
+          op: "entrenar",
+          town,
+          what: LANCER,
+          count: Number(button.count),
+          leva: least,
+          segura: true,
+        }
+      : undefined;
+  draft.sure = button.do === "llamar" ? town : undefined;
+}
 /** What makes people come, and how much each thing adds to the usual pace or
  * takes from it: the Church, a chapel, the nations, the cities, the bread to
  * spare, the soldiers at home and the want of firewood. */
@@ -418,12 +435,22 @@ export function household({
       : `${empty ? "Por eso" : "Cuando no quede,"} ${then}.`;
   };
 
+  /** Why nobody comes for a while. The server keeps until when, but not whether
+   * it was a levy or an expedition, so nobody is told that they made a levy: only
+   * when it lasts longer than any of them is it known. */
+  function shut(t) {
+    const until = clockTag(t.barred);
+    if (plague?.(t))
+      return `Por la epidemia no viene nadie hasta dentro de ${until}.`;
+    if (((t.barred - now()) / 3.6e6) * pace() > rule()(128))
+      return `Porque mandaste gente a fundar, no viene nadie a vivir hasta dentro de ${until}.`;
+    return `No viene nadie a vivir hasta dentro de ${until}. Pasa después de mandar gente a fundar un pueblo, y también después de llamar a los muchachos a la guerra. Si no confirmaste una leva, es por la fundación.`;
+  }
   const growth = (t, s) => {
     const hour = arriving(rule(), t, s),
       n = hour.come * pace(),
       born = hour.born * pace();
-    if (t.barred > now())
-      return `${plague?.(t) ? "Por la epidemia" : "Después de llamar a los muchachos o de mandar a fundar,"} no viene nadie hasta dentro de ${clockTag(t.barred)}.`;
+    if (t.barred > now()) return shut(t);
     if (t.people + t.mouths >= t.room)
       return "Está lleno. Para que venga más gente, ampliá las casas.";
     if (n && hour.only.length) {
