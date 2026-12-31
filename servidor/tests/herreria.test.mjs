@@ -73,6 +73,14 @@ const rack = (many, home = 0) => [
   "INSERT OR REPLACE INTO lanza (town,many,home) VALUES (1,?,?)",
   [many, home],
 ];
+/** Everybody by age, with sixty men, and nobody owed. */
+const FOLK = [10, 10, 5, 5, 5, 5, 50, 60, 3, 2];
+const peopled = () =>
+  change(
+    "folk=?,people=?",
+    JSON.stringify([...FOLK, ...FOLK.map(() => 0)]),
+    sum(FOLK)
+  );
 const forge = (level) =>
   change(`levels=json_set(levels,'$[${FORGE}]',?)`, level);
 async function until(play, what, seconds = 25) {
@@ -153,7 +161,7 @@ async function peaceful(t) {
   let { alive, close, play, write } = await begin(t, [
     forge(4),
     rack(5),
-    change("folk=json_set(folk,'$[7]',60),people=people+60"),
+    peopled(),
   ]);
   // Everybody by age, and those who live off the town without working in it.
   const people = ({ folk, mouths, people: all }) => ({
@@ -162,6 +170,7 @@ async function peaceful(t) {
     mouths,
   });
   const before = people((await play(0, { op: "estado" })).data.towns[0]);
+  assert.deepEqual(before.folk, FOLK);
   for (const order of [
     { count: 10, op: "lanzas" },
     { op: "milicia", sale: false },
@@ -184,7 +193,7 @@ async function defended(t) {
   const { play } = await begin(t, [
     forge(4),
     rack(20),
-    change("folk=json_set(folk,'$[7]',60),people=people+60"),
+    peopled(),
     raid([6, 0, 14, 0]),
   ]);
   const state = await until(play, fought);
@@ -203,7 +212,7 @@ async function defended(t) {
     [{ folk: militia.hurt, n: militia.hurt, until: militia.until }]
   );
   // Of the sixty men there were, only those who fell are missing.
-  assert.equal(60 - folk[7], fell);
+  assert.equal(FOLK[7] - folk[7], fell);
 }
 
 async function indoors(t) {
