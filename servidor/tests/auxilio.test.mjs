@@ -799,9 +799,9 @@ async function turning(t) {
   // They take what is left back to where it came from.
   const back = state.marches.find((m) => m.troops[2]);
   assert.ok(back.viveres.food > 890 && back.viveres.food <= 900);
-  // A day later they may try again.
+  // A day later they may try again. The food of the others may not be back yet.
   await world.edit(`UPDATE arrimo SET at=at-${25 * HOUR}`);
-  await page(1, defend(2, [1, 0, 0]));
+  await page(1, defend(2, [1, 0, 0], 900));
 }
 
 async function secret(t) {
