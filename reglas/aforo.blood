@@ -1,0 +1,322 @@
+/// How much room a battle needs. An army may be as large as one likes and all of
+/// it fights at once, so the field grows with those who come. Up to 248 bodies,
+/// with the buildings of the town, it is the one there always was: the same
+/// numbers in the same places, to the last bit. With more, each part of the
+/// buffer moves on to leave room, and after them comes who stands on each square
+/// of the ground, so that nobody has to look at everybody to find who is near.
+///
+/// The squares only save time: they find the same ones, in the same order, as
+/// going through the whole list.
+namespace dominios
+
+const FIELD: u64 = 8192
+const DESK: u64 = 9600
+const PLACES: u64 = 248
+/// Most buildings and stakes that a town takes to the field.
+const YARD: u64 = 34
+/// Squares of two units: columns and rows.
+const SQUARE_COLS: u64 = 40
+const SQUARES: u64 = 1280
+/// Bodies beyond the 248, for so many men on the field.
+fn berths(men: f64) -> f64 { std.num.max(0.0,men+YARD.to_f64()-PLACES.to_f64()) }
+
+/// The field holds 8192+33k numbers and then, only when it is a large one, the
+/// first on each square for each side, the next and the previous of each body,
+/// a list to work with, where the buildings end and k itself.
+fn spare(w: [f64]) -> u64 { if w.len() <= FIELD { 0 } else { w[w.len()-1].to_u64() } }
+/// Shots in the air.
+fn shots(w: [f64]) -> u64 { 6000+24*spare(w) }
+/// One slot per entity, from here: how the other side knows it. 0 is nothing, 1
+/// a building seen before, 2 in sight.
+fn seen(w: [f64]) -> u64 { 7936+32*spare(w) }
+/// When each side last had somebody to fight in sight. After it, for each side,
+/// LEAST, PARTED and how wide its line is.
+fn tail(w: [f64]) -> u64 { 8184+33*spare(w) }
+/// The desk is the auxiliary buffer: with a large field, what there was before the
+/// step and the lists of identifiers go after the rest.
+fn before(aux: [f64]) -> u64 { if aux.len() <= DESK { 0 } else { DESK } }
+fn more_ids(aux: [f64]) -> u64 { if aux.len() <= DESK { 0 } else { (aux.len()-DESK-6000-PLACES)/25 } }
+fn ids(aux: [f64]) -> u64 { if aux.len() <= DESK { IDS } else { DESK+6000+24*more_ids(aux) } }
+/// Marks a clean buffer as the large field that its length says.
+fn measure(mut w: [f64]) {
+    if w.len() > FIELD { w[w.len()-1] = ((w.len()-FIELD-2*SQUARES-3*PLACES-2)/36).to_f64() }
+}
+
+/// Men abreast in the line of a side, 14 unless they are many, and how much
+/// closer together than usual.
+fn files(w: [f64], team: f64) -> u64 {
+    let v = w[tail(w)+6+team.to_u64()]
+    if v == 0.0 { 14 } else { v.to_u64() }
+}
+fn squeeze(w: [f64], team: f64) -> f64 {
+    let v = w[tail(w)+6+team.to_u64()]
+    1.0-(v-std.f64.floor(v))
+}
+const LINE: f64 = 110.0
+const DEEPEST: u64 = 70
+/// Decides how a side forms: as always if it is not large, and if not as wide as
+/// it takes for everybody to have a place, and closer if there is no other way.
+fn draw_up(mut w: [f64], team: f64, men: f64, guns: f64, ahead: f64) {
+    if men+guns*3.0 <= LINE { return }
+    let slot = tail(w)+6+team.to_u64()
+    for closer in [0.0f64,0.2f64,0.35f64] {
+        let cols: u64 = 16
+        while cols < 60 && (cols*cols).to_f64() < men*WIDE { cols += 2 }
+        while cols <= 90 {
+            w[slot] = cols.to_f64()+closer
+            // Every kind begins a row of its own.
+            let need = men+guns*2.0+(cols*5).to_f64()
+            let free: f64 = 0.0
+            for n in 0..cols*DEEPEST {
+                let (x,z) = rankfile(w,team,n,ahead)
+                if fit(w,team,x,z) { free += 1.0 }
+            }
+            if free >= need { return }
+            cols += 6
+        }
+    }
+}
+
+/// Whether the squares are in use: in a large field, during a step.
+fn squared(w: [f64]) -> bool { w.len() > FIELD && w[w.len()-2] > 0.0 }
+fn squares(w: [f64]) -> u64 { tail(w)+8 }
+fn links(w: [f64]) -> u64 { squares(w)+2*SQUARES }
+fn file_of(x: f64) -> u64 { std.num.clamp(std.f64.floor(x/2.0)+20.0,0.0,39.0).to_u64() }
+fn line_of(z: f64) -> u64 { std.num.clamp(std.f64.floor(z/2.0)+16.0,0.0,31.0).to_u64() }
+fn square(x: f64, z: f64) -> u64 { line_of(z)*SQUARE_COLS+file_of(x) }
+fn stand(mut w: [f64], i: u64, at: u64) {
+    let head = squares(w)+w[i+1].to_u64()*SQUARES+at
+    let link = links(w)+(i-32)/24
+    let many = PLACES+spare(w)
+    let next = w[head]
+    w[link] = next
+    w[link+many] = 0.0
+    if next > 0.0 { w[links(w)+many+(next.to_u64()-32)/24] = i.to_f64() }
+    w[head] = i.to_f64()
+}
+/// He goes from the square where he was to the one where he is.
+fn change_square(mut w: [f64], i: u64, from: u64) {
+    let at = square(w[i+2],w[i+3])
+    if at == from { return }
+    let first = links(w)
+    let many = PLACES+spare(w)
+    let next = w[first+(i-32)/24]
+    let last = w[first+many+(i-32)/24]
+    if last > 0.0 { w[first+(last.to_u64()-32)/24] = next } else { w[squares(w)+w[i+1].to_u64()*SQUARES+from] = next }
+    if next > 0.0 { w[first+many+(next.to_u64()-32)/24] = last }
+    stand(mut w,i,at)
+}
+/// Everybody to their square. Buildings, that come before all the men, are few.
+fn take_squares(mut w: [f64]) {
+    if w.len() <= FIELD || w[w.len()-2] == 0.0 { return }
+    let head = squares(w)
+    for n in 0..2*SQUARES { w[head+n] = 0.0 }
+    let i = w[w.len()-2].to_u64()
+    let end = w[0].to_u64()
+    while i < end {
+        if w[i] > 0.0 { stand(mut w,i,square(w[i+2],w[i+3])) }
+        i += 24
+    }
+}
+/// Where the buildings end, once the town is on the field.
+fn fence_yard(mut w: [f64]) { if w.len() > FIELD { w[w.len()-2] = w[0] } }
+
+/// The same as closest, in a large field.
+fn nearby(w: [f64], i: u64, reach: f64, leash: f64) -> u64 {
+    let best: u64 = 0
+    let limit = reach+0.01
+    let x = w[i+2]
+    let z = w[i+3]
+    let marks = seen(w)
+    let fog = foggy(w)
+    let wary = w[i] == 4.0 && wooded(w) && !among(w,i)
+    let shut = reach < 2.0 && fenced(w)
+    let j: u64 = 32
+    let yard = w[w.len()-2].to_u64()
+    while j < yard {
+        if w[j] > 0.0 && w[j+1] != w[i+1] && w[j+1] < 2.0 && w[j+4] > 0.0 && w[j] != STAKES {
+            let d = distance(w,i,j)-w[j+6]
+            if d < limit && (!fog || w[marks+(j-32)/24] == 2.0) && fair(w,i,j,d,leash,wary,shut) { limit = d; best = j }
+        }
+        j += 24
+    }
+    let head = squares(w)+(1.0-w[i+1]).to_u64()*SQUARES
+    let link = links(w)
+    let col = file_of(x)
+    let row = line_of(z)
+    // Outwards, until not even the nearest side of the next squares is in reach.
+    let ring: u64 = 0
+    while ring <= SQUARE_COLS && (ring < 2 || (ring.to_f64()-1.0)*2.0 < limit+0.56) {
+        let top = row+ring
+        let b = if row > ring { row-ring } else { 0 }
+        while b <= top && b < 32 {
+            // Of the rows in between, only their two ends are in this ring.
+            let whole = b+ring == row || b == top
+            let a = if col >= ring { col-ring } else if whole { 0 } else { col+ring }
+            while a <= col+ring && a < SQUARE_COLS {
+                j = w[head+b*SQUARE_COLS+a].to_u64()
+                while j != 0 {
+                    if w[j] > 0.0 && w[j+4] > 0.0 && !homebound(w,j) {
+                        let far = limit+w[j+6]+0.001
+                        let dx = w[j+2]-x
+                        let dz = w[j+3]-z
+                        if dx < far && -dx < far && dz < far && -dz < far {
+                            let d = distance(w,i,j)-w[j+6]
+                            // Between two at the same distance, the first of the list.
+                            if (d < limit || (d == limit && best != 0 && j < best)) && (!fog || w[marks+(j-32)/24] == 2.0) && fair(w,i,j,d,leash,wary,shut) { limit = d; best = j }
+                        }
+                    }
+                    j = w[link+(j-32)/24].to_u64()
+                }
+                a += if whole || a == col+ring || ring == 0 { 1 } else { 2*ring }
+            }
+            b += 1
+        }
+        ring += 1
+    }
+    best
+}
+
+/// How far somebody may be pushed before those around him are looked up again.
+const SHOVE: f64 = 0.4
+/// The same as separate, in a large field: the ones nearby, in the order of the
+/// list. False if he was pushed too far for that, and nothing has changed.
+fn elbow(mut w: [f64], i: u64, reach: f64) -> bool {
+    let x = w[i+2]
+    let z = w[i+3]
+    let j: u64 = 32
+    let yard = w[w.len()-2].to_u64()
+    while j < yard {
+        let (a,b) = shoved(w,i,j,reach,x,z)
+        x = a
+        z = b
+        j += 24
+    }
+    let from = (x,z)
+    let (fx,fz) = from
+    let wide = reach+0.56+SHOVE
+    let link = links(w)
+    let list = link+2*(PLACES+spare(w))
+    let count: u64 = 0
+    let first = file_of(x-wide)
+    let last = file_of(x+wide)
+    let end = line_of(z+wide)
+    for team in 0..2u64 {
+        let head = squares(w)+team*SQUARES
+        let b = line_of(z-wide)
+        while b <= end {
+            let a = first
+            let row = head+b*SQUARE_COLS
+            while a <= last {
+                j = w[row+a].to_u64()
+                while j != 0 {
+                    let dx = w[j+2]-x
+                    let dz = w[j+3]-z
+                    if j != i && w[j] > 0.0 && dx < wide && -dx < wide && dz < wide && -dz < wide {
+                        let n = count
+                        while n > 0 && w[list+n-1] > j.to_f64() { w[list+n] = w[list+n-1]; n -= 1 }
+                        w[list+n] = j.to_f64()
+                        count += 1
+                    }
+                    j = w[link+(j-32)/24].to_u64()
+                }
+                a += 1
+            }
+            b += 1
+        }
+    }
+    for n in 0..count {
+        let (a,b) = shoved(w,i,w[list+n].to_u64(),reach,x,z)
+        x = a
+        z = b
+        if x-fx > SHOVE || fx-x > SHOVE || z-fz > SHOVE || fz-z > SHOVE { return false }
+    }
+    w[i+2] = x
+    w[i+3] = z
+    true
+}
+
+/// Everybody of both sides, to the last man.
+priv fn host(mut aux: [f64], map: f64, ours: [f64; 3], theirs: [f64; 3], level: f64) {
+    for slot in mut aux { slot = 0.0 }
+    aux[IDS] = battleground(map)
+    aux[IDS+3] = 1.0
+    aux[IDS+9] = 1.0
+    for k in 0..3u64 { aux[IDS+4+k] = ours[k]; aux[IDS+10+k] = theirs[k] }
+    if level > 0.0 {
+        aux[IDS+13] = 1.0
+        for b in 0..10u64 { aux[IDS+14+b] = level }
+        aux[IDS+ENCLOSED] = level
+    }
+}
+/// Length of the field and of the desk for so many men.
+priv fn wide_field(men: u64) -> u64 { let k = berths(men.to_f64()).to_u64(); if k == 0 { FIELD } else { 11498+36*k } }
+priv fn wide_desk(men: u64) -> u64 { let k = berths(men.to_f64()).to_u64(); if k == 0 { DESK } else { 15848+25*k } }
+
+test "Two hundred against two hundred are all on the field at once" {
+    let aux = Vec.filled<f64>(wide_desk(402),0.0)
+    let w = Vec.filled<f64>(wide_field(402),0.0)
+    for map in 0..4u64 { for level in [0.0f64,3.0f64,10.0f64] {
+        host(mut aux,map.to_f64(),[90.0f64,70.0f64,40.0f64],[80.0f64,60.0f64,60.0f64],level)
+        deploy(mut w,aux)
+        assert spare(w) == more_ids(aux) && spare(w) == berths(402.0).to_u64()
+        assert soldiers(w,0.0) == 201.0 && soldiers(w,1.0) == 201.0
+        let i: u64 = 32
+        while i < w[0].to_u64() {
+            if soldier(w,i) { assert fit(w,w[i+1],w[i+2],w[i+3]) }
+            i += 24
+        }
+    } }
+}
+test "Nobody is left out however many they are" {
+    let aux = Vec.filled<f64>(wide_desk(4000),0.0)
+    let w = Vec.filled<f64>(wide_field(4000),0.0)
+    for map in 0..4u64 {
+        host(mut aux,map.to_f64(),[1400.0f64,300.0f64,298.0f64],[1000.0f64,500.0f64,498.0f64],8.0)
+        deploy(mut w,aux)
+        assert soldiers(w,0.0) == 1999.0 && soldiers(w,1.0) == 1999.0
+    }
+}
+test "The squares find the same ones as going through everybody" {
+    let men: u64 = 300
+    let aux = Vec.filled<f64>(wide_desk(men),0.0)
+    let w = Vec.filled<f64>(wide_field(men),0.0)
+    let v = Vec.filled<f64>(wide_field(men),0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    let h = Vec.filled<u16>(553024,0u16)
+    for n in 0..2u64 {
+        host(mut aux,(n+1).to_f64(),[60.0f64,45.0f64,35.0f64],[60.0f64,45.0f64,35.0f64],if n == 1 { 6.0 } else { 0.0 })
+        for slot in mut g { slot = 0u16 }
+        for slot in mut h { slot = 0u16 }
+        deploy(mut w,aux)
+        deploy(mut v,aux)
+        // Without this mark, the second one does without them.
+        v[v.len()-2] = 0.0
+        for step in 0..300u64 {
+            advance(mut w,mut aux,mut g,0.05)
+            advance(mut v,mut aux,mut h,0.05)
+        }
+        for i in 0..squares(w) { assert w[i] == v[i] }
+        assert soldiers(w,0.0) < 141.0
+    }
+}
+test "An order reaches everybody in a large army" {
+    let aux = Vec.filled<f64>(wide_desk(700),0.0)
+    let w = Vec.filled<f64>(wide_field(700),0.0)
+    host(mut aux,1.0,[300.0f64,200.0f64,99.0f64],[5.0f64,0.0f64,0.0f64],0.0)
+    deploy(mut w,aux)
+    issue(mut w,mut aux,0.0,8,0,0,0.0,0.0,0.0)
+    let count: u64 = 0
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if soldier(w,i) && w[i+1] == 0.0 { aux[ids(aux)+count] = i.to_f64(); count += 1 }
+        i += 24
+    }
+    assert count == 600
+    assert issue(mut w,mut aux,0.0,2,600,0,0.0,-15.0,10.0) == 1.0
+    i = 32
+    while i < w[0].to_u64() {
+        if soldier(w,i) && w[i+1] == 0.0 { assert w[i+22] == 1.0 }
+        i += 24
+    }
+}

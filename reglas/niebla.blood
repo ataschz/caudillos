@@ -10,11 +10,6 @@
 /// same engine everywhere.
 namespace dominios
 
-/// One slot per entity, from here: how the other side knows it. 0 is nothing, 1
-/// a building seen before, 2 in sight.
-const SEEN: u64 = 7936
-/// When each side last had somebody to fight in sight.
-const MET: u64 = 8184
 /// Turns the fog is looked at again: five times per second.
 const LOOK: u64 = 4
 /// Who leaves is lost a little farther than where he was found.
@@ -54,19 +49,19 @@ fn outlook(w: [f64], i: u64) -> f64 {
     if k == 5.0 { return 15.0 }
     8.0
 }
-fn mark(i: u64) -> u64 { SEEN+(i-32)/24 }
+fn mark(w: [f64], i: u64) -> u64 { seen(w)+(i-32)/24 }
 /// Whether the other side has j in sight, and whether it knows where it is.
-fn spotted(w: [f64], j: u64) -> bool { !foggy(w) || w[j+1] > 1.0 || w[mark(j)] == 2.0 }
-fn located(w: [f64], j: u64) -> bool { !foggy(w) || w[j+1] > 1.0 || w[mark(j)] > 0.0 }
+fn spotted(w: [f64], j: u64) -> bool { !foggy(w) || w[j+1] > 1.0 || w[mark(w,j)] == 2.0 }
+fn located(w: [f64], j: u64) -> bool { !foggy(w) || w[j+1] > 1.0 || w[mark(w,j)] > 0.0 }
 fn dangerous(k: f64) -> bool { (k > 1.0 && k <= 4.0) || k == 8.0 }
-fn astir(w: [f64], team: f64) -> bool { battle(w) && w[1]-w[MET+team.to_u64()] >= LOST }
+fn astir(w: [f64], team: f64) -> bool { battle(w) && w[1]-w[tail(w)+team.to_u64()] >= LOST }
 
 /// Everybody knows where a comandancia is, and the stakes around it.
 fn unveil(mut w: [f64]) {
     if !foggy(w) { return }
     let i: u64 = 32
     while i < w[0].to_u64() {
-        if w[i] == 5.0 || w[i] == STAKES { w[mark(i)] = 1.0 }
+        if w[i] == 5.0 || w[i] == STAKES { w[mark(w,i)] = 1.0 }
         i += 24
     }
     look(mut w)
@@ -79,7 +74,7 @@ fn look(mut w: [f64]) {
     let j: u64 = 32
     while j < end {
         if w[j] > 0.0 && w[j+1] < 2.0 {
-            let n = mark(j)
+            let n = mark(w,j)
             let by = 1-w[j+1].to_u64()
             let now = watching(w,j)
             if now && dangerous(w[j]) { met[by] = true }
@@ -91,12 +86,12 @@ fn look(mut w: [f64]) {
         j += 24
     }
     for t in 0..2u64 {
-        if met[t] || w[1]-w[MET+t] >= LOST+DUSTY { w[MET+t] = w[1] }
+        if met[t] || w[1]-w[tail(w)+t] >= LOST+DUSTY { w[tail(w)+t] = w[1] }
     }
 }
 /// Whether somebody of the other side has j within sight.
 fn watching(w: [f64], j: u64) -> bool {
-    let slack = if w[mark(j)] == 2.0 { LAG } else { 0.0 }
+    let slack = if w[mark(w,j)] == 2.0 { LAG } else { 0.0 }
     let foe = 1.0-w[j+1]
     let x = w[j+2]
     let z = w[j+3]
@@ -159,7 +154,7 @@ fn sighted(w: [f64], team: f64) -> f64 {
 /// forms, their camp and then the rest of their half, some seconds for each.
 fn hunt(w: [f64], team: f64) -> (f64, f64) {
     let spots = [(LINE_X,LINE_Z),(13.0f64,-14.0f64),(27.0f64,-21.0f64),(24.0f64,3.0f64),(6.0f64,-25.0f64)]
-    let turn = ((w[1]-w[MET+team.to_u64()])/9.0).to_u64()
+    let turn = ((w[1]-w[tail(w)+team.to_u64()])/9.0).to_u64()
     // Whoever waits for them does it among the trees.
     if wooded(w) && turn%3 == 1 { return lair(w) }
     let s = 1.0-2.0*team
@@ -251,7 +246,7 @@ test "Two armies always meet, however well one hides" {
         aux[IDS+4] = 14.0
         aux[IDS+6] = 4.0
         aux[IDS+10] = 3.0
-        deploy(mut w,mut aux)
+        deploy(mut w,aux)
         // A person hides them in a corner and does nothing else.
         issue(mut w,mut aux,1.0,8,0,0,0.0,0.0,0.0)
         let i: u64 = 32

@@ -43,16 +43,8 @@ export function sending({ n, lacks, has, carts, fleet = Infinity, fmt }) {
   return "";
 }
 
-/** What stops somebody from asking for soldiers. `there` are those of friends
- * that the town already has. */
-export function calling({ n, most, there }) {
-  if (!n) return "Poné cuántos soldados necesitás.";
-  if (n + there > most)
-    return there
-      ? `Entran hasta ${most} soldados de amigos y ya hay ${there}.`
-      : `Podés pedir hasta ${most} soldados.`;
-  return "";
-}
+/** What stops somebody from asking for soldiers. */
+export const calling = ({ n }) => (n ? "" : "Poné cuántos soldados necesitás.");
 /** What stops somebody from sending these soldiers. */
 export function lending({ troops, lacks, has }) {
   const n = sum(troops);
@@ -73,7 +65,6 @@ export function support({
   goods,
   hoard,
   idle,
-  lent,
   look,
   market,
   muddy = () => "",
@@ -151,14 +142,12 @@ export function support({
     ...wares.map((name, r) => [r, name]),
     [SOLDIERS, "Soldados"],
   ];
-  const hours = () =>
-    `${fmt(lent().hours)} ${lent().hours === 1 ? "hora" : "horas"}`;
   /** How much still fits, under the form. */
   const limits = (t, what, left) => {
     if (what !== SOLDIERS)
       return `En el galpón entran ${fmt(free(t)[what])} más. Por hoy podés pedir hasta ${fmt(left)}.`;
     const there = helpers(state(), t);
-    return `Entran hasta ${lent().most} soldados de amigos por pueblo${there ? ` y ya hay ${there}` : ""}. Defienden, comen de tu galpón y se van a las ${hours()}.`;
+    return `${there ? `Ya hay ${fmt(there)} de amigos. ` : ""}Defienden, comen de tu galpón y se quedan hasta que vos o su dueño los manden de vuelta.`;
   };
   const field = (name, label, value, more = "") =>
     `<label><span>${label}</span><input name="${name}" inputmode="numeric" maxlength="7" autocomplete="off" enterkeyhint="done" value="${value || ""}">${more}</label>`;
@@ -184,7 +173,7 @@ export function support({
           .join(
             "",
           )}<p class="why">Tardan ${span(travel(kinds, c.x, c.y, false, t))} en llegar${muddy()}.</p><button>Mandar</button></form>
-        <p class="empty">Siguen siendo tuyos. Allá les dan de comer y vos les seguís pagando el sueldo. Vuelven solos a las ${hours()}, o cuando los llames. Los heridos se curan en tu pueblo. Quien los recibe no puede atacar con ellos.</p>`;
+        <p class="empty">Siguen siendo tuyos. Allá les dan de comer y vos les seguís pagando el sueldo. Se quedan hasta que los llames o el dueño del pueblo los mande de vuelta. Los heridos se curan en tu pueblo. Quien los recibe no puede atacar con ellos.</p>`;
   }
 
   return {
@@ -307,7 +296,7 @@ export function support({
     /** Asks for more soldiers, besides those who are already there. */
     async muster(t, n) {
       const there = helpers(state(), t),
-        stop = calling({ n, most: lent().most, there });
+        stop = calling({ n });
       if (stop) return { stop };
       const what = SOLDIERS;
       if (!(await send({ op: "pedir", town: t.id, what, n: n + there })))

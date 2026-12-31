@@ -68,15 +68,16 @@ fn place_z(w: [f64], i: u64) -> f64 { if w[i+22] > 0.0 { w[i+9] } else { w[i+3] 
 /// stand together opens or closes around its middle, without changing its shape.
 /// Who is fighting changes where he is. Returns how many could.
 fn arrange(mut w: [f64], mut aux: [f64], count: u64, k: f64) -> u64 {
+    let list = ids(aux)
     let able: u64 = 0
     let n: u64 = 0
     let left: u64 = 0
     while n < count {
-        let i = aux[IDS+n].to_u64()
+        let i = aux[list+n].to_u64()
         if drilled(w,i,k) {
             able += 1
             if formation(w[i+13]) != k {
-                if w[i+22] > 0.0 || w[i+7] == 0.0 { aux[IDS+left] = i.to_f64(); left += 1 }
+                if w[i+22] > 0.0 || w[i+7] == 0.0 { aux[list+left] = i.to_f64(); left += 1 }
                 else { w[i+13] = 4.0*k+formed(w[i+13]) }
             }
         }
@@ -90,17 +91,17 @@ fn arrange(mut w: [f64], mut aux: [f64], count: u64, k: f64) -> u64 {
         let mx: f64 = 0.0
         let mz: f64 = 0.0
         while head < to {
-            let i = aux[IDS+head].to_u64()
+            let i = aux[list+head].to_u64()
             let x = place_x(w,i)
             let z = place_z(w,i)
             mx += x
             mz += z
             n = to
             while n < left {
-                let j = aux[IDS+n].to_u64()
+                let j = aux[list+n].to_u64()
                 if sq(place_x(w,j)-x)+sq(place_z(w,j)-z) < 5.0 {
-                    aux[IDS+n] = aux[IDS+to]
-                    aux[IDS+to] = j.to_f64()
+                    aux[list+n] = aux[list+to]
+                    aux[list+to] = j.to_f64()
                     to += 1
                 }
                 n += 1
@@ -110,7 +111,7 @@ fn arrange(mut w: [f64], mut aux: [f64], count: u64, k: f64) -> u64 {
         mx /= (to-from).to_f64()
         mz /= (to-from).to_f64()
         while from < to {
-            let i = aux[IDS+from].to_u64()
+            let i = aux[list+from].to_u64()
             let old = w[i+13]
             w[i+13] = 4.0*k+formed(old)
             let much = (GAP+wider(w[i+13]))/(GAP+wider(old))
@@ -131,6 +132,7 @@ fn arrange(mut w: [f64], mut aux: [f64], count: u64, k: f64) -> u64 {
 /// five enemies are riflemen, infantry closed if they are riders and in line
 /// otherwise. What was chosen stays until they are fewer than three in ten.
 fn adapt(mut w: [f64], mut aux: [f64], team: f64) {
+    let list = ids(aux)
     let fire: f64 = 0.0
     let horse: f64 = 0.0
     let all: f64 = 0.0
@@ -150,13 +152,13 @@ fn adapt(mut w: [f64], mut aux: [f64], team: f64) {
         let count: u64 = 0
         i = 32
         while i < w[0].to_u64() {
-            if soldier(w,i) && w[i+1] == team && count < 248 {
+            if soldier(w,i) && w[i+1] == team && count < PLACES+spare(w) {
                 let now = formation(w[i+13])
                 let best: f64 = if horse >= fire && horse >= (if now == 2.0 { 0.3 } else { 0.4 }) { if w[i] == 4.0 { 0.0 } else { 2.0 } }
                     else if fire > horse && fire >= (if now == 1.0 { 0.3 } else { 0.4 }) { 1.0 }
                     else { 0.0 }
                 if best == k.to_f64() && best != now {
-                    aux[IDS+count] = i.to_f64()
+                    aux[list+count] = i.to_f64()
                     count += 1
                 }
             }

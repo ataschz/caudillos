@@ -85,9 +85,9 @@ export function guests(on) {
     const orders = g.busy
       ? "<p>Están peleando.</p>"
       : sure
-        ? `<div class="recall"><p>${mine ? `${safe(g.place)} se queda sin ellos.` : "Dejan de defender tu pueblo."} ${g.sinpedir ? "" : "Si no, se van solos cuando se cumpla el tiempo."}</p>${late(g)}<button class="go" data-dismiss="${g.id}">Sí, que vuelvan</button><button class="quiet" data-lent="0">Que se queden</button></div>`
+        ? `<div class="recall"><p>${mine ? `${safe(g.place)} se queda sin ellos.` : "Dejan de defender tu pueblo."}</p>${late(g)}<button class="go" data-dismiss="${g.id}">Sí, que vuelvan</button><button class="quiet" data-lent="0">Que se queden</button></div>`
         : `<div class="orders"><button class="quiet" data-lent="${g.id}">${word}</button></div>`;
-    return `<div class="line"${mine ? ` data-go="${g.x},${g.y}"` : ""}>${on.tile(face)}<span>${title}<small>${crowd(g.troops, on.fmt)}</small></span>${clockTag(g.until)}</div>${ration(g, mine)}${orders}`;
+    return `<div class="line"${mine ? ` data-go="${g.x},${g.y}"` : ""}>${on.tile(face)}<span>${title}<small>${crowd(g.troops, on.fmt)}</small></span>${g.until ? clockTag(g.until) : ""}</div>${ration(g, mine)}${orders}`;
   }
   /** Whether hunger would take some of them on the way home. */
   const late = (g) =>
@@ -141,15 +141,12 @@ export function guests(on) {
         stay,
       } = larder(on.rule, { back, food, go, troops });
     const span = (hours) => on.span((hours * 3600) / on.pace());
-    const most = on.rule(346);
     const stop =
-      sum(troops) > most
-        ? `A un pueblo se le pueden mandar hasta ${on.fmt(most)} sin que los pida.`
-        : food > has
-          ? `En tu galpón hay ${on.fmt(has)} de alimento.`
-          : food < least
-            ? `Para llegar necesitan ${on.fmt(least)} de alimento.`
-            : "";
+      food > has
+        ? `En tu galpón hay ${on.fmt(has)} de alimento.`
+        : food < least
+          ? `Para llegar necesitan ${on.fmt(least)} de alimento.`
+          : "";
     const tale =
       whole > 0
         ? whole >= stay

@@ -18,9 +18,6 @@ export const kindOf = (place) => (place === GUNS ? CANNON : place + 2);
 /** How many people go in an army, with those who serve its guns. */
 export const heads = (rule, troops) =>
   total(troops) + (troops[GUNS] ?? 0) * (rule(311) - 1);
-/** How many of an army wait behind for a place in the battle. */
-export const behind = (rule, troops, allied = 0) =>
-  Math.max(0, heads(rule, troops) + allied - rule(26, 0));
 /** Mules of the herd that pull the guns of an army. */
 export const teams = (rule, troops) => (troops[GUNS] ?? 0) * rule(313);
 /** Every gun of somebody, wherever it is, and how many they can look after. */

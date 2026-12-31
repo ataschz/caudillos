@@ -442,7 +442,7 @@ test "The ring closes: only the gates are left between one stretch and the next"
     let w = Vec.filled<f64>(8192,0.0)
     let aux = Vec.filled<f64>(9600,0.0)
     bare(mut aux,1.0,10.0)
-    deploy(mut w,mut aux)
+    deploy(mut w,aux)
     lone(mut w,2.0,0.0,-5.0,5.0)
     assert standing(w) == STRETCHES
     // Whoever crosses the line meets stakes, except at a gate.
@@ -471,7 +471,7 @@ test "Nobody is shut in or out: on every field they go in and come out" {
                 let (ax,az) = if trip == 0 { (-10.0f64,9.0f64) } else { (9.0f64,-5.0f64) }
                 let (bx,bz) = if trip == 0 { (9.0f64,-5.0f64) } else { (-10.0f64,9.0f64) }
                 bare(mut aux,map.to_f64()+30.0,10.0)
-                deploy(mut w,mut aux)
+                deploy(mut w,aux)
                 let i = lone(mut w,k,0.0,ax,az)
                 spawn(mut w,2.0,1.0,38.0,25.0)
                 aux[IDS] = i.to_f64()
@@ -492,7 +492,7 @@ test "Whoever is up against the stakes finds the gate" {
     let g = Vec.filled<u16>(553024,0u16)
     for map in 0..4u64 {
         bare(mut aux,map.to_f64()+30.0,10.0)
-        deploy(mut w,mut aux)
+        deploy(mut w,aux)
         w[15] = 0.0
         w[27] = 0.0
         spawn(mut w,2.0,1.0,38.0,25.0)
@@ -523,7 +523,7 @@ test "A ditch slows the attacker, the rider most, and not whoever lives there" {
     let aux = Vec.filled<f64>(9600,0.0)
     // In the ditch, before the north side of the front.
     bare(mut aux,1.0,3.0)
-    deploy(mut w,mut aux)
+    deploy(mut w,aux)
     let i = lone(mut w,2.0,0.0,14.2,1.4)
     let (d,_) = beyond(plan_x(w[i+2]),plan_z(w[i+3]))
     assert d > BRINK && d < BANK && standing(w) == 0 && dug_in(w)
@@ -542,7 +542,7 @@ test "A ditch slows the attacker, the rider most, and not whoever lives there" {
     assert trudge(w,i) > horse
     // Without works nobody is slowed there.
     bare(mut aux,1.0,0.0)
-    deploy(mut w,mut aux)
+    deploy(mut w,aux)
     i = lone(mut w,4.0,0.0,14.2,1.4)
     assert !dug_in(w) && !fenced(w)
 }
@@ -552,7 +552,7 @@ test "The defence starts behind its works, and there is room for everybody" {
     for map in 0..4u64 {
         for level in [1.0f64,10.0f64] {
             bare(mut aux,map.to_f64(),level)
-            deploy(mut w,mut aux)
+            deploy(mut w,aux)
             lone(mut w,2.0,0.0,-5.0,5.0)
             aux[IDS+4] = 40.0
             aux[IDS+5] = 40.0
@@ -561,7 +561,7 @@ test "The defence starts behind its works, and there is room for everybody" {
             aux[IDS+11] = 40.0
             aux[IDS+12] = 20.0
             aux[IDS] = map.to_f64()
-            deploy(mut w,mut aux)
+            deploy(mut w,aux)
             let inside: u64 = 0
             let outside: u64 = 0
             let i: u64 = 32
@@ -584,7 +584,7 @@ test "Lancers open a breach by hand, a gun sooner and from afar, and then there 
     for way in 0..3u64 {
         let k: f64 = if way == 0 { 2.0 } else if way == 1 { 4.0 } else { CANNON }
         bare(mut aux,1.0,4.0)
-        deploy(mut w,mut aux)
+        deploy(mut w,aux)
         lone(mut w,k,0.0,-4.0,-9.0)
         spawn(mut w,2.0,1.0,38.0,25.0)
         // The one between the gates of the front and of the east.
@@ -611,7 +611,7 @@ test "Stakes cover from fire those behind them, and more at every level" {
     let w = Vec.filled<f64>(8192,0.0)
     let aux = Vec.filled<f64>(9600,0.0)
     bare(mut aux,1.0,4.0)
-    deploy(mut w,mut aux)
+    deploy(mut w,aux)
     let i = lone(mut w,3.0,0.0,1.6,-9.0)
     let j = spawn(mut w,2.0,1.0,6.0,-9.0)
     assert walled(w,w[i+2],w[i+3],w[j+2],w[j+3])

@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-31-10.
+Novedades incluidas hasta: 2026-12-31-11.
 
 # Qué es Caudillos
 
@@ -82,7 +82,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Un lancero montado pelea a caballo: le gana al fusilero, pierde con el lancero y vale más o menos medio jinete. Un fusilero montado se baja y pelea a pie. En la defensa de un pueblo nadie monta, salvo los jinetes.
 - Esos caballos vuelven, y en viajes largos piden más comida y mulas. A un puesto o un mangrullo no van.
 - Cada nivel de cuartel baja el tiempo un 6 %.
-- Un ejército va sin tope. Pelean 90 a la vez, y 110 al defender; el resto espera y va entrando. A pie cargan 45 de botín; a caballo, 75.
+- Un ejército va sin tope, y pelean todos a la vez. A pie cargan 45 de botín; a caballo, 75.
 - Mover tropa a otro pueblo o ciudad tuya: en el panel del pueblo, Mandar tropa o Traer tropa. Puede ir el caudillo. Al llegar come y ataca desde ahí. En viaje puede volver.
 - Vecinos con lanza: en la herrería forjás lanzas, a 60 de madera y 30 de oro cada una, hasta 5 por nivel. Si atacan, cada hombre de 18 a 49 en casa toma una y pelea, aunque no estés. No cobran ni marchan y valen medio lancero. De los que caen, la mitad queda herida; esas lanzas se pierden. Podés elegir que no salgan.
 - Cañones: se encargan en el parque de artillería, que mantiene uno por nivel. Cuesta 60 de alimento, 150 de madera, 350 de oro, 180 de piedra y 100 de cueros, y lleva 3 hombres, que cobran y comen. Para salir lo tiran 4 mulas del Establo; para defender, no. Rompen edificios desde más lejos que un mangrullo. El ejército va a su paso. Tardan 4 s en acomodarse, tiran cada 5 y de muy cerca no pueden. No salen solos ni van a puestos ni contra pueblos de jugadores con comandancia menor a 5. Si perdés, la mitad queda para el que gana.
@@ -191,8 +191,8 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - La charla tiene Mundo, Facción (se abre al fundar), privados y grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Los mensajes se borran a los 30 días. Tocá un mensaje para silenciar o denunciar. Los enlaces se abren. Cerrar chat esconde un privado sin borrarlo: vuelve si te escriben o desde Ajustes.
 - Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee el equipo, sin respuesta.
 - Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo; la ve solo tu facción. Mandan en carretas. Dura 2 días, uno de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante solo podés pedir.
-- Pedir soldados: también ahí. Hasta 55 por pueblo, con los que vienen. Sin caudillo, partida ni cañones. Les paga quien los manda; comen donde están; los dirige el dueño del pueblo, solo para defender. Quedan 48 horas, más si vuelve a pedir. Cualquiera de los dos los hace volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en casa.
-- Defender sin que lo pidan: tocá un pueblo de tu facción que conozcas, Mandar a defender. Entran 110 por pueblo, sin límite de tiempo; 3 envíos por día a cada uno. Comen solo los víveres que les das: al terminarse vuelven, y si es lejos mueren algunos. El dueño los puede devolver (esperás un día) o cerrarles la tranquera en su Comandancia.
+- Pedir soldados: también ahí. Los que quieras. Sin caudillo, partida ni cañones. Les paga quien los manda; comen donde están; los dirige el dueño del pueblo, solo para defender. Quedan hasta que uno de los dos los haga volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en casa.
+- Defender sin que lo pidan: tocá un pueblo de tu facción que conozcas, Mandar a defender. Sin tope de soldados ni de tiempo; 3 envíos por día a cada uno. Comen solo los víveres que les das: al terminarse vuelven, y si es lejos mueren algunos. El dueño los puede devolver (esperás un día) o cerrarles la tranquera en su Comandancia.
 - Invitar amigos: con el link del menú, pueden fundar hasta a 10 casilleros, en tu facción. Da título y laureles, no recursos.
 - Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone: iOS 16.4 y el juego en la pantalla de inicio.
 - Esconder el panel: la flecha del borde o P.

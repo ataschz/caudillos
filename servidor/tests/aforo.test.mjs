@@ -5,8 +5,8 @@ import { Game } from "../../juego/src/game.js";
 import { past, rules } from "./past.mjs";
 import "./workers.mjs";
 
-// Armies larger than what fights at once: who waits for a place is somebody all
-// the same, in the engine and on the compiled worker.
+// There is no limit to who fights: everybody that is sent is on the field from
+// the beginning, in the engine and on the compiled worker.
 
 const { command, Field, reckon, SURRENDER, withMore } = await import(
   "../src/motor.ts"
@@ -15,13 +15,11 @@ const HOUR = 3_600_000;
 const rule = await rules();
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const [ARMY, WALLS] = [rule(26, 0), rule(26, 1)];
 
 /** The plain, with many of each on both sides and whatever else is asked. */
 function setup(ours, theirs, more = {}, levels = undefined) {
   const base = [1, 2, 0, 1, ...ours, 2, 0, 0, ...theirs, levels ? 1 : 0];
   return withMore([...base, ...(levels ?? new Array(10).fill(0))], {
-    crowded: true,
     guns: [0, 0],
     kits: [],
     militia: 0,
@@ -38,7 +36,13 @@ const figures = ({ w }, team) => {
   return n;
 };
 
-test("Before anybody falls everybody is there, wherever they wait", () => {
+test("Two hundred against two hundred: all of them are on the field", () => {
+  const field = new Field(setup([90, 70, 40], [80, 60, 60]));
+  // The caudillo of each side is besides them.
+  assert.deepEqual([figures(field, 0), figures(field, 1)], [201, 200]);
+});
+
+test("Before anybody falls everybody is there, of every kind", () => {
   const field = new Field(
     setup([120, 80, 60], [90, 70, 30], {
       allied: [
@@ -50,11 +54,11 @@ test("Before anybody falls everybody is there, wherever they wait", () => {
       riding: 50,
     })
   );
-  assert.ok(figures(field, 0) <= ARMY + 1 && figures(field, 1) <= WALLS);
+  // Each gun counts as one among the men, and has its crew.
+  assert.ok(figures(field, 0) >= 261 && figures(field, 1) >= 205);
   // Whoever gives up takes home all that he brought.
   field.turn([[0, command(SURRENDER)]]);
-  const { fresh, ...end } = field.outcome();
-  assert.deepEqual(end, {
+  assert.deepEqual(field.outcome(), {
     allied: [20, 6],
     foe: [90, 70, 24],
     foeHero: false,
@@ -65,44 +69,34 @@ test("Before anybody falls everybody is there, wherever they wait", () => {
     riding: 50,
     won: false,
   });
-  assert.ok(sum(fresh) > 50 && fresh.every((n, k) => n <= end.foe[k]));
 });
 
-test("Nobody is added, on the field or on paper, and the winner is the same", () => {
-  for (const [ours, theirs, levels] of [
-    [[90, 60, 30], [20, 10, 0], new Array(10).fill(5)],
-    [[140, 100, 60], [50, 40, 20], new Array(10).fill(8)],
-    [[60, 20, 10], [100, 80, 40], new Array(10).fill(8)],
-    [[180, 90, 60], [60, 40, 20], undefined],
+test("Nobody is added or lost, on the field or on paper", () => {
+  for (const [ours, theirs, levels, clear] of [
+    [[90, 60, 30], [20, 10, 0], new Array(10).fill(5), true],
+    [[140, 100, 60], [50, 40, 20], new Array(10).fill(8), true],
+    [[60, 20, 10], [100, 80, 40], new Array(10).fill(8), true],
+    [[180, 90, 60], [60, 40, 20], undefined, true],
+    [[140, 100, 60], [140, 100, 60], undefined, false],
   ]) {
     const plan = setup(ours, theirs, {}, levels);
     const field = new Field(plan);
+    assert.equal(figures(field, 0), sum(ours) + 1);
+    assert.equal(figures(field, 1), sum(theirs));
     while (!field.over) {
       field.step();
-      assert.ok(figures(field, 0) <= ARMY + 1 && figures(field, 1) <= WALLS);
     }
-    assert.ok(field.w[1] < 300);
     const [led, paper] = [field.outcome(), reckon(plan)];
-    assert.equal(led.won, paper.won);
+    // Between equals it may go either way.
+    assert.ok(!clear || led.won === paper.won);
     for (const end of [led, paper]) {
       assert.ok(end.left.every((n, k) => n >= 0 && n <= ours[k]));
       assert.ok(end.foe.every((n, k) => n >= 0 && n <= theirs[k]));
     }
-    // What is left of the winner, as a part of all of them.
-    const share = ({ foe, left, won }) =>
-      won ? sum(left) / sum(ours) : sum(foe) / sum(theirs);
-    assert.ok(Math.abs(share(led) - share(paper)) < 0.25);
   }
 });
 
-test("A battle with room for everybody says nothing new in its setup", () => {
-  const plain = [1, 2, 0, 1, 40, 30, 20, 2, 0, 0, 50, 40, 20, 0];
-  const none = { guns: [0, 0], kits: [], militia: 0, moat: 0, riding: 0 };
-  assert.equal(withMore(plain, { ...none, crowded: false }), plain);
-  assert.equal(new Field(plain).outcome().fresh, undefined);
-});
-
-/** Orders for all of a side, those who have just come in too. */
+/** Orders for all of a side. */
 function advance({ w }, team, n) {
   const ids = [];
   for (let i = 32; i < w[0]; i += 24) {
@@ -132,7 +126,6 @@ test("The two who direct it and the referee see the same, also after a restart",
     (me) => new Game(engine, 0, 0, 1, 0, { call: "deploy", me, setup: plan })
   );
   const room = new Field(plan);
-  const waited = [0, 1].map((team) => people[team].cmd(17, team, 9));
   const kept = [];
   for (let n = 0; n < 900 && !room.over; n++) {
     const orders = [0, 1]
@@ -148,9 +141,6 @@ test("The two who direct it and the referee see the same, also after a restart",
         assert.deepEqual(w, room.w);
       }
     }
-  }
-  for (const [team, game] of people.entries()) {
-    assert.ok(game.cmd(17, team, 9) < waited[team]);
   }
   // The room forgot everything but the setup and the orders.
   const again = new Field(plan);
@@ -247,7 +237,7 @@ describe("Armies of any size", { concurrency: 2 }, () => {
       [110, 70, 30, 0, 0],
       [20, 10, 5, 0, 0]
     );
-    await ask(0, attack([rule(26, 2) + 1, 0, 0]), "tropas");
+    await ask(0, attack([111, 0, 0]), "tropas");
     const state = await ask(0, attack([100, 70, 30]));
     assert.deepEqual(state.towns[0].troops.slice(0, 3), [10, 0, 0]);
     assert.equal(sum(state.marches[0].troops), 200);
@@ -263,7 +253,7 @@ describe("Armies of any size", { concurrency: 2 }, () => {
     const room = sum(fight.left.map((n, k) => n * rule(11, k + 2)));
     assert.ok(sum(fight.loot) > 0 && sum(fight.loot) <= room);
   });
-  test("A town with more than its walls hold sends them all", async (t) => {
+  test("A town with 200 at home fights with all of them", async (t) => {
     const { ask, edit, wait } = await open(
       t,
       [60, 20, 10, 0, 0],

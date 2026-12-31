@@ -157,7 +157,6 @@ import { provisions } from "./provisiones.js";
 import { defence, smithy } from "./herreria.js";
 import { inTheWay, worksAt, worksNext, worksPanel } from "./zanja.js";
 import {
-  behind,
   artillery,
   GUNS,
   kindOf as rankOf,
@@ -474,7 +473,6 @@ export function realm({
     goods: GOODS,
     hoard: (t) => hoard(t),
     idle: (t) => fame.spare(t).slice(0, 3),
-    lent: () => ({ most: rule(340), hours: rule(341) / pace() }),
     look: () => {
       // Several cards may come into sight at once.
       clearTimeout(timer);
@@ -3073,7 +3071,7 @@ export function realm({
       ${rule(15, x, y) && !rule(14, x, y) ? "" : guns.hitch(t)}
       ${commander(t)}${rides ? mounted.along(t, own, attack) : ""}
       ${kinds.length ? camp.passage(false) : ""}
-      ${attack ? stance("play", usual.play(draft)) + rear(all, allied) + grove(x, y) : ""}
+      ${attack ? stance("play", usual.play(draft)) + grove(x, y) : ""}
       ${attack && state.shield > now() && !rule(15, x, y) ? '<p class="why">Si atacás a otra persona se termina tu protección de recién llegado.</p>' : ""}
       ${to ? burden(to, t) : ""}
       ${attack ? trades.warning(x, y) : ""}
@@ -3113,7 +3111,7 @@ export function realm({
       ${muster(t)}
       ${kinds.length ? camp.passage(false, true) : ""}
       ${html}
-      <p>Siguen siendo tuyos y les pagás vos. Comen solo lo que llevan. El dueño no los pidió: los puede mandar de vuelta cuando quiera. Entran hasta ${rule(346)} por pueblo, sumando los de todos.</p>
+      <p>Siguen siendo tuyos y les pagás vos. Comen solo lo que llevan. El dueño no los pidió: los puede mandar de vuelta cuando quiera.</p>
       ${usual.note(draft, { pass: kinds.length })}
       ${leave("Mandar a defender", seconds, stop)}</form>`;
   }
@@ -3197,13 +3195,6 @@ export function realm({
         return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, t))}${tile(faceOf(m))}<span>${m.kind === "vuelta" ? "Vuelve" : "Viene"}${n}${from ? ` de ${safe(from)}` : ""}<small>${crew(m)}. Llega${n} ${day(m.arrive)}</small></span>${clockTag(m.arrive)}</div></div>`;
       })
       .join("");
-  /** And that not all of them fight from the start. */
-  const rear = (all, allied) => {
-    const n = behind(rule, all, allied);
-    return n
-      ? `<p class="why">Pelean ${rule(26, 0)} a la vez. ${n === 1 ? "El otro espera atrás y entra cuando cae alguno" : `Los otros ${fmt(n)} esperan atrás y van entrando cuando caen los de adelante`}.</p>`
-      : "";
-  };
   /** Whoever chooses troops wants to know that there will be trees. */
   const grove = (x, y) =>
     rule(360, x, y)

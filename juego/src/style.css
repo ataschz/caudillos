@@ -5325,29 +5325,6 @@ button.line b {
   font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
-#tally > div {
-  position: relative;
-}
-/* Those who wait for a place hang from the header: it is full on a phone. */
-#reserve {
-  position: absolute;
-  top: calc(50% + 28px);
-  left: 0;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 9px;
-  background: var(--panel);
-  color: var(--hueso);
-  border-radius: 0 0 3px 3px;
-  box-shadow: 0 1px 7px #0007;
-  font-size: 12px;
-  white-space: nowrap;
-}
-#reserve b {
-  font-size: 13px;
-}
 
 /* The header also carries the search and the date. */
 @media (max-width: 1400px) {
