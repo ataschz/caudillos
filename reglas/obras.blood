@@ -6,6 +6,10 @@ namespace dominios
 /// Works that go on at the same time in a town, and those that may wait.
 const BUILDERS: f64 = 2.0
 const HELD_BACK: f64 = 1.0
+/// What comes back of the price of a work that is called off, the same as with a
+/// trading house that is closed. With all of it, a work would be a safe where no
+/// raid reaches.
+const SALVAGE: f64 = 0.5
 /// Hours, at most, until somebody counts again whether there is enough.
 const COUNTED: f64 = 1.0
 
@@ -25,10 +29,11 @@ fn gathered(lack: f64, rate: f64) -> f64 {
     std.num.min(COUNTED,lack/rate)
 }
 /// 470: 0 the works at once, 1 those that wait; 471: hours to look again for a
-/// good that lacks `a` and comes in at `b` an hour.
+/// good that lacks `a` and comes in at `b` an hour; 472: share given back.
 fn works_queue(op: u32, a: f64, b: f64) -> f64 {
     if op == 470 { return if a == 0.0 { BUILDERS } else { HELD_BACK } }
     if op == 471 { return gathered(a,b) }
+    if op == 472 { return SALVAGE }
     0.0
 }
 
@@ -43,6 +48,11 @@ test "Only the last three levels take their time, and what was asked before does
     }
     // Nothing takes more than four days, with a comandancia as good.
     for b in 0..10u64 { assert span(b,10.0,10.0,0.0) < 345600.0 }
+}
+test "Calling off a work always costs something" {
+    assert works_queue(472,0.0,0.0) == SALVAGE && SALVAGE > 0.0 && SALVAGE < 1.0
+    // Not even the dearest one is worth more than the house of a city.
+    assert SALVAGE <= LEASE[3]
 }
 test "Nobody waits longer than it takes, nor stops counting" {
     assert works_queue(470,0.0,0.0) == 2.0 && works_queue(470,1.0,0.0) == 1.0
