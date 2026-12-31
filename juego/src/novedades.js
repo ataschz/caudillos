@@ -31,7 +31,7 @@ export const UPDATES = [
       },
       {
         title: "Detalles que se notan",
-        text: "Las ventanas y los botones responden con movimientos cortos, que se apagan si tu equipo pide menos movimiento. La carta del final de una batalla lleva su sello de lacre. Y el juego se entiende mejor con lector de pantalla. Todo esto lo hizo alguien de la comunidad. ¡Gracias!",
+        text: "Las ventanas y los botones responden con movimientos cortos, que se apagan si tu equipo pide menos movimiento. La carta del final de una batalla lleva su sello de lacre. Y el juego se entiende mejor con lector de pantalla. Todo esto lo hizo Fermin, un jugador. ¡Gracias!",
       },
     ],
   },
