@@ -4374,8 +4374,6 @@ button.line b {
 #talk :is(.unread, .rule) + .line {
   border-top: 0;
 }
-/* The same person goes on: a shorter line, and the name is not repeated. The
-   keyboard still finds it there. */
 #talk .line.same {
   padding-top: 6px;
   border-top: 0;
@@ -4391,15 +4389,6 @@ button.line b {
 }
 #talk .line:has(+ .same) {
   padding-bottom: 6px;
-}
-#talk .line.same :is(.flag, .insignia, .laurel, p > b),
-#talk .line.same .who:not(:focus-visible) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 #talk .line.can {
   cursor: pointer;

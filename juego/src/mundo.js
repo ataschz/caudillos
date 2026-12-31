@@ -1934,7 +1934,7 @@ export function realm({
     );
   }
   /** Whether a sign standing there would be partly behind any of them. */
-  const behind = (x, y, [w, h]) =>
+  const hiddenBy = (x, y, [w, h]) =>
     eaves.some(
       (r) =>
         x + w / 2 > r.left &&
@@ -1957,7 +1957,7 @@ export function realm({
       if (look)
         bell.toggleAttribute(
           "data-under",
-          behind(x, y, [28 * size.now, 28 * size.now]),
+          hiddenBy(x, y, [28 * size.now, 28 * size.now]),
         );
     }
     signs.forEach((el, i) => {
@@ -1968,7 +1968,7 @@ export function realm({
         SITES[n][1],
       );
       el.style.transform = stand(x, y);
-      if (look) el.toggleAttribute("data-under", behind(x, y, sizes[i]));
+      if (look) el.toggleAttribute("data-under", hiddenBy(x, y, sizes[i]));
     });
   }
   field.addEventListener("pointerdown", (e) => {
