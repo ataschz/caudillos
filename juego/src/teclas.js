@@ -10,10 +10,11 @@ const PACE = 600; // pixels per second, as in a town
 
 /** Whether a key pressed on `target` is for the camera. The map also hears
  * those pressed on a button, which does nothing with them: it is where the
- * focus stays after opening it. */
+ * focus stays after opening it. So does the header, where the focus comes back
+ * after the menu. */
 export const steers = (target, body, tab) =>
   target === body ||
-  Boolean(target.closest?.("#asa")) ||
+  Boolean(target.closest?.("#asa, #crown button")) ||
   (tab === "mapa" &&
     Boolean(target.closest?.("button, a, canvas")) &&
     !target.closest(OTHERS));

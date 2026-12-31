@@ -762,6 +762,10 @@ kbd {
   border-top: 4px solid var(--divisa);
   box-shadow: 0 10px 40px #000a;
 }
+/* It has the focus itself, to be read from the top. */
+#dialog:focus {
+  outline: none;
+}
 /* A sheet comes a little closer as it opens, and goes back. Not the title,
    which is a page of its own. Where this is not understood it opens at once. */
 body:not(.entry) #veil {
@@ -1031,6 +1035,45 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
 .told-of li {
   margin: 8px 0;
   line-height: 1.45;
+}
+.install .what {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0 8px;
+  line-height: 1.45;
+}
+.install .what img {
+  flex: none;
+  border-radius: 14px;
+}
+.install ol {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.install li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 2px;
+  border-bottom: 1px solid var(--linea);
+  line-height: 1.4;
+}
+.install li span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--hueco);
+  border: 1px solid var(--linea);
+}
+.install li img {
+  border-radius: 6px;
+}
+#dialog.install li p {
+  margin: 0;
 }
 .wants {
   margin: 4px 0 14px;
@@ -3960,6 +4003,72 @@ button.line b {
 }
 .swap > .why {
   margin: 0;
+}
+/* Each good is a button, all in a row. */
+.goods-in {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+}
+/* The board of a computer is narrower than a phone: the names would not fit. */
+@media (min-width: 861px) {
+  .goods-in {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.goods-in legend {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.goods-in legend small {
+  margin-left: 6px;
+  font-weight: 500;
+}
+.goods-in label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 5px 0;
+  background: var(--alto);
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.goods-in .tile {
+  width: 28px;
+}
+#board .goods-in input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.goods-in label:has(:checked) {
+  border-color: var(--hueso);
+  box-shadow: inset 0 0 0 1px var(--hueso);
+  font-weight: 700;
+}
+.goods-in label:has(:focus-visible) {
+  outline: 2px solid var(--hueso);
+  outline-offset: 2px;
+}
+.goods-in label:has(:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+.swap > .count {
+  grid-column: 1/-1;
 }
 .go [data-words] + small {
   white-space: nowrap;

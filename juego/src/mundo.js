@@ -32,7 +32,7 @@ import {
 import { dangers, SHOUTS, sidebar, signal } from "./barra.js";
 import { matches, seek, spell } from "./buscador.js";
 import { shelter } from "./amparo.js";
-import { pick, swap } from "./cambio.js";
+import { goods, most, swap } from "./cambio.js";
 import { boxes, listing } from "./casillas.js";
 import { banner, shield } from "./caudillo.js";
 import { pathfinder, stops } from "./caminos.js";
@@ -425,7 +425,7 @@ export function realm({
     <div id="places" role="group" aria-label="Qué mirar">${AREAS.map((name, n) => `<button data-area="${n}">${name}</button>`).join("")}<span></span></div>
     <button id="riches" aria-pressed="true" hidden>Tierras ricas</button>
     <header id="crown">
-      <button id="r-leader" data-tip="Tu caudillo"><span class="pennant"></span></button>
+      <button id="r-leader" data-tip="Tu caudillo" aria-label="Tu caudillo"><span class="pennant"></span></button>
       <label id="r-town"><select aria-label="Asentamiento"></select>${icon(ChevronDown, 15)}</label>
       <div id="r-stock">${GOODS.map((g, r) => `<button data-good="${r}">${tile(g)}<span><b></b><small></small></span><i></i></button>`).join("")}<button data-good="${PEOPLE}">${icon(Users, 18)}<span><b></b><small>gente</small></span></button></div>
       <form id="r-find" role="search" hidden>${icon(Search, 17)}<input name="find" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" placeholder="Lugar, jugador o X, Y" aria-label="Buscar en el mapa: un lugar, un jugador, o X e Y"><ul id="found" role="listbox" aria-label="Lo que encontró" hidden></ul></form>
@@ -2456,10 +2456,20 @@ export function realm({
     const side = customs(state.restaurador, me().faction),
       rate = change(t),
       { amount, give, take } = swapping(),
-      { said, stop } = swapped(t);
+      { said, stop } = swapped(t),
+      face = (r) => tile(GOODS[r]),
+      top =
+        give === undefined
+          ? 0
+          : most({
+              has: has(t, give),
+              rate,
+              space: take === undefined ? Infinity : cap(t) - has(t, take),
+            });
     return `<form data-form="cambiar" class="swap">
-      <input name="amount" type="number" min="1" max="${Math.floor(cap(t))}" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${pick(wares, give, { hint: "Das…" })}</select>
-      <span>por <output>${fmt(amount * rate)}</output></span><select name="take" aria-label="Recibís">${pick(wares, take, { hint: "Recibís…", except: give })}</select>
+      ${goods(wares, give, { name: "give", title: "Das", face })}
+      ${goods(wares, take, { name: "take", title: `Recibís <small>${Math.floor(rate * 100)} por cada 100</small>`, face, except: give })}
+      <div class="count"><button type="button" data-step="-50" aria-label="50 menos">−</button><input name="amount" type="number" min="1" max="${Math.floor(cap(t))}" value="${amount}" aria-label="Cantidad"><button type="button" data-step="50" aria-label="50 más">+</button><button type="button" data-amount="${top}" ${give === undefined ? "disabled" : ""}>Máx.${give === undefined ? "" : ` ${fmt(top)}`}</button></div>
       <p class="why" data-check="cambiar">${stop}</p><button class="go" data-words="cambiar" ${stop ? "disabled" : ""}>${said}</button></form>${reason(SHOPPING)}${side ? `<p class="epoca">${side === 1 ? "La aduana es de tu facción: te dan un 15 % más." : `La aduana es de ${THEM[state.restaurador.faction]}: te dan un 15 % menos.`}</p>` : ""}`;
   }
   /** Sends goods to another settlement of the same person. */
@@ -3868,9 +3878,7 @@ export function realm({
       [draft.troops, draft.guns] = [[0, 0, 0], 0];
     if (name === "amount") {
       const out = board.querySelector("output");
-      out.textContent = fmt(
-        value * (Number(out.dataset.rate) || change(town())),
-      );
+      if (out) out.textContent = fmt(value * Number(out.dataset.rate));
     }
     // Travel time depends on who goes and where.
     if (
@@ -4474,6 +4482,9 @@ export function realm({
     } else if (d.max) {
       draft["n" + d.max] = Math.max(1, Number(d.n));
       show();
+    } else if (d.amount) {
+      draft.amount = Number(d.amount);
+      show();
     } else if (d.all) {
       draft.troops[d.all] = fame.spare(moving()?.from ?? t)[d.all];
       show();
@@ -4896,19 +4907,21 @@ export function realm({
         (state.alarms?.length ?? 0) +
         state.deals.length +
         proposals(offers(), state.towns).length;
-    for (const [id, n] of [
-      ["partes", tab === "partes" ? 0 : fresh],
-      ["pueblo", alarms],
-      ["charla", tab === "charla" ? 0 : talk.waiting],
+    for (const [which, n, what] of [
+      ['[data-tab="partes"]', tab === "partes" ? 0 : fresh, "sin leer"],
+      ['[data-tab="pueblo"]', alarms, "por atender"],
+      ['[data-tab="charla"]', tab === "charla" ? 0 : talk.waiting, "sin leer"],
+      ["#r-running", running(state), "en curso"],
     ]) {
-      const b = root.querySelector(`[data-tab="${id}"] b`);
+      const button = root.querySelector(which),
+        b = button.querySelector("b");
       b.hidden = !n;
       b.textContent = n > 99 ? "99+" : n;
+      // Read aloud, the name and the number would be one word: «Partes1».
+      const name = button.querySelector("span").textContent;
+      if (n) button.setAttribute("aria-label", `${name}, ${n} ${what}`);
+      else button.removeAttribute("aria-label");
     }
-    const busyness = running(state),
-      count = root.querySelector("#r-running b");
-    count.hidden = !busyness;
-    count.textContent = busyness > 99 ? "99+" : busyness;
     document.title =
       (alarms + fresh ? `(${alarms + fresh}) ` : "") + "Caudillos";
   }
