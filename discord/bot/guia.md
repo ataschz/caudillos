@@ -185,7 +185,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 # Hablar con otros y ajustes
 
-- La charla tiene Mundo, Facción (se abre al fundar), privados y grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Se borran a los 30 días. Tocá un mensaje para silenciar o denunciar. Los enlaces se abren. Cerrar chat esconde un privado sin borrarlo: vuelve si te escriben o desde Ajustes.
+- La charla tiene Mundo, Facción (se abre al fundar), privados y grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Los mensajes se borran a los 30 días. Tocá un mensaje para silenciar o denunciar. Los enlaces se abren. Cerrar chat esconde un privado sin borrarlo: vuelve si te escriben o desde Ajustes.
 - Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee el equipo, sin respuesta.
 - Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo; la ve solo tu facción. Mandan en carretas. Dura 2 días, uno de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante solo podés pedir.
 - Pedir soldados: también ahí. Hasta 55 por pueblo, con los que vienen. Sin caudillo, partida ni cañones. Les paga quien los manda; comen donde están; los dirige el dueño del pueblo, solo para defender. Quedan 48 horas, más si vuelve a pedir. Cualquiera de los dos los hace volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en casa.
