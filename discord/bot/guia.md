@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-31-9.
+Novedades incluidas hasta: 2026-12-31-10.
 
 # Qué es Caudillos
 
@@ -58,7 +58,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 - Lugar para la gente: casas, 40 el nivel 1 y 2 más cada nivel siguiente, hasta 58 el 10. Por nivel, la comandancia da 16 y cada obra del campo 2.
 - Por hora entra cerca del 4 % del lugar, hasta llenarse. Tocá la gente, arriba: en Crece, «¿Por qué crece la población?» lo explica.
-- Los hombres perdidos en la guerra tardan unos 4 días (cerca de 1 % por hora); su lugar lo llenan familias.
+- Los hombres perdidos en la guerra tardan unos 4 días (cerca de 1 % por hora); su lugar lo llenan familias. La gente dice cuántos faltan, por qué vuelven lento y cuándo se completan.
 - Cambia cuánta llega: trato con la Iglesia (hasta 15 % más o menos), capilla (10 % más), trato con los pueblos originarios (15 % más o menos), tu nombre en las ciudades (20 % más o menos), alimento de sobra (hasta 15 % más) y tropa en casa (hasta 10 % más, con un soldado cada cinco vecinos). Atacar y ofender espanta.
 - Trabajan hombres y mujeres de 14 a 49 años; los demás solo comen. Cada obra del campo pide 3 peones por nivel, o 2 en las afueras, y los toma sola. Si faltan, rinde menos (mínimo 25 %).
 - Si faltan peones, ahí lo primero dice qué hacer. También sirve licenciar soldados.
@@ -67,7 +67,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Comida por hora: vecino 0,3 (los chicos hasta 13, la mitad), lancero y fusilero 2, jinete 4.
 - Leña: los primeros 150 vecinos de cada pueblo juntan la suya. Cada uno de los demás gasta madera por hora: 0,05 en primavera y verano, 0,08 en otoño y 0,12 en invierno, según la fecha del juego. Los pueblos nuevos no gastan por 3 días, y los que ya estaban empiezan el 2 de enero. Si falta, llega hasta un 20 % menos de gente; nadie muere ni se va.
 - Por qué baja la gente: la reclutaste, salió una expedición a fundar o hay hambre. Sin alimento mueren de a poco (0,5 % por hora, el doble niños y mayores) y la tropa se va. Sin oro paran los conchabados, después los peones trabajan a media fuerza y la tropa se va un 4 % por hora.
-- Si no queda ningún hombre de 18 a 49 se puede llamar a muchachos de 14 a 17, solo como lanceros: tardan el doble, no llega gente por 48 horas y baja el trato con la Iglesia. Solo sale con Confirmar la leva. Fundar también corta la llegada: si no confirmaste una leva, es por eso.
+- Si no queda ningún hombre de 18 a 49 se puede llamar a muchachos de 14 a 17, solo como lanceros: tardan el doble, no llega gente por 48 horas y bajan el trato con la Iglesia y tu respeto. Solo sale con Confirmar la leva. Fundar también corta la llegada: si no confirmaste una leva, es por eso.
 
 # Tropa
 
