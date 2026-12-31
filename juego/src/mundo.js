@@ -29,7 +29,7 @@ import {
   Users,
   X,
 } from "lucide";
-import { dangers, SHOUTS, sidebar, signal } from "./barra.js";
+import { dangers, inflow, SHOUTS, sidebar, signal } from "./barra.js";
 import { matches, seek, spell } from "./buscador.js";
 import { shelter } from "./amparo.js";
 import { goods, most, swap } from "./cambio.js";
@@ -4809,7 +4809,7 @@ export function realm({
         limit = cap(t),
         rate = t.rates[r] * pace();
       b.textContent = fmt(v);
-      small.textContent = (rate < 0 ? "−" : "+") + fmt(Math.abs(rate)) + "/h";
+      small.textContent = inflow(v, limit, rate, fmt);
       el.classList.toggle("full", v >= limit);
       el.classList.toggle("falling", rate < 0);
       el.lastElementChild.style.transform = `scaleX(${clamp(v / limit, 0, 1)})`;

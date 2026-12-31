@@ -10,7 +10,7 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-31-2",
+    id: "2026-12-31-3",
     title: "Pelean todos",
     items: [
       {
@@ -49,7 +49,11 @@ export const UPDATES = [
       },
       {
         title: "Detalles que se notan",
-        text: "Las ventanas y los botones responden con movimientos cortos, que se apagan si tu equipo pide menos movimiento. La carta del final de una batalla lleva su sello de lacre. Y el juego se entiende mejor con lector de pantalla. Todo esto lo hizo alguien de la comunidad. ¡Gracias!",
+        text: "Las ventanas y los botones responden con movimientos cortos, que se apagan si tu equipo pide menos movimiento. La carta del final de una batalla lleva su sello de lacre. Y el juego se entiende mejor con lector de pantalla. Todo esto lo hizo Fermin, un jugador. ¡Gracias!",
+      },
+      {
+        title: "Galpón lleno, a la vista",
+        text: "Cuando de un recurso no entra más, arriba dice «lleno» en vez de lo que dan las obras por hora. Con el juego cerrado los recursos siguen entrando, hasta que se llena el galpón.",
       },
     ],
   },

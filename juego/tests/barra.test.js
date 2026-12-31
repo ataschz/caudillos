@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SHOUTS, dangers, recall, sidebar, signal } from "../src/barra.js";
+import {
+  SHOUTS,
+  dangers,
+  inflow,
+  recall,
+  sidebar,
+  signal,
+} from "../src/barra.js";
 
 /** The browser's memory, as a player would have it. */
 function memory(kept = null) {
@@ -98,4 +105,14 @@ test("Cada peligro tiene cómo anunciarse", () => {
     robos: [{ id: 4 }],
   };
   for (const { kind } of dangers(state)) assert.ok(SHOUTS[kind]);
+});
+test("Con el galpón lleno la barra dice que no entra más", () => {
+  const says = (kept, rate) => inflow(kept, 900, rate, String);
+  assert.equal(says(900, 25), "lleno");
+  assert.equal(says(900, 0), "lleno");
+  // What was brought from elsewhere may be over the limit.
+  assert.equal(says(1200, 25), "lleno");
+  assert.equal(says(899, 25), "+25/h");
+  // It is going down, so it will not be full for long.
+  assert.equal(says(900, -5), "−5/h");
 });

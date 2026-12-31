@@ -88,7 +88,7 @@ def bake(L, tree=every):
     out = {k: [] for k in ('pos', 'nrm', 'uv', 'col', 'joints', 'weights', 'idx')}; n0 = 0
     for l in L:
         px = to_px(l) / SIZE; key = np.concatenate([l.t.reshape(-1, 1), np.round(px.reshape(-1, 2) * 8192).astype(int)], 1); u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); vi = u[:, 0]; W = l.W[vi]; o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w[w < .02] = 0; w /= w.sum(1, keepdims=True); hv = malla.sample(l.p.tree, l.p.v, l.p.t, l.v, l.p.v)[0]; ao = (.25 + .75 * malla.occlusion(tree, hv, l.n, 40, .4, .012))[vi]  # from the detailed surface, not from under it
-        out['pos'].append(l.v[vi] - [0, seat, 0]); out['nrm'].append(l.n[vi]); out['uv'].append(px.reshape(-1, 2)[first]); out['col'].append(np.stack([np.full(len(vi), float(l.p.tint)), np.full(len(vi), float(getattr(l.p, 'coat', 0))), ao, np.ones(len(vi))], 1)); out['joints'].append(np.where(w > 0, o, 0)); out['weights'].append(w); out['idx'].append(inv.reshape(-1, 3) + n0); n0 += len(vi)
+        out['pos'].append(l.v[vi] - [0, seat, 0]); out['nrm'].append(l.n[vi]); out['uv'].append(px.reshape(-1, 2)[first]); out['col'].append(np.stack([np.full(len(vi), float(l.p.tint)), np.full(len(vi), float(getattr(l.p, 'coat', 0))), ao, np.full(len(vi), 1 - float(getattr(l.p, 'metal', 0)))], 1)); out['joints'].append(np.where(w > 0, o, 0)); out['weights'].append(w); out['idx'].append(inv.reshape(-1, 3) + n0); n0 += len(vi)
     return {k: np.concatenate(v) for k, v in out.items()}
 save = {}
 for i, L in enumerate((LOD0, LOD1)):

@@ -25,7 +25,7 @@ const PAD = 1.8; // ground beyond the edges that can throw shade inside
 const skinning = `#version 300 es
 precision highp float;precision highp int;
 layout(location=0)in vec3 pos;layout(location=1)in vec3 nrm;layout(location=2)in vec2 uv;
-layout(location=3)in vec3 mask;layout(location=4)in uvec4 jnt;layout(location=5)in vec4 wgt;
+layout(location=3)in vec4 mask;layout(location=4)in uvec4 jnt;layout(location=5)in vec4 wgt;
 uniform highp sampler2D data;uniform int first;
 // On a hill the shade falls higher up in the picture, with the ground.
 const float RISE=${(TALL / FLAT).toFixed(5)};
@@ -44,13 +44,13 @@ void main(){int y=first+gl_InstanceID;vec3 p,n;body(y,p,n);float h=p.y-row(5,y).
 const sunFS = `#version 300 es
 precision mediump float;void main(){}`;
 const bodyVS = `${skinning}
-out vec3 at,normal,shade;out vec2 tex;flat out vec3 team,coat;flat out vec4 box;
+out vec3 at,normal;out vec4 shade;out vec2 tex;flat out vec3 team,coat;flat out vec4 box;
 void main(){int y=first+gl_InstanceID;vec3 p,n;body(y,p,n);vec4 cell=row(3,y),t=row(4,y),c=row(5,y);
  at=vec3(p.x,p.y-c.w,p.z-c.w*RISE);normal=n;shade=mask;tex=uv;team=t.rgb;coat=c.rgb;box=row(6,y);
  gl_Position=vec4(vec2(p.x,p.y*${TALL.toFixed(5)}-p.z*${FLAT.toFixed(5)})*cell.xy+cell.zw,-(p.y*${FLAT.toFixed(5)}+(p.z-t.w)*${TALL.toFixed(5)})*.18,1);}`;
 const bodyFS = `#version 300 es
 precision highp float;precision highp sampler2DShadow;
-in vec3 at,normal,shade;in vec2 tex;flat in vec3 team,coat;flat in vec4 box;out vec4 color;
+in vec3 at,normal;in vec4 shade;in vec2 tex;flat in vec3 team,coat;flat in vec4 box;out vec4 color;
 uniform sampler2D skin;uniform sampler2DShadow sun;uniform vec2 ext;uniform float fine;
 const vec3 L=vec3(${SUN.map((n) => (n / Math.hypot(...SUN)).toFixed(5))}),V=vec3(0,${FLAT.toFixed(5)},${TALL.toFixed(5)});
 float lit(vec3 p){vec2 g=p.xz-vec2(${SLANT.map((n) => n.toFixed(5))})*p.y;
@@ -73,13 +73,65 @@ void main(){
  vec3 base=texture(skin,tex,-.6).rgb;
  vec3 sky=mix(vec3(.26,.24,.2),vec3(.53,.63,.81),smoothstep(-.9,.5,n.y))*ao;
  float edge=pow(1.-max(dot(n,V),0.),3.);
- vec3 c=base*(vec3(1.337,1.203,.989)*day*mix(.6,1.,ao)+sky);
- c+=(base*.7+.05)*edge*(.18+.5*max(n.y,0.))*vec3(.8,.9,1.)*ao;
+ vec3 c=base*(vec3(1.62,1.36,.98)*day*mix(.45,1.,ao)+sky*.82);
+ c+=(base*.7+.05)*edge*(.3+.75*max(n.y,0.))*vec3(1.,.93,.78)*ao;
+ vec3 h=normalize(L+V);
+ c+=vec3(1.,.9,.7)*pow(max(dot(n,h),0.),24.)*day*.16*(.4+base);
+ // Metal gives back the sky, the ground and the sun.
+ if(shade.a>.02){vec3 r=reflect(-V,n);
+  vec3 m=base*(mix(vec3(.2,.17,.13),vec3(1.05,1.15,1.3),smoothstep(-.35,.75,r.y))*ao+vec3(1.7,1.5,1.15)*day*.45+vec3(9.,8.2,6.6)*pow(max(dot(n,h),0.),40.)*day);
+  c=mix(c,m,shade.a);}
  c=film(c*1.087);
  vec2 m=min(shade.rg*1.04,1.);
- c=tone(c*mix(vec3(1),team,m.r)*mix(vec3(1),coat,m.g));
+ const vec3 Y=vec3(.3,.59,.11);
+ // The colour of the side stands out, and everything has a little more of its own.
+ vec3 dye=max(mix(vec3(dot(team,Y)),team,1.25),0.)*1.06;
+ c*=mix(vec3(1),dye,m.r)*mix(vec3(1),coat,m.g);
+ c=tone(clamp(mix(vec3(dot(c,Y)),c,1.14),0.,1.));
  // White coats keep their volume instead of burning.
  color=vec4(mix(c,1.-.25*exp(3.-4.*c),step(.75,c)),1);}`;
+
+/** The pieces of a dress that somebody wears, as runs of its triangles for each
+ * level of detail. The same for all who wear the same. */
+function wearing(model, { own, armas, ropa }) {
+  const key = (own ? 16 : 0) + armas * 4 + ropa;
+  let worn = model.worn.get(key);
+  if (!worn) {
+    const level = { armas, ropa },
+      runs = model.galas.map((list) => {
+        const out = [];
+        for (const g of list) {
+          const has = level[g.kind];
+          if (has < g.min || has > g.max) continue;
+          if (g.own >= 0 && g.own !== (own ? 1 : 0)) continue;
+          const last = out.at(-1);
+          if (last && last.from + last.count * 4 === g.from)
+            last.count += g.count;
+          else out.push({ from: g.from, count: g.count });
+        }
+        return out;
+      });
+    // Only the triangles that are worn, to know how much room they take.
+    const { index, ...body } = model.body,
+      used = new Set();
+    for (const g of model.galas.at(-1))
+      if (
+        level[g.kind] >= g.min &&
+        level[g.kind] <= g.max &&
+        (g.own < 0 || g.own === (own ? 1 : 0))
+      )
+        for (let k = 0; k < g.count; k++) used.add(index[g.start + k]);
+    worn = {
+      model,
+      runs,
+      body: { ...body, only: [...used] },
+      bounds: new Map(),
+      triangles: runs.map((l) => l.reduce((s, r) => s + r.count, 0) / 3),
+    };
+    model.worn.set(key, worn);
+  }
+  return worn;
+}
 
 const pause = () => new Promise((done) => setTimeout(done));
 
@@ -170,7 +222,8 @@ export class Figures {
     if (!answer.ok) return null;
     const file = parse(await answer.arrayBuffer());
     const bones = new Skeleton(file);
-    if (!bones.clips.idle && !bones.clips.walk) return null;
+    const worn = file.lods[0].galas;
+    if (!worn && !bones.clips.idle && !bones.clips.walk) return null;
     // A little at a time, so that no picture arrives late.
     let began = performance.now();
     for (const clip of Object.values(bones.clips)) {
@@ -231,9 +284,12 @@ export class Figures {
     v = 0;
     for (const l of lods)
       for (let n = 0; n < l.count; n++, v++)
-        for (let k = 0; k < 3; k++)
+        for (let k = 0; k < 4; k++)
           masks[v * 4 + k] = Math.round(
-            Math.max(0, Math.min(1, l.mask[n * 3 + k])) * 255,
+            Math.max(
+              0,
+              Math.min(1, k < 3 ? l.mask[n * 3 + k] : (l.shine?.[n] ?? 0)),
+            ) * 255,
           );
     const buffer = (data, target) => {
       const b = gl.createBuffer();
@@ -247,7 +303,7 @@ export class Figures {
     gl.vertexAttribIPointer(4, 4, gl.UNSIGNED_BYTE, 40, 32);
     gl.vertexAttribPointer(5, 4, gl.UNSIGNED_BYTE, true, 40, 36);
     buffer(masks, gl.ARRAY_BUFFER);
-    gl.vertexAttribPointer(3, 3, gl.UNSIGNED_BYTE, true, 4, 0);
+    gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 4, 0);
     for (let k = 0; k < 6; k++) gl.enableVertexAttribArray(k);
     buffer(index, gl.ELEMENT_ARRAY_BUFFER);
     gl.bindVertexArray(null);
@@ -274,7 +330,23 @@ export class Figures {
     image?.close();
     if (HEAD + bones.count * 3 > this.width)
       this.stretch(HEAD + bones.count * 3);
-    return { name, bones, vao, skin, levels, silla: bones.joint("silla") };
+    return {
+      name,
+      bones,
+      vao,
+      skin,
+      levels,
+      silla: bones.joint("silla"),
+      galas: lods.map((l, n) =>
+        (l.galas ?? []).map((g) => ({
+          ...g,
+          start: g.from,
+          from: levels[n].from + g.from * 4,
+        })),
+      ),
+      worn: new Map(),
+      body: lods[0].galas && lods.at(-1),
+    };
   }
 
   // Targets -------------------------------------------------------------------
@@ -377,6 +449,8 @@ export class Figures {
    * room, and it has to be the flat one. `o` remembers its body
    * between pictures. who: { rider, mount, team, coat, cloth, scale }, or
    * { cart, crew: [{ model, at: [x, z], angle }], shift } for what others pull.
+   * gala is what they wear on top: { own, armas, ropa }, the troop that is the
+   * pride of its faction and two levels of the smithy.
    * about turns the whole of it, and gun says that it stops and shoots. */
   add(o, who, now, alpha = 1) {
     const began = performance.now(),
@@ -416,6 +490,8 @@ export class Figures {
     const scale = (who.scale ?? 1) * b.tall,
       legs = b.mount ?? b.rider;
     now.scale = scale;
+    // A horse at full tilt goes down fast, and its rider with it.
+    if (b.mount) now.rush = 1.3;
     if (who.gun) serve(legs, now);
     else if (who.cart) legs.play("walk", { t: 0 });
     else if (!b.mount) direct(legs, now);
@@ -498,30 +574,44 @@ export class Figures {
       c,
       z,
     ];
-    const box = [1e9, -1e9, 1e9, -1e9];
+    const box = [1e9, -1e9, 1e9, -1e9],
+      item = { parts: [], alpha, z: o.pz, cell: null };
     const around = (actor, dx, dy) => {
-      const own = [1e9, -1e9, 1e9, -1e9];
-      for (const l of actor.layers) actor.model.bones.reach(l, angle, own);
+      const own = [1e9, -1e9, 1e9, -1e9],
+        { bones } = actor.model,
+        { gala } = item.parts.find((p) => p.actor === actor) ?? {};
+      for (const l of actor.layers)
+        bones.reach(
+          l,
+          angle,
+          own,
+          gala ? bones.outline(l.clip, gala.body, gala.bounds) : undefined,
+        );
       box[0] = Math.min(box[0], own[0] + dx);
       box[1] = Math.max(box[1], own[1] + dx);
       box[2] = Math.min(box[2], own[2] + dy);
       box[3] = Math.max(box[3], own[3] + dy);
     };
-    const item = { parts: [], alpha, z: o.pz, cell: null };
-    const part = (actor, matrix, team, coat) =>
-      item.parts.push({ actor, root: matrix, team, coat });
+    const part = (actor, matrix, team, coat) => {
+      let gala = null;
+      if (who.gala && (actor === b.rider || actor === b.mount)) {
+        const model = this.get("gala-" + actor.model.name);
+        if (model) gala = wearing(model, who.gala);
+      }
+      item.parts.push({ actor, root: matrix, team, coat, gala });
+    };
     if (b.mount) {
       part(b.mount, root, who.team, who.coat);
       around(b.mount, 0, 0);
     }
     if (b.rider) {
       const { rider, mount } = b;
-      let seat = root;
+      part(rider, mount ? null : root, who.team, who.cloth ?? who.coat);
       if (mount) {
         const { bones, silla } = mount.model,
           rest = bones.rest[Math.max(0, silla)];
         item.seat = silla;
-        seat = null; // known once the horse has a pose
+        // The place of the rider is known once the horse has a pose.
         around(
           rider,
           rest[3],
@@ -533,7 +623,6 @@ export class Figures {
         box[2] -= swing;
         box[3] += swing;
       } else around(rider, 0, 0);
-      part(rider, seat, who.team, who.cloth ?? who.coat);
     }
     for (const c of b.crew ?? []) {
       if (c.gone) continue;
@@ -605,8 +694,10 @@ export class Figures {
   }
   /** Full detail for as many as fit in the budget, always the same ones. */
   levels(list) {
-    const heavy = (p) => p.actor.model.levels[0].count / 3,
-      thin = (p) => p.actor.model.levels.at(-1).count / 3;
+    const heavy = (p) =>
+        p.actor.model.levels[0].count / 3 + (p.gala?.triangles[0] ?? 0),
+      thin = (p) =>
+        p.actor.model.levels.at(-1).count / 3 + (p.gala?.triangles.at(-1) ?? 0);
     let total = 0;
     for (const i of this.items) for (const p of i.parts) total += thin(p);
     const small = this.light;
@@ -645,9 +736,14 @@ export class Figures {
     let n = 0;
     const take = (p, item) => {
       if (p.row !== undefined || n >= this.room) return;
-      const { model } = p.actor;
-      let g = groups.get(model);
-      if (!g) groups.set(model, (g = [[], [], []]));
+      const { model } = p.actor,
+        key = p.gala ?? model;
+      let g = groups.get(key);
+      if (!g) {
+        groups.set(key, (g = [[], [], []]));
+        g.model = model;
+        g.gala = p.gala;
+      }
       // The last list is for who is out of the picture: they only cast shade.
       g[item.seen ? Math.min(p.level, model.levels.length - 1) : 2].push([
         p,
@@ -728,8 +824,9 @@ export class Figures {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(this.sun.p);
     gl.uniform2f(this.sun.u.ext, ...ext);
-    for (const [model, g] of groups) {
-      const many = g[0].length + g[1].length + g[2].length,
+    for (const g of groups.values()) {
+      const { model } = g,
+        many = g[0].length + g[1].length + g[2].length,
         { from, count } = model.levels.at(-1);
       gl.bindVertexArray(model.vao);
       gl.uniform1i(this.sun.u.first, g.from);
@@ -753,24 +850,32 @@ export class Figures {
     gl.activeTexture(gl.TEXTURE0 + UNIT.sun);
     gl.bindTexture(gl.TEXTURE_2D, this.night);
     gl.activeTexture(gl.TEXTURE0 + UNIT.skin);
-    for (const [model, g] of groups) {
+    /** Everybody of a group with one mesh. runs says which part of it. */
+    const paint = (g, model, runs) => {
       gl.bindVertexArray(model.vao);
       gl.bindTexture(gl.TEXTURE_2D, model.skin);
       let first = g.from;
       // Without a cell of their own, those outside would land on somebody else's.
       g.slice(0, 2).forEach((list, level) => {
-        const { from, count } = model.levels[level] ?? model.levels[0];
         gl.uniform1i(this.body.u.first, first);
         if (list.length)
-          gl.drawElementsInstanced(
-            gl.TRIANGLES,
-            count,
-            gl.UNSIGNED_INT,
-            from,
-            list.length,
-          );
+          for (const { from, count } of runs(level))
+            gl.drawElementsInstanced(
+              gl.TRIANGLES,
+              count,
+              gl.UNSIGNED_INT,
+              from,
+              list.length,
+            );
         first += list.length;
       });
+    };
+    for (const g of groups.values()) {
+      const { gala, model } = g;
+      paint(g, model, (level) => [model.levels[level] ?? model.levels[0]]);
+      // The same bones move what they wear on top.
+      if (gala)
+        paint(g, gala.model, (level) => gala.runs[level] ?? gala.runs[0]);
     }
     gl.disable(gl.SCISSOR_TEST);
     gl.disable(gl.DEPTH_TEST);
