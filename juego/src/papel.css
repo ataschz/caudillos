@@ -318,6 +318,10 @@
 .roster .faces button[aria-pressed="true"] {
   border-color: var(--sello);
 }
+.goods-in label:has(:checked) {
+  border-color: var(--sello);
+  box-shadow: inset 0 0 0 1px var(--sello);
+}
 /* What is longer than its sheet fades at the edge instead of being cut. It only
    moves with the finger, and where it is not understood nothing is seen. */
 @supports (animation-timeline: scroll()) {
