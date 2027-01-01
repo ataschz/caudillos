@@ -2750,6 +2750,48 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
   visibility: hidden;
 }
 
+/* There is no connection. What hangs from the header makes room for it. */
+#r-gone {
+  position: absolute;
+  z-index: 1;
+  inset: calc(44px + var(--norte)) 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 32px;
+  margin: 0;
+  background: #7c1f16;
+  box-shadow: 0 3px 8px #0008;
+  color: #ffeed2;
+  font-size: 14px;
+}
+#r-gone[hidden] {
+  display: none;
+}
+/* The pennant hangs over it. */
+.cut #crown {
+  z-index: 2;
+}
+.cut :is(#places, #riches, #asa, #board, #news, #talk) {
+  margin-top: calc(32px + var(--norte));
+}
+@media (max-width: 1160px) {
+  .cut :is(#r-era, #r-score, #r-find) {
+    margin-top: 32px;
+  }
+}
+@media (max-width: 860px) {
+  .cut #r-town {
+    margin-top: 32px;
+  }
+}
+@media (max-width: 860px) and (orientation: portrait) {
+  .cut #sources {
+    margin-top: calc(32px + var(--norte));
+  }
+}
+
 /* The town or its country, and how big the place has become */
 #places {
   position: absolute;

@@ -126,7 +126,7 @@ import { ending } from "./epoca.js";
 import { inviting } from "./invitaciones.js";
 import { scoreboard } from "./marcador.js";
 import { newsroom } from "./novedades.js";
-import { phoneNotices } from "./push.js";
+import { phoneNotices, ready } from "./push.js";
 import { noticeCard } from "./tarjeta.js";
 import { installer } from "./instalar.js";
 import { GLIDE, LEAST, Rig } from "./camara.js";
@@ -2243,6 +2243,7 @@ async function home(report = false) {
     await realm.open(report);
     failed = 0;
     $("#loading").hidden = true;
+    ready();
     phone.mend();
     // Whoever comes back from a battle wants its report, not the news.
     if (!report && !mode && !newSeason())

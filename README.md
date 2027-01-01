@@ -176,6 +176,10 @@ Quien quiere se entera con el juego cerrado de tres cosas: sale un **ataque** ha
 
 Son notificaciones web push, sin otra empresa en el medio: el servidor le habla directo al navegador de cada uno (Google, Apple, Mozilla o Microsoft), y el texto viaja cifrado hasta el equipo. El cifrado está en [sobre.ts](servidor/src/sobre.ts), qué se manda y a quién en [avisos.ts](servidor/src/avisos.ts), y lo que corre en el navegador en [avisos.js](juego/public/avisos.js). La clave que firma sale de `DOMINIOS_AUTH_SECRET`, así que no hay otro secreto que cuidar; si ese cambia, cada equipo se vuelve a anotar solo al abrir el juego.
 
+### Sin conexión
+
+Si se corta mientras alguien juega, una franja debajo de la cabecera lo dice hasta que vuelve, con la hora de lo último que contestó el servidor. Si hay internet y el que falla o tarda es el servidor, dice «El juego no contesta»: lo decide [corte.js](juego/src/corte.js). Si abre el juego sin señal, ve una página propia en vez del error del navegador, y entra sola cuando hay conexión. Esa página es [sin-conexion.html](juego/portada/sin-conexion.html), con todo lo que muestra adentro, y la guarda [avisos.js](juego/public/avisos.js) la primera vez que se entra. No guarda nada más. Si la página cambia, hay que subir el número de `KEPT` en ese archivo.
+
 ### Instalar el juego
 
 Se ofrece en la tarjeta de avisos y en el menú, solo donde se puede y mientras no esté instalado. Donde el navegador presta su ventana, como Chrome en Android y en la compu, el botón la abre. En iPhone y iPad no hay forma de abrirla desde la página, así que se muestran los pasos. Está en [instalar.js](juego/src/instalar.js).

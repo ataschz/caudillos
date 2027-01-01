@@ -1,8 +1,8 @@
-Novedades incluidas hasta: 2027-01-01-2.
+Novedades incluidas hasta: 2027-01-01-3.
 
 # Qué es Caudillos
 
-Juego de estrategia gratis, por navegador (compu o teléfono), en https://caudillos.xyz. Pide WebGL 2 y WebAssembly. Está en Alpha. Fundás un pueblo en un mapa compartido, crece aunque no estés, y dirigís las batallas en tiempo real. Época: guerras civiles del Río de la Plata. Si algo se ve raro: menú, Ajustes, Recargar el juego. Se instala desde el menú.
+Juego de estrategia gratis, por navegador (compu o teléfono), en https://caudillos.xyz. Pide WebGL 2 y WebAssembly. Está en Alpha. Fundás un pueblo en un mapa compartido, crece aunque no estés, y dirigís las batallas en tiempo real. Época: guerras civiles del Río de la Plata. Si algo se ve raro: menú, Ajustes, Recargar el juego. Se instala desde el menú. Sin conexión, avisa.
 
 # Empezar
 

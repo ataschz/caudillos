@@ -63,6 +63,10 @@ async function current() {
   const worker = await navigator.serviceWorker?.getRegistration("/");
   return (await worker?.pushManager?.getSubscription()) ?? null;
 }
+/** Leaves the worker ready, which also answers when there is no connection. It
+ * asks for no permission. */
+export const ready = () =>
+  navigator.serviceWorker?.register(WORKER).catch(() => {});
 async function subscribe(key) {
   await navigator.serviceWorker.register(WORKER);
   const { pushManager } = await navigator.serviceWorker.ready;

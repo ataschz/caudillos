@@ -80,6 +80,8 @@ export default defineConfig({
     // Small pictures stay as files too: a page must not grow with them.
     assetsInlineLimit: 0,
     modulePreload: { polyfill: false },
-    rollupOptions: { input: [at("index.html"), at("novedades.html")] },
+    rollupOptions: {
+      input: [at("index.html"), at("novedades.html"), at("sin-conexion.html")],
+    },
   },
 });

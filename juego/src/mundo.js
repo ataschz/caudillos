@@ -27,6 +27,7 @@ import {
   Swords,
   Trees,
   Users,
+  WifiOff,
   X,
 } from "lucide";
 import { dangers, inflow, SHOUTS, sidebar, signal } from "./barra.js";
@@ -152,6 +153,7 @@ import {
 import { CAMP, veins } from "./vetas.js";
 import { church, SAID } from "./iglesia.js";
 import { horsemen, paceOf, saddled } from "./montados.js";
+import { CUTS } from "./corte.js";
 import { habits } from "./costumbre.js";
 import { provisions } from "./provisiones.js";
 import { defence, smithy } from "./herreria.js";
@@ -405,6 +407,8 @@ export function realm({
     lag = 0,
     last = 0,
     heard = 0,
+    heardAt = 0, // when the server answered for the last time
+    lost = null, // why it does not now: one of CUTS
     dripped = 0,
     second = 0,
     // Who invited them, until they have a town.
@@ -433,6 +437,7 @@ export function realm({
       <button id="r-era" data-tip="La crónica" hidden><span></span></button>
       <button id="r-menu" aria-label="Menú">${icon(Menu, 20)}</button>
     </header>
+    <p id="r-gone" role="status" hidden>${icon(WifiOff, 17)}<span><b></b> Última noticia: <time></time></span></p>
     <nav id="tabs">${[
       ["pueblo", "Pueblo", Castle],
       ["mapa", "Mapa", MapIcon],
@@ -455,6 +460,7 @@ export function realm({
     tongue = root.querySelector("#asa"),
     arrow = root.querySelector("#r-fold"),
     warning = root.querySelector("#r-signal"),
+    gone = root.querySelector("#r-gone"),
     plots = root.querySelector("#plots"),
     glass = root.querySelector("#vista"),
     pais = root.querySelector("#pais"),
@@ -746,14 +752,23 @@ export function realm({
     const from = accounts.place,
       pedidos =
         tab === "charla" && help.wanted.length ? [...help.wanted] : undefined;
-    const fresh = await accounts.world(
-      envelope(order, {
-        pedidos,
-        mapa: wantsMap || !countryAt,
-        en: tab,
-        registro: ongoing.open || undefined,
-      }),
-    );
+    const fresh = await accounts
+      .world(
+        envelope(order, {
+          pedidos,
+          mapa: wantsMap || !countryAt,
+          en: tab,
+          registro: ongoing.open || undefined,
+        }),
+      )
+      .catch((err) => {
+        // A refused order is an answer too.
+        if (from === accounts.place)
+          cut(err.refused ? null : err.mute ? "mute" : "away");
+        throw err;
+      });
+    heardAt = Date.now();
+    cut(null);
     // They went to another world meanwhile: this is no longer what they see.
     if (from !== accounts.place) return state;
     const first = !state;
@@ -770,6 +785,22 @@ export function realm({
     refresh();
     plan();
     return fresh;
+  }
+  /** Says that there is no connection, or that the server does not answer, for as
+   * long as it lasts, and how old is what is on screen. */
+  function cut(why) {
+    if (why === lost || (why && !state)) return;
+    if (why) {
+      gone.querySelector("b").textContent = CUTS[why].said;
+      gone.querySelector("time").textContent = hour(heardAt);
+    } else notice(CUTS[lost].back);
+    lost = why;
+    gone.hidden = !why;
+    root.classList.toggle("cut", !!why);
+    // The numbers and the scale of the map make room too.
+    if (root.hidden) return;
+    inset(true);
+    chart.redraw();
   }
   /** Somebody shouts when works end or an enemy shows up. */
   function announce(old, fresh) {
@@ -846,7 +877,7 @@ export function realm({
         await ask({ op: "estado" }, true);
         return;
       } catch (err) {
-        notice(err.message, 4000);
+        if (err.refused) notice(err.message, 4000);
       }
     timer = setTimeout(poll, 15_000);
   }
@@ -5054,7 +5085,7 @@ export function realm({
       bottom: low
         ? below + (56 + (founded ? 0 : board.offsetHeight)) * size.now
         : 0,
-      top: above + 44 * size.now,
+      top: above + (lost ? 76 : 44) * size.now,
       left,
       tabs: below + tabs.offsetHeight * size.now,
       size: size.now,
@@ -5208,6 +5239,8 @@ export function realm({
     inset();
     chart.redraw();
   });
+  addEventListener("offline", () => cut("away"));
+  addEventListener("online", () => poll());
   document.addEventListener("visibilitychange", () => {
     if (document.hidden || root.hidden || !state) return;
     poll();
