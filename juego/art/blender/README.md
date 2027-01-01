@@ -7,6 +7,7 @@ Blender 4.5 LTS, Cycles por CPU. La cámara ortográfica y el sol coinciden con 
 3. `blender -b -P work/icons.py -- peon oro cueros vaqueria posta chasqui puesto atalaya` renderiza íconos. `blender -b -P work/scene.py -- 1760 990 44 portada.png 238` renderiza la portada.
 4. Desde la raíz del repositorio: `node tools/atlas.mjs <out>` para el campo de batalla, `node tools/atlas.mjs <out> pueblo` para los pueblos, `node tools/iconos.mjs <out>` `node tools/suelo.mjs <out>/suelo` para el pasto, la tierra y la roca (`suelos.py`) y `node tools/aire.mjs <out>/aire` para juncos, flores, pájaros y humo (`aire.py`).
 5. `blender -b -P work/zanja.py` renderiza las estacas, los tramos caídos, los postes de los portones y el ícono de la zanja, y `node tools/zanja.mjs <out>` pone el ícono con los demás. La zanja no lleva renders: se pinta sobre el suelo.
+6. Los paneles muestran al peón, el lancero, el fusilero y el jinete con las pinturas de `art/caudillos.png`: `node tools/tropa.mjs` las enmarca en `art/tropa.webp`. No llevan el color de la divisa. Los renders de `iconos.webp` quedan para el mapa, que sí lo necesita.
 
 ## El giro del pueblo
 

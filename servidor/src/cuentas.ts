@@ -41,6 +41,7 @@ import { type Pass, Refusal, world } from "./mundo";
 import { elective, MAIN, type Realm, roomsOf } from "./mundos";
 import { isCarrier, leaveNote, type Note, notes } from "./recados";
 import { everywhere, keepsakesOf, opened, realmOf, signs } from "./temporadas";
+import { forgetWatched, observe, tie } from "./vigia";
 
 export interface Bindings {
   DOMINIOS_AUTH_SECRET: string;
@@ -57,6 +58,11 @@ export interface Bindings {
   DOMINIOS_PRISA?: string;
   DOMINIOS_SALA: DurableObjectNamespace;
   DOMINIOS_SUERTE?: string;
+  DOMINIOS_VIGIA: DurableObjectNamespace;
+  /** Turns a device or a network into a mark. Without it there are none. */
+  DOMINIOS_VIGIA_HMAC?: string;
+  /** What to watch for and how much it weighs. Without it nobody watches. */
+  DOMINIOS_VIGIA_REGLAS?: string;
   /** Tests make the move of the world fail when everything is loaded. */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
@@ -171,6 +177,8 @@ interface Command {
   seen?: boolean;
   /** Notes to the team that were read. */
   seenNotes?: unknown;
+  /** How the order was given: see juego/src/senal.js. */
+  senal?: unknown;
   /** It has loaded again already, and this is still the version it gets. */
   sure?: boolean;
   /** What that phone wants to hear about. */
@@ -358,6 +366,9 @@ async function sharedAuth(env: Bindings): Promise<Auth> {
   return ready;
 }
 interface Player {
+  /** What Better Auth keeps next to the name. Empty when the team changed the
+   * name of somebody, who has to be told. */
+  displayUsername?: string | null;
   id: string;
   name: string;
 }
@@ -734,6 +745,7 @@ async function playKnown(
     return null;
   }
   const { name, order } = input;
+  const start = Date.now();
   try {
     const known = await world<{ id?: string; state?: object }>(
       env,
@@ -745,6 +757,7 @@ async function playKnown(
       return null;
     }
     visited(env, known.id, input, headers, ctx);
+    observe(env, ctx, known.id, input, headers, start);
     await follow(env, known.id, input);
     return reply({ ...known.state, page: PAGE, user: name });
   } catch (cause) {
@@ -815,8 +828,12 @@ async function playWorld(
   env: Bindings,
   input: Command,
   user: Player,
-  pass?: Pass
+  headers: Headers,
+  ctx: ExecutionContext,
+  end: Date
 ) {
+  const pass = passOf(headers, end);
+  const start = Date.now();
   const seat = await seatOf(env, user);
   if (!(seat && input.order && typeof input.order === "object")) {
     return error("Creá tu caudillo para entrar al mundo.");
@@ -832,6 +849,7 @@ async function playWorld(
       { host, order: input.order, pass, seat },
       await place(env, input.world)
     );
+    observe(env, ctx, user.id, input, headers, start);
     await follow(env, user.id, input);
     return reply({ ...state, page: PAGE, user: user.name });
   } catch (cause) {
@@ -885,6 +903,7 @@ async function leaveAccount(
   await Promise.all([
     ...all.map((realm) => world(env, "olvidar", { id }, realm)),
     chat(env, "olvidar", { id }),
+    forgetWatched(env, id),
   ]);
   return reply({ user: null }, 200, gone.headers);
 }
@@ -1087,6 +1106,32 @@ const TASKS: Record<
   save: saveGame,
 };
 
+function giveEngine(input: Command) {
+  // The rules of today break a page from before them. All the versions there
+  // have been load again when they are told this, and a new one says which it
+  // is. Only once: while a version is being published both may be around.
+  if (PAGE && input.page !== PAGE && !input.sure) {
+    return reply(
+      {
+        error: "Hay una versión nueva del juego.",
+        page: PAGE,
+        turned: true,
+      },
+      409
+    );
+  }
+  const bytes = Uint8Array.from(atob(engine.split(",")[1]), (c) =>
+    c.charCodeAt(0)
+  );
+  return new Response(bytes, {
+    headers: {
+      "Content-Type": "application/wasm",
+      "Cache-Control": "private, no-store",
+      "Cross-Origin-Resource-Policy": "same-origin",
+    },
+  });
+}
+
 async function authenticated(
   env: Bindings,
   action: string,
@@ -1127,42 +1172,38 @@ async function authenticated(
     visited(env, user.id, input, headers, ctx);
   }
   if (action === "engine") {
-    // The rules of today break a page from before them. All the versions there
-    // have been load again when they are told this, and a new one says which it
-    // is. Only once: while a version is being published both may be around.
-    if (PAGE && input.page !== PAGE && !input.sure) {
-      return reply(
-        {
-          error: "Hay una versión nueva del juego.",
-          page: PAGE,
-          turned: true,
-        },
-        409
-      );
-    }
-    const bytes = Uint8Array.from(atob(engine.split(",")[1]), (c) =>
-      c.charCodeAt(0)
-    );
-    return new Response(bytes, {
-      headers: {
-        "Content-Type": "application/wasm",
-        "Cache-Control": "private, no-store",
-        "Cross-Origin-Resource-Policy": "same-origin",
-      },
-    });
+    return giveEngine(input);
   }
   if (action === "delete" || action === "logout") {
     return leaveAccount(env, auth, action, input, headers, user.id);
   }
   if (action === "mundo") {
     const { expiresAt } = session.session;
-    return playWorld(env, input, user, passOf(headers, expiresAt));
+    return playWorld(env, input, user, headers, ctx, expiresAt);
   }
   const task = TASKS[action];
   if (task) {
     return task(env, input, user);
   }
-  return reply(await profile(env, user, action === "load"));
+  return action === "session"
+    ? arrives(env, user, headers, ctx)
+    : reply(await profile(env, user, action === "load"));
+}
+
+/** Somebody opened the game with a session. */
+async function arrives(
+  env: Bindings,
+  user: Player,
+  headers: Headers,
+  ctx: ExecutionContext
+) {
+  const renamed = user.displayUsername === "" || undefined;
+  const answer = reply({ ...(await profile(env, user)), renamed });
+  const device = tie(env, ctx, user.id, headers);
+  if (device) {
+    answer.headers.append("set-cookie", device);
+  }
+  return answer;
 }
 
 /** The faction of the account is the one of the first world. Where it is chosen

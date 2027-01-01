@@ -1,5 +1,5 @@
 import type { SqlStorageValue } from "@cloudflare/workers-types";
-import { rule, type Troops } from "./motor";
+import type { Troops } from "./motor";
 
 // Asking friends for goods, or for soldiers to defend a town. The request belongs to the world and its card to the
 // chat of a group, which carries nothing but the key of the request: whoever
@@ -80,7 +80,7 @@ const amount = (n: unknown): n is number =>
 export const readTroops = (list: unknown): Troops | undefined =>
   Array.isArray(list) &&
   list.length === 3 &&
-  list.every((n) => Number.isInteger(n) && n >= 0 && n <= 1000)
+  list.every((n) => Number.isInteger(n) && n >= 0 && n <= 1e6)
     ? (list as Troops)
     : undefined;
 
@@ -127,18 +127,6 @@ export class Support<T extends Place> {
       : request.sent;
   }
 
-  /** Until when the owner of a town has asked again for soldiers, after some
-   * had come. */
-  renewed(town: T, since: number, now: number) {
-    const lasts = Math.round(OPEN / this.host.haste());
-    return Math.max(
-      0,
-      ...this.read("town=? AND what=? AND until>?", town.id, SOLDIERS, now)
-        .filter((r) => this.place(r) && r.until - lasts > since)
-        .map((r) => r.until)
-    );
-  }
-
   private openOf(owner: string, now: number) {
     return this.read("owner=? AND until>?", owner, now).filter((r) =>
       this.live(r, now)
@@ -181,10 +169,6 @@ export class Support<T extends Place> {
       );
     }
     if (soldiers) {
-      const most = rule(340);
-      if (n > most) {
-        refuse(`Un pueblo puede tener hasta ${most} soldados prestados.`);
-      }
       this.open(player.id, town.id, SOLDIERS, n, now);
       return;
     }

@@ -172,8 +172,7 @@ test("Los víveres dicen cuánto dura la tropa, y cuándo no alcanza", () => {
   assert.match(said(6000).stop, /En tu galpón hay 5000/);
   assert.match(said(1).stop, /Para llegar necesitan/);
   const many = { ...trip, food: 9000, has: 9000 };
-  assert.equal(pack({ ...many, troops: [100, 5, 5] }).stop, "");
-  assert.match(pack({ ...many, troops: [100, 5, 6] }).stop, /hasta 110/);
+  assert.equal(pack({ ...many, troops: [200, 5, 6] }).stop, "");
   const tight = said(Math.ceil(none.least) + 1);
   assert.equal(tight.stop, "");
   assert.match(tight.html, /van a morir algunos de hambre/);

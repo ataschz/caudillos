@@ -8,6 +8,7 @@ import { asked, chosen, keep, keepsake, kept, MAIN } from "./mundos.js";
 import { arrive, origin, settle } from "./origen.js";
 import { at, forgets, leaves, marked, plays, seen } from "./puerta.js";
 import { silence } from "./push.js";
+import { hands } from "./senal.js";
 import { version } from "./version.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -39,6 +40,13 @@ function returned() {
   return "No se pudo entrar con Google. Probá de nuevo.";
 }
 
+/** The practice battle in the cloud, only for whoever has one or could save one.
+ * Many took it for their town, which needs no saving. */
+export const practice = (saved, savable) =>
+  saved || savable
+    ? `<div><small>Batalla de práctica</small><p>${saved ? `Guardada en la nube: ${saved}` : "Todavía no guardaste ninguna"}. Tu pueblo se guarda solo.</p></div>`
+    : "";
+
 export function playerAccounts({
   modal,
   canSave,
@@ -50,6 +58,7 @@ export function playerAccounts({
   locked,
   notice,
 }) {
+  const given = hands(window);
   const badge = document.createElement("button");
   badge.id = "account";
   badge.innerHTML = icon(CircleUserRound, 19) + "<span></span>";
@@ -280,6 +289,30 @@ export function playerAccounts({
       });
     };
   }
+  /** The team changed their name. They go in once they know, and only once. */
+  function renamed() {
+    const mark = "caudillos-nombre";
+    try {
+      if (localStorage.getItem(mark) === player.user) return lobby();
+    } catch {
+      // A browser that cannot remember says it again.
+    }
+    show(
+      "Te cambiamos el nombre",
+      `
+      <p>Desde ahora sos <b>${safe(player.user)}</b>. El nombre que tenías ofende a otras personas y no se puede usar en Caudillos.</p>
+      <p>Tu caudillo, tus pueblos y la forma de entrar siguen igual.</p>
+      <button class="primary" id="understood">Entendido</button>`,
+    );
+    $("#understood").onclick = () => {
+      try {
+        localStorage.setItem(mark, player.user);
+      } catch {
+        // The same.
+      }
+      lobby();
+    };
+  }
   function form(action = "login") {
     if (nameless) return arrival();
     const register = action === "register",
@@ -379,12 +412,12 @@ export function playerAccounts({
         save: snapshot(),
       });
       profile();
-      message("Partida guardada en la nube.");
+      message("Práctica guardada en la nube.");
     };
     if (player.saved)
       confirm(
-        "Reemplazar partida",
-        "Tu partida actual va a reemplazar a la que guardaste en la nube.",
+        "Reemplazar práctica",
+        "Tu práctica de ahora va a reemplazar a la que guardaste en la nube.",
         "Reemplazar",
         send,
       );
@@ -392,15 +425,15 @@ export function playerAccounts({
   }
   function load() {
     confirm(
-      "Cargar partida",
-      "Se cargará tu última partida de la nube. Si estás jugando, vas a perder los cambios sin guardar.",
+      "Cargar práctica",
+      "Se carga tu última práctica de la nube. Si estás en una, perdés lo que no guardaste. A tu pueblo no le pasa nada.",
       "Cargar",
       async () => {
         const result = await request("load", { name: player.user });
         if (!result.save)
-          throw new Error("La cuenta no tiene ninguna partida guardada.");
+          throw new Error("La cuenta no tiene ninguna práctica guardada.");
         await restore(result.save);
-        notice("Partida recuperada de la nube");
+        notice("Práctica recuperada de la nube");
       },
     );
   }
@@ -428,15 +461,20 @@ export function playerAccounts({
       form();
       return;
     }
-    const saved = player.saved;
+    const saved = player.saved,
+      slot = practice(
+        saved &&
+          `${civs[saved.civ][0]} · ${maps[saved.map][0]} · ${clock(saved.seconds)}`,
+        canSave(),
+      );
     show(
       "Mi cuenta",
       `
       <h3 id="player-name"></h3>
       ${merit(player.user, true)}
-      <div class="save-slot">${icon(Cloud, 24)}<div><small>Práctica guardada en la nube</small><p>${saved ? civs[saved.civ][0] + " · " + maps[saved.map][0] + " · " + clock(saved.seconds) : "Todavía no hay una partida guardada."}</p></div></div>
-      ${saved && player.caudillo ? '<button class="primary" id="cloud-load">Cargar partida</button>' : ""}
-      ${canSave() ? '<button id="cloud-save">' + icon(CloudUpload, 19) + "Guardar en la nube</button>" : ""}
+      ${slot && `<div class="save-slot">${icon(Cloud, 24)}${slot}</div>`}
+      ${saved && player.caudillo ? '<button class="primary" id="cloud-load">Cargar práctica</button>' : ""}
+      ${canSave() ? '<button id="cloud-save">' + icon(CloudUpload, 19) + "Guardar práctica</button>" : ""}
       ${locked() ? '<button class="primary" id="to-setup">Volver al juego</button>' : ""}
       ${player.keepsakes.length ? `<div class="keepsakes"><h3>Tus temporadas</h3><ul>${player.keepsakes.map((k) => `<li>${keepsake(k, player.worlds)}</li>`).join("")}</ul></div>` : ""}
       ${player.google === false ? GOOGLE.replace("Continuar", "Vincular") : ""}
@@ -479,11 +517,12 @@ export function playerAccounts({
         history.replaceState(null, "", location.pathname + location.search);
       try {
         called();
-        [, friend] = await Promise.all([
+        const [session, host] = await Promise.all([
           request("session", { from: arrive() || undefined, seen: seen() }),
           sender(),
         ]);
-        if (player) lobby();
+        friend = host;
+        if (player) session.renamed ? renamed() : lobby();
         else {
           // The mark said there was a session. Whoever did not come to sign in,
           // nor with an invitation, reads about the game instead.
@@ -519,7 +558,14 @@ export function playerAccounts({
     world: (order) =>
       request(
         "mundo",
-        { name: player.user, order, world: place, season: realmAt().season },
+        {
+          name: player.user,
+          order,
+          world: place,
+          season: realmAt().season,
+          // Looking again happens alone: only what somebody orders tells how.
+          senal: order.op === "estado" ? undefined : given(),
+        },
         false,
       ),
     /** Who invited them and what is known of that caudillo in this world. */

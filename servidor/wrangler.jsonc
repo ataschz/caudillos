@@ -23,6 +23,9 @@
   ],
   // A copy of the world, every night, and a look at the stores that fill up.
   "triggers": { "crons": ["17 7 * * *", "*/10 * * * *"] },
+  // A battle that nobody leads is played out in one go. With a thousand on each
+  // side that is more than the 30 s there are by default.
+  "limits": { "cpu_ms": 120000 },
   "workers_dev": false,
   "preview_urls": false,
   "observability": {
@@ -58,7 +61,8 @@
       { "name": "DOMINIOS_SALA", "class_name": "Sala" },
       { "name": "DOMINIOS_MUNDO", "class_name": "Mundo" },
       { "name": "DOMINIOS_BATALLA", "class_name": "Batalla" },
-      { "name": "DOMINIOS_CHARLA", "class_name": "Charla" }
+      { "name": "DOMINIOS_CHARLA", "class_name": "Charla" },
+      { "name": "DOMINIOS_VIGIA", "class_name": "Vigia" }
     ]
   },
   // The first step brought the live world from the Worker of ataschz/me.
@@ -71,7 +75,8 @@
         { "from": "Batalla", "from_script": "me", "to": "Batalla" }
       ]
     },
-    { "tag": "charla", "new_sqlite_classes": ["Charla"] }
+    { "tag": "charla", "new_sqlite_classes": ["Charla"] },
+    { "tag": "vigia", "new_sqlite_classes": ["Vigia"] }
   ],
   "d1_databases": [
     {

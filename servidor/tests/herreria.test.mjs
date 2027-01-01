@@ -73,6 +73,14 @@ const rack = (many, home = 0) => [
   "INSERT OR REPLACE INTO lanza (town,many,home) VALUES (1,?,?)",
   [many, home],
 ];
+/** Everybody by age, with sixty men, and nobody owed. */
+const FOLK = [10, 10, 5, 5, 5, 5, 50, 60, 3, 2];
+const peopled = () =>
+  change(
+    "folk=?,people=?",
+    JSON.stringify([...FOLK, ...FOLK.map(() => 0)]),
+    sum(FOLK)
+  );
 const forge = (level) =>
   change(`levels=json_set(levels,'$[${FORGE}]',?)`, level);
 async function until(play, what, seconds = 25) {
@@ -90,6 +98,7 @@ const fought = (state) => state.reports.find((r) => r.kind === "batalla");
 test("The smithy", { concurrency: true }, async (t) => {
   await Promise.all([
     t.test("Lances are ordered, up to what it keeps", orders),
+    t.test("Lances alone take nobody from the town", peaceful),
     t.test("Neighbours come out, and half of the fallen die", defended),
     t.test("Nobody comes out if they are told not to", indoors),
     t.test("Old towns get their place and keep their land", older),
@@ -148,11 +157,43 @@ async function orders(t) {
   assert.deepEqual(state.towns[0].forge, { lances: 3, out: false });
 }
 
+async function peaceful(t) {
+  let { alive, close, play, write } = await begin(t, [
+    forge(4),
+    rack(5),
+    peopled(),
+  ]);
+  // Everybody by age, and those who live off the town without working in it.
+  const people = ({ folk, mouths, people: all }) => ({
+    all,
+    folk: folk.slice(0, 10),
+    mouths,
+  });
+  const before = people((await play(0, { op: "estado" })).data.towns[0]);
+  assert.deepEqual(before.folk, FOLK);
+  for (const order of [
+    { count: 10, op: "lanzas" },
+    { op: "milicia", sale: false },
+    { op: "milicia", sale: true },
+  ]) {
+    const { data, status } = await play(0, { ...order, town: 1 });
+    assert.equal(status, 200, data.error);
+    assert.deepEqual(people(data.towns[0]), before, order.op);
+  }
+  await close();
+  await write([["UPDATE job SET start=start-90000000,done=done-90000000", []]]);
+  ({ close, play } = await alive());
+  const [town] = (await play(0, { op: "estado" })).data.towns;
+  assert.deepEqual(town.forge, { lances: 15, out: true });
+  assert.deepEqual(people(town), before);
+  assert.deepEqual(town.beds, []);
+}
+
 async function defended(t) {
   const { play } = await begin(t, [
     forge(4),
     rack(20),
-    change("folk=json_set(folk,'$[7]',60),people=people+60"),
+    peopled(),
     raid([6, 0, 14, 0]),
   ]);
   const state = await until(play, fought);
@@ -163,6 +204,15 @@ async function defended(t) {
   assert.equal(militia.dead, Math.ceil(fell / 2));
   assert.equal(state.towns[0].forge.lances, 20 - fell);
   assert.ok(sum(state.towns[0].troops) <= 10);
+  // The report and the town tell the same: who is in bed, and until when.
+  assert.ok(militia.hurt > 0 && militia.until > Date.now());
+  const [{ beds, folk }] = state.towns;
+  assert.deepEqual(
+    beds.filter((b) => b.folk),
+    [{ folk: militia.hurt, n: militia.hurt, until: militia.until }]
+  );
+  // Of the sixty men there were, only those who fell are missing.
+  assert.equal(FOLK[7] - folk[7], fell);
 }
 
 async function indoors(t) {

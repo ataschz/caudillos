@@ -25,6 +25,11 @@ const SILENCE = 25_000;
 const LIMIT = 11 * 60_000;
 const KEEP = 60_000;
 const PER_TURN = 20;
+/** How long a message may be, with a whole army in one order, and how many
+ * soldiers all the orders of a side in a turn may name: a turn has to fit where it
+ * is written down. */
+const LONGEST = 64_000;
+const NAMED = 12_000;
 
 export interface Side {
   leader: Record<string, unknown> | null;
@@ -175,7 +180,7 @@ export class Batalla {
   webSocketMessage(socket: WebSocket, data: string | ArrayBuffer) {
     const badge = this.badge(socket);
     const { room } = this;
-    if (!(room && badge) || typeof data !== "string" || data.length > 4096) {
+    if (!(room && badge) || typeof data !== "string" || data.length > LONGEST) {
       return;
     }
     this.heard.set(socket, Date.now());
@@ -192,8 +197,13 @@ export class Batalla {
       this.timer ??= setInterval(() => this.tick(), TURN);
     } else if (message.t === "o") {
       const order = readOrder(message.c);
-      const queued = this.pending.filter(([owner]) => owner === team).length;
-      if (order && queued < PER_TURN) {
+      const queued = this.pending.filter(([owner]) => owner === team);
+      const named = queued.reduce((n, [, [, ids]]) => n + ids.length, 0);
+      if (
+        order &&
+        queued.length < PER_TURN &&
+        named + order[1].length <= NAMED
+      ) {
         this.pending.push([team, order]);
       }
     }

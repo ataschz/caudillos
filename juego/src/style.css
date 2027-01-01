@@ -22,6 +22,8 @@
   --sobre: #5d5446;
   --titulo: "Unna", "Times New Roman", serif;
   --texto: "Archivo", "Helvetica Neue", sans-serif;
+  /* What comes in or goes out: it answers at once and settles slowly. */
+  --sale: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: dark;
 }
 * {
@@ -50,6 +52,34 @@ button {
   border: 0;
   padding: 0;
   cursor: pointer;
+}
+/* What gives an order gives way under the finger, before the server answers. */
+:is(
+  #board :is(.go, .council button),
+  #tarjeta .go,
+  #dialog :is(.primary, .danger, footer button),
+  #talk form button
+) {
+  transition: transform 0.16s var(--sale);
+}
+:is(
+    #board :is(.go, .council button),
+    #tarjeta .go,
+    #dialog :is(.primary, .danger, footer button),
+    #talk form button
+  ):active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(
+      #board :is(.go, .council button),
+      #tarjeta .go,
+      #dialog :is(.primary, .danger, footer button),
+      #talk form button
+    ):active:not(:disabled) {
+    transform: none;
+    filter: brightness(0.9);
+  }
 }
 button:focus-visible,
 select:focus-visible,
@@ -127,6 +157,10 @@ svg {
 .retrato {
   background-image: var(--retratos);
   background-size: 400% 200%;
+}
+.pintura {
+  background-image: var(--tropa);
+  background-size: 400% 100%;
 }
 .plano {
   display: block;
@@ -678,12 +712,22 @@ kbd {
   max-width: 90%;
   width: max-content;
   font-size: 14px;
-  transform: translateX(-50%);
+  /* It comes down from the header, and goes back the same way. */
+  transform: translate(-50%, -8px);
   opacity: 0;
-  transition: opacity 0.15s;
+  transition:
+    opacity 0.15s var(--sale),
+    transform 0.15s var(--sale);
 }
 #notice.show {
+  transform: translate(-50%, 0);
   opacity: 1;
+  transition-duration: 0.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  #notice {
+    transform: translate(-50%, 0);
+  }
 }
 
 /* Dialogs */
@@ -722,6 +766,50 @@ kbd {
   border-top: 4px solid var(--divisa);
   box-shadow: 0 10px 40px #000a;
 }
+/* It has the focus itself, to be read from the top. */
+#dialog:focus {
+  outline: none;
+}
+/* A sheet comes a little closer as it opens, and goes back. Not the title,
+   which is a page of its own. Where this is not understood it opens at once. */
+body:not(.entry) #veil {
+  transition:
+    opacity 0.25s var(--sale),
+    display 0.25s allow-discrete;
+}
+body:not(.entry) #veil > #dialog {
+  transition: transform 0.25s var(--sale);
+}
+/* As it leaves nobody can touch it any more. */
+body:not(.entry) #veil[hidden] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 0.2s;
+}
+body:not(.entry) #veil[hidden] > #dialog {
+  transform: scale(0.96);
+  transition-duration: 0.2s;
+}
+/* The one already emptied, or that only gave way to the book, has nothing to
+   show as it leaves. */
+body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
+  transition: none;
+}
+@starting-style {
+  body:not(.entry) #veil:not([hidden]) {
+    opacity: 0;
+  }
+  body:not(.entry) #veil:not([hidden]) > #dialog {
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:not(.entry) #veil > #dialog,
+  body:not(.entry) #veil[hidden] > #dialog {
+    transition: none;
+    transform: none;
+  }
+}
 #dialog h1 {
   font-size: 32px;
   margin-bottom: 14px;
@@ -750,6 +838,14 @@ kbd {
 #dialog footer button:hover {
   background: var(--toque);
 }
+/* The menu, tall enough for a finger. */
+#dialog.options > button:not(#close, #back-bands) {
+  min-height: 48px;
+}
+#dialog > button > small {
+  margin-left: auto;
+  color: var(--apagado);
+}
 #dialog > button svg {
   width: 18px;
   height: 18px;
@@ -774,9 +870,12 @@ kbd {
 }
 #close {
   position: absolute;
-  right: 16px;
-  top: 16px;
-  padding: 6px;
+  right: 8px;
+  top: 8px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
   color: var(--apagado);
 }
 #close:hover {
@@ -940,6 +1039,45 @@ kbd {
 .told-of li {
   margin: 8px 0;
   line-height: 1.45;
+}
+.install .what {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0 8px;
+  line-height: 1.45;
+}
+.install .what img {
+  flex: none;
+  border-radius: 14px;
+}
+.install ol {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.install li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 2px;
+  border-bottom: 1px solid var(--linea);
+  line-height: 1.4;
+}
+.install li span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--hueco);
+  border: 1px solid var(--linea);
+}
+.install li img {
+  border-radius: 6px;
+}
+#dialog.install li p {
+  margin: 0;
 }
 .wants {
   margin: 4px 0 14px;
@@ -2011,10 +2149,9 @@ kbd {
   kbd {
     display: none !important;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
+  #bar #controls button {
+    min-width: 44px;
+    height: 44px;
   }
 }
 @media (max-width: 380px) {
@@ -2222,6 +2359,9 @@ kbd {
 #r-stock .full b {
   color: var(--aviso);
 }
+#r-stock .full:not(.falling) small {
+  color: var(--aviso);
+}
 #r-stock .full i:not(.tile) {
   background: var(--aviso);
 }
@@ -2267,6 +2407,7 @@ kbd {
 #r-find {
   flex: 0 1 200px;
   min-width: 124px;
+  position: relative;
   display: flex;
   align-items: center;
   align-self: center;
@@ -2298,9 +2439,55 @@ kbd {
   color: var(--hueso);
   font-size: 14px;
 }
-#r-find input::-webkit-search-cancel-button,
-#r-find input::-webkit-calendar-picker-indicator {
+#r-find input::-webkit-search-cancel-button {
   display: none !important;
+}
+/* What it finds, under the box and over the panel at the side. */
+#crown:has(#found:not([hidden])) {
+  z-index: 3;
+}
+#found {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 280px;
+  max-width: calc(100vw - 16px);
+  max-height: min(360px, 50vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--panel);
+  color: var(--hueso);
+  box-shadow: 0 4px 14px #000a;
+}
+#found[hidden] {
+  display: none;
+}
+#found li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+#found li:hover,
+#found li[aria-selected="true"] {
+  background: var(--toque);
+}
+#found svg {
+  width: 22px;
+  height: 24px;
+}
+#found span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#found small {
+  display: block;
+  color: var(--apagado);
 }
 #r-find:not([hidden]) + #r-score {
   margin-left: 0;
@@ -2368,6 +2555,24 @@ kbd {
   color: #fff;
   font-size: 12px;
 }
+/* What waits for somebody is stamped as it arrives: once, and not when only the
+   number changes. */
+#tabs [data-tab] b {
+  transition:
+    opacity 0.2s var(--sale),
+    transform 0.2s var(--sale);
+}
+@starting-style {
+  #tabs [data-tab] b:not([hidden]) {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tabs [data-tab] b {
+    transition: opacity 0.2s;
+  }
+}
 .landing #tabs,
 .landing #r-town,
 .landing #r-stock {
@@ -2410,6 +2615,32 @@ kbd {
 }
 #plots.far button:not(.doing, .chosen, :hover, :focus-visible) span {
   display: none;
+}
+/* Keep the upgrade seal over the building when its name appears. Leave the
+   name measurable even while hidden so the camera can pick the free side. */
+@media (hover: hover) and (min-width: 861px) {
+  #plots.far button.ready span,
+  #plots button.ready[data-left] span {
+    position: absolute;
+    margin: 0;
+    background: inherit;
+    min-height: 24px;
+    align-content: center;
+  }
+  #plots.far button.ready:not([data-left]) span {
+    left: calc(100% + 8px);
+  }
+  #plots button.ready[data-left] span {
+    right: calc(100% + 8px);
+  }
+  /* At a distance leave the neighbouring seals visible too. */
+  #plots.far button.ready[data-above] span {
+    bottom: calc(100% + 18px);
+  }
+  #plots.far button.ready:not(.chosen, :hover, :focus-visible) span {
+    display: block;
+    visibility: hidden;
+  }
 }
 #plots .ready b {
   background: var(--hueso);
@@ -2655,7 +2886,7 @@ kbd {
   box-shadow: 0 0 12px #0008;
   pointer-events: auto;
   touch-action: pan-y;
-  transition: translate 0.18s ease-out;
+  transition: translate 0.25s var(--sale);
 }
 /* Away: out of the screen, and also of the keyboard. */
 .folded #board {
@@ -2663,8 +2894,12 @@ kbd {
   visibility: hidden;
   box-shadow: none;
   transition:
-    translate 0.18s ease-in,
-    visibility 0s 0.18s;
+    translate 0.2s var(--sale),
+    visibility 0s 0.2s;
+}
+/* What leans on its edge goes with it: another curve would leave a gap. */
+.folded :is(#asa, #tarjeta) {
+  transition-duration: 0.2s;
 }
 /* The tab that puts it away, on its edge, and what cannot wait. */
 #asa {
@@ -2676,7 +2911,7 @@ kbd {
   flex-direction: column;
   align-items: flex-end;
   translate: calc(-1 * var(--tapa)) 0;
-  transition: translate 0.18s ease-out;
+  transition: translate 0.25s var(--sale);
 }
 #asa button {
   position: relative;
@@ -2775,7 +3010,7 @@ kbd {
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-  padding-right: 24px;
+  padding-right: 32px;
 }
 #board header .tile {
   width: 72px;
@@ -2796,10 +3031,13 @@ kbd {
 }
 #board .back {
   position: absolute;
-  right: 10px;
-  top: 10px;
+  right: 2px;
+  top: 2px;
   z-index: 1;
-  padding: 6px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
   color: var(--apagado);
 }
 #board .back:hover {
@@ -2969,6 +3207,17 @@ progress.yield {
   min-height: 40px;
   margin: 0;
   padding: 0 4px;
+}
+/* To call off a work: a thumb finds it, and nobody does it by accident */
+.line .halt,
+.halting .quiet {
+  flex: none;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 4px;
+}
+.halting {
+  margin-bottom: 10px;
 }
 section.held {
   display: flex;
@@ -3288,7 +3537,40 @@ button.chief:hover {
   gap: 8px;
   align-items: center;
 }
-.count button:not(.go),
+/* One more and one less, for the finger. */
+.count [data-step] {
+  display: none;
+}
+@media (max-width: 860px), (pointer: coarse) {
+  .count {
+    grid-template-columns: 44px minmax(0, 1fr) 44px auto;
+  }
+  #board .count input {
+    height: 44px;
+    text-align: center;
+  }
+  .count button:not(.go) {
+    display: block;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .count [data-step] {
+    background: var(--alto);
+    border: 1px solid var(--linea);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .count [data-step]:active {
+    background: var(--toque);
+  }
+  #board .count .go {
+    grid-column: 1/-1;
+    min-height: 46px;
+    margin: 0;
+  }
+}
+.count button:not(.go, [data-step]),
 .army label button {
   color: var(--apagado);
   text-decoration: underline;
@@ -3430,6 +3712,23 @@ button.chief:hover {
   color: var(--apagado);
   font-size: 13px;
   line-height: 1.5;
+}
+/* What the levy costs, before confirming it */
+.toll {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px;
+  background: var(--alto);
+  border-left: 3px solid var(--aviso);
+}
+.toll > svg {
+  flex: none;
+  color: var(--aviso);
+}
+.last .toll ul {
+  margin: 6px 0 0;
+  color: inherit;
 }
 .sure {
   display: grid;
@@ -3802,6 +4101,72 @@ button.line b {
 }
 .swap > .why {
   margin: 0;
+}
+/* Each good is a button, all in a row. */
+.goods-in {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+}
+/* The board of a computer is narrower than a phone: the names would not fit. */
+@media (min-width: 861px) {
+  .goods-in {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.goods-in legend {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.goods-in legend small {
+  margin-left: 6px;
+  font-weight: 500;
+}
+.goods-in label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 5px 0;
+  background: var(--alto);
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.goods-in .tile {
+  width: 28px;
+}
+#board .goods-in input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.goods-in label:has(:checked) {
+  border-color: var(--hueso);
+  box-shadow: inset 0 0 0 1px var(--hueso);
+  font-weight: 700;
+}
+.goods-in label:has(:focus-visible) {
+  outline: 2px solid var(--hueso);
+  outline-offset: 2px;
+}
+.goods-in label:has(:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+.swap > .count {
+  grid-column: 1/-1;
 }
 .go [data-words] + small {
   white-space: nowrap;
@@ -4364,8 +4729,6 @@ button.line b {
 #talk :is(.unread, .rule) + .line {
   border-top: 0;
 }
-/* The same person goes on: a shorter line, and the name is not repeated. The
-   keyboard still finds it there. */
 #talk .line.same {
   padding-top: 6px;
   border-top: 0;
@@ -4381,15 +4744,6 @@ button.line b {
 }
 #talk .line:has(+ .same) {
   padding-bottom: 6px;
-}
-#talk .line.same :is(.flag, .insignia, .laurel, p > b),
-#talk .line.same .who:not(:focus-visible) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 #talk .line.can {
   cursor: pointer;
@@ -5019,29 +5373,6 @@ button.line b {
   font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
-#tally > div {
-  position: relative;
-}
-/* Those who wait for a place hang from the header: it is full on a phone. */
-#reserve {
-  position: absolute;
-  top: calc(50% + 28px);
-  left: 0;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 9px;
-  background: var(--panel);
-  color: var(--hueso);
-  border-radius: 0 0 3px 3px;
-  box-shadow: 0 1px 7px #0007;
-  font-size: 12px;
-  white-space: nowrap;
-}
-#reserve b {
-  font-size: 13px;
-}
 
 /* The header also carries the search and the date. */
 @media (max-width: 1400px) {
@@ -5242,10 +5573,14 @@ button.line b {
     right: 0;
     height: 56px;
   }
+  /* They share the width evenly also with the interface at its biggest. */
   #tabs button {
     flex: 1;
     width: auto;
+    min-width: 0;
     height: 53px;
+    padding: 0 2px;
+    white-space: nowrap;
   }
   /* The board becomes a sheet over the tabs. */
   #board {
@@ -5290,7 +5625,7 @@ button.line b {
   }
   .folded #asa {
     translate: none;
-    transition: translate 0.18s ease-in;
+    transition: translate 0.2s var(--sale);
   }
   #asa button {
     border-width: 1px 1px 0;
@@ -5460,6 +5795,22 @@ button.line b {
     letter-spacing: -0.2px;
   }
   #r-stock small {
+    display: none;
+  }
+  /* The only thing worth its room here: that nothing else comes in. */
+  #r-stock .full:not(.falling) small {
+    display: block;
+    font-size: 10px;
+    line-height: 9px;
+  }
+  #r-stock .full:not(.falling) b {
+    line-height: 11px;
+  }
+  #r-stock .full:not(.falling) .tile {
+    width: 18px;
+    margin-bottom: -3px;
+  }
+  #r-stock .full:not(.falling) i:not(.tile) {
     display: none;
   }
   /* There is no room to say it: a mark by the picture. */
@@ -6014,10 +6365,16 @@ details.pass summary {
   height: auto;
   margin: -16px -16px 12px;
 }
-/* The way out is over the picture. */
-#board:has(.nation) .back {
-  background: #1b1712cc;
-  color: var(--hueso);
+/* The way out is over the picture, light on dark with any paper. */
+#board:has(.nation) .back,
+#board:has(.nation) .back:hover {
+  background: #1b1712e0;
+  border-radius: 50%;
+  color: #fff4d8;
+}
+/* The picture climbs over what comes before it. */
+#board:has(.nation) .coords {
+  margin: 0 0 20px;
 }
 .nation .name {
   color: inherit;
@@ -6197,9 +6554,6 @@ details.pass summary {
   display: block;
   font-weight: 400;
 }
-.fold > svg:last-child {
-  transition: transform 0.15s;
-}
 .fold[aria-expanded="true"] > svg:last-child {
   transform: rotate(180deg);
 }
@@ -6251,7 +6605,7 @@ details.pass summary {
   position: absolute;
   right: 0;
   translate: calc(-1 * var(--tapa)) 0;
-  transition: translate 0.18s ease-out;
+  transition: translate 0.25s var(--sale);
   bottom: 0;
   width: 268px;
   padding: 2px 14px 14px;
@@ -6289,6 +6643,17 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   background: var(--alto);
   color: var(--apagado);
   font-size: 13px;
+}
+#tarjeta.chica b {
+  position: absolute;
+  left: calc(50% + 8px);
+  top: 6px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #d2452f;
+  color: #fff;
+  font-size: 12px;
 }
 #tarjeta header button {
   width: 44px;
@@ -6586,6 +6951,75 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   color: var(--apagado);
   cursor: pointer;
 }
+/* A question that opens its answer: see ayuda.js */
+.ask {
+  margin: 8px 0;
+  border-bottom: 1px solid var(--linea);
+}
+.ask + .ask {
+  margin-top: -9px;
+}
+.ask summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.ask summary::-webkit-details-marker {
+  display: none;
+}
+.ask summary::before {
+  content: "?";
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 13px;
+  line-height: 1;
+}
+.ask[open] summary::before {
+  content: "−";
+}
+.ask > div {
+  padding-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ask ul {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+#board .ask :is(p, li) {
+  color: inherit;
+  font-size: 14px;
+}
+.marcador .ask li {
+  display: block;
+  padding: 0;
+  border: 0;
+  line-height: inherit;
+}
+.upgrade {
+  margin-top: 10px;
+}
+.upgrade summary {
+  color: inherit;
+  font-weight: 700;
+}
+.upgrade small {
+  float: right;
+  font-weight: 500;
+}
 .tuck form {
   display: grid;
   grid-template-columns: 1fr 80px auto;
@@ -6683,4 +7117,31 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
 #r-running b {
   background: var(--linea);
   color: var(--hueso);
+}
+
+/* Whoever asks for less motion: nothing travels, and what tells that something
+   changed still fades. It goes last, over the rules of each piece. */
+@media (prefers-reduced-motion: reduce) {
+  #board,
+  #asa,
+  .folded #asa,
+  #tarjeta,
+  .fold > svg:last-child,
+  #talk .switch input::after {
+    transition: none;
+  }
+  .folded #board {
+    translate: none;
+    opacity: 0;
+    transition:
+      opacity 0.15s,
+      visibility 0s 0.15s;
+  }
+}
+/* On an upright phone the board still comes at once under the finger. */
+@media (prefers-reduced-motion: reduce) and (min-width: 861px),
+  (prefers-reduced-motion: reduce) and (orientation: landscape) {
+  #board {
+    transition: opacity 0.15s;
+  }
 }

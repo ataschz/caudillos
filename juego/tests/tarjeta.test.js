@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   NOTICES,
   close,
+  folded,
   recall,
   shrink,
   standing,
@@ -31,6 +32,17 @@ test("Se empieza por el más nuevo, con la tarjeta abierta", () => {
   const marks = recall(memory());
   assert.deepEqual(ids(list, marks), ["c", "b", "a"]);
   assert.equal(tucked(list, marks), false);
+});
+test("En el teléfono empieza chica, y se abre solo cuando se la toca", () => {
+  const phone = true;
+  for (const marks of [{}, { b: "chico" }, { a: "cerrado" }]) {
+    assert.equal(folded(list, marks, { phone, opened: false }), true);
+    assert.equal(folded(list, marks, { phone, opened: true }), false);
+  }
+  // Where there is room, as always: a new one opens the card.
+  const marks = { a: "chico", b: "chico" };
+  assert.equal(folded(old, marks, { phone: false, opened: false }), true);
+  assert.equal(folded(list, marks, { phone: false, opened: false }), false);
 });
 test("El que se cierra no vuelve, y deja ver el otro", () => {
   const store = memory();

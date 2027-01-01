@@ -808,22 +808,11 @@ function apart(battle: Battle, outcome: Outcome) {
   return {
     alone: {
       battle: { ...battle, foe: mine },
-      outcome: {
-        ...outcome,
-        foe: alive,
-        // Each waited in the same proportion.
-        fresh: outcome.fresh?.map((n, k) =>
-          Math.min(alive[k], Math.floor((n * mine[k]) / battle.foe[k]))
-        ) as Troops | undefined,
-      },
+      outcome: { ...outcome, foe: alive },
     },
     others,
   };
 }
-/** Whether a side is more than those who fight at once. It never was before there
- * were reserves, so the battles from then go on as they began. */
-const packed = ({ foe, trip, troops }: Battle) =>
-  heads(troops) + (trip.allied ?? 0) > rule(26, 0) || sum(foe) > rule(26, 1);
 /** Of some defenders, those who are not lent. */
 const own = (foe: Troops, aids: Aid[] = []) =>
   together(aids).map((n, k) => foe[k] - n) as Troops;
@@ -848,6 +837,18 @@ const costOf = ({ land }: Pick<Town, "land">, what: number, level: number) =>
     : cost(workAt(what, land), level);
 const covers = (stock: number[], price: number[]) =>
   price.every((v, r) => stock[r] >= v);
+const TOO_DEAR = "No entra en tu galpón. Ampliálo primero.";
+/** Whether a price can ever be gathered in a town, with the store it will have
+ * once its works end. */
+const isWithin = (
+  { levels, res }: Pick<Town, "levels" | "res">,
+  price: number[],
+  jobs: Job[]
+) => {
+  const stores = levels[STORE] + jobs.filter((j) => j.what === STORE).length;
+  const cap = rule(4, Math.min(TOP, stores));
+  return price.every((v, r) => v <= Math.max(cap, res[r]));
+};
 /** How big a settlement looks from outside. The outer works do not count: they
  * bring goods, and raids would grow past what any town can hold. */
 const bulk = (town: Town) => sum(town.levels.slice(0, 10));
@@ -2896,7 +2897,10 @@ export class Mundo {
         user,
         JSON.stringify(caudillo)
       );
-    } else if (JSON.stringify(known.leader) !== JSON.stringify(caudillo)) {
+    } else if (
+      known.user !== user ||
+      JSON.stringify(known.leader) !== JSON.stringify(caudillo)
+    ) {
       for (const town of this.townsOf(id)) {
         this.settle(town, Date.now());
       }
@@ -3000,6 +3004,9 @@ export class Mundo {
         break;
       case "quitarobra":
         this.unqueue(mine(), order.what);
+        break;
+      case "cancelarobra":
+        this.stopWork(mine(), order.obra, now);
         break;
       case "negocio":
         this.keepShop(mine(), order);
@@ -3663,11 +3670,8 @@ export class Mundo {
       this.erect(town, plan, now);
       return;
     }
-    const stores =
-      town.levels[STORE] + jobs.filter((j) => j.what === STORE).length;
-    const cap = rule(4, Math.min(TOP, stores));
-    if (plan.price.some((v, r) => v > Math.max(cap, town.res[r]))) {
-      refuse("No entra en tu galpón. Ampliálo primero.");
+    if (!isWithin(town, plan.price, jobs)) {
+      refuse(TOO_DEAR);
     }
     this.waiting.keep({
       at: 0,
@@ -3693,13 +3697,70 @@ export class Mundo {
   private unqueue(town: Town, what: unknown) {
     if (!this.waiting.of(town.id)) {
       refuse(
-        "No hay ninguna obra en espera. Si ya empezó, sigue hasta el final."
+        "No hay ninguna obra en espera. Si ya empezó, podés cancelarla desde su panel."
       );
     }
     if (this.waiting.of(town.id)?.what !== what) {
       refuse("Esa obra ya cambió. Miralo de nuevo.");
     }
     this.waiting.forget(town.id);
+  }
+
+  /** Stops a work that began. Part of its price comes back, and what does not
+   * fit in the store is lost. It is asked for by its number, so the same order
+   * twice never reaches the one that comes after. */
+  private stopWork(town: Town, id: unknown, now: number) {
+    const jobs = this.jobs(town.id, "obra");
+    const job = jobs.find((j) => j.id === id);
+    if (!job) {
+      return refuse("Esa obra ya no está: terminó o la cancelaste.");
+    }
+    const { what } = job;
+    const same = jobs.filter((j) => j.what === what);
+    if (same.at(-1) !== job) {
+      refuse("Primero cancelá el nivel que le sigue.");
+    }
+    this.sql.exec("DELETE FROM job WHERE id=?", job.id);
+    if (town.owner) {
+      this.log.finish(town.owner, "work", this.taskOf(town, job), {
+        at: now,
+        cut: true,
+      });
+    }
+    // The next level of the same place has nothing to stand on any more.
+    if (this.waiting.of(town.id)?.what === what) {
+      this.waiting.forget(town.id);
+    }
+    const level = town.levels[what] + same.length;
+    if (level === 1 && stallAt(what) >= 0) {
+      town.shops[stallAt(what)] = 0;
+    }
+    const before = town.res;
+    this.stow(
+      town,
+      costOf(town, what, level).map((v) => Math.floor(v * rule(472)))
+    );
+    weigh(
+      this.sql,
+      dayOf(now),
+      "gasta",
+      town.res.map((v, r) => before[r] - v)
+    );
+    this.note("obra:cancelada", now);
+    this.beginHeld(town, now);
+    // Whoever left it waiting was counting on a bigger store.
+    const held = this.waiting.live(town.id);
+    if (
+      what === STORE &&
+      held &&
+      !isWithin(
+        town,
+        costOf(town, held.what, this.nextLevel(town, held)),
+        this.jobs(town.id, "obra")
+      )
+    ) {
+      this.waiting.keep({ ...held, at: 0, why: TOO_DEAR });
+    }
   }
 
   /** What it takes to build something now, or a refusal if it cannot be done.
@@ -3863,6 +3924,11 @@ export class Mundo {
     }
     this.allow(player.id, count, now);
     const leaving = this.enlist(town, what, count, order.leva);
+    // The page asks twice. Whoever sends the order without that has not been
+    // told what it costs.
+    if (order.leva !== undefined && order.segura !== true) {
+      return outdated();
+    }
     const { faction } = player.leader;
     const stop =
       what === MOUNTED ? lendHerd(town, { horses: count }) : undefined;
@@ -4164,7 +4230,7 @@ export class Mundo {
 
   /** Soldiers who are in a town go back to the plough. */
   private discharge(town: Town, order: Record<string, unknown>) {
-    if (!(naturals(order.troops, 3, 1000) && sum(order.troops as Troops))) {
+    if (!(naturals(order.troops, 3, 1e6) && sum(order.troops as Troops))) {
       return refuse("Elegí a quiénes licenciar.");
     }
     const troops = army(order.troops as Troops);
@@ -5074,7 +5140,7 @@ export class Mundo {
   /** Neighbours who come out when somebody attacks. */
   private summon(battle: Battle, town: Town) {
     const militia = town.owner
-      ? this.smithy.called(town.id, men(town.folk), battle.foe)
+      ? this.smithy.called(town.id, men(town.folk))
       : 0;
     if (militia) {
       battle.trip = { ...battle.trip, militia };
@@ -5100,7 +5166,13 @@ export class Mundo {
       town.levels[HOSPITAL],
       now
     );
-    return { dead: fell - hurt, hurt, out: trip.militia };
+    const n = hurt?.n ?? 0;
+    return {
+      dead: fell - n,
+      hurt: n,
+      out: trip.militia,
+      until: hurt?.until,
+    };
   }
 
   // The wounded ---------------------------------------------------------------
@@ -5269,7 +5341,6 @@ export class Mundo {
     if (stop) {
       refuse(stop);
     }
-    this.crowdOf(to, sum(troops));
     const chosen = army(troops);
     this.spare(from, chosen);
     const pass = order.paso === "rodear" ? "rodear" : "pagar";
@@ -5315,24 +5386,6 @@ export class Mundo {
       user: player.user,
     });
     this.note("tropa:sinpedir", now);
-  }
-
-  /** Whether some more that nobody asked for fit in a town, with those on their
-   * way. It does not say how many there are: that is for its owner to know. */
-  private crowdOf(town: Town, more: number) {
-    const most = rule(346);
-    if (more > most) {
-      refuse(`A un pueblo se le pueden mandar hasta ${most} sin que los pida.`);
-    }
-    const coming = this.heading(town.x, town.y).filter(
-      (m) => isLent(m) && m.trip.offered
-    );
-    const all = [...this.lent.in(town.id).filter(offered), ...coming];
-    if (more + sum(together(all)) > most) {
-      refuse(
-        `Con esa tropa pasa de ${most} soldados que no pidió, contando los que van. Mandá menos o esperá a que se vayan algunos.`
-      );
-    }
   }
 
   /** The town of somebody else of the same faction, if whoever asks knows it.
@@ -5483,33 +5536,16 @@ export class Mundo {
     const beat = HOUR / this.haste;
     const { rates } = this.live(town, now);
     const why = this.reasonToLeave(guest, town, rates, now);
-    if (why === "plazo" && !offered(guest)) {
-      const until = this.support.renewed(town, guest.since, now);
-      if (until) {
-        this.lent.keep({ ...guest, due: now + 1, since: now, until });
-        this.report(guest.owner, now, {
-          kind: "auxilio",
-          place: town.name,
-          que: "siguen",
-          troops: guest.troops,
-          until,
-          user: this.player(town.owner)?.user,
-        });
-        return;
-      }
-    }
     if (why) {
       this.dislodge(guest, why, now);
       return;
     }
     const lasts =
       rates[0] < 0 && !offered(guest) ? (town.res[0] / -rates[0]) * beat : beat;
+    const next = Math.ceil(now + Math.max(1, Math.min(beat, lasts)));
     this.lent.keep({
       ...guest,
-      due: Math.min(
-        guest.until,
-        Math.ceil(now + Math.max(1, Math.min(beat, lasts)))
-      ),
+      due: offered(guest) ? Math.min(guest.until, next) : next,
     });
   }
 
@@ -5550,7 +5586,7 @@ export class Mundo {
         return "sueldo";
       }
     }
-    return now >= guest.until ? "plazo" : undefined;
+    return;
   }
 
   /** They go back to their own, and both sides know why. */
@@ -5753,11 +5789,11 @@ export class Mundo {
         sinpedir: offered(guest) || undefined,
         town: town.id,
         troops: guest.troops,
-        until: guest.until,
         user: this.player(user)?.user ?? "",
         ...(offered(guest) && {
           // Until when all of them can still get home alive.
           salvo: safeUntil(guest, this.haste),
+          until: guest.until,
           viveres: Math.floor(rest(guest, now, this.haste)),
         }),
         x: town.x,
@@ -6700,7 +6736,7 @@ export class Mundo {
     if (!(natural(x, rule(23, 0) - 1) && natural(y, rule(23, 1) - 1))) {
       return refuse("Elegí un lugar en el mapa.");
     }
-    if (!naturals(order.troops, 3, 1000)) {
+    if (!naturals(order.troops, 3, 1e6)) {
       return refuse("Elegí la guarnición.");
     }
     const troops = army(order.troops as Troops);
@@ -7180,7 +7216,7 @@ export class Mundo {
     if (Math.hypot(vein.x - town.x, vein.y - town.y) > wayTo(vein.kind)) {
       refuse(`Queda demasiado lejos de ${town.name}.`);
     }
-    if (!naturals(order.troops, 3, 1000)) {
+    if (!naturals(order.troops, 3, 1e6)) {
       return refuse("Elegí la guardia.");
     }
     this.vacant(player, vein, now);
@@ -8136,7 +8172,7 @@ export class Mundo {
     order: Record<string, unknown>,
     now: number
   ): { party: boolean; troops: Army } {
-    if (!naturals(order.troops, 3, 1000)) {
+    if (!naturals(order.troops, 3, 1e6)) {
       return refuse("Elegí las tropas.");
     }
     const hero = order.hero === true;
@@ -8149,15 +8185,6 @@ export class Mundo {
     }
     if (!(sum(troops) || hero)) {
       refuse("Elegí al menos un soldado.");
-    }
-    // As many as one likes: who does not fit at once waits for a place in the
-    // battle. See reservas.blood, that can only count so many of each kind.
-    if (troops.slice(0, 3).some((n) => n > rule(26, 2))) {
-      refuse(`Un ejército lleva hasta ${rule(26, 2)} de cada tropa.`);
-    }
-    const guns = Math.floor(rule(26, 0) / rule(311));
-    if (troops[GUNS] > guns) {
-      refuse(`Un ejército lleva hasta ${guns} cañones.`);
     }
     if (party && this.fighting(town.id)) {
       refuse("Tu partida está peleando. Esperá a que termine la batalla.");
@@ -9817,22 +9844,13 @@ export class Mundo {
     return outsider(foeowner) ? Number(foeowner?.slice(2)) : rule(15, x, y);
   }
 
-  /** Everybody defends, in turns if they do not fit: see reservas.blood. First the
-   * soldiers of the town, and then each of those who were lent to it. Only past
-   * what a battle can count does each one send a fair share. */
+  /** Everybody defends: first the soldiers of the town, and then each of those who
+   * were lent to it. */
   private defenders(town: Town, lent: Guest[]): Troops[] {
-    const all = [
+    return [
       town.troops.slice(0, 3) as Troops,
       ...lent.map(({ troops }) => troops),
     ];
-    const most = Math.max(
-      1,
-      ...[0, 1, 2].map((k) => sum(all.map((t) => t[k])))
-    );
-    const share = Math.min(1, rule(26, 2) / most);
-    return all.map(
-      (troops) => troops.map((n) => Math.floor(n * share)) as Troops
-    );
   }
 
   /** How much it rains over a province on the day of some moment, or today. */
@@ -9886,7 +9904,6 @@ export class Mundo {
         ],
         {
           allied: [{ hold, n: allied }, foeallied],
-          crowded: packed(battle),
           guns: [battle.troops[GUNS], battle.trip.guns ?? 0],
           kits: [battle.trip.kit, battle.trip.foekit],
           militia: battle.trip.militia ?? 0,
@@ -10000,7 +10017,8 @@ export class Mundo {
       conquered,
       guns,
       loot,
-      militia,
+      // Whoever attacks is not told when they will be well.
+      militia: militia && { ...militia, until: undefined },
       name: attacker?.user ?? alias(battle.owner),
       nation: (nationOf(battle.owner) ?? nationOf(battle.foeowner))?.nation,
       place: fight.place,
@@ -10015,6 +10033,7 @@ export class Mundo {
         respect: respect[1],
         dropped: this.pickUp(battle, outcome),
         lent: friends.lent,
+        militia,
         spoils: outcome.won ? undefined : this.spoils(battle),
         side: 1,
         won: !outcome.won,
@@ -10063,6 +10082,10 @@ export class Mundo {
       this.afterStand(post, outcome, now);
     }
     const militia = this.bury(battle, town, outcome, now);
+    if (militia && conquered) {
+      // Nobody goes back to work for whoever lost the place.
+      militia.until = undefined;
+    }
     const guns = barrage(
       { foe: battle.trip.guns ?? 0, sent: battle.troops[GUNS] },
       outcome,
@@ -10371,7 +10394,7 @@ export class Mundo {
     now: number
   ) {
     town.rest = now;
-    const saved = conquered ? this.spared(battle, town, outcome) : undefined;
+    const saved = conquered ? this.spared(battle, town) : undefined;
     if (outcome.won && !conquered) {
       const taken = this.plunder(battle, town, outcome, now);
       town.res = town.res.map((v, r) => v - taken[r]) as Goods;
@@ -10464,14 +10487,9 @@ export class Mundo {
     this.renown.cut(owner, add(after, fell), after);
   }
 
-  /** Those who were not at their post, who found no room on the walls or who came
-   * when it had begun, with what these brought. They did not fight, and leave
-   * before it changes hands. */
-  private spared(
-    { foeowner, trip }: Battle,
-    town: Town,
-    { fresh = [0, 0, 0] }: Outcome
-  ) {
+  /** Those who were not at their post or who came when it had begun, with what
+   * these brought. They did not fight, and leave before it changes hands. */
+  private spared({ foeowner, trip }: Battle, town: Town) {
     const { apart = [0, 0, 0], before } = trip;
     if (!before) {
       // It had begun before anybody took note of who was there.
@@ -10483,10 +10501,7 @@ export class Mundo {
       Math.max(0, n - before.crowd[k])
     ) as Army;
     // Only soldiers go. Whatever else was there stays with the city.
-    // With them, those who went out and were still waiting for a place.
-    const crowd = army(
-      town.troops.slice(0, 3).map((n, k) => n - rest[k] + fresh[k]) as Troops
-    );
+    const crowd = army(town.troops.slice(0, 3).map((n, k) => n - rest[k]));
     const drove = {
       horses: Math.max(0, town.herd.horses - before.horses),
       mules: Math.max(0, town.herd.mules - before.mules),
@@ -12518,6 +12533,13 @@ export class Mundo {
       watching ??= this.watchers(id, towns, now);
       return sighted(m, watching, now) ?? null;
     };
+    // On the road they are counted just as on the map, from any mangrullo.
+    let lookouts: Eye[] | undefined;
+    const counted = (m: March) => {
+      const { x, y } = whereabouts(m, now);
+      lookouts ??= this.eyes(id, towns, true);
+      return sees(lookouts, x, y);
+    };
     const approach = (m: March, seen = spotted(m)) => {
       const open =
         seen === undefined
@@ -12562,7 +12584,9 @@ export class Mundo {
           const seen = approach(m);
           // An outpost gives warning, but only a mangrullo counts them.
           const counts =
-            (post.kind === LOOKOUT && sum(post.troops)) || seen.seen?.counts;
+            (post.kind === LOOKOUT && sum(post.troops)) ||
+            seen.seen?.counts ||
+            counted(m);
           return {
             ...seen,
             place: post.name,
@@ -12581,7 +12605,10 @@ export class Mundo {
         // Only those without a caudillo can be bought off.
         price: outsider(m.owner) ? this.tribute(town) : null,
         // A watchtower lets you count them on the road.
-        size: town.levels[TOWER] || seen.seen?.counts ? marchers(m) : null,
+        size:
+          town.levels[TOWER] || seen.seen?.counts || counted(m)
+            ? marchers(m)
+            : null,
         user: this.player(m.owner)?.user ?? alias(m.owner),
       }));
     const incoming = visitors

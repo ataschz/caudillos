@@ -2,6 +2,7 @@ import { livery, onColours } from "./pano.js";
 import iconSrc from "../art/iconos.webp";
 import maskSrc from "../art/iconos-divisa.webp";
 import portraitSrc from "../art/retratos.webp";
+import troopSrc from "../art/tropa.webp";
 import { shore } from "./shore.js";
 import { splat, chartCanvas } from "./terrain.js";
 
@@ -83,6 +84,7 @@ const KINDS = [
 KINDS[3.5] = "canon";
 const root = document.documentElement.style;
 root.setProperty("--retratos", `url("${portraitSrc}")`);
+root.setProperty("--tropa", `url("${troopSrc}")`);
 root.setProperty("--iconos", `url("${iconSrc}")`);
 
 // The same renders used on the field, dyed once per faction in play.
@@ -155,9 +157,15 @@ export const spot = (name) => {
   const n = NAMES.indexOf(name);
   return [n % COLS, Math.floor(n / COLS)];
 };
+/** Painted in art/tropa.webp, side by side. The sheet of icons keeps their
+ * renders for the map, where they need the colour of the faction. */
+const TROOPS = ["peon", "lancero", "fusilero", "jinete"];
 export function tile(name, civ = -1) {
   if (typeof name === "number")
     name = name === 7 && civ % 5 > 2 ? "cuartel_b" : KINDS[name];
+  const troop = TROOPS.indexOf(name);
+  if (troop >= 0)
+    return `<i class="tile pintura" style="background-position:${(100 * troop) / (TROOPS.length - 1)}% 0"></i>`;
   const n = NAMES.indexOf(name);
   if (civ >= 0) dye(civ);
   const image =

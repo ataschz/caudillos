@@ -22,6 +22,7 @@ import {
   PLACED,
   SITES,
   spot,
+  STALL,
   UP,
   STABLE,
   stage,
@@ -237,7 +238,7 @@ export class Life {
       FIELDS.includes(n) ? 3.6 : 2.6,
     ]);
     this.clearings.push([...spot(-11.5, 4.6), 3.6]);
-    if (levels[16]) this.clearings.push([...spot(-6, 13.5), 4]);
+    if (levels[16]) this.clearings.push([...spot(-9.4, 17.4), 4]);
     // Nor in front of the smithy, where they would hide it.
     if (levels[FORGE]) this.clearings.push([...spot(2.6, 19.4 - UP), 4.2]);
     this.drove = o.herd;
@@ -634,10 +635,10 @@ export class Life {
     const post = levels[16] ?? 0;
     if (post > 1)
       for (let k = 0; k < (post > 3 ? 3 : 2); k++)
-        this.add("caballo", this.around(spot(-3.7, 12.1), 0.8), {
+        this.add("caballo", this.around(spot(...STALL), 0.7), {
           go: "roam",
-          centre: spot(-3.7, 12.1),
-          r: 0.9,
+          centre: spot(...STALL),
+          r: 0.8,
           free: true,
           restless: 12,
         });
@@ -650,11 +651,11 @@ export class Life {
         rate: 0.9,
       });
     if (post)
-      this.add("jinete", spot(-5, 14.2), {
+      this.add("jinete", spot(-8.6, 14.2), {
         go: "mail",
         leg: 1,
         round: [
-          [-5, 14.2],
+          [-8.6, 14.2],
           [-13.8, 8.6],
           [-20.4, 2.5],
           [-11, 2.5],
@@ -1179,7 +1180,7 @@ export class Life {
     if (a.way.length) return void this.follow(a, dt);
     if (this.rest(a, dt, a.next)) return;
     const to = this.around(a.centre, a.r);
-    if (!a.free && !this.dry(to)) return;
+    if (a.free ? this.cost[this.cell(...to)] === WORKS : !this.dry(to)) return;
     // Big animals keep their distance.
     if (
       STRIDE[a.kind] > 1 &&

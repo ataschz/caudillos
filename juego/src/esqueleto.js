@@ -198,15 +198,20 @@ export class Skeleton {
     return (clip.data = data);
   }
   /** The outline on screen of each stretch of a clip, seen from every side:
-   * left, right, bottom and top. */
-  outline(clip, body) {
-    if (clip.bounds) return clip.bounds;
+   * left, right, bottom and top. With `worn`, what is worn
+   * on top counts too, and it is kept there. */
+  outline(clip, body, worn) {
+    const known = worn ? worn.get(clip) : clip.bounds;
+    if (known) return known;
     const data = this.bake(clip),
       blocks = Math.ceil(clip.frames / BLOCK),
-      out = (clip.bounds = new Float32Array(blocks * WAYS * 4));
+      out = new Float32Array(blocks * WAYS * 4);
+    if (worn) worn.set(clip, out);
+    else clip.bounds = out;
     for (let k = 0; k < out.length; k += 4) {
       out[k] = out[k + 2] = 1e9;
       out[k + 1] = out[k + 3] = -1e9;
+      if (worn) for (let n = 0; n < 4; n++) out[k + n] = clip.bounds[k + n];
     }
     const { list, heavy } = (body.edge ??= edge(body));
     const turns = Array.from({ length: WAYS }, (_, d) => {
@@ -239,23 +244,22 @@ export class Skeleton {
         }
       }
       // Height of the lowest point once it is over.
-      clip.ends = floor;
+      if (!worn) clip.ends = floor;
     }
     return out;
   }
   /** Widens a box with what a layer occupies, facing some way. */
-  reach(layer, angle, box) {
-    const { clip } = layer,
-      blocks = clip.bounds.length / WAYS / 4,
+  reach(layer, angle, box, bounds = layer.clip.bounds) {
+    const blocks = bounds.length / WAYS / 4,
       at = (this.frame(layer) / BLOCK) | 0,
       turn = (((angle / (Math.PI * 2)) % 1) + 1) * WAYS;
     for (const b of [at, at + 1])
       for (const d of [Math.floor(turn) % WAYS, Math.ceil(turn) % WAYS]) {
         const k = (Math.min(b, blocks - 1) * WAYS + d) * 4;
-        box[0] = Math.min(box[0], clip.bounds[k]);
-        box[1] = Math.max(box[1], clip.bounds[k + 1]);
-        box[2] = Math.min(box[2], clip.bounds[k + 2]);
-        box[3] = Math.max(box[3], clip.bounds[k + 3]);
+        box[0] = Math.min(box[0], bounds[k]);
+        box[1] = Math.max(box[1], bounds[k + 1]);
+        box[2] = Math.min(box[2], bounds[k + 2]);
+        box[3] = Math.max(box[3], bounds[k + 3]);
       }
     return box;
   }
@@ -396,10 +400,10 @@ export class Skeleton {
 }
 /** The joint that moves each vertex the most, and the few vertices of each
  * joint that can ever be on its outline. */
-function edge({ count, pos, joints, weights }) {
+function edge({ count, pos, joints, weights, only }) {
   const heavy = strongest(count, joints, weights),
     far = new Map(); // by joint and direction: how far, and which vertex
-  for (let v = 0; v < count; v++)
+  for (const v of only ?? Array(count).keys())
     for (let d = 0; d < 26; d++) {
       const n = d < 13 ? d : d + 1, // the thirteenth has no direction
         reach =

@@ -1,6 +1,7 @@
 // The artillery on the board: the guns of each park, how they leave with an army
 // and what became of them after a battle. The numbers are in
 // reglas/artilleria.blood.
+import { less, more } from "./cuenta.js";
 import { herdOf } from "./establo.js";
 import { spareRanks } from "./limite.js";
 import { PARK } from "./plano.js";
@@ -17,9 +18,6 @@ export const kindOf = (place) => (place === GUNS ? CANNON : place + 2);
 /** How many people go in an army, with those who serve its guns. */
 export const heads = (rule, troops) =>
   total(troops) + (troops[GUNS] ?? 0) * (rule(311) - 1);
-/** How many of an army wait behind for a place in the battle. */
-export const behind = (rule, troops, allied = 0) =>
-  Math.max(0, heads(rule, troops) + allied - rule(26, 0));
 /** Mules of the herd that pull the guns of an army. */
 export const teams = (rule, troops) => (troops[GUNS] ?? 0) * rule(313);
 /** Every gun of somebody, wherever it is, and how many they can look after. */
@@ -102,7 +100,7 @@ export function artillery(on) {
       ${
         free
           ? `${on.priceTag(t, price)}
-      <div class="count"><input type="number" name="n${BATCH}" min="1" max="${free}" value="${count}" aria-label="Cantidad de cañones"><button data-max="${BATCH}" data-n="${most}">Máx. ${most}</button><button class="go" data-do="piezas">Encargar <small>${span(each)} cada uno</small></button></div>
+      <div class="count">${less}<input type="number" name="n${BATCH}" min="1" max="${free}" value="${count}" aria-label="Cantidad de cañones">${more}<button data-max="${BATCH}" data-n="${most}">Máx. ${most}</button><button class="go" data-do="piezas">Encargar <small>${span(each)} cada uno</small></button></div>
       <p class="why">${on.short(t, price) || (!hands ? `Faltan hombres: cada cañón lleva ${crew}.` : places ? "" : `No entran más artilleros en tu tropa. En el cuartel ves el límite de todos tus pueblos.`)}</p>`
           : `<p class="why">No podés mantener más. Ampliá un parque.</p>`
       }

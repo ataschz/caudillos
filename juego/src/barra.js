@@ -39,6 +39,13 @@ export function sidebar(store = () => localStorage) {
   };
 }
 
+/** What goes under a good in the header. Nothing more fits in a full store, so
+ * what the works give is not promised there. */
+export const inflow = (kept, limit, rate, fmt) =>
+  kept >= limit && rate >= 0
+    ? "lleno"
+    : `${rate < 0 ? "−" : "+"}${fmt(Math.abs(rate))}/h`;
+
 /** What each danger says when it shows up, with the board away. */
 export const SHOUTS = {
   batalla: "Hay una batalla para dirigir.",

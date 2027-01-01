@@ -44,6 +44,12 @@ export function around(walkers, x, y, except) {
   });
 }
 
+/** How many come to attack, if a mangrullo saw them. */
+export const strength = (size, plural) =>
+  size === null
+    ? "Vas a saber cuántos son si los ve un mangrullo tuyo."
+    : `${plural(size, "hombre", "hombres")}.`;
+
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
 /** The panels. `on` gives what the board already knows. */

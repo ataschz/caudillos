@@ -122,7 +122,7 @@ test("One work waits for a crew, and nothing is paid until then", async (t) => {
     near(v, before[r], 1, "Taking it away moved the goods");
   }
   await ask({ op: "quitarobra", what: HOUSES }, "No hay ninguna obra");
-  // What began cannot be taken away.
+  // What began is called off with another order: see cancelar.test.mjs.
   await ask({ op: "quitarobra", what: FARM }, "No hay ninguna obra");
 
   // It begins when the first of them ends, with nobody looking.

@@ -44,7 +44,6 @@ export type Aid = Pick<Guest, "id" | "origin" | "owner" | "troops">;
 export type Why =
   | "bando"
   | "comida"
-  | "plazo"
   | "pueblo"
   | "rechazo"
   | "sueldo"
@@ -163,10 +162,8 @@ export class Guests {
 
   lodge(guest: Omit<Guest, "due" | "fed" | "id" | "until">) {
     const { food, origin, owner, road, since, town, troops } = guest;
-    const until =
-      food === null
-        ? since + Math.round((rule(341) * HOUR) / this.host.haste)
-        : this.lasts(food, troops, since);
+    // Those who were asked for stay for as long as both sides want.
+    const until = food === null ? 0 : this.lasts(food, troops, since);
     this.host.write(
       "INSERT INTO auxilio (town,owner,origin,troops,since,until,due,food,fed,road) VALUES (?,?,?,?,?,?,?,?,?,?)",
       town,
@@ -181,7 +178,7 @@ export class Guests {
       road
     );
     this.drop();
-    return until;
+    return until || undefined;
   }
 
   /** Some of them fell, so what they brought lasts longer. */

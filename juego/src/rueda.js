@@ -13,7 +13,7 @@ import {
 } from "lucide";
 import { marking } from "./casillas.js";
 import { calling, KINDS } from "./charla.js";
-import { said } from "./dicho.js";
+import { author, said } from "./dicho.js";
 import { civs, safe } from "./game.js";
 import { insignia, meritOf } from "./insignia.js";
 import { honour, titleOf } from "./invitaciones.js";
@@ -49,7 +49,7 @@ const TEAM = [
       `tu texto, el nombre de tu caudillo, ${who}, la versión del juego, qué navegador usás y si es un celular`,
   ],
 ];
-/** A run of messages of one person carries the name once, if they came close. */
+/** Messages from the same person within this interval sit closer together. */
 const RUN = 10 * 60_000;
 /** What a click on the words waits, in ms: two of them mark one to copy it. */
 const TWICE = 250;
@@ -221,7 +221,7 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
       { last, n } = m.answers ?? {};
     const own = view ? 0 : (talk.threads.get(m.id)?.unread ?? 0);
     return `<div class="line${m.mine ? " mine" : ""}${active ? " open" : ""}${can ? " can" : ""}${talk.forMe(m) ? " named" : ""}${m.all ? " call" : ""}${follows(m, before) ? " same" : ""}" data-id="${m.id}">
-      <p>${flag(m.faction)}${can ? `<button class="who" aria-expanded="${active}">${safe(m.user)}</button>` : `<b>${safe(m.user)}</b>`}${insignia(m.user)}${laurel(m)}${rank(m)} <span class="said">${said(m, talk.user)}</span></p><time>${day(m.at)}</time>${
+      <p>${flag(m.faction)}${can ? `<button class="who" aria-expanded="${active}">${author(m)}</button>` : `<b>${author(m)}</b>`}${insignia(m.user)}${laurel(m)}${rank(m)} <span class="said">${said(m, talk.user)}</span></p><time>${day(m.at)}</time>${
         talk.settings && !active
           ? `<div class="quick" aria-hidden="true"><button tabindex="-1" title="Reaccionar">${icon(SmilePlus)}</button>${view || letter() ? "" : `<button tabindex="-1" data-act="responder" title="Responder">${icon(MessageSquareReply)}</button>`}</div>`
           : ""
@@ -231,11 +231,11 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
           : ""
       }${
         n && !view
-          ? `<button class="answers" data-act="responder"><b>${answers(n)}</b>${last ? `<span>${safe(last.user)}: ${safe(last.text)}</span>` : ""}${own ? `<i>${count(own)}</i>` : ""}</button>`
+          ? `<button class="answers" data-act="responder"><b>${answers(n)}</b>${last ? `<span>${author(last)}: ${safe(last.text)}</span>` : ""}${own ? `<i>${count(own)}</i>` : ""}</button>`
           : ""
       }${
         active
-          ? `<div class="acts"><small>${safe(m.name)}. ${civs[m.faction][0]}.${m.brought ? ` ${titleOf(m.brought)}.` : ""}${meritOf(m.user) ? ` ${safe(meritOf(m.user))}.` : ""}</small>${actions(m)}</div>`
+          ? `<div class="acts"><small>${civs[m.faction][0]}.${m.brought ? ` ${titleOf(m.brought)}.` : ""}${meritOf(m.user) ? ` ${safe(meritOf(m.user))}.` : ""}</small>${actions(m)}</div>`
           : ""
       }</div>`;
   }
@@ -257,10 +257,10 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
         ? ""
         : `<p class="empty">Cuando alguien te nombre con @ o responda en un hilo tuyo, lo vas a encontrar acá.</p>`) +
       (mentions.length
-        ? `<h3>Te nombraron</h3>${mentions.map((m) => `<button class="row${fresh.has(m.id) ? " new" : ""}" data-jump="${m.id}"><small>${flag(m.faction)}<b>${safe(m.user)}</b>${insignia(m.user)}${rank(m)} ${m.all ? "a todos " : ""}en ${m.thread ? "un hilo de " : ""}${place(m)}<time>${day(m.at)}</time></small><span>${said(m, talk.user, false)}</span></button>`).join("")}`
+        ? `<h3>Te nombraron</h3>${mentions.map((m) => `<button class="row${fresh.has(m.id) ? " new" : ""}" data-jump="${m.id}"><small>${flag(m.faction)}<b>${author(m)}</b>${insignia(m.user)}${rank(m)} ${m.all ? "a todos " : ""}en ${m.thread ? "un hilo de " : ""}${place(m)}<time>${day(m.at)}</time></small><span>${said(m, talk.user, false)}</span></button>`).join("")}`
         : "") +
       (threads.length
-        ? `<h3>Tus hilos</h3>${threads.map((o) => `<button class="row${o.unread ? " new" : ""}" data-unfold="${o.id}"><small>${flag(o.faction)}<b>${safe(o.user)}</b>${insignia(o.user)} en ${place(o)}${o.unread ? `<i class="fresh">${count(o.unread)} sin leer</i>` : ""}</small><span>${said(o, talk.user, false)}</span></button>`).join("")}`
+        ? `<h3>Tus hilos</h3>${threads.map((o) => `<button class="row${o.unread ? " new" : ""}" data-unfold="${o.id}"><small>${flag(o.faction)}<b>${author(o)}</b>${insignia(o.user)} en ${place(o)}${o.unread ? `<i class="fresh">${count(o.unread)} sin leer</i>` : ""}</small><span>${said(o, talk.user, false)}</span></button>`).join("")}`
         : "")
     );
   }

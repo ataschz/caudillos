@@ -7,6 +7,7 @@ import {
   HOMES,
   NATIONS,
   raid,
+  raids,
   sighting,
   STANCES,
   They,
@@ -169,7 +170,7 @@ export function peoples(on) {
       <p class="why">${reasons(n, p)}</p>
       ${p.until > on.now() && p.value >= on.rule(108, NEWS) ? "<p>Te avisan de lo que pasa cerca de donde acampan.</p>" : ""}
       ${friends ? `<p>Se llevan bien con: ${friends}.</p>` : ""}${foes ? `<p>Están enfrentados con: ${foes}.</p>` : ""}
-      ${place}${parley(n, p)}
+      ${raids(on, n)}${place}${parley(n, p)}
       <p class="note">Los límites del mapa son aproximados. Los nombres y la historia salen de trabajos de historiadores y antropólogos.</p></article>`;
   }
   /** What a place of theirs is, before the rest of its card. */
@@ -274,6 +275,7 @@ export function peoples(on) {
     headline,
     list,
     place,
+    raids: (n) => raids(on, n),
     robbery,
     warned,
     warning,

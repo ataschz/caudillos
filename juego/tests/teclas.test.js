@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { heading, sail, steers } from "../src/teclas.js";
+import { grip, heading, heart, sail, steers } from "../src/teclas.js";
 
 const near = (a, b, more) =>
   assert(Math.abs(a - b) < 1e-9, `${more ?? ""} ${a} y ${b}`);
@@ -71,6 +71,7 @@ test("Las teclas no mueven nada mientras se escribe o se elige", () => {
   for (const tab of ["pueblo", "mapa"]) {
     assert(steers(body, body, tab));
     assert(steers(inside("button", "#asa"), body, tab));
+    assert(steers(inside("#crown button"), body, tab), "al cerrar el menú");
     for (const where of ["input", "select", "textarea", "[contenteditable]"])
       assert(!steers(inside(where), body, tab), where);
     // The arrows go down these.
@@ -79,4 +80,28 @@ test("Las teclas no mueven nada mientras se escribe o se elige", () => {
   }
   assert(steers(inside("button"), body, "mapa"), "quedó el foco en Mapa");
   assert(!steers(inside("button"), body, "pueblo"), "el pueblo sigue igual");
+});
+
+test("En la batalla solo las flechas mueven la cámara", () => {
+  assert.deepEqual(heading(new Set(["w", "d"]), false), [0, 0]);
+  assert.deepEqual(heading(new Set(["w", "arrowdown"]), false), [0, 1]);
+});
+
+test("La cámara va a donde hay alguien, no al medio de dos mitades", () => {
+  assert.deepEqual(heart([[3, 4]]), [3, 4]);
+  const places = [
+    [-20, 0],
+    [-19, 0],
+    [20, 0],
+  ];
+  assert.deepEqual(heart(places), [-19, 0]);
+});
+
+test("La cámara sigue a la última letra que sigue apretada", () => {
+  const held = [{ key: "q" }, { key: "w" }],
+    last = (...keys) => grip(held, new Set(keys)).at(-1)?.key;
+  assert.equal(last("q", "w"), "w");
+  assert.equal(last("q"), "q", "vuelve a la que quedó apretada");
+  assert.equal(last("arrowup"), undefined);
+  assert.equal(last(), undefined, "al perder el foco no queda trabada");
 });

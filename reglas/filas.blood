@@ -11,8 +11,9 @@
 /// pace he keeps, that never gets to eight.
 namespace dominios
 
-/// Most men abreast, and how much wider than deep a small group is.
+/// Most men abreast, in a group of the usual size and in a large one, and how much wider than deep a small group is.
 const ABREAST: u64 = 14
+const CROWD: u64 = 60
 const WIDE: f64 = 2.2
 /// Room between riders and between guns, next to that between men on foot, and
 /// between the infantry and its wings.
@@ -35,11 +36,12 @@ const ROUND: f64 = 6.283185307179586
 fn ranked(w: [f64]) -> bool { ground_of(w)/320%2 == 1 }
 /// Whether some of the list have an enemy in sight that near.
 fn pressed(w: [f64], aux: [f64], count: u64) -> bool {
+    let list = ids(aux)
     let j: u64 = 32
     while j < w[0].to_u64() {
         if soldier(w,j) && spotted(w,j) {
             for n in 0..count {
-                let i = aux[IDS+n].to_u64()
+                let i = aux[list+n].to_u64()
                 if w[i+1] != w[j+1] && sq(w[i+2]-w[j+2])+sq(w[i+3]-w[j+3]) < sq(PRESSED) { return true }
             }
         }
@@ -104,19 +106,20 @@ fn stride(w: [f64], i: u64) -> f64 {
 
 /// Sorts a part of the list by how far each one is along a direction.
 fn sort(w: [f64], mut aux: [f64], from: u64, to: u64, ux: f64, uz: f64) {
+    let list = ids(aux)
     let a = from
     while a < to {
         let best = a
         let far: f64 = -1000000.0
         for b in a..to {
-            let i = aux[IDS+b].to_u64()
+            let i = aux[list+b].to_u64()
             let d = w[i+2]*ux+w[i+3]*uz
             if d > far { far = d; best = b }
         }
-        let i = aux[IDS+best]
+        let i = aux[list+best]
         // The rest keep their order, so that equals never trade places.
-        while best > a { aux[IDS+best] = aux[IDS+best-1]; best -= 1 }
-        aux[IDS+a] = i
+        while best > a { aux[list+best] = aux[list+best-1]; best -= 1 }
+        aux[list+a] = i
         a += 1
     }
 }
@@ -134,6 +137,7 @@ fn room(w: [f64], x: f64, z: f64, px: f64, pz: f64) -> bool {
 /// Gives a place to those of a part of the list, row after row. The middle of the
 /// first row is `ahead` and `aside` of x z. Returns how many rows it took.
 fn block(mut w: [f64], mut aux: [f64], from: u64, to: u64, cols: u64, gap: f64, ahead: f64, aside: f64, x: f64, z: f64, ux: f64, uz: f64) -> u64 {
+    let list = ids(aux)
     sort(w,mut aux,from,to,ux,uz)
     let next = from
     let row: u64 = 0
@@ -154,17 +158,18 @@ fn block(mut w: [f64], mut aux: [f64], from: u64, to: u64, cols: u64, gap: f64, 
             let px = x+ux*a-uz*b
             let pz = z+uz*a+ux*b
             if next < end && room(w,x,z,px,pz) {
-                send(mut w,aux[IDS+next].to_u64(),0,px,pz,true)
+                send(mut w,aux[list+next].to_u64(),0,px,pz,true)
                 next += 1
             }
         }
         row += 1
     }
-    while next < to { send(mut w,aux[IDS+next].to_u64(),0,x,z,true); next += 1 }
+    while next < to { send(mut w,aux[list+next].to_u64(),0,x,z,true); next += 1 }
     row
 }
 /// Sends the first of the list, all of them soldiers, to a place in ranks.
 fn parade(mut w: [f64], mut aux: [f64], count: u64, x: f64, z: f64) {
+    let list = ids(aux)
     let mx: f64 = 0.0
     let mz: f64 = 0.0
     let hx: f64 = 0.0
@@ -173,7 +178,7 @@ fn parade(mut w: [f64], mut aux: [f64], count: u64, x: f64, z: f64) {
     // By arm: lancers, riflemen, guns and riders, as the rules number them.
     let sizes = [0u64,0u64,0u64,0u64]
     for n in 0..count {
-        let i = aux[IDS+n].to_u64()
+        let i = aux[list+n].to_u64()
         mx += w[i+2]/count.to_f64()
         mz += w[i+3]/count.to_f64()
         hx += w[i+16]
@@ -192,11 +197,11 @@ fn parade(mut w: [f64], mut aux: [f64], count: u64, x: f64, z: f64) {
     for k in [2.0f64,3.0f64,CANNON,4.0f64] {
         let n = from
         while n < count {
-            if w[aux[IDS+n].to_u64()] == k {
-                let i = aux[IDS+n]
+            if w[aux[list+n].to_u64()] == k {
+                let i = aux[list+n]
                 let b = n
-                while b > from { aux[IDS+b] = aux[IDS+b-1]; b -= 1 }
-                aux[IDS+from] = i
+                while b > from { aux[list+b] = aux[list+b-1]; b -= 1 }
+                aux[list+from] = i
                 from += 1
             }
             n += 1
@@ -207,7 +212,7 @@ fn parade(mut w: [f64], mut aux: [f64], count: u64, x: f64, z: f64) {
     let riders = sizes[3]
     let main = if foot > 0 { foot } else { riders }
     let cols: u64 = 1
-    while cols < ABREAST && (cols*cols).to_f64() < main.to_f64()*WIDE { cols += 1 }
+    while cols < (if main > 110 { CROWD } else { ABREAST }) && (cols*cols).to_f64() < main.to_f64()*WIDE { cols += 1 }
     let lances = (sizes[0]+cols-1)/cols
     let rifles = (sizes[1]+cols-1)/cols
     let front = ((lances+rifles).to_f64()-1.0)/2.0*gap
@@ -235,7 +240,7 @@ fn parade(mut w: [f64], mut aux: [f64], count: u64, x: f64, z: f64) {
     let sum: f64 = 0.0
     let walkers: f64 = 0.0
     for n in 0..count {
-        let i = aux[IDS+n].to_u64()
+        let i = aux[list+n].to_u64()
         if !gun(w,i) {
             let t = hypot(w[i+8]-w[i+2],w[i+9]-w[i+3])/stride(w,i)
             last = std.num.max(last,t)
@@ -249,7 +254,7 @@ fn parade(mut w: [f64], mut aux: [f64], count: u64, x: f64, z: f64) {
     let way = std.f64.floor(a+0.5)
     if way >= 16.0 { way = 0.0 }
     for n in 0..count {
-        let i = aux[IDS+n].to_u64()
+        let i = aux[list+n].to_u64()
         let most = stride(w,i)
         let pace = if gun(w,i) || last < 0.05 { most } else { std.num.min(most,std.num.max(AMBLE*most,hypot(w[i+8]-w[i+2],w[i+9]-w[i+3])/last)) }
         w[i+23] = -(8.0*way+pace)

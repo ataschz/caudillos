@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { around, closest, encounters, rideKey } from "../src/encuentro.js";
+import {
+  around,
+  closest,
+  encounters,
+  rideKey,
+  strength,
+} from "../src/encuentro.js";
 
 const at = (key, px, py, more = {}) => ({ key, px, py, x: 5, y: 5, ...more });
 
@@ -25,6 +31,17 @@ test("Los que van juntos salen una sola vez cada uno", () => {
     ["2"],
   );
   assert.equal(around(all, 5, 5).length, 2);
+});
+
+test("El aviso dice cuántos vienen, o que falta que los vea un mangrullo", () => {
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  assert.equal(strength(25, plural), "25 hombres.");
+  assert.equal(strength(1, plural), "1 hombre.");
+  // Quien ya tiene uno en el mapa no lee que le falta tenerlo.
+  assert.equal(
+    strength(null, plural),
+    "Vas a saber cuántos son si los ve un mangrullo tuyo.",
+  );
 });
 
 const board = ({ armies = [], walkers = [], ...state } = {}) =>
