@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2027-01-01-3",
+    title: "Si te quedás sin conexión",
+    items: [
+      {
+        title: "Un aviso mientras jugás",
+        text: "Si se corta internet, una franja roja te lo dice hasta que vuelve, con la hora de lo último que llegó. Y si el que no contesta es el juego, también te avisa.",
+      },
+      {
+        title: "Una página propia sin señal",
+        text: "Si abrís el juego sin conexión, en vez del error del navegador ves una página que te cuenta que tu pueblo sigue andando, y entrás solo cuando vuelve. Para eso tu navegador guarda esa página. Lo hizo Fermin, un jugador. ¡Gracias!",
+      },
+    ],
+  },
+  {
     id: "2027-01-01-2",
     title: "Por qué no podés fundar todavía",
     items: [

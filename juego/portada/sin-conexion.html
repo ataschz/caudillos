@@ -124,7 +124,11 @@
       <small>Cuando vuelva la conexión, entrás solo.</small>
     </main>
     <script>
-      const again = () => location.reload();
+      // Whoever came to this page on its own has nothing to load again here.
+      const again = () =>
+        location.pathname.startsWith("/sin-conexion")
+          ? location.replace("/")
+          : location.reload();
       document.querySelector("button").onclick = again;
       addEventListener("online", again);
       // A phone may say that it is connected, and not be.

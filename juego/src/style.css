@@ -2754,7 +2754,7 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
 #r-gone {
   position: absolute;
   z-index: 1;
-  inset: 44px 0 auto;
+  inset: calc(44px + var(--norte)) 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2774,7 +2774,7 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
   z-index: 2;
 }
 .cut :is(#places, #riches, #asa, #board, #news, #talk) {
-  margin-top: 32px;
+  margin-top: calc(32px + var(--norte));
 }
 @media (max-width: 1160px) {
   .cut :is(#r-era, #r-score, #r-find) {
@@ -2784,6 +2784,11 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
 @media (max-width: 860px) {
   .cut #r-town {
     margin-top: 32px;
+  }
+}
+@media (max-width: 860px) and (orientation: portrait) {
+  .cut #sources {
+    margin-top: calc(32px + var(--norte));
   }
 }
 

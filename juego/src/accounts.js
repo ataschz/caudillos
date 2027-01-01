@@ -1,6 +1,7 @@
 import { CircleUserRound, Cloud, CloudUpload, LogOut, Copy } from "lucide";
 import { award, merit } from "./insignia.js";
 import { answered, invitation, invited as called, sender } from "./convite.js";
+import { mute } from "./corte.js";
 import { civs, maps, safe } from "./game.js";
 import { meter } from "./medidor.js";
 import { stock } from "./motor.js";
@@ -156,6 +157,7 @@ export function playerAccounts({
         { cause },
       );
       failure.spot = `${action} ${response?.status ?? ""} ${cause?.name ?? ""}`;
+      failure.mute = mute(response?.status, cause, navigator.onLine);
       throw failure;
     }
     if (response.status === 401) {
@@ -177,6 +179,7 @@ export function playerAccounts({
       );
       // The server said no, which is not a mistake of the game.
       refusal.refused = response.status < 500;
+      refusal.mute = mute(response.status);
       refusal.spot = `${action} ${response.status}`;
       throw refusal;
     }
