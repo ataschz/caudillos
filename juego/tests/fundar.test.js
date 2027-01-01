@@ -33,7 +33,7 @@ const town = (more = {}) => ({
   calm: 0,
   ...more,
 });
-const board = (state, pace = 1) =>
+const board = (state, pace = 1, short = () => "") =>
   founding({
     another: (rank) => `otra tropa ${rank}`,
     fmt: (n) => String(Math.round(n)),
@@ -45,7 +45,7 @@ const board = (state, pace = 1) =>
     priceTag: (_, price) => price.join(),
     rule: () => rule,
     safe: (s) => s,
-    short: () => "",
+    short,
     span: (s) => `${Math.round(s / 3600)} h`,
     state: () => state,
     sums: () => sums,
@@ -105,6 +105,25 @@ test("Before confirming, the panel tells who leaves and what it will need", () =
   // Without the comandancia there is nothing to confirm.
   const small = town({ levels: t.levels.with(0, 3) });
   assert.ok(!plan(small, { seconds: 1 }).includes("data-form"));
+});
+
+test("Whoever cannot found yet reads why above the button", () => {
+  const t = town(),
+    state = { reach: { limit: 2, planned: 1 }, towns: [t] };
+  const before = (html) => html.slice(0, html.indexOf("data-form"));
+  const load = expedition(rule, 1).load,
+    res = load.map((v, r) => v - [0, 120, 40, 0, 0][r]);
+  const poor = board(state, 1, () => "Te alcanza en 3 h.").plan(town({ res }), {
+    seconds: 1,
+  });
+  assert.match(
+    before(poor),
+    /En Rincón te falta juntar 120 de madera y 40 de oro\. Te alcanza en 3 h\./,
+  );
+  assert.ok(poor.includes("disabled"));
+  const few = board(state).plan(town({ folk: people(40) }), { seconds: 1 });
+  assert.match(before(few), /Todavía no podés fundar.+no alcanza la gente/);
+  assert.ok(few.includes("disabled"));
 });
 
 test("Those who leave are missed where they lived", () => {

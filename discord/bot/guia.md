@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2027-01-01.
+Novedades incluidas hasta: 2027-01-01-2.
 
 # Qué es Caudillos
 
