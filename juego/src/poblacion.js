@@ -48,6 +48,30 @@ export const folkOf = (t) => t.folk.slice(0, GROUPS);
 const soldiers = (t) => t.mouths - (t.wagons ?? 0);
 /** Those of them who are in bed. They are not at anybody's orders until then. */
 const abed = (t) => sum((t.beds ?? []).map((b) => b.n));
+/** Neighbours in bed, and when the last of them goes back to work. */
+function mending(t) {
+  const beds = (t.beds ?? []).filter((b) => b.folk);
+  return {
+    hurt: sum(beds.map((b) => b.folk)),
+    until: Math.max(0, ...beds.map((b) => b.until)),
+  };
+}
+/** For how many days a town is told of the neighbours who died for it. */
+const MOURNED = 7;
+/** How many died defending a town these days, from what its reports say. */
+const mourned = (t, reports, now) =>
+  sum(
+    reports
+      .filter(
+        (r) =>
+          r.kind === "batalla" &&
+          r.side === 1 &&
+          r.x === t.x &&
+          r.y === t.y &&
+          r.at > now - MOURNED * 864e5,
+      )
+      .map((r) => r.militia?.dead ?? 0),
+  );
 /** Men who are missing for the people there are, soldiers included. Growing
  * never leaves a gap: only a war does, and it closes little by little. */
 export const fallen = (rule, t) =>
@@ -619,6 +643,20 @@ export function household({
       <p>Sin las bajas, entre ${fmt(t.people + t.mouths)} habitantes habría unos ${fmt(here + gone)} hombres de 18 a 49 años. Hay ${fmt(here)}, contando la tropa: ${gone === 1 ? "falta uno" : `faltan ${fmt(gone)}`}.</p>
       <p>${reason} ${time}</p></section>`;
   }
+  /** The neighbours who fell for their town: it is why there are fewer people at
+   * work, though nobody was recruited. */
+  function defenders(t) {
+    const { hurt, until } = mending(t),
+      dead = mourned(t, state().reports ?? [], now());
+    if (!(dead || hurt)) return "";
+    const died =
+      dead &&
+      `En los últimos ${MOURNED} días ${dead === 1 ? "murió uno" : `murieron ${fmt(dead)}`}: ya no ${dead === 1 ? "cuenta" : "cuentan"} entre los habitantes.`;
+    const lying =
+      hurt &&
+      `${plural(hurt, "está herido y no trabaja: vuelve", "están heridos y no trabajan: vuelven todos")} en ${clockTag(until)}.`;
+    return `<section class="verdict"><h3>Cayeron vecinos defendiendo el pueblo</h3><p>Salieron con las lanzas de la herrería. ${[died, lying].filter(Boolean).join(" ")}</p></section>`;
+  }
   /** Everybody by age, the women on one side and the men on the other. It is a
    * table with a bar behind each number, so it can also be read aloud. */
   function pyramid(t) {
@@ -728,6 +766,7 @@ export function household({
       told = closed && first.includes(shut(t));
     return `<header>${tile("casa")}<div><h2>La gente</h2><small>${plural(t.people + t.mouths, "habitante", "habitantes")} en ${safe(t.name)}. Hay lugar para ${fmt(t.room)}.</small></div></header>
       ${first}
+      ${defenders(t)}
       ${closed && !told ? `<section class="verdict short"><h3>Por ahora no viene gente</h3><p>${shut(t)}</p></section>` : ""}
       <section><h3>Trabajan ${fmt(s.covered + s.clerks + sum(s.hands))}</h3>
       ${row("Peones", `${fmt(s.covered)} de ${fmt(s.needed)}`, "Cuidan las obras.")}

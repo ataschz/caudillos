@@ -20,6 +20,8 @@ export interface Toll {
   hurt: number;
   /** How many came out. */
   out: number;
+  /** When the hurt go back to work. Only for the owner of the town. */
+  until?: number;
 }
 
 export class Smithy {

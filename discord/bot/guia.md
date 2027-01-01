@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-31-12.
+Novedades incluidas hasta: 2027-01-01.
 
 # Qué es Caudillos
 
@@ -84,7 +84,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Cada nivel de cuartel baja el tiempo un 6 %.
 - Un ejército va sin tope, y pelean todos a la vez. A pie cargan 45 de botín; a caballo, 75.
 - Mover tropa a otro pueblo o ciudad tuya: en el panel del pueblo, Mandar tropa o Traer tropa. Puede ir el caudillo. Al llegar come y ataca desde ahí. En viaje puede volver.
-- Vecinos con lanza: en la herrería forjás lanzas, a 60 de madera y 30 de oro cada una, hasta 5 por nivel. Si atacan, cada hombre de 18 a 49 en casa toma una y pelea, aunque no estés. No cobran ni marchan y valen medio lancero. De los que caen, la mitad queda herida; esas lanzas se pierden. Podés elegir que no salgan.
+- Vecinos con lanza: en la herrería forjás lanzas, a 60 de madera y 30 de oro, 5 por nivel. Si atacan, cada hombre de 18 a 49 en casa toma una y pelea, aunque no estés. No cobran ni marchan; valen medio lancero. Solo faltan los que caen, con su lanza: mitad muere, mitad no trabaja hasta curarse. Podés elegir que no salgan.
 - Cañones: se encargan en el parque de artillería, que mantiene uno por nivel. Cuesta 60 de alimento, 150 de madera, 350 de oro, 180 de piedra y 100 de cueros, y lleva 3 hombres, que cobran y comen. Para salir lo tiran 4 mulas del Establo; para defender, no. Rompen edificios desde más lejos que un mangrullo. El ejército va a su paso. Tardan 4 s en acomodarse, tiran cada 5 y de muy cerca no pueden. No salen solos ni van a puestos ni contra pueblos de jugadores con comandancia menor a 5. Si perdés, la mitad queda para el que gana.
 - Mejoras de la herrería: para todo el pueblo, de a una. Tienen 3 niveles, que piden la herrería en 1, 4 y 7 y tardan 4, 12 y 24 horas. Por nivel: armas, la tropa pega 3 % más fuerte; ropa, recibe 3 % menos daño; arados, 4 % más de alimento; hachas y sierras, 4 % más de madera; picos, 4 % más de oro y de piedra.
 - La tropa pelea con las armas y la ropa que tenía su pueblo cuando salió. Los vecinos con lanza, sin mejoras.

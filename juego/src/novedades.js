@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2027-01-01",
+    title: "Qué pasó con tus vecinos con lanza",
+    items: [
+      {
+        title: "Los que cayeron defendiendo el pueblo",
+        text: "Tener lanzas no le saca gente al pueblo, pero los vecinos que caen en una defensa sí faltan: la mitad muere y la otra queda herida y no trabaja hasta reponerse. Ahora La gente te dice cuántos murieron, cuántos están heridos y cuándo vuelven. Lo avisó un jugador en el Discord.",
+      },
+      {
+        title: "Cuándo vuelven, también en el parte",
+        text: "El parte de la batalla dice cuánto falta para que los vecinos heridos vuelvan al trabajo. Y la herrería avisa, antes de que salgan, que si el pueblo pierde pueden caer todos. Las reglas son las de siempre.",
+      },
+    ],
+  },
+  {
     id: "2026-12-31-12",
     title: "Cancelar una obra empezada",
     items: [
