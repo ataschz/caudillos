@@ -366,6 +366,9 @@ async function sharedAuth(env: Bindings): Promise<Auth> {
   return ready;
 }
 interface Player {
+  /** What Better Auth keeps next to the name. Empty when the team changed the
+   * name of somebody, who has to be told. */
+  displayUsername?: string | null;
   id: string;
   name: string;
 }
@@ -1194,7 +1197,8 @@ async function arrives(
   headers: Headers,
   ctx: ExecutionContext
 ) {
-  const answer = reply(await profile(env, user));
+  const renamed = user.displayUsername === "" || undefined;
+  const answer = reply({ ...(await profile(env, user)), renamed });
   const device = tie(env, ctx, user.id, headers);
   if (device) {
     answer.headers.append("set-cookie", device);
