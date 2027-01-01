@@ -10,6 +10,16 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2027-01-01-2",
+    title: "Por qué no podés fundar todavía",
+    items: [
+      {
+        title: "El motivo, arriba del botón",
+        text: "Si el botón Fundar está apagado, un recuadro te dice qué falta: la gente, el lugar en el galpón o cuánto te falta juntar de cada recurso, y en cuánto te alcanza. Antes estaba abajo, en letra chica.",
+      },
+    ],
+  },
+  {
     id: "2027-01-01",
     title: "Qué pasó con tus vecinos con lanza",
     items: [
