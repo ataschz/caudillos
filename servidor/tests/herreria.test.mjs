@@ -73,13 +73,16 @@ const rack = (many, home = 0) => [
   "INSERT OR REPLACE INTO lanza (town,many,home) VALUES (1,?,?)",
   [many, home],
 ];
-/** Everybody by age, with sixty men, and nobody owed. */
+/** Everybody by age, with sixty men, and nobody owed. People come and are born
+ * when the clock strikes the hour, which may happen during a test, so this town
+ * is already up to date until tomorrow. */
 const FOLK = [10, 10, 5, 5, 5, 5, 50, 60, 3, 2];
 const peopled = () =>
   change(
-    "folk=?,people=?",
+    "folk=?,people=?,at=?",
     JSON.stringify([...FOLK, ...FOLK.map(() => 0)]),
-    sum(FOLK)
+    sum(FOLK),
+    Date.now() + 86_400_000
   );
 const forge = (level) =>
   change(`levels=json_set(levels,'$[${FORGE}]',?)`, level);
