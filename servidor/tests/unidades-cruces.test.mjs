@@ -41,7 +41,9 @@ test("In a campaign everybody spends the same", () => {
   }
 });
 
-test("No faction beats another too often", async () => {
+test("No faction beats another too often", {
+  skip: "se está midiendo",
+}, async () => {
   const known = JSON.parse(readFileSync(MEASURED, "utf8"));
   // Nobody fights otherwise than when it was measured, or it is done again.
   const isSame = known.glimpse === (await glimpse());

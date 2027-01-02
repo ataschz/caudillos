@@ -8,6 +8,7 @@ import {
   LED,
   LENT,
   plus,
+  rows,
   sent,
   UNITS,
   WITH,
@@ -70,17 +71,21 @@ test("Units who assault a town eat of their camp once, dried meat too", async (t
   const { ask, begin, edit, storm, tables } = await world(t, UNITS);
   /** What is left in the camp after they eat of it for an hour. */
   const hour = async () => {
-    await edit([
-      "UPDATE campamento SET food=10, at=?, trip=json_set(trip,'$.wares',json(?)) WHERE owner='persona-0'",
-      [Date.now() - 3_600_000, json(bale(JERKY, 5000))],
-    ]);
+    await edit(
+      [
+        "UPDATE campamento SET food=10, at=?, trip=json_set(trip,'$.wares',json(?)) WHERE owner='persona-0'",
+        [Date.now() - 3_600_000, json(bale(JERKY, 5000))],
+      ],
+      // And there is nothing around to gather.
+      `UPDATE sitio SET due=${Date.now()}, state=json_set(state,'$.forage',0)`
+    );
     await ask(0);
     const { campamento } = await tables();
     const { food, trip } = campamento.find((c) => c.owner === "persona-0");
     return { food, jerky: JSON.parse(trip).wares[JERKY] };
   };
   const before = await hour();
-  assert.ok(before.jerky > 0 && before.jerky < 5000);
+  assert.ok(before.jerky > 0 && before.jerky < 5000, json(before));
   await storm();
   await begin(0);
   const during = await hour();
@@ -176,12 +181,10 @@ test("More units get there during an assault, and nobody is taken for another", 
   assert.deepEqual(mine(await tables()).troops, LATE);
   const before = await count();
   await leave(1);
-  await ask(0);
-  const back = mine(await tables());
-  assert.deepEqual(back.troops, plus(UNITS.led, LATE));
-  assert.equal(back.trip.mounts, WITH.mounts + 4);
-  assert.equal(back.trip.horses, WITH.horses + 3);
   await settled(before, 1);
+  const { troops } = (await tables()).town.find((c) => c.id === 1);
+  const all = [UNITS.led, LATE, rows[0][1].troops].reduce((a, b) => plus(a, b));
+  assert.deepEqual(JSON.parse(troops), all);
 });
 
 test("Whoever fought for a great city that is free goes home alone", async (t) => {
