@@ -2,13 +2,13 @@
 titulo: El marcador
 grupo: temporada
 orden: 20
-resumen: Gana la facción que más puntos junta gobernando ciudades.
+resumen: Gana la facción que más puntos junta con las ciudades.
 buscar: ganar, puntos, ranking, victoria, posiciones, ciudades, quién gana, temporada
 ---
 
 ## Qué es
 
-No gana quien tiene más pueblos ni más tropa: gana la **facción** que más puntos junta gobernando [ciudades históricas](ciudades). Cada ciudad suma por el tiempo que la tienen, así que importa cuidarlas tanto como ganarlas.
+No gana quien tiene más pueblos ni más tropa: gana la **facción** que más puntos junta con las [ciudades históricas](ciudades). Unas se gobiernan, y suman por el tiempo que las tienen. Las [metrópolis](metropolis) no las gobierna nadie: le dan sus puntos a la facción con mejor reputación ahí.
 
 ## Cómo hago
 
@@ -16,7 +16,8 @@ No gana quien tiene más pueblos ni más tropa: gana la **facción** que más pu
 
 1. Abrí el marcador y mirá cómo vienen. {ir marcador}
 2. Conquistá una ciudad, o ayudá a defender las que ya son de los tuyos.
-3. Pónganse de acuerdo en la [charla](charla) de la facción.
+3. Comerciá con una metrópoli: tu reputación cuenta para que los favorezca.
+4. Pónganse de acuerdo en la [charla](charla) de la facción.
 
 ## Números
 

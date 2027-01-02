@@ -34,6 +34,8 @@ export interface Affairs {
   /** How much of each good they may still bring. */
   spaces: number[];
   spare: number;
+  /** The part that a great city close by takes off the time between two. */
+  swift?: number;
 }
 /** What an answer brings. */
 export interface Favour {
@@ -132,13 +134,14 @@ export class Council {
   /** The matter that is being heard and how many wait, that one included. */
   view(owner: string, town: Affairs, now: number) {
     const row = this.row(owner, now);
-    const waiting = this.waiting(row, now);
+    const gap = this.gap(town);
+    const waiting = this.waiting(row, now, gap);
     const kind = waiting ? this.hear(row, town) : NONE;
     return {
       answers: kind === NONE ? [] : MATTERS[kind].answers(town),
       kind,
       most: numeral(1),
-      next: row.at + (waiting + 1) * this.gap(),
+      next: row.at + (waiting + 1) * gap,
       waiting,
     };
   }
@@ -151,7 +154,8 @@ export class Council {
     now: number
   ): Favour | undefined {
     const row = this.row(owner, now);
-    const waiting = this.waiting(row, now);
+    const gap = this.gap(town);
+    const waiting = this.waiting(row, now, gap);
     if (
       !waiting ||
       this.hear(row, town) !== kind ||
@@ -161,7 +165,7 @@ export class Council {
     }
     this.keep({
       // What was over the most does not count for later.
-      at: Math.max(row.at, now - numeral(1) * this.gap()) + this.gap(),
+      at: Math.max(row.at, now - numeral(1) * gap) + gap,
       kind: NONE,
       last: kind as number,
       owner,
@@ -173,15 +177,12 @@ export class Council {
     this.host.write("DELETE FROM asunto WHERE owner=?", owner);
   }
 
-  private gap() {
-    return Math.round((numeral(0) * HOUR) / this.host.haste);
+  private gap({ swift = 0 }: Pick<Affairs, "swift"> = {}) {
+    return Math.round((numeral(0) * (1 - swift) * HOUR) / this.host.haste);
   }
 
-  private waiting(row: Row, now: number) {
-    return Math.min(
-      numeral(1),
-      Math.max(0, Math.floor((now - row.at) / this.gap()))
-    );
+  private waiting(row: Row, now: number, gap: number) {
+    return Math.min(numeral(1), Math.max(0, Math.floor((now - row.at) / gap)));
   }
 
   /** The first one is already waiting. */
