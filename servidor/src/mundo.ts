@@ -383,7 +383,7 @@ import { Regions } from "./regiones";
 import { Log, NO_LOG } from "./registro";
 import { RENOWN, Renown } from "./respeto";
 import { PACT, Reign } from "./restaurador";
-import { begunAt, isOpen as isRevised, opensAt } from "./revision";
+import { begunAt, isOpen as isRevised, isSet, opensAt } from "./revision";
 import { astray, strays } from "./rezagados";
 import {
   type Choice,
@@ -5658,7 +5658,7 @@ export class Mundo {
         kit,
         gift,
         guests: guests || undefined,
-        homeward,
+        homeward: isSet(this.env) ? homeward : undefined,
         horses: horses || undefined,
         light,
         mail: back?.mail,
@@ -10013,7 +10013,7 @@ export class Mundo {
         gift: trip.gift,
         pass,
         plea: trip.plea,
-        since: trip.since ?? march.depart,
+        since: isSet(this.env) ? (trip.since ?? march.depart) : undefined,
         way: way && { ...way, via },
       },
       x,
@@ -11852,6 +11852,7 @@ export class Mundo {
           this.tolls.reckon(giver, owner, now);
         }
       },
+      sign: (giver) => (isSet(this.env) ? giver : null),
       spare: (giver, owner, now) =>
         this.isReformed
           ? this.tolls.left(giver, owner, now)

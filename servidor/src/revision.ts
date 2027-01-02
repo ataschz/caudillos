@@ -16,6 +16,10 @@ const HOUR = 3_600_000;
 const dateOf = (env: Dates) =>
   Date.parse(env.DOMINIOS_REVISION ?? "") || undefined;
 
+/** Whether there is a date, even if it has not come. What only the revision will
+ * read is written down from then on, for those who are on their way that day. */
+export const isSet = (env: Dates) => dateOf(env) !== undefined;
+
 /** When it began, or nothing if it has not yet. */
 export function begunAt(env: Dates, now: number) {
   const at = dateOf(env);

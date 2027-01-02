@@ -357,14 +357,28 @@ function worlds(game, hour, name) {
       continue;
     }
     const keys = columns.filter((c) => c.pk).map((c) => c.name);
-    const keyOf = (r) =>
-      keys.length ? keys.map((k) => r[k]).join("|") : JSON.stringify(r);
     const names = new Set(past.map((c) => c.name));
+    /** Without a key a row is all that it said before, and which of those that
+     * say the same. What a new column has is told on its own, below. */
+    const byKey = (all) => {
+      const met = new Map();
+      return new Map(
+        all.map((r) => {
+          if (keys.length) return [r, keys.map((k) => r[k]).join("|")];
+          const said = JSON.stringify([...names].map((name) => r[name]));
+          const n = met.get(said) ?? 0;
+          met.set(said, n + 1);
+          return [r, `${said}#${n}`];
+        }),
+      );
+    };
+    const now = byKey(rows);
+    const keyOf = (r) => now.get(r);
     const before = new Map(
-      a
-        .prepare(`SELECT * FROM "${table}"`)
-        .all()
-        .map((r) => [keyOf(r), r]),
+      [...byKey(a.prepare(`SELECT * FROM "${table}"`).all())].map(([r, k]) => [
+        k,
+        r,
+      ]),
     );
     // One row more moves the numbers of those after it. What says the same with
     // another number is the same.
