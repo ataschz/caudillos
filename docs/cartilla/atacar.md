@@ -3,12 +3,12 @@ titulo: Atacar
 grupo: guerra
 orden: 10
 resumen: A quién se puede atacar, qué te llevás y qué pasa si nadie dirige la batalla.
-buscar: saquear, conquistar, ejército, botín, invadir, marcha, cancelar, volver, prisioneros
+buscar: saquear, ejército, botín, invadir, marcha, cancelar, volver, prisioneros
 ---
 
 ## Qué es
 
-Mandás un ejército a un lugar que ya viste. **Los pueblos se saquean**: te llevás recursos y el pueblo sigue siendo de su dueño. **Las [ciudades históricas](ciudades) se conquistan**: pasan a tu facción. Menos las [metrópolis](metropolis), que no se atacan.
+Mandás un ejército a un lugar que ya viste. **Atacar es saquear**: te llevás recursos y el pueblo sigue siendo de su dueño. Para [quedártelo](conquista), sea un pueblo o una [ciudad histórica](ciudades), hay que [sitiarlo](sitio). Las [metrópolis](metropolis) no se atacan.
 
 No se ataca a quien recién empieza ni a quien tiene un [pacto](pactos) con vos. Ser de la misma facción no frena a nadie.
 
