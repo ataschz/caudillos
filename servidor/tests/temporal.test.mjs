@@ -70,7 +70,7 @@ async function open(t, env = revised(0.0003)) {
           owner: "persona-0",
           res: new Array(5).fill(9000),
           rest: 0,
-          troops: [50, 20, 10, 0],
+          troops: [50, 40, 10, 0],
           x: HOME[0],
           y: HOME[1],
         },

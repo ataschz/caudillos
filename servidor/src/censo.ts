@@ -1,7 +1,7 @@
 import type { SqlStorage } from "@cloudflare/workers-types";
 import { workAt } from "../../reglas/lugares.js";
 import { stallAt, tradeAt } from "../../reglas/negocios.js";
-import { count, sum } from "./unidades";
+import { FIRST_UNIT } from "../../reglas/unidades.js";
 
 // What the world tells about itself to whoever runs the game. Everything here
 // reads; the few counters are written while the world does something else.
@@ -43,6 +43,11 @@ export interface Folk {
   towns: number;
   troops: number;
 }
+
+// Its test loads this file with Node alone, so it cannot bring what needs the engine.
+const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+/** Units are already in their arms, and are not counted again. */
+const count = (troops: number[]) => sum(troops.slice(0, FIRST_UNIT));
 
 /** Settlements from before there was any land have none. */
 const landOf = ({ land }: Ground): number[] =>
