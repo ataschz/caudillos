@@ -8,7 +8,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import { rulebook } from "../src/game.js";
 import { begun, parse, RATE, reader, waits } from "../src/hojas.js";
+import { COME, marked } from "../src/rige.js";
+import { OWN } from "../src/situacion.js";
+import { unlisted } from "./fijos.js";
+import { cityCards, madeIn, regionMap, regionTable } from "./laminas.mjs";
 
 const ROOT = new URL("../../", import.meta.url),
   FOLDER = new URL("docs/cartilla/", ROOT);
@@ -46,7 +51,9 @@ const FIELDS = [
   "rige",
 ];
 /** What a page may wait for: the revision, or its fights, 72 hours later. */
-const STAGES = ["revision", "pelea"];
+const STAGES = COME.abierta;
+/** What only counts from then on, or until then: it begins like this. */
+const WAITS = /^\{(rige|hasta) (\w+)\}\s*/;
 
 // Numbers that are in the code --------------------------------------------------
 const sources = new Map();
@@ -85,16 +92,53 @@ export function constant(file, name, place) {
     value: (other) => constant(file, other),
   });
 }
+/** The words of a list of the code, such as the names of the cities. */
+function wordsOf(path, name) {
+  const found = new RegExp(`\\b${name} = (\\[[^\\]]*\\])`).exec(
+    readFileSync(new URL(path, ROOT), "utf8"),
+  )?.[1];
+  if (!found) throw new Error(`No está ${name} en ${path}`);
+  return JSON.parse(found.replace(/,\s*\]$/, "]"));
+}
+let engine;
+const rule = (...asked) =>
+  (engine ??= rulebook(
+    new WebAssembly.Module(readFileSync(new URL("reglas/engine.wasm", ROOT))),
+  ))(...asked);
+const citiesOf = () => wordsOf("servidor/src/mundo.ts", "CITY_NAMES");
+function landsOf() {
+  const lands = wordsOf("juego/src/mapa.js", "provinces");
+  lands[30] = "Gran Chaco";
+  lands[31] = "Tierra Adentro";
+  return lands;
+}
+/** What is drawn out of the rules. Each piece may have when it begins and when
+ * it ends. */
+const DRAWN = {
+  metropolis: () => cityCards(rule, citiesOf()),
+  regiones: () => [
+    {
+      html:
+        regionMap(rule, landsOf()) + regionTable(rule, landsOf(), citiesOf()),
+    },
+  ],
+};
+const drawn = new Map();
+
 const CODE = /\bcodigo\(\s*([\w/-]+)\s*,\s*(\w+)\s*(?:,\s*(\d+)\s*)?\)/g;
+/** Where a ware is made: `{tierras tabaco}`. */
+const MADE = /\{tierras (\w+)\}/g;
 /** One that is not there stays as it was written, and compile() tells. */
 const resolved = (text) =>
-  text.replace(CODE, (all, file, name, place) => {
-    try {
-      return String(constant(file, name, place && Number(place)));
-    } catch {
-      return all;
-    }
-  });
+  text
+    .replace(CODE, (all, file, name, place) => {
+      try {
+        return String(constant(file, name, place && Number(place)));
+      } catch {
+        return all;
+      }
+    })
+    .replace(MADE, (all, ware) => madeIn(rule, landsOf(), ware) || all);
 
 // Words -------------------------------------------------------------------------
 const safe = (text) =>
@@ -117,21 +161,29 @@ export const slug = (text) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+/** Takes the mark of what waits out of a text, and gives it for its tag. */
+const waiting = (text) => {
+  const [all, mark, what] = WAITS.exec(text) ?? [""];
+  return [text.slice(all.length), all && marked(mark, what), mark, what];
+};
+
 /** A list, and the ones inside it. */
 function list(lines) {
   const items = [];
   for (const { text } of lines) {
-    const [, pad, mark, said] = /^(\s*)(-|\d+\.)\s+(.*)$/.exec(text) ?? [];
-    if (mark) items.push({ depth: pad.length, mark, said });
-    else if (items.length) items.at(-1).said += ` ${text.trim()}`;
+    const [, pad, mark, whole] = /^(\s*)(-|\d+\.)\s+(.*)$/.exec(text) ?? [];
+    if (mark) {
+      const [said, when] = waiting(whole);
+      items.push({ depth: pad.length, mark, said, when });
+    } else if (items.length) items.at(-1).said += ` ${text.trim()}`;
   }
   let at = 0;
   const level = (depth) => {
     const tag = items[at].mark === "-" ? "ul" : "ol";
     let html = `<${tag}>`;
     while (at < items.length && items[at].depth >= depth) {
-      const { said, depth: own } = items[at++];
-      html += `<li><span>${inline(said)}</span>${items[at]?.depth > own ? level(items[at].depth) : ""}</li>`;
+      const { said, depth: own, when } = items[at++];
+      html += `<li${when}><span>${inline(said)}</span>${items[at]?.depth > own ? level(items[at].depth) : ""}</li>`;
     }
     return `${html}</${tag}>`;
   };
@@ -144,20 +196,24 @@ const cells = (row) =>
     .split(/(?<!\\)\|/)
     .map((cell) => cell.trim().replaceAll("\\|", "|"));
 function table(lines, span) {
-  const [head, , ...rows] = lines.map(({ text }) => text),
-    row = (text, tag, n) =>
-      `<tr>${cells(text)
+  const [first, , ...rows] = lines.map(({ text }) => text),
+    // The mark of its first cell is for the row, and in the head, for it all.
+    [head, whole] = waiting(first.replace(/^\|\s*/, "")),
+    row = (text, tag, n) => {
+      const [own, when] = waiting(text.replace(/^\|\s*/, ""));
+      return `<tr${when}>${cells(own)
         .map((cell) => {
           const said = n === undefined ? cell : atLevel(cell, n);
           return `<${tag}>${inline(said)}</${tag}>`;
         })
         .join("")}</tr>`;
+    };
   const body = span
     ? Array.from({ length: span[1] - span[0] + 1 }, (_, i) =>
         rows.map((r) => row(r, "td", span[0] + i)).join(""),
       )
     : rows.map((r) => row(r, "td"));
-  return `<div class="tabla"><table><thead>${row(head, "th")}</thead><tbody>${body.join("")}</tbody></table></div>`;
+  return `<div class="tabla"${whole}><table><thead>${row(head, "th")}</thead><tbody>${body.join("")}</tbody></table></div>`;
 }
 /** A cell of a table by levels, with `n` worth one of them. */
 const atLevel = (cell, n) =>
@@ -167,17 +223,19 @@ const atLevel = (cell, n) =>
 function blocks(lines, page, when) {
   const html = [];
   let held = [],
-    kind = "";
+    kind = "",
+    open = ""; // the recipe that waits
   const put = () => {
     if (!held.length) return;
-    html.push(
-      kind === "list"
-        ? list(held)
-        : kind === "table"
-          ? table(held)
-          : `<p>${inline(held.map((l) => l.text.trim()).join(" "))}</p>`,
-    );
+    if (kind === "text") {
+      const [said, own] = waiting(held.map((l) => l.text.trim()).join(" "));
+      html.push(`<p${own}>${inline(said)}</p>`);
+    } else html.push(kind === "list" ? list(held) : table(held));
     held = [];
+  };
+  const shut = () => {
+    if (open) html.push("</div>");
+    open = "";
   };
   for (const line of lines) {
     const { text } = line,
@@ -186,9 +244,18 @@ function blocks(lines, page, when) {
       put();
       kind = "";
       if (title) {
-        const id = slug(title);
-        page.recipes.push({ id, title, when });
-        html.push(`<h3 id="${id}">${inline(title)}</h3>`);
+        shut();
+        const [name, own, ...mark] = waiting(title),
+          id = slug(name);
+        page.recipes.push({
+          id,
+          ...(own && { mark }),
+          title: name,
+          when,
+        });
+        if (own) html.push(`<div${own}>`);
+        open = own;
+        html.push(`<h3 id="${id}">${inline(name)}</h3>`);
       }
       continue;
     }
@@ -204,6 +271,7 @@ function blocks(lines, page, when) {
     held.push(line);
   }
   put();
+  shut();
   return html.join("");
 }
 function words(lines, page, when) {
@@ -229,7 +297,7 @@ function words(lines, page, when) {
 const ROWS = 8;
 const folded = (html) =>
   html.replace(
-    /(?:<p>((?:(?!<\/p>)[^])*):<\/p>)?(<div class="tabla">(?:(?!<\/div>)[^])*<\/div>)/g,
+    /(?:<p>((?:(?!<\/p>)[^])*):<\/p>)?(<div class="tabla"[^>]*>(?:(?!<\/div>)[^])*<\/div>)/g,
     (all, title = "La tabla completa", table) =>
       table.split("<tr>").length - 2 > ROWS
         ? `<details class="tuck"><summary>${title}</summary>${table}</details>`
@@ -240,7 +308,13 @@ const joined = (parts) =>
   parts
     .reduce((all, part) => {
       const last = all.at(-1);
-      if (last && last.when === part.when && !last.mine && !part.mine)
+      if (
+        last &&
+        last.when === part.when &&
+        last.until === part.until &&
+        !last.mine &&
+        !part.mine
+      )
         last.html += part.html;
       else all.push({ ...part });
       return all;
@@ -284,7 +358,9 @@ export function handwritten(text, section) {
 }
 
 /** What a number between braces has to ask, or it is one written by hand. */
-const ASKS = /\b(?:regla|codigo|precio|nivel|centro)\(|\bnegocios\b/;
+const ASKS = new RegExp(
+  `\\b(?:regla|codigo|precio|nivel|centro)\\(|\\b(?:negocios|${OWN.join("|")})\\b`,
+);
 
 /** What is given by the hour or by the day is more in a faster world, and only
  * whoever writes knows which one is. So it is asked wherever the words say it,
@@ -298,8 +374,9 @@ const tokens = (text) =>
     .map(([, inside]) => inside.trim())
     .filter(
       (inside) =>
-        !/^(?:fijo|ir|[Pp]ide)\s|^precio\(|^n$/.test(inside) &&
-        !TIMED.test(inside),
+        !/^(?:fijo|ir|[Pp]ide|rige|hasta|tierras)\s|^precio\(|^n$/.test(
+          inside,
+        ) && !TIMED.test(inside),
     );
 const paced = (inside) => RATE.test(inside);
 /** Whether there are numbers and none of them says that it goes by the hour. */
@@ -364,9 +441,95 @@ function unpaced(lines) {
   return wrong;
 }
 
+// What the revision brings ----------------------------------------------------------
+/** The rules that only count since it begins, or since its fights do, and the
+ * words that are only said of them. Whatever asks for one or says the other
+ * tells so, or people would read it as something that is already there. */
+const NEWS = {
+  revision: {
+    rules: [
+      [500, 511],
+      [520, 524],
+      [530, 537],
+      [600, 615],
+      [630, 657],
+      [720, 724],
+      [728, 729],
+    ],
+    words:
+      /metr[óo]polis?|(?<!\p{L})(?:pactos?|tributos?|lealtad|obras? mayor(?:es)?|g[ée]neros?|efectos de ultramar|tasajo|oficio de la tierra|rezagados?|pasos? de (?:r[íi]o|la cordillera))(?!\p{L})|\]\((?:caminos|pasos)[)#]/iu,
+  },
+  pelea: {
+    rules: [
+      [550, 569],
+      [580, 599],
+      [726, 727],
+    ],
+    words:
+      /(?<!\p{L})(?:hostig\p{L}+|(?:salir|sal[íe]s?|salen|salga) al cruce|escoltas?|(?:a?sitia|asedia|sublev|capitul)\p{L}*|cercos?|pueblos? libres?)(?!\p{L})|\]\((?:sitio|conquista|capital)[)#]/iu,
+  },
+};
+/** What a line says of them, and there is nothing that tells when it counts.
+ * `waited` is what the page waits for, or nothing. */
+function unsaid(lines, waited) {
+  const wrong = [];
+  let recipe, // what the recipe waits for, or the table, or the item above
+    table,
+    items = [];
+  for (const { n, text } of lines) {
+    const title = /^(#{2,3})\s+/.exec(text)?.[1],
+      row = text.startsWith("|"),
+      [, pad, item] = /^(\s*)(-|\d+\.)\s/.exec(text) ?? [],
+      [, , mark, what] = waiting(
+        text.replace(/^[\s|]*(?:(?:-|\d+\.|###)\s+)?/, ""),
+      ),
+      own = mark && { mark, what };
+    if (title) {
+      recipe = own;
+      items = [];
+    }
+    if (!row) table = undefined;
+    else if (table === undefined) table = own ?? null;
+    if (item) {
+      items = items.filter(({ depth }) => depth < pad.length);
+      if (own) items.push({ ...own, depth: pad.length });
+    } else if (text.trim()) items = [];
+    const marks = [own, recipe, table, ...items].filter(Boolean);
+    if (mark === "rige" && waited === what)
+      wrong.push(
+        `${n}: la página entera ya dice «rige: ${waited}»: sin esta marca se lee antes, con su cartel`,
+      );
+    for (const [stage, { rules, words }] of Object.entries(NEWS)) {
+      // The fights open after the revision has begun.
+      const covers = (on) => on === "pelea" || on === stage;
+      if (covers(waited) || marks.some((m) => covers(m.what))) continue;
+      const asked = [...text.matchAll(/\bregla\(\s*(\d+)/g)].find(([, r]) =>
+          rules.some(([from, to]) => r >= from && r <= to),
+        )?.[0],
+        said = words.exec(text.replace(/\{[^{}]*\}/g, " "))?.[0];
+      if (asked || said)
+        wrong.push(
+          `${n}: «${asked ? `${asked})` : said}» es de la revisión: la página lleva «rige: ${stage}», o este renglón empieza con {rige ${stage}}`,
+        );
+    }
+  }
+  return wrong;
+}
+
+const BLOCKS = ["arbol", "niveles", "tuyo", "desde", "hasta"];
 /** One page, out of what somebody wrote. */
 export function compile(id, written) {
-  const page = { id, sections: [], recipes: [], words: [], wrong: [] },
+  const page = {
+      ...{ id, sections: [], recipes: [], words: [], wrong: [] },
+      // Only for whoever writes: see clean().
+      fixed: [
+        ...new Set(
+          [...written.matchAll(/\{fijo\s+([^{}]+)\}/g)].map(([, v]) =>
+            v.trim(),
+          ),
+        ),
+      ],
+    },
     lines = written.split(/\r?\n/).map((text, i) => ({ n: i + 1, text })),
     wrong = (n, what) => page.wrong.push(`${n}: ${what}`);
   let at = 1;
@@ -377,9 +540,12 @@ export function compile(id, written) {
         [, name, value] = /^(\w+):\s*(.*)$/.exec(text) ?? [];
       if (!FIELDS.includes(name)) wrong(n, `no se entiende «${text}»`);
       else page[name] = value.trim();
-      if (["titulo", "resumen"].includes(name))
-        for (const number of handwritten(value))
-          wrong(n, `«${number}» está escrito a mano`);
+      if (!["titulo", "resumen"].includes(name)) continue;
+      for (const number of handwritten(value))
+        wrong(n, `«${number}» está escrito a mano`);
+      // They are read as they are, in the cover and in a search.
+      if (/[[\]{}*]/.test(value))
+        wrong(n, `«${name}» va sin enlaces ni negritas`);
     }
   for (const name of FIELDS.slice(0, 3))
     if (!page[name]) wrong(1, `falta «${name}»`);
@@ -394,8 +560,8 @@ export function compile(id, written) {
   let section, // { name, parts }
     block = null, // what is between ::: and :::
     loose = [];
-  const add = (html, { when, mine } = {}) => {
-    if (html) section.parts.push({ html, when, mine });
+  const add = (html, { when, mine, until } = {}) => {
+    if (html) section.parts.push({ html, when, mine, until });
   };
   const build = (own, when) =>
     section.name === WORDS ? words(own, page, when) : blocks(own, page, when);
@@ -430,7 +596,10 @@ export function compile(id, written) {
       if (block) wrong(n, "un bloque no puede ir adentro de otro");
       flush();
       block = { kind: fence[1], of: resolved(fence[2]), n, lines: [] };
-      if (!["arbol", "niveles", "tuyo", "desde"].includes(block.kind))
+      if (
+        ![...BLOCKS, ...Object.keys(DRAWN)].includes(block.kind) ||
+        (block.kind === "hasta" && !block.of)
+      )
         wrong(n, `no hay un bloque «${block.kind}»`);
       continue;
     }
@@ -440,7 +609,12 @@ export function compile(id, written) {
         continue;
       }
       const own = block.lines.filter((l) => l.text.trim());
-      if (!own.length) wrong(block.n, "el bloque está vacío");
+      const draw = DRAWN[block.kind];
+      if (draw) {
+        if (own.length) wrong(block.n, "esto sale de las reglas: va vacío");
+        if (!drawn.has(block.kind)) drawn.set(block.kind, draw());
+        for (const { html, ...when } of drawn.get(block.kind)) add(html, when);
+      } else if (!own.length) wrong(block.n, "el bloque está vacío");
       else if (block.kind === "arbol")
         add(`<div class="arbol">${list(own)}</div>`);
       else if (block.kind === "niveles") {
@@ -452,6 +626,7 @@ export function compile(id, written) {
         const when = block.kind === "desde" ? block.of : undefined;
         add(build(block.lines, when), {
           when,
+          until: block.kind === "hasta" ? block.of : undefined,
           mine: block.kind === "tuyo" || undefined,
         });
       }
@@ -466,7 +641,7 @@ export function compile(id, written) {
       );
     for (const [token, inside] of text.matchAll(/\{([^{}]+)\}/g))
       if (
-        !/^\s*(?:fijo|ir|[Pp]ide)\s/.test(inside) &&
+        !/^\s*(?:fijo|ir|[Pp]ide|rige|hasta|tierras)\s/.test(inside) &&
         !ASKS.test(inside) &&
         !(block?.kind === "niveles" && /\bn\b/.test(inside))
       )
@@ -474,6 +649,11 @@ export function compile(id, written) {
           n,
           `${token} no le pregunta a nadie: si no es una regla, va con «fijo»`,
         );
+    const [, , mark, what] = waiting(
+      text.replace(/^[\s|]*(?:(?:-|\d+\.|###)\s+)?/, ""),
+    );
+    if (mark && !STAGES.includes(what))
+      wrong(n, `«${mark}» es ${STAGES.join(" o ")}`);
     for (const [, file, name, place] of text.matchAll(CODE))
       try {
         constant(file, name, place && Number(place));
@@ -484,7 +664,10 @@ export function compile(id, written) {
   }
   flush();
   if (block) wrong(block.n, "falta cerrar el bloque con :::");
-  page.wrong.push(...unpaced(lines.slice(at + 1)));
+  page.wrong.push(
+    ...unpaced(lines.slice(at + 1)),
+    ...unsaid(lines.slice(at + 1), page.rige),
+  );
   for (const s of page.sections) s.parts = joined(s.parts);
   const empty = (name) =>
     !page.sections.find((s) => s.name === name)?.parts.length;
@@ -500,6 +683,8 @@ export function compile(id, written) {
 /** All the pages, in the order of the cover. */
 export function pages(folder = FOLDER) {
   sources.clear();
+  drawn.clear();
+  engine = null;
   return readdirSync(folder)
     .filter((name) => name.endsWith(".md") && name !== "LEEME.md")
     .map((name) =>
@@ -528,13 +713,16 @@ export function faults(all, rule) {
     const say = (what) => wrong.push(`${page.id}.md: ${what}`);
     for (const on of [null, mine]) {
       const book = reader({ pages: all, rule, mine: on });
-      for (const { html, when } of page.sections.flatMap((s) => s.parts)) {
+      for (const { html, until, when } of page.sections.flatMap(
+        (s) => s.parts,
+      )) {
         for (const [token, inside] of html.matchAll(/\{([^{}]+)\}/g))
           try {
             const said = book.say(inside);
             if (on) continue;
             if (/undefined|NaN|Infinity/.test(said) || said === "")
-              if (!/^\s*ir\s/.test(inside)) say(`${token} no dice nada`);
+              if (!/^\s*ir\s/.test(inside) && !OWN.includes(inside))
+                say(`${token} no dice nada`);
             if (
               /^(0(?![\d,])|-)/.test(said) &&
               !/(?:nivel|centro)\(|^\s*fijo/.test(inside)
@@ -544,11 +732,11 @@ export function faults(all, rule) {
             if (on || !/nivel|centro/.test(inside))
               say(`${token}: ${err.message}`);
           }
-        if (when && !on)
+        for (const day of on ? [] : [when, until].filter(Boolean))
           try {
-            book.count(when);
+            book.count(day);
           } catch (err) {
-            say(`desde ${when}: ${err.message}`);
+            say(`desde o hasta ${day}: ${err.message}`);
           }
         if (!on)
           for (const [, to] of html.matchAll(/data-cartilla="([^"]+)"/g)) {
@@ -569,7 +757,7 @@ export function faults(all, rule) {
 
 /** The book without what is wrong, which is only for whoever writes it. */
 export const clean = (all = pages()) =>
-  all.map(({ wrong: _, ...page }) => page);
+  all.map(({ fixed: _, wrong: __, ...page }) => page);
 /** What anybody may have: nothing of what begins later in a season. */
 export const bound = (all = clean()) => begun(all, () => false);
 /** Whether there is something for later, which only the server has. */
@@ -604,11 +792,7 @@ export const cartilla = ({ read = clean, sheet = "" } = {}) => ({
 });
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const { rulebook } = await import("../src/game.js"),
-    rule = rulebook(
-      new WebAssembly.Module(readFileSync(new URL("reglas/engine.wasm", ROOT))),
-    ),
-    asked = process.argv.slice(2).map((path) => basename(path, ".md")),
+  const asked = process.argv.slice(2).map((path) => basename(path, ".md")),
     all = pages(),
     book = reader({ pages: all, rule });
   for (const id of asked) {
@@ -627,7 +811,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         .replaceAll("&amp;", "&"),
     );
   }
-  const wrong = faults(all, rule).filter(
+  const wrong = [...faults(all, rule), ...unlisted(all)].filter(
     (w) => !asked.length || asked.some((id) => w.startsWith(`${id}.md`)),
   );
   console.log(

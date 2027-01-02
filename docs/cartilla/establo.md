@@ -36,13 +36,13 @@ Comen pasto, que lo dan las chacras y sobre todo las vaquerías. Si no alcanza, 
 
 Si falta comida, dejan de criar y se pierde el {codigo(reglas/establo, STRAY) | % por hora} por hora. Con menos de {regla(274)} caballos y pasto libre, se amansa un cimarrón cada {redondo(1 / regla(275)) | horas}, tengas establo o no.
 
-Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla).
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla).
 
 ::: niveles 1 5
 
-| Nivel               | Lugar para más de cada animal | Los jinetes tardan menos en el camino |
-| ------------------- | ----------------------------- | ------------------------------------- |
-| {regla(725, 2) + n} | {regla(724, establo, n, 0)}   | {regla(724, establo, n, 1) \| %}      |
+| {rige revision} Nivel | Lugar para más de cada animal | Los jinetes tardan menos en el camino |
+| --------------------- | ----------------------------- | ------------------------------------- |
+| {regla(725, 2) + n}   | {regla(724, establo, n, 0)}   | {regla(724, establo, n, 1) \| %}      |
 
 :::
 

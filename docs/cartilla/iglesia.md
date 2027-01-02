@@ -39,15 +39,15 @@ Hay {regla(140)} lugares en el mapa: conventos, santuarios, parroquias y misione
 | Los malones se ven       | {regla(150, 2) \| horas} antes                                                                                                |
 | Llega más gente          | {codigo(reglas/poblacion, DRAW, 1) \| %}                                                                                      |
 
-**Misión cercana.** A {regla(654, 1)} leguas o menos de Itatí o de Yaguarón, pueblos guaraníes, la gente llega un {regla(654) | %} más rápido.
+{rige revision} **Misión cercana.** Si tu pueblo está a {regla(654, 1)} leguas o menos de Itatí o de Yaguarón, pueblos guaraníes, la gente llega un {regla(654) | %} más rápido, tengas el trato que tengas.
 
-**La iglesia.** Una capilla terminada puede crecer con [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Sigue ayudando como capilla y además sube la [lealtad](lealtad):
+{rige revision} **La iglesia.** Una capilla terminada puede crecer con [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Sigue ayudando como capilla y además sube la [lealtad](lealtad):
 
 ::: niveles 1 5
 
-| Obra mayor | Lealtad de más         |
-| ---------- | ---------------------- |
-| {n}        | {regla(724, 31, n, 0)} |
+| {rige revision} Obra mayor | Lealtad de más         |
+| -------------------------- | ---------------------- |
+| {n}                        | {regla(724, 31, n, 0)} |
 
 :::
 

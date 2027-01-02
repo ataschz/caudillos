@@ -37,14 +37,14 @@ Mientras te dure la protección de bienvenida no pagás nada, aunque ya hayas fi
 
 ### Cómo terminar un pacto
 
-1. Abrí **Pactos** y tocá **Terminar el pacto**.
+1. Abrí **Pactos** y tocá **Terminar el pacto**. {ir pueblo}
 2. Un chasqui le lleva el aviso. El pacto termina con el primer aviso que llegue. Si [retienen](cruce) al tuyo, la denuncia del otro sigue su camino.
 
 Si no conocés ningún pueblo suyo, no sale nadie: se entera en el momento y el pacto termina ahí.
 
 ### Cómo traicionar
 
-1. Tocá un pueblo suyo y elegí **Romper el pacto y atacar**.
+1. Tocá un pueblo suyo y elegí **Romper el pacto y atacar**. {ir mapa}
 2. Mandá la tropa. El pacto se rompe en ese momento y el otro se entera.
 
 No hay castigo, pero queda a la vista de todos en tu ficha. La tropa que se prestaron vuelve a casa.
@@ -60,6 +60,11 @@ No hay castigo, pero queda a la vista de todos en tu ficha. La tropa que se pres
 | Tributo que podés ofrecer                           | {regla(533, 0) \| %}, {regla(533, 1) \| %} o {regla(533, 2) \| %} de lo que producís |
 | Lo más que recibís por día en tributos, entre todos | Lo que producís en {regla(537, 1, 24) \| horas fijos}                                |
 | Chance de que un espía vea cada uno                 | {regla(536) \| %}                                                                    |
+
+::: tuyo
+{mis_pactos}
+
+:::
 
 ## Palabras
 
