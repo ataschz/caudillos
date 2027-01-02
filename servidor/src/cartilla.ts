@@ -3,6 +3,7 @@ import { latePage, news } from "../../juego/portada/imprenta.js";
 import type { Bindings } from "./cuentas";
 import { rule } from "./motor";
 import { isOpen, type Realm, seasons } from "./mundos";
+import { stageOf } from "./revision";
 
 // The part of the Cartilla that begins during a season. Neither the game nor the
 // site have it, because whatever they carry can be read. It is only here, and it
@@ -33,12 +34,24 @@ const book = (realms: Realm[]) => ({
 });
 
 /** /api/dominios/cartilla?mundo=uno&ver=hojas, for the game, or ver=hoja, with
- * its pagina, and ver=buscar, for the public pages. */
+ * its pagina, and ver=buscar, for the public pages. With ver=rige, and no world,
+ * whether the rules of the revision count already: never when they will. */
 export function leaflet({ searchParams }: URL, env: Bindings): Response {
   const now = Date.now();
+  const want = searchParams.get("ver") ?? "";
+  if (want === "rige") {
+    return Response.json(
+      { estado: stageOf(env, now) },
+      {
+        headers: {
+          "Cache-Control": KEPT,
+          "X-Content-Type-Options": "nosniff",
+        },
+      }
+    );
+  }
   const realms = opened(env, now);
   const realm = realms.find(({ id }) => id === searchParams.get("mundo"));
-  const want = searchParams.get("ver") ?? "";
   const text =
     realm &&
     news(book(realms), dayIn(realm, now), {
