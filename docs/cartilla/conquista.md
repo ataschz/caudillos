@@ -3,7 +3,7 @@ titulo: La conquista
 grupo: guerra
 orden: 50
 resumen: Qué pasa cuando un pueblo se subleva, quién se lo queda y cómo seguís si te quedaste sin ninguno.
-buscar: conquistar, sublevación, sublevarse, pueblo libre, obsequio, guarnición, ruinas, último pueblo
+buscar: conquistar, tomar un pueblo, pueblo tomado, recuperar, sublevación, sublevarse, pueblo libre, obsequio, guarnición, ruinas, último pueblo
 rige: pelea
 ---
 

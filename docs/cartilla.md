@@ -54,7 +54,7 @@ Quién lo decide es el servidor, con la misma fecha que usa todo el juego. Adent
 
 ## Cuánto pesa y qué queda sin conexión
 
-- Dentro del juego se baja al abrirla por primera vez: unos 43 KB comprimidos, con todas las páginas.
+- Dentro del juego se baja al abrirla por primera vez: unos 75 KB comprimidos, con todas las páginas.
 - Cada página pública pesa unos 22 KB sin comprimir y se lee sin JavaScript. La búsqueda se baja al tocar el buscador.
 - Lo que se leyó, adentro o afuera, queda guardado en el navegador y se abre sin conexión. De cada página hay una sola copia, la última, aunque el enlace haya venido con algo agregado. La pantalla de «No hay señal» ofrece leerla si hay algo guardado. Con conexión siempre se pide la versión nueva.
 

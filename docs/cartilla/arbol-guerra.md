@@ -35,8 +35,7 @@ Una pelea se gana antes de salir: sabiendo qué tiene el otro, con la tropa que 
   - {hasta pelea} [Atacar una ciudad](ciudades): pasa a tu facción
   - {rige pelea} [Sitiar](sitio) un pueblo o una [ciudad](ciudades): no entra ni sale nada
     - Cerco cerrado: la [lealtad](lealtad) de adentro baja sola
-      - En {fijo 0} se subleva
-        - [Te lo quedás](conquista) con el obsequio y la guarnición
+      - En {fijo 0} se subleva, y [te lo quedás](conquista) con el obsequio y la guarnición
     - Asalto: entrás a pelear, y si ganás baja de golpe
     - Capitulación: paga o da un tributo, y te vas
   - {rige pelea} Las [metrópolis](metropolis) no se sitian

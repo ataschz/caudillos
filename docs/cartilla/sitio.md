@@ -3,7 +3,7 @@ titulo: El sitio
 grupo: guerra
 orden: 40
 resumen: Rodear un pueblo hasta que se rinda o se subleve, y cómo resistir cuando te rodean.
-buscar: sitio, sitiar, sitiado, asedio, asediar, cerco, cercar, rodear, rendir, rendición, campamento, asalto, refuerzos, socorrer, levantar el sitio
+buscar: sitio, sitiar, sitiado, asedio, asediar, cerco, cercar, rodear, rendir, rendición, campamento, asalto, refuerzos, socorrer, socorro, levantar el sitio, capitular, rescate, pagar para que se vayan
 rige: pelea
 ---
 

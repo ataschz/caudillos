@@ -44,7 +44,7 @@ Cada pueblo tuyo arranca en {regla(504, 0)} de [lealtad](lealtad). Todo lo que e
 - Lo que se descuida
   - Un pueblo sin atender: hasta −{0 - regla(500, 13, 9999)}
   - Tener muchos [pueblos](fundar): hasta −{0 - regla(500, 12, 99)}
-- {rige pelea} En un [sitio](sitio) no cuenta nada de eso
+- {rige pelea} Mientras lo [sitian](sitio)
   - Baja hora por hora, y en {fijo 0} el pueblo se subleva
 - Lo que ganás
   - Con {fijo 100}, las [obras](campo) y los [negocios](negocios) rinden {regla(501, 100) - 1 | %} más. Con {fijo 0}, {1 - regla(501, 0) | %} menos
