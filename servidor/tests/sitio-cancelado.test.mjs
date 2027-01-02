@@ -11,6 +11,7 @@ import {
   town,
 } from "./cerco.mjs";
 import { seat } from "./past.mjs";
+import { host } from "./unidades.mjs";
 
 // A fight of a siege may end with no winner, because somebody is not there any
 // more. Whoever went to it, also those who were lent, goes back once and to
@@ -27,6 +28,8 @@ const rows = [
   town(3, 2, [11, 9, 8, 0, 0], RICH),
   town(4, 3, [400, 300, 50, 0, 0], RICH),
 ];
+// The three arms, two places for what rolls and the eleven units.
+const NOBODY = new Array(16).fill(0);
 const json = (value) => JSON.stringify(value);
 const camp = (place, who, troops, trip = {}) => [
   "INSERT INTO campamento (town,owner,origin,troops,hero,food,at,since,loot,waits,trip) VALUES (?1,?2,?3,?4,0,1e9,?5,?5,'[0,0,0,0,0]',0,?6)",
@@ -62,7 +65,7 @@ function census({ battle, campamento, march, town: towns }) {
   const all = {};
   const add = (owner, troops, sign = 1) => {
     if (owner?.startsWith("persona-")) {
-      all[owner] = plus(all[owner] ?? [0, 0, 0, 0, 0], troops, sign);
+      all[owner] = plus(all[owner] ?? NOBODY, troops, sign);
     }
   };
   for (const { owner, troops } of [...towns, ...march, ...campamento]) {
@@ -89,8 +92,11 @@ const without = (all, gone) =>
   );
 
 /** A siege with soldiers of a friend, in which an hour takes an hour. It may be
- * of a city that somebody rules. */
-async function world(t, { city, more = [] } = {}) {
+ * of a city that somebody rules, and each of them may bring others. */
+async function world(
+  t,
+  { city, inside = INSIDE, led = LED, more = [], others = LENT } = {}
+) {
   const all = await open(t, { factions: FACTIONS, rows, rush: 1, since: LONG });
   const { ask, edit, peek } = all;
   const tables = async () => (await peek("respaldo")).data.tables;
@@ -100,11 +106,11 @@ async function world(t, { city, more = [] } = {}) {
   await edit(
     pact(0, 2),
     siege(place.id, place),
-    camp(place.id, 0, LED),
-    camp(place.id, 2, LENT, lent),
+    camp(place.id, 0, led),
+    camp(place.id, 2, others, lent),
     [
       "UPDATE town SET owner='persona-1', troops=? WHERE id=?",
-      [json(INSIDE), place.id],
+      [json(inside), place.id],
     ],
     still(place.id, 90),
     ...more
@@ -197,6 +203,49 @@ for (const [who, name] of [
     assert.deepEqual(await count(), before);
     await leave(who);
     await settled(before, who);
+  });
+}
+
+// As many of each unit as of no other, and different for each caudillo, so that
+// nobody may take the place of another one.
+const each = (from) =>
+  Object.fromEntries(
+    Array.from({ length: 11 }, (_, n) => [20 + n, from + 2 * n])
+  );
+const UNITS = {
+  inside: host([8, 6, 4], each(3)),
+  led: host([20, 11, 7], each(4)),
+  others: host([31, 17, 9], each(5)),
+};
+for (const [who, name] of [
+  [0, "whoever leads it"],
+  [1, "whoever is inside"],
+  [2, "whoever lent soldiers"],
+]) {
+  test(`An assault of the eleven units, and ${name} leaves the game`, async (t) => {
+    const { begin, count, leave, settled, storm, tables } = await world(
+      t,
+      UNITS
+    );
+    const before = await count();
+    await storm();
+    assert.deepEqual(sent(await begin(0)), plus(UNITS.led, UNITS.others));
+    assert.deepEqual(await count(), before);
+    await leave(who);
+    if (who === 2) {
+      // And then whoever is inside too, so that there is no winner either.
+      await leave(1);
+    }
+    const gone = who === 2 ? [1, 2] : [who];
+    await settled(before, ...gone);
+    // Each one is in the town they came from, next to those who stayed there.
+    const { town: towns } = await tables();
+    const stayed = { 0: rows[0][1].troops, 2: rows[2][1].troops };
+    const went = { 0: UNITS.led, 2: UNITS.others };
+    for (const n of [0, 2].filter((k) => !gone.includes(k))) {
+      const home = JSON.parse(towns.find((c) => c.id === n + 1).troops);
+      assert.deepEqual(home, plus(went[n], stayed[n]));
+    }
   });
 }
 

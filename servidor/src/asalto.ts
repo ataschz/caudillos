@@ -815,8 +815,7 @@ export class Assaults {
       return;
     }
     // Those who were lent are still counted in their own camps.
-    const lent = this.joined(army([]), band);
-    const own = battle.troops.map((n, k) => n - (lent[k] ?? 0)) as Army;
+    const own = tidy(less(battle.troops, this.joined(army([]), band)));
     const camp = this.siege.book.camp(id);
     if (camp) {
       this.siege.book.store(
