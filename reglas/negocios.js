@@ -46,15 +46,26 @@ export const counters = (levels) =>
 /** What `live` wants to know: all the levels at work, those of each trade, under
  * zero if it is out of the way, and how many people go by. It goes in 128.
  * `finer` is how much more each place gives for its great works, which ask for no
- * more people.
+ * more people. On the plains the Saladero has a place of its own, `salting`, and
+ * is worth what a shop is, never out of the way.
  * @param {Street} town
  * @param {number} traffic
- * @param {number[]} [finer] */
-export function street(town, traffic, finer = []) {
+ * @param {number[]} [finer]
+ * @param {{ level: number, more: number }} [salting] */
+export function street(
+  town,
+  traffic,
+  finer = [],
+  salting = { level: 0, more: 0 },
+) {
   const each = TRADES.slice(1).map((_, n) => working(town, n + 1));
   const sold = each.map((level, n) => {
     const at = town.shops.indexOf(n + 1);
     return level && level * (1 + (finer[at] ?? 0)) * (at < CORNERS ? 1 : -1);
   });
+  if (salting.level > each[SALTING - 1]) {
+    each[SALTING - 1] = salting.level;
+    sold[SALTING - 1] = salting.level * (1 + salting.more);
+  }
   return [each.reduce((a, b) => a + b, 0), ...sold, traffic];
 }

@@ -219,10 +219,9 @@ export class Player {
   landOf(t) {
     return province(t.x, t.y);
   }
-  /** Whether its land has a craft: on the plains there is only dried meat. */
+  /** Whether its land has a craft: on the plains it is the Saladero. */
   craft(t) {
-    const ware = t.region ? rule(630, this.landOf(t)) - 1 : -1;
-    return ware >= 0 && ware !== JERKY;
+    return Boolean(t.region) && rule(630, this.landOf(t)) > 0;
   }
 
   /** What could begin now, from the most wanted to the least. */
@@ -263,13 +262,10 @@ export class Player {
   trade(t) {
     const have = t.shops.map(Math.abs);
     if (t.espera?.trade) have.push(t.espera.trade);
-    // Great works ask for dried meat, and on the plains it comes from there.
-    const dries =
-      this.conducts.some((c) => c.id === "mayores") &&
-      t.region &&
-      rule(630, this.landOf(t)) - 1 === JERKY;
-    const last = dries ? SALTING : this.taste === "armas" ? 7 : 6;
-    const usual = [1, 2, 3, last];
+    // On the plains the Saladero has a place of its own.
+    if (this.craft(t) && rule(630, this.landOf(t)) - 1 === JERKY)
+      have.push(SALTING);
+    const usual = [1, 2, 3, this.taste === "armas" ? 7 : 6];
     // Only a great market has room for the rest.
     const shops = [...new Set([...usual, 7, 6, 5, 4])];
     return shops.find(

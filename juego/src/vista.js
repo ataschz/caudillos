@@ -35,8 +35,8 @@ export const later = (t, { site, level, trade }, doing = []) => ({
 
 /** Everything that stands in a town because of its levels, each thing by its
  * name and place. `rank` is how big the town is taken to be. */
-function standing({ levels, land, shops }, { map, chapel }, rank) {
-  const list = pieces(map, levels, land, chapel, shops, rank),
+function standing({ levels, land, shops }, { map, chapel, craft }, rank) {
+  const list = pieces(map, levels, land, chapel, shops, rank, craft),
     put = (name, [x, z]) => list.push({ name, x, z });
   put(face(5, levels[HOUSES], rank) ?? "comandancia", SITES[HOME]);
   if (levels[STORE]) put("galpon", SITES[STORE]);

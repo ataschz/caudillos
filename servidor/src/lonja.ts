@@ -1,15 +1,19 @@
-import {
-  bale,
-  JERKY,
-  noWares,
-  WARES,
-  type Wares,
-} from "../../reglas/generos.js";
+import { bale, JERKY, noWares, WARES } from "../../reglas/generos.js";
 import { isMetropolis } from "../../reglas/metropolis.js";
 import type { Report } from "../../reglas/partes.js";
 import type { Errand } from "./comercio";
-import { type Drove, drove, priceOf, wholeLoad } from "./establo";
-import { charge, type Depot } from "./generos";
+import {
+  type Drove,
+  drove,
+  type Herd,
+  HORSE,
+  isBeast,
+  lendHerd,
+  MULE,
+  priceOf,
+  wholeLoad,
+} from "./establo";
+import { type Depot, loaded } from "./generos";
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
 import type { Choice } from "./rutas";
@@ -41,16 +45,25 @@ interface Used {
   ware: number;
 }
 interface Merchant {
+  herd: Herd;
   levels: number[];
   res: number[];
   wares: Depot;
 }
 /** What is on its way to a city. */
-interface Cargo {
+interface Cargo extends Drove {
   loot: number[];
   trade: Errand;
-  wares?: Wares;
 }
+/** What may pay for something. Animals, only where rule 647 says so. */
+const COINS: unknown[] = [GOLD, HIDES, HORSE, MULE, DRIED_MEAT];
+/** How much of it there is in a load. */
+const purse = ({ horses = 0, loot, mules = 0, wares }: Cargo, pay: number) =>
+  ({
+    [DRIED_MEAT]: wares?.[JERKY] ?? 0,
+    [HORSE]: horses,
+    [MULE]: mules,
+  })[pay] ?? loot[pay];
 export interface Bourse<T extends Merchant>
   extends Pick<Host, "haste" | "rows" | "write"> {
   /** The chapter of now, as these cities count them. */
@@ -137,17 +150,19 @@ export class Lonja<T extends Merchant> {
   }
 
   /** How many a load will buy, or be sold as. */
-  private units({ loot, trade, wares = noWares() }: Cargo) {
-    const { pay, price = 1, ware = 0 } = trade;
+  private units(cargo: Cargo) {
+    const { trade, wares = noWares() } = cargo;
+    const { hold, pay, price = 1, ware = 0 } = trade;
     if (!pay) {
       return wares[ware];
     }
-    const paid = pay === DRIED_MEAT ? wares[JERKY] : loot[pay];
-    return Math.floor(paid / price + 1e-6);
+    // An animal is worth several, and nobody brings more than they asked for.
+    const paid = Math.floor(purse(cargo, pay) / price + 1e-6);
+    return Math.min(hold ?? paid, paid);
   }
 
   /** Something from another region is sold for gold in a city, or carts go to
-   * buy it with gold, hides or dried meat. */
+   * buy it with gold, hides, dried meat or animals. */
   trade(
     owner: string,
     town: T,
@@ -195,7 +210,7 @@ export class Lonja<T extends Merchant> {
     if (buys) {
       const load = bale(ware, count);
       this.world.haul(town, count);
-      this.take(town, load);
+      this.take(town, { wares: load });
       const trip = { ...choice, wares: load };
       this.world.send(town, { city, price, ware }, only(0, 0), trip, now);
       return;
@@ -217,35 +232,37 @@ export class Lonja<T extends Merchant> {
     now: number
   ) {
     const { chapter, choice, city, count, pay, price, ware } = order;
-    const coin =
-      pay === GOLD || pay === HIDES || pay === DRIED_MEAT
-        ? rule(647, city, ware, chapter, pay)
-        : 0;
+    const coin = COINS.includes(pay)
+      ? rule(647, city, ware, chapter, pay as number)
+      : 0;
     if (!coin) {
       return this.world.refuse("Esa ciudad no acepta eso como pago.");
     }
-    const each = price / (coin as number);
+    const each = price / coin;
     const paid = Math.ceil(each * count - 1e-6);
-    this.world.haul(town, Math.max(paid, count));
-    const inMeat = pay === DRIED_MEAT;
-    if (inMeat) {
-      this.take(town, bale(JERKY, paid));
+    const kind = pay as number;
+    // Animals walk.
+    this.world.haul(town, isBeast(kind) ? count : Math.max(paid, count));
+    const isGood = kind < GOODS;
+    const load = isGood ? {} : drove(kind, paid);
+    if (isGood) {
+      this.world.pay(town, only(kind, paid));
     } else {
-      this.world.pay(town, only(pay as number, paid));
+      this.take(town, load);
     }
     this.world.send(
       town,
       // The carts keep room for what they bring back.
-      { city, hold: count, pay: pay as number, price: each, ware },
-      only(inMeat ? 0 : (pay as number), inMeat ? 0 : paid),
-      { ...choice, wares: inMeat ? bale(JERKY, paid) : undefined },
+      { city, hold: count, pay: kind, price: each, ware },
+      isGood ? only(kind, paid) : only(0, 0),
+      { ...choice, ...load },
       now
     );
   }
 
   /** Out of the store, which is kept without them. */
-  private take(town: T, load: Wares) {
-    const missing = charge(town, load);
+  private take(town: T, load: Drove) {
+    const missing = lendHerd(town, load);
     if (missing) {
       this.world.refuse(missing);
     }
@@ -254,12 +271,8 @@ export class Lonja<T extends Merchant> {
 
   /** The carts get there. Says what they take back with them. If times have
    * changed meanwhile, all that they took. */
-  arrive(
-    owner: string,
-    cargo: Cargo,
-    now: number
-  ): { loot: number[]; wares?: Wares } {
-    const { loot, trade, wares } = cargo;
+  arrive(owner: string, cargo: Cargo, now: number): Drove & { loot: number[] } {
+    const { horses, loot, mules, trade, wares } = cargo;
     const { city, pay, price = 1, ware = 0 } = trade;
     const buys = !pay;
     const told = {
@@ -270,12 +283,13 @@ export class Lonja<T extends Merchant> {
     const most = this.most(city, ware, buys, now);
     const n = this.units(cargo);
     if (this.world.over(now) || !(most && n)) {
+      const all = { horses, loot, mules, wares };
       this.world.report(owner, now, {
         ...told,
-        loot: wholeLoad(loot, { wares }),
+        loot: wholeLoad(loot, all),
         stage: this.world.over(now) ? "quieto" : "cambio",
       });
-      return { loot, wares };
+      return all;
     }
     const room = this.room(this.used(owner, now), city, ware, buys, now);
     this.world.write(
@@ -299,20 +313,17 @@ export class Lonja<T extends Merchant> {
       now
     );
     const spent = buys ? 0 : Math.ceil(n * price - 1e-6);
-    const inMeat = pay === DRIED_MEAT;
+    const isGood = !buys && pay < GOODS;
+    // What was left of whatever they paid with goes back.
+    const change =
+      buys || isGood ? {} : drove(pay, Math.max(0, purse(cargo, pay) - spent));
     const back = {
+      horses: change.horses,
       loot: buys
         ? only(GOLD, Math.floor(n * price + 1e-6))
         : loot.map((v, r) => (r === pay ? Math.max(0, v - spent) : v)),
-      wares: buys
-        ? undefined
-        : bale(ware, n).map(
-            (v, k) =>
-              v +
-              (inMeat && k === JERKY
-                ? Math.max(0, (wares?.[JERKY] ?? 0) - spent)
-                : 0)
-          ),
+      mules: change.mules,
+      wares: buys ? undefined : loaded(bale(ware, n), change.wares),
     };
     this.world.note(buys ? "generos:vendidos" : "generos:comprados", now);
     this.world.report(owner, now, {
@@ -320,8 +331,8 @@ export class Lonja<T extends Merchant> {
       gave: buys
         ? wholeLoad(only(0, 0), { wares })
         : wholeLoad(
-            only(pay, inMeat ? 0 : spent),
-            drove(inMeat ? pay : 0, inMeat ? spent : 0)
+            isGood ? only(pay, spent) : only(0, 0),
+            isGood ? {} : drove(pay, spent)
           ),
       loot: wholeLoad(back.loot, back),
       more: Math.round(more * 10) / 10,
