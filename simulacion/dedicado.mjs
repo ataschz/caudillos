@@ -147,6 +147,8 @@ const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
         p.mood = t.loyalty?.value;
         p.hasGreat = Boolean(t.grand) && !args.includes("--solos");
         p.great = sum(Object.values(t.grand ?? {}));
+        p.whole = Object.values(t.grand ?? {}).filter((n) => n >= 5).length;
+        if (t.jobs.some((j) => j.kind === "mayor")) p.first ??= clock.now;
         // The last that somebody could do: none of the great works is left.
         if (PLACES.every((l, n) => !l || (t.grand?.[n] ?? 0) >= 5))
           p.all ??= clock.now;
@@ -201,6 +203,7 @@ for (let d = 1; d <= days; d++) {
       p.men ?? 0,
       p.mood ?? 0,
       p.great ?? 0,
+      p.whole ?? 0,
     ]);
   // With great works there is something to do until the last day.
   const done = dedicated.every((p) => p.end && (p.all || !p.hasGreat));
@@ -214,6 +217,7 @@ for (let d = 1; d <= days; d++) {
         clase: p.label,
         dias: p.log,
         fin: p.end && (p.end - copy.at) / DAY,
+        mayor: p.first && (p.first - copy.at) / DAY,
         todo: p.all && (p.all - copy.at) / DAY,
       })),
       seco: dry / hours,
@@ -274,13 +278,22 @@ function show(names) {
       row(`${label}: soldados, día ${d}`, (r) =>
         r.dias < d ? "–" : told(of(r).map((p) => p.dias[d - 1][4])),
       );
-    if (runs.some((r) => r.jugadores[0].dias[0].length > 6))
+    if (runs.some((r) => r.jugadores[0].dias[0].length > 6)) {
+      row(`${label}: empiezan la primera obra mayor, día`, (r) => {
+        const l = of(r).flatMap((p) => p.mayor ?? []);
+        return l.length ? `${text(mean(l), 1)} (${l.length})` : "–";
+      });
+      row(`${label}: edificios completos hasta el nivel 15, al final`, (r) => {
+        const l = of(r).map((p) => p.dias.at(-1)[7] ?? 0);
+        return `${text(mean(l), 1)}; el que más, ${Math.max(...l)}`;
+      });
       for (const d of [20, 40, 60, 85])
         row(`${label}: obras mayores hechas, día ${d}`, (r) =>
           r.dias < d
             ? "–"
             : text(mean(of(r).map((p) => p.dias[d - 1][6] ?? 0)), 1),
         );
+    }
     row(`${label}: lealtad, día 20`, (r) =>
       r.dias < 20 ? "–" : told(of(r).map((p) => p.dias[19][5])),
     );

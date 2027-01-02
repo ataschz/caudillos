@@ -63,7 +63,12 @@ export default {
       .filter(
         (b) => b && !b.wares.some(([w]) => w === COCA && !rule(632, land)),
       )
-      .sort((a, b) => lacks(a) - lacks(b))[0];
+      // One that is begun goes first: a town is known for what it finishes.
+      .sort(
+        (a, b) =>
+          Number(b.level > TOP + 1) - Number(a.level > TOP + 1) ||
+          lacks(a) - lacks(b),
+      )[0];
     if (!next) return;
     great[t.id] = Object.fromEntries(next.wares);
     // On the plains the meat is dried only if somebody says so.
