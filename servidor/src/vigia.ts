@@ -240,6 +240,7 @@ export async function forgetOld(db: D1Database, now = Date.now()) {
       )
       .bind(now - KEPT, now - LOOSE),
     db.prepare("DELETE FROM vigia_fallo WHERE at<?").bind(now - KEPT),
+    db.prepare("DELETE FROM vigia_pacto WHERE last<?").bind(now - KEPT),
     db.prepare("DELETE FROM vigia_exenta WHERE until<?").bind(now),
   ]);
 }

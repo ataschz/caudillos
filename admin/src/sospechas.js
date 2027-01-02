@@ -126,9 +126,24 @@ function one(c, all) {
 const person = (p) =>
   `<li><b>${safe(p.caudillo ?? p.name)}</b> ${safe(p.name)} <small>${[civs[p.faction]?.[0] ?? "sin caudillo", `entró el ${when(p.joined)}`, `${fmt(p.minutes)} min y ${count(p.orders, "orden", "órdenes")} en la última semana`].map(safe).join(", ")}</small></li>`;
 
-/** Two accounts of a group that signed a pact, and what one pays to the other. */
-const pact = ({ between, since, tribute }) =>
-  `<li><b>Pacto entre ${between.map(safe).join(" y ")}</b> <small>desde el ${when(since)}${tribute ? `. ${safe(tribute.payer)} paga el ${Math.round(tribute.share * 100)} % de su producción: ${fmt(tribute.took)} recursos hasta ahora` : ""}</small></li>`;
+/** Two accounts that share something and signed a pact, and what one pays to
+ * the other. Whoever surrendered pays without a pact. */
+const between = (p) =>
+  `<b>${p.pact === false ? "Tributo" : "Pacto"} entre ${p.between.map(safe).join(" y ")}</b>`;
+const pays = ({ tribute: t }) =>
+  t
+    ? `${safe(t.payer)} paga el ${Math.round(t.share * 100)} % de su producción: ${fmt(t.took)} recursos hasta ahora`
+    : "";
+const pact = (p) =>
+  `<li>${between(p)} <small>desde el ${when(p.since)}${p.tribute ? `. ${pays(p)}` : ""}</small></li>`;
+
+/** The same as an alert, for somebody of the team to look at. */
+const signed = (
+  p,
+) => `<article data-pact="${p.id}"><small>Comparten ${p.device ? "equipo" : "red"}${p.world ? `, en ${safe(p.world)}` : ""}. Desde el ${when(p.since)}, visto hasta el ${when(p.last)}.</small>
+    <p class="said">${between(p)}</p>
+    ${p.tribute ? `<p>${pays(p)}.</p>` : ""}
+    ${p.decided ? `<p>Lo miró <b>${safe(p.staff)}</b> el ${when(p.decided)}.${p.note ? ` ${safe(p.note)}` : ""}</p>` : `<div class="acts">${field("Qué viste, lo lee solo el equipo")}<button data-looked>Ya lo miré</button></div>`}</article>`;
 
 /** Accounts behind one device or one network, whether there is a case or not. */
 function shared(kind, name, list) {
@@ -156,13 +171,14 @@ const NONE = {
   bans: [],
   lengths: [],
   limit: 0,
+  pacts: [],
   together: [],
   traded: [],
 };
 export function suspectsPage(data) {
   // The page may be newer than the server.
   const all = { ...NONE, ...data };
-  const { alerts, bans, cases, lengths, on, together, traded } = all;
+  const { alerts, bans, cases, lengths, on, pacts, together, traded } = all;
   const write = (c) => one(c, all),
     asks = alerts.filter((a) => a.state === "disputa"),
     others = alerts.filter((a) => a.state !== "disputa"),
@@ -170,14 +186,22 @@ export function suspectsPage(data) {
     appeals = bans.filter(isAppeal),
     running = bans.filter((b) => b.active && !isAppeal(b)),
     over = bans.filter((b) => !b.active),
-    todo = asks.length + appeals.length;
+    fresh = pacts.filter((p) => !p.decided),
+    todo = asks.length + appeals.length,
+    news = todo + fresh.length;
   const of = (...states) => cases.filter((c) => states.includes(c.state)),
     waiting = of("cola");
-  return `<h3>Juego limpio${waiting.length + todo ? ` <b>${waiting.length + todo}</b>` : ""}</h3>
+  return `<h3>Juego limpio${waiting.length + news ? ` <b>${waiting.length + news}</b>` : ""}</h3>
     <p class="since">${on ? "Cuentas que quizá maneja un programa. Las alertas le llegan solas al jugador. Suspender lo decidís vos, queda anotado y se puede levantar." : "El registro está apagado."}</p>
     ${todo ? `<h4>Esperan una respuesta</h4>${asks.map(alert).join("")}${appeals.map(ban).join("")}` : ""}
+    ${fresh.length ? `<h4>Pactos entre cuentas que comparten</h4><p class="since">Quizá alguien pactó con una cuenta propia, o quizá son hermanos. Los jugadores no reciben ningún aviso.</p>${fresh.map(signed).join("")}` : ""}
     ${waiting.length ? waiting.map(write).join("") : on ? '<p class="since">No hay nadie para revisar.</p>' : ""}
-    ${fold("observados", "Con alguna señal, sin alcanzar para revisar", of("observacion"), write)}${fold("resueltos", "Ya revisados", of("confirmado", "descartado"), write)}${fold("suspendidas", "Suspendidas ahora", running, ban)}${fold("alertas", "Alertas mandadas", others, alert)}${fold("terminadas", "Suspensiones terminadas", over, ban)}
+    ${fold("observados", "Con alguna señal, sin alcanzar para revisar", of("observacion"), write)}${fold("resueltos", "Ya revisados", of("confirmado", "descartado"), write)}${fold(
+      "pactos",
+      "Pactos ya mirados",
+      pacts.filter((p) => p.decided),
+      signed,
+    )}${fold("suspendidas", "Suspendidas ahora", running, ban)}${fold("alertas", "Alertas mandadas", others, alert)}${fold("terminadas", "Suspensiones terminadas", over, ban)}
     <details data-fold="suspender"><summary>Suspender otra cuenta</summary>${suspend(lengths)}</details>
     ${together.length ? `<h3>Cuentas que comparten</h3><p class="since">Por sí solo no es una falta: pueden ser hermanos, o vecinos con el mismo proveedor. Lo que dice algo es lo que hacen entre ellas en el juego. Una red con más de doce cuentas no aparece.</p>` : ""}
     ${traded.length ? `<h3>Pueblos que van y vienen</h3><p class="since">Las mismas dos personas se sacaron pueblos más de una vez. Puede ser una guerra larga, o alguien que se los pasa.</p>${fold("traspasos", "Entre quiénes", traded, swap)}` : ""}

@@ -40,9 +40,9 @@ Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayo
 
 ::: niveles 1 5
 
-| Nivel               | Lugar para más de cada animal | Los jinetes se entrenan más rápido |
-| ------------------- | ----------------------------- | ---------------------------------- |
-| {regla(725, 2) + n} | {regla(724, establo, n, 0)}   | {regla(724, establo, n, 1) \| %}   |
+| Nivel               | Lugar para más de cada animal | Los jinetes tardan menos en el camino |
+| ------------------- | ----------------------------- | ------------------------------------- |
+| {regla(725, 2) + n} | {regla(724, establo, n, 0)}   | {regla(724, establo, n, 1) \| %}      |
 
 :::
 

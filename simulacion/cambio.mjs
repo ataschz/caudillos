@@ -282,6 +282,7 @@ async function leaks() {
   const known = seats.find((s) => s.id !== t.owner);
   const user = w.all("SELECT user FROM player WHERE id=?", known.id)[0].user;
   const tells = ["metropolis", "pactos"].filter((k) => seen[k]);
+  if (seen.towns?.some((t) => t.grand)) tells.push("obras mayores");
   shut("la página no recibe nada nuevo", tells.length, tells.join(", "));
   const city = Array.from({ length: 40 }, (_, n) => n + 1).find(
     (c) => rule(640, c) === 1 && rule(645, c, 0, 0, 0) > 0,
