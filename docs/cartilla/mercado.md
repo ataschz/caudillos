@@ -12,6 +12,8 @@ En el mercado cambiás lo que te sobra por lo que te falta, al instante. Siempre
 
 También de ahí salen las carretas: para [mandar](envios), para los [tratos](tratos) y para [comerciar con las ciudades](comercio-ciudades). Si alguien les [sale al cruce](cruce), pueden perder la carga.
 
+Acá se cambian los recursos de siempre. Los [géneros](generos), como la yerba o los tejidos, van por los tratos y por las [metrópolis](metropolis).
+
 ## Cómo hago
 
 ### Cómo cambiar un recurso por otro
@@ -30,7 +32,7 @@ También de ahí salen las carretas: para [mandar](envios), para los [tratos](tr
 
 :::
 
-El [almacén](negocios) mejora el cambio, y nunca pasa de {100 * codigo(reglas/epoca, FAIR)}.
+El [almacén](negocios) mejora el cambio, y algunas [metrópolis](metropolis) también, si tu pueblo está cerca. Nunca pasa de {100 * codigo(reglas/epoca, FAIR)}.
 
 ::: tuyo
 Tu mercado da {100 * regla(20, nivel(mercado))} por cada {fijo 100}.

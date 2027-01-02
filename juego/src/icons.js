@@ -1,3 +1,14 @@
+import {
+  Beef,
+  Cigarette,
+  Coffee,
+  createElement,
+  Leaf,
+  Package,
+  Shirt,
+  Wine,
+} from "lucide";
+import { WARES } from "../../reglas/generos.js";
 import { livery, onColours } from "./pano.js";
 import iconSrc from "../art/iconos.webp";
 import maskSrc from "../art/iconos-divisa.webp";
@@ -160,7 +171,25 @@ export const spot = (name) => {
 /** Painted in art/tropa.webp, side by side. The sheet of icons keeps their
  * renders for the map, where they need the colour of the faction. */
 const TROOPS = ["peon", "lancero", "fusilero", "jinete"];
+/** What comes from each region has no picture of its own yet: a sign, in the
+ * order of reglas/generos.js. */
+const BALES = new Map(
+  [Cigarette, Wine, Coffee, Leaf, Shirt, Beef, Package].map((sign, n) => [
+    WARES[n].name,
+    sign,
+  ]),
+);
+const bales = new Map();
+function crate(name) {
+  if (!bales.has(name))
+    bales.set(
+      name,
+      `<i class="tile genero">${createElement(BALES.get(name), { "stroke-width": 1.7 }).outerHTML}</i>`,
+    );
+  return bales.get(name);
+}
 export function tile(name, civ = -1) {
+  if (BALES.has(name)) return crate(name);
   if (typeof name === "number")
     name = name === 7 && civ % 5 > 2 ? "cuartel_b" : KINDS[name];
   const troop = TROOPS.indexOf(name);

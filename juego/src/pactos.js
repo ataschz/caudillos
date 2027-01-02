@@ -156,7 +156,7 @@ export function diplomacy(on) {
   function tribute({ tributo, user }) {
     if (!tributo) return "";
     const { dio, espera, pago, parte } = tributo;
-    return `<p>${pago ? `Le pagás el ${percent(parte)} de tu producción${begins(espera, pago)}, para que te proteja.` : `Te paga el ${percent(parte)} de su producción${begins(espera)}. Prometiste protegerlo.`}${sum(dio) ? ` Hasta ahora ${pago ? "le diste" : "te dio"}:` : ""}</p>${on.loot(dio)}${!pago ? `<p class="why">Si cae un pueblo de ${safe(user)}, deja de pagarte. Entre todos tus tributos recibís por día, como mucho, lo que producís en ${on.rule(537, 1, 24)} horas.</p>` : ""}`;
+    return `<p>${pago ? `Le pagás el ${percent(parte)} de tu producción${begins(espera, pago)}, para que te proteja.` : `Te paga el ${percent(parte)} de su producción${begins(espera)}. Prometiste protegerlo.`}${sum(dio) ? ` Hasta ahora ${pago ? "le diste" : "te dio"}:` : ""}</p>${on.loot(dio)}${!pago ? `<p class="why">Si cae un pueblo de ${safe(user)}, deja de pagarte. Entre todos tus tributos recibís por día, como mucho, lo que producís en ${on.rule(537, 1, 24)} horas.</p>` : `<p class="why">Entre todos tus tributos nunca se te va más del ${percent(on.rule(534))} de lo que producís.</p>`}`;
   }
   /** How to end it with a word. */
   function farewell(p) {

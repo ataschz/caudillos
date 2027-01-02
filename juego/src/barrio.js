@@ -18,6 +18,7 @@ import {
   STRAIGHT,
   streetway,
   UP,
+  WORKSHOP,
 } from "./plano.js";
 import { land, shore } from "./shore.js";
 
@@ -134,6 +135,7 @@ const TAKEN = [
   [1.9, 16.3 - UP, 2], // the smithy
   [-2, 15.2, 2], // the hospital
   [-17.7, 5.4, 2.1], // the park of artillery
+  [...WORKSHOP, 1.8], // the craft of the land
   ...STALLS.map((n) => [...plot(...SITES[n]), 1.6]), // the shops
   ...HOMES.map((at) => [...at, 1.6]),
   ...LOOKOUTS.map((at) => [...at, 1.1]),

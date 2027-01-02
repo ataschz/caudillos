@@ -10,6 +10,8 @@ buscar: lancero, fusilero, jinete, entrenar, reclutar, cuartel, licenciar, espec
 
 Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Hay {fijo tres}: **lanceros**, **fusileros** y **jinetes**. Cada uno le gana a otro: está en el [árbol de tropas](arbol-tropas).
 
+Cada recluta se lleva un [tejido](generos), y los fusiles vienen de lejos: sin tejidos o lejos de un puerto cuestan algo más de oro.
+
 ## Cómo hago
 
 ### Cómo entrenar soldados
@@ -37,6 +39,8 @@ Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Ha
 | Fusilero | {precio(fusilero)}             | {pide cuartel regla(10, fusilero)} | {regla(9, fusilero, 1) \| segundos} |
 | Jinete   | {precio(jinete)}, y un caballo | {pide cuartel regla(10, jinete)}   | {regla(9, jinete, 1) \| segundos}   |
 
+Los precios son sin el oro de más por ropa o por armas: el cuartel te dice cuánto es en tu pueblo, y [Los géneros](generos) cómo pagar menos.
+
 Cada nivel del cuartel acorta la espera un {(1 - regla(9, lancero, 6) / regla(9, lancero, 1)) / 5 | %}.
 
 | Soldado  | Come por hora                    | Cobra por hora                          | Carga de botín        | Tarda en {fijo 10} leguas              |
@@ -44,6 +48,8 @@ Cada nivel del cuartel acorta la espera un {(1 - regla(9, lancero, 6) / regla(9,
 | Lancero  | {regla(7, lancero) \| por hora}  | {regla(87, lancero) \| por hora} de oro | {regla(11, lancero)}  | {10 * regla(12, lancero) \| segundos}  |
 | Fusilero | {regla(7, fusilero) \| por hora} | {regla(87, fusilero) \| por hora}       | {regla(11, fusilero)} | {10 * regla(12, fusilero) \| segundos} |
 | Jinete   | {regla(7, jinete) \| por hora}   | {regla(87, jinete) \| por hora}         | {regla(11, jinete)}   | {10 * regla(12, jinete) \| segundos}   |
+
+Sin tejidos en el pueblo de donde salió, la tropa cobra {regla(639, 2) | %} más.
 
 Un ejército va al paso del más lento. Por camino se tarda menos.
 

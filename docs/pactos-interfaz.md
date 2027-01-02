@@ -63,6 +63,8 @@ this.embassy.tributes.impose(
 
 - `share` va de 0 a 0,5 (regla 534) y `until` es un momento, o `null` si no termina solo.
 - Se cobra una vez por hora del mundo. Sale de lo que sobra después de comer y pagar sueldos.
+- Entre todos sus tributos nadie paga más de la mitad de lo que produce (regla 534). Si suman más, todos bajan en la misma proporción.
+- Para un pago de una sola vez, `mostReceived(porHora)` de `tributo.ts` dice cuánto es lo más que se recibe en 24 horas, con todos los recursos sumados. En `mundo.ts`, `mostReceived(this.made(id))` lo da para un caudillo. Recibe otras horas como segundo dato.
 - Vale para todos los motivos: no se cobra mientras quien paga tenga la protección de bienvenida, y entre todos sus tributos nadie recibe más que lo que producen sus pueblos (regla 537).
 - `tributes.between(a, b, why)` lo busca en los dos sentidos y `tributes.lift({ payer, payee, why })` lo termina.
 - `embassy.collect(now)` devuelve los que terminaron por fecha. Se llama en `happen()`, en el caso `tribute`: ahí va lo que tenga que pasar cuando vence una capitulación.

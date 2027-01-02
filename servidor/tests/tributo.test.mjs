@@ -19,7 +19,7 @@ import "./workers.mjs";
 // What a pact brings: protection that is paid by the hour, free passage, and
 // spies who hear about it.
 
-const { levy, TRIBUTE } = await import("../src/tributo.ts");
+const { levy, mostReceived, TRIBUTE } = await import("../src/tributo.ts");
 const { hostile, Pacts, PACTS } = await import("../src/pactos.ts");
 const { Embassy } = await import("../src/embajada.ts");
 const rule = await rules();
@@ -230,7 +230,7 @@ test("Nobody pays a tribute while they are protected as a beginner", () => {
     { a: 1000, x: 100, y: 100 },
     { x: 2.5 * HOUR }
   );
-  pay("x", "a");
+  pay("x", "a", 0.3, "capitulacion");
   pay("y", "a");
   embassy.collect(HOUR);
   embassy.collect(2 * HOUR);
@@ -250,10 +250,35 @@ test("All the tributes of somebody together give no more than their own towns", 
   }
   // They asked for 90 in each hour, and may get what they make: 50.
   assert.equal(Math.round(has("a")), 24 * 50);
+  assert.equal(mostReceived(50), 24 * 50);
   // Each one pays less in the same measure, and keeps the rest.
   assert.equal(Math.round(has("x") / has("y")), 2);
   assert.equal(Math.round(has("a") + has("x") + has("y")), 0);
   assert.equal(Math.round(has("b")), 24 * 3, "far from the most");
+});
+
+test("Nobody pays more than half of what they make, whatever it is for", () => {
+  const { embassy, has, pay } = payers({
+    a: 1000,
+    b: 1000,
+    c: 1000,
+    x: 100,
+    y: 100,
+  });
+  pay("x", "a", 0.3);
+  pay("x", "b", 0.2);
+  pay("x", "c", 0.5, "capitulacion");
+  pay("y", "a", 0.3);
+  pay("y", "b", 0.1);
+  embassy.collect(HOUR);
+  assert.deepEqual([has("x"), has("y")].map(Math.round), [-50, -40]);
+  // All of them go down in the same measure.
+  assert.deepEqual(["a", "b", "c"].map(has).map(Math.round), [45, 20, 25]);
+  // With one less, the rest is paid in full.
+  embassy.tributes.lift({ payee: "c", payer: "x", why: "capitulacion" });
+  embassy.collect(2 * HOUR);
+  assert.equal(Math.round(has("x")), -100);
+  assert.equal(Math.round(has("a")), 45 + 60);
 });
 
 test("A map costs the same however many pacts and betrayals there are", () => {
