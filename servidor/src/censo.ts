@@ -1,6 +1,7 @@
 import type { SqlStorage } from "@cloudflare/workers-types";
 import { workAt } from "../../reglas/lugares.js";
 import { stallAt, tradeAt } from "../../reglas/negocios.js";
+import { sum } from "./unidades";
 
 // What the world tells about itself to whoever runs the game. Everything here
 // reads; the few counters are written while the world does something else.
@@ -43,7 +44,6 @@ export interface Folk {
   troops: number;
 }
 
-const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
 /** Settlements from before there was any land have none. */
 const landOf = ({ land }: Ground): number[] =>
@@ -72,7 +72,7 @@ export function recall(sql: SqlStorage, day: string) {
     `SELECT owner,'fundacion',1,0 FROM town WHERE city=0 AND ${mine} GROUP BY owner`,
     // Everybody starts with two works, six lancers and two riflemen.
     `SELECT owner,'construir',1,0 FROM town WHERE ${mine} AND city=0 AND ((SELECT SUM(value) FROM json_each(levels))>2 OR id IN (SELECT town FROM job WHERE kind='obra')) GROUP BY owner`,
-    `SELECT owner,'entrenar',1,0 FROM town WHERE ${mine} AND city=0 AND ((SELECT SUM(value) FROM json_each(troops))>8 OR id IN (SELECT town FROM job WHERE kind='tropa')) GROUP BY owner`,
+    `SELECT owner,'entrenar',1,0 FROM town WHERE ${mine} AND city=0 AND ((SELECT SUM(value) FROM json_each(troops) WHERE key<5)>8 OR id IN (SELECT town FROM job WHERE kind='tropa')) GROUP BY owner`,
     `SELECT owner,'ataque',COUNT(*),0 FROM report WHERE ${mine} AND json_extract(data,'$.kind')='batalla' AND json_extract(data,'$.side')=0 GROUP BY owner`,
     `SELECT owner,'batalla',COUNT(*),0 FROM report WHERE ${mine} AND json_extract(data,'$.kind')='batalla' GROUP BY owner`,
     `SELECT owner,'victoria',COUNT(*),0 FROM report WHERE ${mine} AND json_extract(data,'$.kind')='batalla' AND json_extract(data,'$.won')=1 GROUP BY owner`,

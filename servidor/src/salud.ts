@@ -1,12 +1,15 @@
 import { rule, type Troops } from "./motor";
 import type { Host } from "./pueblos";
+import { joined, regathering, split, sum, written } from "./unidades";
 
 // Those who fell and did not die. They are in their town from that moment, since
 // nobody can attack them on the way: how long they take to get there is part of
 // how long they take to be well. Meanwhile they eat, and neither fight, work nor
 // get paid. Nothing else says who is saved. The numbers are in salud.blood.
 
-export const WARDS = `CREATE TABLE IF NOT EXISTS herido (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, troops TEXT NOT NULL, folk INTEGER NOT NULL, done INTEGER NOT NULL);
+/** Whoever scattered waits here too, with nobody to look after them. */
+export const LOOSE = "loose INTEGER NOT NULL DEFAULT 0";
+export const WARDS = `CREATE TABLE IF NOT EXISTS herido (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, troops TEXT NOT NULL, folk INTEGER NOT NULL, done INTEGER NOT NULL, ${LOOSE});
 CREATE INDEX IF NOT EXISTS herido_town ON herido (town);
 CREATE INDEX IF NOT EXISTS herido_done ON herido (done);`;
 
@@ -17,6 +20,8 @@ export interface Ward {
   /** Neighbours who go back to work, and not to the troops. */
   folk: number;
   id: number;
+  /** 1 if they scattered and are gathering again. */
+  loose: number;
   town: number;
   troops: Troops;
 }
@@ -28,6 +33,8 @@ export interface Hurt {
 /** A bed, for the owner of the town: how many in it are neighbours, if any. */
 export interface Bed extends Hurt {
   folk?: number;
+  /** They only scattered, and come back on their own. */
+  loose?: true;
 }
 /** Towns whose beds are remembered. */
 const MANY = 2000;
@@ -35,7 +42,8 @@ const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
 /** Who is saved of each kind. Together they are never more than the whole army
  * could save, so that a few of each kind do not lose for being few. */
-export function rescued(fell: number[], saved: number): Troops {
+export function rescued(fallen: number[], saved: number): Troops {
+  const fell = split(fallen);
   const all = Math.max(1, total(fell));
   const parts = fell.map((n) => (saved * n) / all);
   const back = parts.map(Math.floor);
@@ -49,7 +57,7 @@ export function rescued(fell: number[], saved: number): Troops {
       left -= 1;
     }
   }
-  return back as Troops;
+  return joined(back);
 }
 
 export class Wards {
@@ -87,15 +95,30 @@ export class Wards {
     return now + road + Math.round((rule(267, level) * 1000) / this.host.haste);
   }
 
-  private admit(town: number, troops: Troops, folk: number, done: number) {
+  private admit(
+    town: number,
+    troops: Troops,
+    folk: number,
+    done: number,
+    loose = 0
+  ) {
     this.write(
       town,
-      "INSERT INTO herido (town,troops,folk,done) VALUES (?,?,?,?)",
+      "INSERT INTO herido (town,troops,folk,done,loose) VALUES (?,?,?,?,?)",
       town,
-      JSON.stringify(troops),
+      written(troops),
       folk,
-      done
+      done,
+      loose
     );
+  }
+
+  /** Militia who scattered and gather again at home. */
+  gather(town: number, troops: Troops, road: number, now: number): Hurt {
+    const until =
+      now + road + Math.round((regathering() * 3_600_000) / this.host.haste);
+    this.admit(town, troops, 0, until, 1);
+    return { n: sum(troops), until };
   }
 
   /** Soldiers who fell. `road` is what it takes to bring them home. */
@@ -106,7 +129,7 @@ export class Wards {
     now: number
   ): Hurt | undefined {
     const { chapel, level, road, where } = care;
-    const n = rule(269, total(fell), level, Number(chapel), where);
+    const n = rule(269, sum(fell), level, Number(chapel), where);
     if (!n) {
       return;
     }
@@ -149,9 +172,10 @@ export class Wards {
 
   /** The same, for its owner. */
   view(town: number): Bed[] {
-    return this.of(town).map(({ done, folk, troops }) => ({
+    return this.of(town).map(({ done, folk, loose, troops }) => ({
       ...(folk && { folk }),
-      n: folk + total(troops),
+      ...(loose ? { loose: true as const } : {}),
+      n: folk + sum(troops),
       until: done,
     }));
   }

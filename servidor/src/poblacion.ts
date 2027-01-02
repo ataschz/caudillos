@@ -51,6 +51,8 @@ export interface Household extends Dependents, Land {
    * then it needs no firewood. See lena.blood. */
   fire: [dawn: number, spared: number];
   folk: Folk;
+  /** Gold that the militia at home does not ask for. */
+  freely?: number;
   /** Lancers, riflemen and riders at home. */
   guard: Three;
   /** Hired hands wanted for each of the goods. */
@@ -68,6 +70,8 @@ export interface Household extends Dependents, Land {
   patience: number;
   people: number;
   room: number;
+  /** Whether its soldiers are veterans, who leave less. */
+  seasoned?: boolean;
   stock: Five;
   /** The shops, as reglas/negocios.js tells them. */
   street: number[];
@@ -185,7 +189,9 @@ export function dwell(h: Household) {
     h.wagons,
     h.name,
     h.beyond,
-    ...new Array(26).fill(0),
+    Number(h.seasoned ?? false),
+    h.freely ?? 0,
+    ...new Array(24).fill(0),
     // Whoever is not known by age yet, or was counted by somebody who did not
     // know about ages, is given the usual one.
     ...Array.from({ length: HEAD - FOLK }, (_, n) => h.folk[n] ?? 0),

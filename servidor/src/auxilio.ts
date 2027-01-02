@@ -1,6 +1,7 @@
 import { rule, type Troops } from "./motor";
 import { appetite } from "./provisiones";
 import type { Host } from "./pueblos";
+import { add, fighters, joined, split, unitsOf, written } from "./unidades";
 
 // Soldiers that a caudillo lends to the town of a friend. They are never among
 // the troops of that town, so its owner cannot send them anywhere: they only
@@ -53,10 +54,7 @@ export type Why =
 
 const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
 export const together = (list: { troops: number[] }[]): Troops =>
-  list.reduce<Troops>(
-    (all, { troops }) => all.map((n, k) => n + troops[k]) as Troops,
-    [0, 0, 0]
-  );
+  list.reduce<Troops>((all, { troops }) => add(all, troops), [0, 0, 0]);
 
 /** Whether nobody asked for them. */
 export const offered = ({ food }: Pick<Guest, "food">) => food !== null;
@@ -76,17 +74,21 @@ export const safeUntil = (
   haste: number
 ) => until - Math.ceil((Math.max(0, road - rule(342)) * HOUR) / haste);
 /** Those who are left after so many hours without anything to eat. */
-export const starved = (troops: number[], hours: number) =>
-  troops.map((n) => Math.round(n * rule(343, Math.max(0, hours))));
+export const starved = (troops: number[], hours: number): number[] => {
+  const left = (n: number) => Math.round(n * rule(343, Math.max(0, hours)));
+  return unitsOf(troops) ? joined(split(troops).map(left)) : troops.map(left);
+};
 
 /** Shares out between several groups what is left of all of them. Each loses in
  * proportion, and those who do not divide go to whoever was owed the most. */
 export function portions(groups: Troops[], left: Troops): Troops[] {
-  const parts = groups.map((): Troops => [0, 0, 0]);
-  for (const kind of [0, 1, 2]) {
-    const all = total(groups.map((g) => g[kind]));
-    const alive = Math.min(all, left[kind]);
-    const owed = groups.map((g) => (alive * g[kind]) / Math.max(1, all));
+  // Each unit loses its own, and so do the common soldiers of each arm.
+  const came = groups.map(split);
+  const parts = came.map((g) => g.map(() => 0));
+  for (const [kind, here] of split(left).entries()) {
+    const all = total(came.map((g) => g[kind]));
+    const alive = Math.min(all, here);
+    const owed = came.map((g) => (alive * g[kind]) / Math.max(1, all));
     for (const [n, part] of owed.entries()) {
       parts[n][kind] = Math.floor(part);
     }
@@ -98,7 +100,7 @@ export function portions(groups: Troops[], left: Troops): Troops[] {
       parts[n][kind] += 1;
     }
   }
-  return parts;
+  return parts.map(joined);
 }
 
 export class Guests {
@@ -120,7 +122,7 @@ export class Guests {
       this.host
         .rows<Guest>("SELECT * FROM auxilio ORDER BY id")
         // An army has places for carts and guns, and these take neither.
-        .map((g) => [g.id, { ...g, troops: g.troops.slice(0, 3) as Troops }])
+        .map((g) => [g.id, { ...g, troops: fighters(g.troops) }])
     );
     return this.known;
   }
@@ -169,7 +171,7 @@ export class Guests {
       town,
       owner,
       origin,
-      JSON.stringify(troops),
+      written(troops),
       since,
       until,
       since + 1,
@@ -212,7 +214,7 @@ export class Guests {
     this.host.write(
       "UPDATE auxilio SET origin=?, troops=?, until=?, due=?, food=?, fed=? WHERE id=?",
       origin,
-      JSON.stringify(troops),
+      written(troops),
       until,
       due,
       food,

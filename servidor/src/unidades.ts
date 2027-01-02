@@ -1,0 +1,244 @@
+import { ARMY, FIRST_UNIT, NAMED } from "../../reglas/unidades.js";
+import { kindOf as placeOf } from "./artilleria";
+import { rule } from "./motor";
+
+// The units: the militia, and those that belong to a land. An army counts them
+// in their arm, like everybody else, and from place 5 on says how many of those
+// are of each unit. Whoever does not look there takes them for common soldiers of
+// the line, and nobody is lost or counted twice: see docs/unidades.md. What each
+// one is worth, costs and does is in reglas/unidades.blood.
+
+const ARMS = 3;
+const SORTS = ARMY - FIRST_UNIT;
+const places = (count: number) => Array.from({ length: count }, (_, n) => n);
+const ALL = places(SORTS);
+/** In which of the three places of an army a unit is counted. */
+let arms: number[] | undefined;
+const armOf = (unit: number) => {
+  arms ??= ALL.map((n) => rule(670, NAMED + n) - 2);
+  return arms[unit];
+};
+const loose = (unit: number) => rule(671, NAMED + unit) > 0;
+
+/** Adds up a list. Those of an army with units are already in their arms, and
+ * are not added again. */
+export const sum = (list: number[]) =>
+  (list.length === ARMY ? list.slice(0, FIRST_UNIT) : list).reduce(
+    (a, b) => a + b,
+    0
+  );
+/** How many of each unit there are, if there is any. */
+export const unitsOf = (troops: number[]): number[] | undefined =>
+  troops.length === ARMY && troops.slice(FIRST_UNIT).some((n) => n > 0)
+    ? troops.slice(FIRST_UNIT)
+    : undefined;
+/** An army without units that it does not have, and with never more of them than
+ * soldiers of their arm. This is how it is kept and sent. */
+export function tidy<T extends number[]>(troops: T): T {
+  const units = unitsOf(troops);
+  if (!units) {
+    return (
+      troops.length === ARMY ? troops.slice(0, FIRST_UNIT) : troops
+    ) as T;
+  }
+  const room = troops.slice(0, ARMS);
+  const fit = units.map((n, unit) => {
+    const some = Math.max(0, Math.min(n, room[armOf(unit)]));
+    room[armOf(unit)] -= some;
+    return some;
+  });
+  return (
+    fit.some(Boolean)
+      ? [...troops.slice(0, FIRST_UNIT), ...fit]
+      : troops.slice(0, FIRST_UNIT)
+  ) as T;
+}
+/** The same as text, to be kept. */
+export const written = (troops: number[]) => JSON.stringify(tidy(troops));
+/** Place by place, with the units of both. */
+function paired<T extends number[]>(
+  a: T,
+  b: number[],
+  join: (one: number, other: number) => number
+): T {
+  const size = b.length === ARMY ? ARMY : a.length;
+  return places(size).map((n) => join(a[n] ?? 0, b[n] ?? 0)) as T;
+}
+export const add = <T extends number[]>(a: T, b: number[]) =>
+  paired(a, b, (one, other) => one + other);
+export const less = <T extends number[]>(a: T, b: number[]) =>
+  paired(a, b, (one, other) => one - other);
+
+/** The soldiers of an army, without its carts and its guns. */
+export function fighters<T extends number[] = [number, number, number]>(
+  troops: number[]
+): T {
+  const units = unitsOf(troops);
+  const men = troops.slice(0, ARMS);
+  return (units ? [...men, 0, 0, ...units] : men) as T;
+}
+/** An army whose arms are now these, with the units it had. The common soldiers
+ * are the first to go. */
+export const regroup = <T extends number[]>(now: T, before: number[]): T => {
+  const units = unitsOf(before);
+  return units
+    ? tidy([...places(FIRST_UNIT).map((n) => now[n] ?? 0), ...units] as T)
+    : now;
+};
+/** Soldiers as groups that do not share anybody: the common ones of each arm and
+ * then each unit, if there is any. */
+export function split(troops: number[]): number[] {
+  const units = unitsOf(troops);
+  const common = troops.slice(0, ARMS);
+  for (const [unit, n] of (units ?? []).entries()) {
+    common[armOf(unit)] -= n;
+  }
+  return units ? [...common, ...units] : common;
+}
+/** And back. */
+export function joined(groups: number[]): [number, number, number] {
+  const men = groups.slice(0, ARMS);
+  const units = groups.slice(ARMS);
+  if (!units.some(Boolean)) {
+    return men as [number, number, number];
+  }
+  const all = [...units, ...ALL.slice(units.length).map(() => 0)];
+  for (const [unit, n] of all.entries()) {
+    men[armOf(unit)] += n;
+  }
+  return [...men, 0, 0, ...all] as unknown as [number, number, number];
+}
+/** What a whole army adds up to, when each one counts for what he is. */
+export const reckoned = (troops: number[], each: (kind: number) => number) => {
+  const all = troops
+    .slice(0, FIRST_UNIT)
+    .reduce((n, many, place) => n + (many ? many * each(placeOf(place)) : 0), 0);
+  return (unitsOf(troops) ?? []).reduce(
+    (n, many, unit) =>
+      many ? n + many * (each(NAMED + unit) - each(armOf(unit) + 2)) : n,
+    all
+  );
+};
+/** What the rules call each of those who are in an army. */
+export function kindsIn(troops: number[]): number[] {
+  const units = unitsOf(troops) ?? [];
+  const common = [...split(troops).slice(0, ARMS), ...troops.slice(ARMS, FIRST_UNIT)];
+  return [
+    ...common.flatMap((n, place) => (n > 0 ? [placeOf(place)] : [])),
+    ...units.flatMap((n, unit) => (n > 0 ? [NAMED + unit] : [])),
+  ];
+}
+
+/** What a day of a soldier costs: the militia serves for nothing. */
+export const wages = (troops: number[]) =>
+  reckoned(troops, (kind) => rule(685, kind));
+/** Gold that the militia of a town does not ask for. */
+export const forNothing = (troops: number[]) =>
+  reckoned(troops.slice(0, FIRST_UNIT), (kind) => rule(685, kind)) -
+  wages(troops);
+/** Horses that come from the herd of the town and go back to it. */
+export const herded = (troops: number[]) =>
+  reckoned(fighters(troops), (kind) => rule(676, kind));
+
+/** Whether the rules know this kind of soldier, and whether he is of a land. */
+export const isUnit = (kind: unknown): kind is number =>
+  Number.isInteger(kind) &&
+  (kind as number) >= NAMED &&
+  (kind as number) < NAMED + SORTS;
+/** One more soldier of a kind in an army. */
+export const joining = (kind: number, count = 1): number[] => {
+  const army = new Array(ARMY).fill(0);
+  if (isUnit(kind)) {
+    army[armOf(kind - NAMED)] = count;
+    army[FIRST_UNIT + kind - NAMED] = count;
+  } else {
+    army[kind - 2] = count;
+  }
+  return army;
+};
+/** The unit of the land of a town, or nothing. */
+export const native = (land: number) => rule(672, land) || undefined;
+/** Why a town cannot recruit a unit, if it cannot. */
+export const foreign = (kind: number, land: number) =>
+  isUnit(kind) && kind >= NAMED + ARMS && kind !== native(land)
+    ? "Esa unidad es de otra tierra. Se recluta en los pueblos de su región."
+    : undefined;
+
+/** Which soldiers go, out of those at home. Without saying it, the common ones
+ * go first. Gives nothing when there are not so many. */
+export function drawn(
+  home: number[],
+  wanted: number[],
+  units?: unknown
+): number[] | undefined {
+  const here = unitsOf(home) ?? ALL.map(() => 0);
+  const common = split(home).slice(0, ARMS);
+  const rest = wanted.slice(0, ARMS);
+  let going: number[];
+  if (Array.isArray(units) && units.length === SORTS) {
+    if (!units.every((n, u) => Number.isInteger(n) && n >= 0 && n <= here[u])) {
+      return;
+    }
+    going = units;
+    for (const [unit, many] of going.entries()) {
+      rest[armOf(unit)] -= many;
+    }
+    if (rest.some((n, arm) => n < 0 || n > common[arm])) {
+      return;
+    }
+  } else if (units !== undefined) {
+    return;
+  } else {
+    going = here.map((many, unit) => {
+      const arm = armOf(unit);
+      const some = Math.min(many, Math.max(0, rest[arm] - common[arm]));
+      rest[arm] -= some;
+      return some;
+    });
+  }
+  return tidy([
+    ...places(FIRST_UNIT).map((place) => wanted[place] ?? 0),
+    ...going,
+  ]);
+}
+
+/** Of those who fell, who had only scattered and will gather again. */
+export function scattered(
+  fell: number[],
+  faction: number
+): [number, number, number] | undefined {
+  const back = split(fell).map((n, group) =>
+    Math.round(
+      n * rule(680, Number(group >= ARMS && loose(group - ARMS)), faction)
+    )
+  );
+  return back.some(Boolean) ? joined(back) : undefined;
+}
+/** Hours until they are home again. */
+export const regathering = () => rule(681);
+
+/** Price of a soldier in a place: see outfit in reglas/unidades.blood. */
+export const recruitPrice = (
+  kind: number,
+  good: number,
+  faction: number,
+  { x, y }: { x: number; y: number }
+) => rule(673, kind, good, faction, x, y);
+export const secondsOf = (kind: number, barracks: number) =>
+  rule(674, kind, barracks);
+export const levelOf = (kind: number) => rule(675, kind);
+export const paceOf = (kind: number, faction: number, guide: number) =>
+  rule(684, kind, faction, guide);
+
+/** Doctrine of a faction, as the setup of a battle says it, or 0. */
+export const creedOf = (faction: number | undefined) =>
+  faction === undefined ? 0 : faction + 1;
+/** What goes there for a raid of a nation: all of them are light riders. */
+export const RAIDERS = 9;
+export const VETERANS = 2;
+
+/** Cavalry that could go for the food and the animals of a column without giving
+ * battle, by how well it does. Nobody does it yet: it is for whoever makes the
+ * harrying of reglas/unidades.blood. */
+export const harriers = (troops: number[]) =>
+  reckoned(fighters(troops), (kind) => rule(687, kind));

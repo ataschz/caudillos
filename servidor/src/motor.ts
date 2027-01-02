@@ -1,3 +1,4 @@
+import { UNITS } from "../../reglas/unidades.js";
 import binary from "../../reglas/engine.wasm";
 import file from "../../reglas/engine.wasm?url&inline";
 
@@ -45,6 +46,17 @@ const ENCLOSED = 46;
 const FRIENDS = 47;
 const HOLD = 49;
 const ALIVE = 51;
+/** The doctrine of each side, how many of each unit it brings, counted among the
+ * others too, and how many are left. See reglas/unidades.blood. */
+const CREED = 53;
+const MUSTERED = 55;
+const REMAINED = 77;
+const SORTS = UNITS.length;
+/** Slot 11 of a soldier of the unit n is this less n, from 1. */
+const OF_UNIT = -10;
+/** With nobody of any unit an army is as long as always. */
+const enlisted = (troops: Troops, units: number[]): Troops =>
+  (units.some(Boolean) ? [...troops, 0, 0, ...units] : troops) as Troops;
 /** Those of each side who already left the field, after its tail. */
 const PARTED = 4;
 export interface Allied {
@@ -161,19 +173,23 @@ export function withMore(
   setup: number[],
   {
     allied = [],
+    creeds = [],
     guns: [ours, theirs],
     kits,
     militia,
     moat,
     riding,
+    units = [],
   }: {
     /** Of the attack and of the defence. */
     allied?: (Allied | undefined)[];
+    creeds?: number[];
     guns: number[];
     kits: (Kit | undefined)[];
     militia: number;
     moat: number;
     riding: number;
+    units?: (number[] | undefined)[];
   }
 ) {
   const more = [
@@ -187,6 +203,10 @@ export function withMore(
     [ENCLOSED, moat],
     ...allied.map((some, side) => [FRIENDS + side, some?.n ?? 0]),
     ...allied.map((some, side) => [HOLD + side, some?.hold ?? 0]),
+    ...creeds.map((creed, side) => [CREED + side, creed]),
+    ...units.flatMap((some, side) =>
+      (some ?? []).map((n, unit) => [MUSTERED + side * SORTS + unit, n])
+    ),
   ].filter(([, n]) => n);
   if (!more.length) {
     return setup;
@@ -204,17 +224,21 @@ export function reckon(setup: number[]): Outcome {
   page ||= shared.memory.grow(Math.ceil((AUX * 8) / 65_536)) * 65_536;
   const aux = new Float64Array(shared.memory.buffer, page, AUX);
   // Most setups are shorter, and must not find what the last one left.
-  aux.fill(0, IDS, IDS + ALIVE + 2);
+  aux.fill(0, IDS, IDS + REMAINED + 2 * SORTS);
   aux.set(setup, IDS);
   shared.reckon(page, AUX, Math.random(), Math.random(), Math.random());
   const [won, l, f, j, hero, fl, ff, fj, foeHero] = aux.subarray(IDS + 24);
+  const [mine, theirs] = [0, 1].map((side) => {
+    const at = IDS + REMAINED + side * SORTS;
+    return [...aux.subarray(at, at + SORTS)];
+  });
   return {
     allied: [aux[IDS + ALIVE], aux[IDS + ALIVE + 1]],
-    foe: [fl, ff, fj],
+    foe: enlisted([fl, ff, fj], theirs),
     foeHero: foeHero > 0,
     guns: [aux[IDS + SERVED], aux[IDS + SERVED + 1]],
     hero: hero > 0,
-    left: [l, f, j],
+    left: enlisted([l, f, j], mine),
     militia: aux[IDS + STANDING],
     riding: aux[IDS + RODE],
     won: won > 0,
@@ -393,13 +417,21 @@ export class Field {
     }
     left[0] += riding;
     left[2] -= riding;
+    const units = [0, 1].map((side) =>
+      UNITS.map((_, unit) =>
+        [2, 3, 4].reduce(
+          (n, kind) => n + this.marked(kind, OF_UNIT - 1 - unit, side),
+          0
+        )
+      )
+    );
     return {
       allied,
-      foe,
+      foe: enlisted(foe, units[1]),
       foeHero,
       guns: [this.count(CANNON, 0), this.count(CANNON, 1)],
       hero,
-      left,
+      left: enlisted(left, units[0]),
       militia,
       riding,
       won: this.w[2] === 1,

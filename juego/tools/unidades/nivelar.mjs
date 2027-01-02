@@ -43,6 +43,11 @@ const print = (head, rows) => {
   for (const r of rows) console.log(r.join(" | "));
 };
 
+/** How often a beat b: every pair was played only once, from both sides. */
+const versus = (pairs, got, a, b) => {
+  const at = (x, y) => got[pairs.findIndex((p) => p[0] === x && p[1] === y)];
+  return a === b ? "-" : (at(a, b) ?? 100 - at(b, a));
+};
 /** The army of a campaign: two thirds of the line and one of militia, in money. */
 const WAR = { mix: [0.25, 0.25, 0.2], kinds: { 1: 0.1, 2: 0.1, 3: 0.1 } };
 const LOT = 3000, AGAIN = 1100, ROUNDS = 4;
@@ -149,20 +154,20 @@ const tests = {
   async doctrinas() {
     const names = ["ninguna", "el puerto", "las tres armas", "veteranos", "montonera", "remonta"];
     const pairs = [];
-    for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) if (a !== b) pairs.push([a, b]);
+    for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) pairs.push([a, b]);
     const one = await odds(pairs.map(([a, b]) => [{ ...WAR, creed: a }, { ...WAR, creed: b }]), { sizes: [3000, 5000] });
     const long = await campaigns(pairs, 1);
-    const table = (got) => names.map((n, a) => { const row = names.map((_, b) => (a === b ? "-" : got[pairs.findIndex((p) => p[0] === a && p[1] === b)])); const nums = row.slice(1).filter((x) => x !== "-"); return [n, ...row, Math.round(nums.reduce((x, y) => x + y) / nums.length)]; });
+    const table = (got) => names.map((n, a) => { const row = names.map((_, b) => versus(pairs, got, a, b)); const nums = row.slice(1).filter((x) => x !== "-"); return [n, ...row, Math.round(nums.reduce((x, y) => x + y) / nums.length)]; });
     print(["una batalla", ...names, "promedio sin «ninguna»"], table(one));
     print(["campaña de cuatro", ...names, "promedio sin «ninguna»"], table(long));
   },
   /** The same with what each faction already had, as it is today and with this. */
   async facciones() {
     const names = ["Unitarios porteños", "Liga", "Bonaerenses", "Litoral", "Interior"], pairs = [];
-    for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (a !== b) pairs.push([a, b]);
+    for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) pairs.push([a, b]);
     for (const [title, creeds] of [["hoy", 0], ["con doctrina", 1]]) {
       const got = await campaigns(pairs.map((p) => p.map((f) => f + 1)), creeds, true);
-      print([title, ...names, "promedio"], names.map((n, a) => { const row = names.map((_, b) => (a === b ? "-" : got[pairs.findIndex((p) => p[0] === a && p[1] === b)])); return [n, ...row, Math.round(row.filter((x) => x !== "-").reduce((x, y) => x + y) / 4)]; }));
+      print([title, ...names, "promedio"], names.map((n, a) => { const row = names.map((_, b) => versus(pairs, got, a, b)); return [n, ...row, Math.round(row.filter((x) => x !== "-").reduce((x, y) => x + y) / 4)]; }));
     }
   },
 };

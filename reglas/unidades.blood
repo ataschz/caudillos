@@ -34,7 +34,7 @@ const ARM: [f64; 12] = [0.0, 2.0,3.0,4.0, 4.0,4.0,2.0,3.0,3.0,2.0,4.0,4.0]
 const LOOSELY: [f64; 12] = [0.0, 1.0,1.0,1.0, 0.0,1.0,0.0,0.0,0.0,1.0,0.0,1.0]
 /// Life, blows and pace on the field next to the common soldier of their arm.
 const BODY: [f64; 12] = [1.0, 0.57,0.5,0.54, 1.1,0.82,1.1,1.18,1.1,0.91,1.22,0.69]
-const BLOW: [f64; 12] = [1.0, 0.5,0.45,0.49, 1.1,0.72,1.1,1.18,1.1,0.8,1.22,0.64]
+const BLOW: [f64; 12] = [1.0, 0.48,0.43,0.47, 1.1,0.72,1.1,1.18,1.1,0.8,1.22,0.64]
 const QUICK: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.0,1.05,1.08,1.25,1.0,1.08,1.0,1.0]
 /// A lancer on horseback, next to 2.9 on foot and 4.6 of a rider.
 const SADDLED: f64 = 3.4
@@ -84,14 +84,17 @@ const RAIDERS: u64 = 9
 /// Least part of an army that each arm has to be for the three to fight together,
 /// and what they gain with it.
 const TOGETHER: f64 = 0.15
-const LEAGUE: f64 = 1.05
+const LEAGUE: f64 = 1.02
 /// And what those who have not been touched yet add: the reserve that comes in
 /// at the end.
-const UNTOUCHED: f64 = 1.05
+const UNTOUCHED: f64 = 1.03
 /// What veterans of the line have of life, and what a fresh horse adds to the
 /// first blow of whoever rides.
-const HARDENED: f64 = 1.05
-const FRESH: f64 = 1.25
+const HARDENED: f64 = 1.06
+const FRESH: f64 = 1.4
+/// What the riders of the first faction and the riflemen of the second hit harder,
+/// since before there were doctrines. It is what sets the factions apart the most.
+const OLD_GIFT: f64 = 1.35
 /// The militia of a town that is attacked, when the town is theirs.
 /// With spare horses, how much faster they march. And how much less veterans of
 /// the line leave when they are not fed or paid.
@@ -182,7 +185,7 @@ fn light_horse(w: [f64], j: u64) -> bool { on_horse(w,j) && (raw(w,j) || creed(w
 /// Whether he has not struck for a moment. Who keeps fighting never stops.
 fn rested(w: [f64], i: u64) -> bool { w[i+10] < -0.6 }
 
-const PREY: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.4,1.3,1.5,1.9,1.25,1.4,1.8,1.7]
+const PREY: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.4,1.3,1.5,1.9,1.25,1.4,1.8,2.0]
 const BANE: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.25,0.7,1.25,0.7,1.7,1.25,1.35,0.8]
 const ONSET: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.0,1.0,1.0,1.0,1.0,1.5,1.7,1.0]
 /// How much harder i hits j for who they are. Nothing here looks at buildings.
@@ -270,7 +273,7 @@ fn horse_land(x: f64, y: f64) -> f64 {
     if p == 1 || p == 2 || p == 3 || p == 4 || p == 14 { HORSES_AT_HAND } else if p >= 7 && p <= 12 { HORSES_DEAR } else { 1.0 }
 }
 /// What the doctrine of the port leaves of the price of firearms.
-const WHOLESALE: f64 = 0.8
+const WHOLESALE: f64 = 0.86
 /// What one costs in a place, of each good. This is the only place where the land
 /// changes a price: goods from overseas will be one more line here. Whoever has
 /// no place, as -1, pays what it costs next to the port.
@@ -293,8 +296,8 @@ fn native(p: f64) -> f64 { if p >= 1.0 && p < 15.0 { NATIVE[p.to_u64()] } else {
 /// half of the militia, and more with a montonera, that also gets some of the
 /// line back. It takes them some hours.
 const RALLY: f64 = 0.5
-const RALLY_MORE: f64 = 0.7
-const RALLY_LINE: f64 = 0.15
+const RALLY_MORE: f64 = 0.75
+const RALLY_LINE: f64 = 0.2
 const REGROUP: f64 = 6.0
 fn regather(militia: bool, civ: f64) -> f64 {
     if civ == 3.0 { return if militia { RALLY_MORE } else { RALLY_LINE } }
