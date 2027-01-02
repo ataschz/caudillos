@@ -199,7 +199,9 @@ async function across(t) {
   assert.ok(pass && !rule(611, ...pass), "a pass that can be closed");
   /** The chasqui of the besieged goes through, whatever they say at the pass. */
   const plead = async () => {
-    for (let n = 0; n < 8; n++) {
+    // Half of them are caught on the way out, and the town has to hold on.
+    await world.edit(nearly(2, 95));
+    for (let n = 0; n < 16; n++) {
       await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
       if ((await ask(1)).marches.some((m) => m.carta)) {
         break;
