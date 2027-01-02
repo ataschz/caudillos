@@ -89,6 +89,7 @@ function extras({ memo, now, people, players, world }) {
       e.pierde = day;
       e.como = howLost(world, e.town, owners.has(e.town));
       e.activo = !players.get(e.owner)?.gone;
+      e.sola = world.risen?.get(e.town);
     }
   for (const [id, { towns }] of people) {
     const p = players.get(id);

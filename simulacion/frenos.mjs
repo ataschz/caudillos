@@ -79,7 +79,7 @@ export function brake(w, name) {
   }
 
   const since = new Map();
-  /** Those that rose by themselves, and when. */
+  /** Those that rose by themselves, and what was pulling them down. */
   const risen = new Map();
   /** Each hour: what they give for the next one, and who had enough. */
   function tick() {
@@ -115,9 +115,16 @@ export function brake(w, name) {
         since.delete(id);
       else if (!since.has(id)) since.set(id, now);
       else if (now - since.get(id) >= PATIENCE) {
+        const { aim, causes } = mundo.grow({ ...town }, now).loyalty;
+        risen.set(id, {
+          causas: causes.filter(([, points]) => points < 0),
+          cuantos: n,
+          gente: Math.floor(town.people),
+          meta: aim,
+          tropa: sum(town.troops.slice(0, 3)),
+        });
         since.delete(id);
         parts.delete(id);
-        risen.set(id, now);
         mundo.sieges.conquest.free(town, "", now);
       }
     }
