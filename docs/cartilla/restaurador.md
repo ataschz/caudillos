@@ -27,7 +27,7 @@ Los de la Coalición no se atacan entre sí. Los puntos siguen siendo de cada fa
 | Hay Restaurador cuando pasaron | {regla(80, 0, 1) \| dias} de la temporada  |
 | A los suyos el mercado les da  | {codigo(reglas/epoca, CUSTOMS) \| %} más   |
 | A los demás                    | {codigo(reglas/epoca, CUSTOMS) \| %} menos |
-| Si le sacás una ciudad         | Se te suman voluntarios                    |
+| Si le conquistás una ciudad    | Se te suman voluntarios                    |
 
 ## Palabras
 

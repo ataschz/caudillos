@@ -547,7 +547,9 @@ test("A city that falls has half its people and hires nobody", async (t) => {
   );
   const [x, y] = [rule(22, 6, 0), rule(22, 6, 1)];
   await edit(
-    "UPDATE town SET troops='[1,0,0,0]', people=200, hands='[1,1,1,1,0]' WHERE id=2"
+    "UPDATE town SET troops='[1,0,0,0]', people=200, hands='[1,1,1,1,0]' WHERE id=2",
+    // Enough of them to go around the rivers.
+    `UPDATE town SET herd='{"horses":90,"mares":0,"mules":60,"owed":[0,0,0,0],"plan":[2,1,1]}' WHERE id=1`
   );
   await ask({
     hero: false,

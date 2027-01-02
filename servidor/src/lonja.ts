@@ -12,6 +12,7 @@ import { type Drove, drove, priceOf, wholeLoad } from "./establo";
 import { charge, type Depot } from "./generos";
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
+import type { Choice } from "./rutas";
 
 // What the great cities sell and buy of each region: so much a day to each
 // caudillo, at a price agreed when the carts leave. What they sell and what they
@@ -64,7 +65,7 @@ export interface Bourse<T extends Merchant>
     town: T,
     trade: Errand,
     loot: number[],
-    trip: Drove & { pass: string },
+    trip: Drove & Choice,
     now: number
   ) => void;
 }
@@ -131,7 +132,7 @@ export class Lonja<T extends Merchant> {
     owner: string,
     town: T,
     order: Record<string, unknown>,
-    pass: string,
+    choice: Choice,
     now: number
   ) {
     const { city, count, paga: pay, ware } = order;
@@ -171,27 +172,27 @@ export class Lonja<T extends Merchant> {
       const load = bale(ware, count);
       this.world.haul(town, count);
       this.take(town, load);
-      const trip = { pass, wares: load };
+      const trip = { ...choice, wares: load };
       this.world.send(town, { city, price, ware }, only(0, 0), trip, now);
       return;
     }
-    this.buy(town, { chapter, city, count, pass, pay, price, ware }, now);
+    this.buy(town, { chapter, choice, city, count, pay, price, ware }, now);
   }
 
   private buy(
     town: T,
     order: {
       chapter: number;
+      choice: Choice;
       city: number;
       count: number;
-      pass: string;
       pay: unknown;
       price: number;
       ware: number;
     },
     now: number
   ) {
-    const { chapter, city, count, pass, pay, price, ware } = order;
+    const { chapter, choice, city, count, pay, price, ware } = order;
     const coin =
       pay === GOLD || pay === HIDES || pay === DRIED_MEAT
         ? rule(647, city, ware, chapter, pay)
@@ -213,7 +214,7 @@ export class Lonja<T extends Merchant> {
       // The carts keep room for what they bring back.
       { city, hold: count, pay: pay as number, price: each, ware },
       only(inMeat ? 0 : (pay as number), inMeat ? 0 : paid),
-      { pass, wares: inMeat ? bale(JERKY, paid) : undefined },
+      { ...choice, wares: inMeat ? bale(JERKY, paid) : undefined },
       now
     );
   }

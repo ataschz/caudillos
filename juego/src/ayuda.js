@@ -12,7 +12,7 @@ export const PAGE_OF = {
   ...{ 0: "arbol-obras", 1: "campo", 2: "campo", 3: "minas", 4: "minas" },
   ...{ 5: "galpon", 6: "gente", 7: "tropa", 8: "mapa", 9: "mercado" },
   ...{ 10: "campo", 11: "chasquis", 12: "herreria", 13: "hospital" },
-  ...{ 14: "canones", 20: "establo", 21: "zanja", 22: "obras-mayores" },
+  ...{ 14: "canones", 20: "establo", 21: "zanja", 22: "generos" },
 };
 
 /** A question that opens its answer, with the page that says more. On the board,

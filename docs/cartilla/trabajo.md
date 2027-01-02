@@ -48,6 +48,8 @@ Todo eso sube o baja con la [lealtad](lealtad) del pueblo.
 
 **Si se acaba el oro**, primero paran los conchabados. Después los peones rinden {regla(132) | parte}, y la tropa se va de a {codigo(reglas/poblacion, LEAVE) | %} por hora.
 
+Sin [tejidos](generos), los soldados cobran {regla(639, 2) | %} más.
+
 ## Palabras
 
 - **Peón:** vecino que trabaja en una obra del campo y cobra por día.

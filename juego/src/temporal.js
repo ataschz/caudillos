@@ -1,7 +1,7 @@
 // Storms: while one lasts over a province its roads are mud. What it takes from
 // a way is decided by reglas/lluvia.blood, and the server does the same sum when
 // somebody sets out, so the time that is seen before is the one they take.
-const FORD = 2,
+const RIVER = 1,
   CARTS = 0,
   FOOT = 2,
   GUNS = 3.5,
@@ -17,7 +17,7 @@ export function mud(rule, storm, kinds, { cost, route }) {
     const [x, y, share] = route.slice(n, n + 3);
     if (rule(13, x, y) % 32 !== storm.province) continue;
     if (n) under += ((share - route[n - 1]) / 10_000) * cost;
-    if (rule(52, x, y) === FORD) fords++;
+    if (n && rule(601, route[n - 3], route[n - 2], x, y) === RIVER) fords++;
   }
   return Math.max(...kinds.map((k) => rule(485, k, cost, under, fords)));
 }

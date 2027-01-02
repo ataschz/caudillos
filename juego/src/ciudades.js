@@ -156,7 +156,7 @@ export function cities(on) {
       return crammed({
         carts: on.carts(t),
         load: amount,
-        fleet: fleetOf(on.rule, t),
+        fleet: fleetOf(on.rule, t, t.levels[SHOP]),
       });
     return late(e, on.travel([0], ...spot(e.city)));
   }
@@ -187,7 +187,7 @@ export function cities(on) {
       return crammed({
         carts: on.carts(t),
         load: amount,
-        fleet: fleetOf(on.rule, t),
+        fleet: fleetOf(on.rule, t, t.levels[SHOP]),
       });
     return late(e, on.travel([0], ...spot(e.city)));
   }

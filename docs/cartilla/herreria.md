@@ -2,7 +2,7 @@
 titulo: La herrería
 grupo: tropa
 orden: 30
-resumen: Mejora las armas, la ropa y las herramientas de todo el pueblo.
+resumen: Mejora las armas, la ropa y las herramientas de todo el pueblo, y recompone armas.
 buscar: mejoras, armas, ropa, arados, hachas, picos, equipo, forjar
 ---
 
@@ -11,6 +11,8 @@ buscar: mejoras, armas, ropa, arados, hachas, picos, equipo, forjar
 Mejora al pueblo entero, no a cada soldado. Se hace **una mejora a la vez**: elegir cuál va primero es la decisión.
 
 La tropa pelea con lo que tenía su pueblo **cuando salió**. El equipo ayuda, pero no da vuelta quién le gana a quién.
+
+También **recompone** una parte de los fusiles de tus caídos, y te los deja como [efectos de ultramar](generos). Armas nuevas no hace.
 
 ## Cómo hago
 
@@ -30,7 +32,9 @@ La tropa pelea con lo que tenía su pueblo **cuando salió**. El equipo ayuda, p
 | Hachas y sierras | {regla(264, madera, 3, 1) \| %} más de madera       | {regla(260, 3, 1, alimento)} de alimento, {regla(260, 3, 1, oro)} de oro y {regla(260, 3, 1, piedra)} de piedra       |
 | Picos            | {regla(264, oro, 4, 1) \| %} más de oro y de piedra | {regla(260, 4, 1, alimento)} de alimento, {regla(260, 4, 1, madera)} de madera y {regla(260, 4, 1, piedra)} de piedra |
 
-Cada nivel cuesta {codigo(reglas/herreria, STEEPER) | letras} veces el anterior.
+Cada nivel cuesta {codigo(reglas/herreria, STEEPER) | letras} veces el anterior. Lejos de un puerto, además, pide oro de más o efectos de ultramar: está en [Los géneros](generos).
+
+Recompone un {regla(638, 1) | %} de los fusiles de tus caídos por cada nivel de la herrería.
 
 ::: niveles 1 3
 

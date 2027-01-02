@@ -31,6 +31,8 @@ Las reglas están en [reglas/lluvia.blood](../reglas/lluvia.blood), quién decid
 
 En el mundo rápido las horas son la mitad.
 
+Se cuenta un vado por cada río grande que el viaje cruza. Los ríos grandes se cruzan solo por un paso: ver [caminos.md](caminos.md).
+
 Un ejército va al paso del más lento, así que cuenta el barro del más pesado. El porcentaje es solo sobre la parte del camino que está bajo el temporal: en un viaje largo se nota menos.
 
 | Viaje que sale de la provincia | Carretas | A pie | A caballo | Con cañones |

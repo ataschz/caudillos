@@ -245,7 +245,7 @@ export function regional(on) {
             "Recompone algunas de las armas de tus caídos. No hace armas nuevas.",
           ],
         ]),
-        { draft: on.draft, key: "generos", page: "comercio-ciudades" },
+        { draft: on.draft, key: "generos", page: "generos" },
       )}</section>`;
   }
   /** And on the board of the town, in a line. */

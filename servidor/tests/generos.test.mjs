@@ -364,4 +364,22 @@ describe("How it travels", { concurrency: 2 }, () => {
     near(at(state, 1).wares.stock[TOBACCO], fight.generos[TOBACCO], 2);
     assert.equal(at(state, 1).wares.stock[IMPORTS], fight.arms.seized);
   });
+
+  test("Raiders leave with cattle, and take none of it", async (t) => {
+    const [x, y] = lots(SANTA_FE, 1)[0];
+    const { ask, edit } = await open(t, [
+      row(1, 0, [x, y], { troops: [0, 2, 0, 0] }),
+    ]);
+    await edit(stock(1, bale(TOBACCO, 400)), [
+      "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (7,'~p1.0','ataque',0,?,?,?,?,'[30,0,40,0]',0,'[0,0,0,0,0]','',0,0,?,?)",
+      [x, y, x, y + 6, Date.now() - 9000, Date.now()],
+    ]);
+    const state = await ask(0);
+    const fight = state.reports.find((r) => r.kind === "batalla");
+    assert.ok(fight?.raid && !fight.won, JSON.stringify(state.reports));
+    assert.ok(sum(fight.loot) > 0);
+    assert.equal(fight.generos, undefined);
+    assert.equal(fight.arms, undefined);
+    near(at(state, 1).wares.stock[TOBACCO], 400, 2);
+  });
 });

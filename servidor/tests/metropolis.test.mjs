@@ -28,6 +28,7 @@ const DAY = 24 * HOUR;
 const GOLD = 2;
 const HIDES = 4;
 const [BUENOS_AIRES, SALTA, SANTA_FE, MENDOZA] = [1, 8, 2, 12];
+const SANTIAGO = 7;
 const CHAPTERS = 35;
 /** Years and dashes, which the game does not show. */
 const SURPRISE = /\d|—/;
@@ -362,5 +363,65 @@ describe("In the world", { concurrency: 2 }, () => {
     // And nobody gets wares for nothing.
     assert.deepEqual(at(before, 1).wares.stock, noWares());
     assert.equal(at(before, 1).wares.stock[CLOTH], 0);
+  });
+
+  test("One hurries the council and the smith, and another its wounded", async (t) => {
+    const [hurried, healed] = [5, 16];
+    const [x, y] = around(healed, 1)[0];
+    const { ask, edit } = await open(t, [
+      row(1, 0, around(hurried, 1)[0]),
+      row(2, 1, [x, y], { troops: [40, 0, 0, 0] }),
+    ]);
+    const now = Date.now();
+    await edit(
+      fame(0, hurried, 100),
+      fame(1, healed, 100),
+      `UPDATE asunto SET at=${now}`,
+      "UPDATE town SET levels=json_set(levels,'$[17]',4,'$[18]',5)",
+      [
+        "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (7,'~p1.0','ataque',0,?,?,?,?,'[6,0,14,0]',0,'[0,0,0,0,0]','',0,0,?,?)",
+        [x, y, x, y + 6, now - 9000, now],
+      ]
+    );
+    const state = await ask(0, { count: 1, op: "lanzas", town: 1 });
+    const { help } = at(state, 1).region;
+    assert.equal(help.city, hurried);
+    // Part of what it can, in the time that it goes through.
+    const { share } = timeOf(rule, hurried, 0);
+    near(help.part, rule(644, 2) * share, 0.001);
+    near(state.cabildo.next, now + rule(289, 0) * HOUR * (1 - help.part), 5);
+    const [job] = at(state, 1).jobs;
+    near(job.each, rule(252, 4) * 1000 * (1 - help.part), 5);
+
+    const other = await ask(1);
+    const sooner = at(other, 2).region.help;
+    assert.equal(sooner.city, healed);
+    near(sooner.part, rule(644, 7) * timeOf(rule, healed, 0).share, 0.001);
+    const { at: when, hurt } = other.reports.find((r) => r.kind === "batalla");
+    assert.ok(hurt.n > 0);
+    near(hurt.until - when, rule(267, 5) * 1000 * (1 - sooner.part), 5000);
+  });
+
+  test("More people come to live by a mission, whoever lives there", async (t) => {
+    const missions = Array.from({ length: rule(140) }, (_, n) =>
+      [0, 1].map((k) => rule(141, n + 1, k))
+    );
+    const calls = rule(654, 1);
+    const alone = around(SANTIAGO, 40).find(([x, y]) =>
+      missions.every(([a, b]) => Math.hypot(a - x, b - y) > calls + 4)
+    );
+    // San Carlos, which is still open.
+    const [x, y] = missions[0];
+    const { ask, edit } = await open(t, [
+      row(1, 0, [x, y - 6]),
+      row(2, 1, alone),
+    ]);
+    await edit(
+      `UPDATE town SET at=${Date.now() - HOUR}, people=100, folk='[]', troops='[0,0,0,0]'`
+    );
+    const [close, far] = await Promise.all([ask(0), ask(1)]);
+    const [by, other] = [at(close, 1), at(far, 2)];
+    near(by.draw[0] - other.draw[0], rule(654), 1e-9);
+    assert.ok(by.people > other.people, `${by.people}, ${other.people}`);
   });
 });

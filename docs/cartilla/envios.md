@@ -8,14 +8,14 @@ buscar: carretas, envíos programados, mandar, transporte, automático, volver
 
 ## Qué es
 
-Las carretas llevan recursos de un pueblo tuyo a otro. Podés mandarlas una vez o dejar que **salgan solas** cada tantas horas, o todos los días a la misma hora.
+Las carretas llevan recursos y [géneros](generos) de un pueblo tuyo a otro. Podés mandarlas una vez o dejar que **salgan solas** cada tantas horas, o todos los días a la misma hora.
 
 ## Cómo hago
 
 ### Cómo mandar recursos a otro pueblo mío
 
 1. Entrá al mercado y elegí **Mandar**. {ir mercado}
-2. Elegí el pueblo, qué y cuánto.
+2. Elegí el pueblo, qué y cuánto. Los géneros van en el mismo viaje.
 3. Si querés que se repita, elegí cada cuánto.
 
 ### Cómo hacer volver una carreta
@@ -39,7 +39,7 @@ Las carretas llevan recursos de un pueblo tuyo a otro. Podés mandarlas una vez 
 | Envíos programados por mercado                       | Hasta {codigo(servidor/mundo, CONVOYS)}                                            |
 | Salen                                                | Cada {codigo(servidor/mundo, EVERY, 0)} a {codigo(servidor/mundo, EVERY, 7)} horas |
 
-Las horas de un envío programado son las del reloj, en cualquier mundo. Los animales se mandan aparte y no ocupan carretas.
+Las horas de un envío programado son las del reloj, en cualquier mundo. También llevan géneros. Los animales se mandan aparte y no ocupan carretas.
 
 ## Palabras
 

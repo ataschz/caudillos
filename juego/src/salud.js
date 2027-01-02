@@ -12,9 +12,10 @@ const percent = (n) => `${Math.round(n * 100)} %`;
 /** How good the hospital of a town is, past the level 10 of the others. */
 export const nursed = (rule, t) =>
   (t.levels[HOSPITAL] ?? 0) + giftOf(rule, t, GREAT);
-/** What a hospital does, in the line that compares its levels. */
-export const cares = (rule, level, pace) =>
-  `Se salva el ${percent(rule(266, level, 0, HOME))}, en pie en ${Math.round(rule(267, level) / 3600 / pace)} h`;
+/** What a hospital does, in the line that compares its levels. `sooner` is what
+ * a great city close by takes off. */
+export const cares = (rule, level, pace, sooner = 0) =>
+  `Se salva el ${percent(rule(266, level, 0, HOME))}, en pie en ${Math.round((rule(267, level) * (1 - sooner)) / 3600 / pace)} h`;
 
 /** The hospital and the beds. `on` gives what the board already knows. */
 export function ward(on) {

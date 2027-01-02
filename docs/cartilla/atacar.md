@@ -8,7 +8,7 @@ buscar: saquear, conquistar, ejército, botín, invadir, marcha, cancelar, volve
 
 ## Qué es
 
-Mandás un ejército a un lugar que ya viste. **Los pueblos se saquean**: te llevás recursos y el pueblo sigue siendo de su dueño. **Las [ciudades históricas](ciudades) se conquistan**: pasan a tu facción.
+Mandás un ejército a un lugar que ya viste. **Los pueblos se saquean**: te llevás recursos y el pueblo sigue siendo de su dueño. **Las [ciudades históricas](ciudades) se conquistan**: pasan a tu facción. Menos las [metrópolis](metropolis), que no se atacan.
 
 No se ataca a los de tu facción ni a quien recién empieza.
 
@@ -36,6 +36,7 @@ No se ataca a los de tu facción ni a quien recién empieza.
 | Una batalla dirigida dura, como mucho  | {codigo(servidor/mundo, FIGHT_LIMIT) \| ms fijos} |
 
 - El botín es lo que el [galpón](galpon) no esconde, hasta lo que tu tropa pueda cargar.
+- También te llevás [géneros](generos), y una parte de las armas de los que caen.
 - Se rinde {regla(293, 100) / 100 | parte} de los vencidos. Si llevás comida de más, algunos se vienen con vos: hasta uno por cada {1 / regla(294, 100) * 100 | letras} soldados que mandaste.
 - Si dirige uno solo, al que falta lo maneja la máquina.
 - Si se resuelve sola, la suerte puede dar vuelta una batalla pareja, nunca una perdida.
