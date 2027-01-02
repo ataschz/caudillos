@@ -54,6 +54,10 @@ export interface Bindings {
   DOMINIOS_AUTH_SECRET: string;
   DOMINIOS_BATALLA: DurableObjectNamespace;
   DOMINIOS_CHARLA: DurableObjectNamespace;
+  /** Only for the tests: "pasa" or "cae", whether every chasqui that leaves a
+   * closed town gets through or none does. Nothing happens without
+   * DOMINIOS_SUERTE, and neither of them is ever set in production. */
+  DOMINIOS_CHASQUI?: string;
   /** Takes the codes to whoever says an address. */
   DOMINIOS_CORREO?: SendEmail;
   /** Domains of thrown away addresses that are not in the list yet. */
@@ -77,6 +81,8 @@ export interface Bindings {
   DOMINIOS_VIGIA_HMAC?: string;
   /** What to watch for and how much it weighs. Without it nobody watches. */
   DOMINIOS_VIGIA_REGLAS?: string;
+  /** Says "unidades" to take them out of every world. See unidades-atras.ts. */
+  DOMINIOS_VOLVER?: string;
   /** Tests make the move of the world fail when everything is loaded. */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

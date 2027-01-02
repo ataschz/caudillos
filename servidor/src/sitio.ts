@@ -1,19 +1,23 @@
-import type { Wares } from "../../reglas/generos.js";
+import { noWares, type Wares } from "../../reglas/generos.js";
 import type { Army } from "./artilleria";
+import { larder } from "./generos";
 import { type Kit, rule } from "./motor";
 import type { Host } from "./pueblos";
+import { portion, written } from "./unidades";
 
 // What the world keeps of a siege: the town, who camps around it and with what,
 // what they offered each other, and what is left when it is over. Everything
 // that happens in one is decided in asedio.ts, and the numbers are in
 // reglas/sitio.blood.
 
+/** All the goods that the payments between two people add up to. */
+export const PAID = "total REAL NOT NULL DEFAULT 0";
 export const SIEGES = `
 CREATE TABLE IF NOT EXISTS sitio (town INTEGER PRIMARY KEY, stage TEXT NOT NULL, since INTEGER NOT NULL, until INTEGER NOT NULL, due INTEGER NOT NULL, state TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS campamento (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, owner TEXT NOT NULL, origin INTEGER NOT NULL, troops TEXT NOT NULL, hero INTEGER NOT NULL, food REAL NOT NULL, at INTEGER NOT NULL, since INTEGER NOT NULL, loot TEXT NOT NULL, waits INTEGER NOT NULL, trip TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS consigna (town INTEGER PRIMARY KEY, sally INTEGER NOT NULL, aside INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS tregua (a TEXT NOT NULL, b TEXT NOT NULL, until INTEGER NOT NULL, PRIMARY KEY (a, b));
-CREATE TABLE IF NOT EXISTS rescate (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b));
+CREATE TABLE IF NOT EXISTS rescate (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, ${PAID}, PRIMARY KEY (a, b));
 CREATE TABLE IF NOT EXISTS capital (owner TEXT PRIMARY KEY, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS afuera (owner TEXT PRIMARY KEY, rival TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS traspaso (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, name TEXT NOT NULL, loser TEXT, winner TEXT, at INTEGER NOT NULL);`;
@@ -45,7 +49,8 @@ export const [
   WARY,
   PAUSE,
   LOCKED,
-] = Array.from({ length: 25 }, (_, n) => n);
+  STANDS,
+] = Array.from({ length: 26 }, (_, n) => n);
 export const number = (which: number) => rule(550, which);
 
 /** A town that is besieged, one that rose against its caudillo, and one that
@@ -56,6 +61,10 @@ export interface Siege {
   since: number;
   stage: Stage;
   state: {
+    /** When somebody was last asked for help, by their account. */
+    asked?: Record<string, number>;
+    /** Who was asked for help and knows it: they may go in while it lasts. */
+    called?: string[];
     /** Whether nothing goes in or out, and how much is covered, from 0 to 1. */
     closed: boolean;
     cover: number;
@@ -64,6 +73,8 @@ export interface Siege {
     /** What they count for, and what the circle needs. */
     force: number;
     need: number;
+    /** The town, so that nobody reads it to know whether it is their business. */
+    place?: { host: string | null; x: number; y: number };
     /** While those who besiege fight each other: whether it was closed before. */
     paused?: boolean;
     /** Until when no other chasqui tries to get through. */
@@ -109,6 +120,8 @@ export interface Camp {
     allied?: number;
     /** What those of the camp, or those inside, offered last. */
     deal?: Deal & { at: number; inside: boolean };
+    /** Of their food, what is dried meat. */
+    dried?: number;
     /** What they do if nobody wants them there. */
     fights?: boolean;
     horses?: number;
@@ -122,6 +135,9 @@ export interface Camp {
     thrown?: boolean;
     /** Whether they know that they have nothing to eat. */
     told?: boolean;
+    /** The caudillo they were lent to. They eat from that camp, and have no say
+     * in the siege. */
+    under?: string;
     /** Wares of the regions that they took from whoever wanted to go in. */
     wares?: Wares;
   };
@@ -143,12 +159,25 @@ export interface Handover {
   winner: string | null;
 }
 
+/** A town that went from one to another. */
+interface Pass {
+  at: number;
+  from: string;
+  name: string;
+  to: string;
+}
+
 type Raw<T, K extends keyof T> = Omit<T, K> & Record<K, string>;
 
 /** Soldiers that go to fight, of all those in a camp. Guns go as they are. */
 export const fresh = (troops: Army, tired: number) =>
-  troops.map((n, k) => (k < 3 ? Math.floor(n * (1 - tired)) : n)) as Army;
+  portion(troops, 1 - tired);
 export const soldiers = (troops: number[]) => troops[0] + troops[1] + troops[2];
+/** Whether a camp is of somebody who decides in the siege. */
+export const leads = ({ trip }: Pick<Camp, "trip">) => !trip.under;
+/** What a camp has to eat, with the dried meat that it took from others. */
+export const pantry = ({ food, trip }: Pick<Camp, "food" | "trip">) =>
+  larder({ res: [food], wares: { stock: trip.wares ?? noWares() } });
 
 export class Sieges {
   private readonly host: Host;
@@ -260,7 +289,7 @@ export class Sieges {
       town,
       owner,
       origin,
-      JSON.stringify(camp.troops),
+      written(camp.troops),
       hero,
       food,
       at,
@@ -277,7 +306,7 @@ export class Sieges {
     this.host.write(
       "UPDATE campamento SET origin=?, troops=?, hero=?, food=?, at=?, loot=?, waits=?, trip=? WHERE id=?",
       camp.origin,
-      JSON.stringify(camp.troops),
+      written(camp.troops),
       camp.hero,
       camp.food,
       camp.at,
@@ -355,13 +384,22 @@ export class Sieges {
     )[0]?.at;
   }
 
-  pays(a: string, b: string, now: number) {
+  pays(a: string, b: string, n: number, now: number) {
     const [one, two] = [a, b].sort();
     this.host.write(
-      "INSERT OR REPLACE INTO rescate (a,b,at) VALUES (?,?,?)",
+      "INSERT INTO rescate (a,b,at,total) VALUES (?1,?2,?3,?4) ON CONFLICT(a,b) DO UPDATE SET at=?3, total=total+?4",
       one,
       two,
-      now
+      now,
+      n
+    );
+  }
+
+  /** Everything that was paid to end a siege among some people. */
+  payments(ids: string[]) {
+    return this.host.rows<{ a: string; at: number; b: string; total: number }>(
+      "SELECT * FROM rescate WHERE a IN (SELECT value FROM json_each(?1)) AND b IN (SELECT value FROM json_each(?1))",
+      JSON.stringify(ids)
     );
   }
 
@@ -389,19 +427,55 @@ export class Sieges {
     return this.moved;
   }
 
-  /** Two people who took towns from each other more than once, in any order:
-   * the last ones first. */
-  swaps() {
-    const pairs = new Map<string, Handover[]>();
-    for (const h of this.handovers()) {
-      if (h.loser && h.winner) {
-        const pair = [h.loser, h.winner].sort().join(" ");
-        pairs.set(pair, [...(pairs.get(pair) ?? []), h]);
+  /** Who got each town from whom. What nobody ruled for a while comes from
+   * whoever ruled it before. */
+  private passes() {
+    const last = new Map<number, string>();
+    return this.handovers().flatMap(({ at, loser, name, town, winner }) => {
+      const from = loser ?? last.get(town);
+      if (from) {
+        last.set(town, from);
       }
+      return winner && from && winner !== from
+        ? [{ at, from, name, to: winner }]
+        : [];
+    });
+  }
+
+  /** People who took towns from each other more than once, in any order, and
+   * three who passed them round: the last ones first. */
+  swaps() {
+    const pairs = new Map<string, Pass[]>();
+    const next = new Map<string, Set<string>>();
+    const add = (who: string[], list: Pass[]) => {
+      const key = [...who].sort().join(" ");
+      pairs.set(key, [...(pairs.get(key) ?? []), ...list]);
+    };
+    const all = this.passes();
+    for (const pass of all) {
+      add([pass.from, pass.to], [pass]);
+      next.set(pass.from, (next.get(pass.from) ?? new Set()).add(pass.to));
+    }
+    const rings = new Set<string>();
+    for (const [a, those] of next) {
+      for (const b of those) {
+        for (const c of next.get(b) ?? []) {
+          if (c !== a && next.get(c)?.has(a)) {
+            rings.add([a, b, c].sort().join(" "));
+          }
+        }
+      }
+    }
+    for (const ring of rings) {
+      const who = ring.split(" ");
+      add(
+        who,
+        all.filter(({ from, to }) => who.includes(from) && who.includes(to))
+      );
     }
     return [...pairs]
       .filter(([, list]) => list.length > 1)
-      .map(([pair, list]) => ({ both: pair.split(" "), list }))
+      .map(([who, list]) => ({ list, who: who.split(" ") }))
       .sort((a, b) => (b.list.at(-1)?.at ?? 0) - (a.list.at(-1)?.at ?? 0));
   }
 
@@ -466,12 +540,29 @@ export class Sieges {
     this.host.write("DELETE FROM afuera WHERE owner=?", owner);
   }
 
+  // Accounts that the team took out for some days -----------------------------------
+
+  /** Until when somebody cannot play, or 0. See favor.ts, which keeps it. */
+  awayUntil(owner: string | null) {
+    return (
+      this.host.rows<{ until: number }>(
+        "SELECT until FROM apartado WHERE owner=?",
+        owner
+      )[0]?.until ?? 0
+    );
+  }
+
   /** What was kept of somebody, once their camps are gone. */
   forget(owner: string) {
     this.host.write("DELETE FROM tregua WHERE a=?1 OR b=?1", owner);
-    this.host.write("DELETE FROM rescate WHERE a=?1 OR b=?1", owner);
     this.host.write("DELETE FROM capital WHERE owner=?", owner);
     this.peace = undefined;
+  }
+
+  /** And the rest, once the account is gone too. */
+  erase(owner: string) {
+    this.forget(owner);
+    this.host.write("DELETE FROM rescate WHERE a=?1 OR b=?1", owner);
   }
 
   /** And of a town that is not there any more. */

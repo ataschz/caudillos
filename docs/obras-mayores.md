@@ -175,13 +175,13 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 ### Establo
 
-| Nivel | Recursos                                      | Géneros                   | Días | Qué da en total                                                                     |
-| ----- | --------------------------------------------- | ------------------------- | ---- | ----------------------------------------------------------------------------------- |
-| 11    | 12.350 alimento, 18.500 madera, 11.100 cueros | 1.000 tabaco, 100 tejidos | 4    | Lugar para 30 más de cada animal, y los jinetes que salen de acá tardan 8 % menos   |
-| 12    | 14.800 alimento, 22.200 madera, 13.300 cueros | 1.500 tabaco, 150 tejidos | 4,5  | Lugar para 60 más de cada animal, y los jinetes que salen de acá tardan 12 % menos  |
-| 13    | 17.250 alimento, 25.900 madera, 15.550 cueros | 2.000 tabaco, 200 tejidos | 5    | Lugar para 90 más de cada animal, y los jinetes que salen de acá tardan 16 % menos  |
-| 14    | 19.750 alimento, 29.600 madera, 17.750 cueros | 2.500 tabaco, 250 tejidos | 5,5  | Lugar para 120 más de cada animal, y los jinetes que salen de acá tardan 20 % menos |
-| 15    | 22.200 alimento, 33.300 madera, 20.000 cueros | 3.000 tabaco, 300 tejidos | 6    | Lugar para 150 más de cada animal, y los jinetes que salen de acá tardan 24 % menos |
+| Nivel | Recursos                                      | Géneros                   | Días | Qué da en total                                                                          |
+| ----- | --------------------------------------------- | ------------------------- | ---- | ---------------------------------------------------------------------------------------- |
+| 11    | 12.350 alimento, 18.500 madera, 11.100 cueros | 1.000 tabaco, 100 tejidos | 4    | Lugar para 30 más de cada animal, y la tropa a caballo que sale de acá tarda 8 % menos   |
+| 12    | 14.800 alimento, 22.200 madera, 13.300 cueros | 1.500 tabaco, 150 tejidos | 4,5  | Lugar para 60 más de cada animal, y la tropa a caballo que sale de acá tarda 12 % menos  |
+| 13    | 17.250 alimento, 25.900 madera, 15.550 cueros | 2.000 tabaco, 200 tejidos | 5    | Lugar para 90 más de cada animal, y la tropa a caballo que sale de acá tarda 16 % menos  |
+| 14    | 19.750 alimento, 29.600 madera, 17.750 cueros | 2.500 tabaco, 250 tejidos | 5,5  | Lugar para 120 más de cada animal, y la tropa a caballo que sale de acá tarda 20 % menos |
+| 15    | 22.200 alimento, 33.300 madera, 20.000 cueros | 3.000 tabaco, 300 tejidos | 6    | Lugar para 150 más de cada animal, y la tropa a caballo que sale de acá tarda 24 % menos |
 
 ### Zanja
 
@@ -312,7 +312,7 @@ Ata no eligió estos números. Cada uno está en una sola regla y se cambia ahí
 | Y pide la décima parte de los recursos del nivel 11, sin géneros                        | 726                       | Que duela, pero que se pueda pagar después de un sitio                                           |
 | Las brechas se cierran aparte de las cuadrillas y del maestro de obra, y no se cancelan | `servidor/src/mayores.ts` | Son horas: no tienen que frenar una obra de días                                                 |
 | La herrería lleva una mejora por nivel de 3 a 4                                         | 724                       | Obliga a elegir en qué se distingue la tropa                                                     |
-| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad                              | 724                       | Con 12 puntos de más, un sitio arranca más arriba y dura unas 10 horas más                       |
+| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad                              | 724                       | Con 12 puntos de más, un sitio arranca más arriba y dura de 10 a 12 horas más                    |
 | Comprar todos los géneros con oro alcanza                                               | 721 y 722                 | En la prueba costó 168.000 de oro en la temporada. Si parece fácil, subir las cantidades         |
 
 ## Dónde está cada cosa

@@ -34,7 +34,7 @@ fn trove(x: f64, y: f64, kind: u64) -> f64 {
 }
 /// Which of them a roll from 0 to 1 finds there, or -1 if nothing can be.
 fn lucky(x: f64, y: f64, roll: f64) -> f64 {
-    if !vacant(x,y) || homeland(x,y) != 0.0 { return -1.0 }
+    if !vacant(x,y,true) || homeland(x,y) != 0.0 { return -1.0 }
     let all: f64 = 0.0
     for k in 0..KINDS_OF { all += trove(x,y,k) }
     let left = std.num.min(0.9999,std.num.max(0.0,roll))*all
@@ -135,7 +135,7 @@ test "The sierras have the metal and the stone, and no nation loses its land" {
         let y = (i/COLS).to_f64()
         let found = lucky(x,y,(i%97).to_f64()/97.0)
         if found >= 0.0 {
-            assert homeland(x,y) == 0.0 && vacant(x,y) && tract(x,y)%32 < EMPIRE
+            assert homeland(x,y) == 0.0 && vacant(x,y,true) && tract(x,y)%32 < EMPIRE
             assert trove(x,y,found.to_u64()) > 0.0
             let ground = tract(x,y)/32
             cells[ground] += 1.0
@@ -175,7 +175,7 @@ test "Town mines reach a higher floor later with each level and last longer in t
     for i in 0..LANDS {
         let x = (i%COLS).to_f64()
         let y = (i/COLS).to_f64()
-        if i%7 == 0 && vacant(x,y) {
+        if i%7 == 0 && vacant(x,y,true) {
             let days = seam(x,y,(i%14).to_f64())
             assert days >= 61.0 && days <= 157.0
             if tract(x,y)/32 == 0 { plains += days; flat += 1.0 }

@@ -111,7 +111,8 @@ test("A closed pass never stops newcomers nor empty carts", async (t) => {
     ],
     ["UPDATE player SET shield=? WHERE id='persona-0'", [shield]],
     [
-      "UPDATE march SET loot=?, arrive=?+arrive-depart, depart=?",
+      // As if they had left without a deal, which would still hold.
+      "UPDATE march SET loot=?, arrive=?+arrive-depart, depart=?, trip=json_remove(trip,'$.deals')",
       [JSON.stringify(loot), Date.now() + 3000, Date.now() + 3000],
     ],
   ];
@@ -474,4 +475,55 @@ test("Nobody takes the empty post of whoever they may not attack", async (t) => 
   await ask(0, taking);
   state = await wait(0, (s) => s.posts.length);
   assert.equal(state.posts[0].kind, GUARD);
+});
+
+/** So many of each unit, by what the rules call them, and a whole army. */
+const some = (all) => Array.from({ length: 11 }, (_, n) => all[20 + n] ?? 0);
+const army = (arms, all) => [...arms, 0, 0, ...some(all)];
+const [LANCE, CAZADOR, GAUCHO] = [20, 27, 30];
+
+test("Units hold a pass and force it, and nobody is lost or made up", async (t) => {
+  const world = await open(t, ford);
+  const { ask, edit, wait } = world;
+  const guard = { [CAZADOR]: 6, [LANCE]: 21 };
+  const sent = { [CAZADOR]: 41, [GAUCHO]: 35, [LANCE]: 31 };
+  const [theirs, mine] = [army([25, 15, 5], guard), army([91, 61, 75], sent)];
+  const put = "UPDATE town SET troops=? WHERE id=?";
+  await edit(
+    [put, [JSON.stringify(theirs), 3]],
+    [put, [JSON.stringify(mine), 1]]
+  );
+  const { pass } = ford;
+  const of = (troops, all) => ({ unidades: some(all), troops });
+  await ask(
+    1,
+    hold(pass, 3, [3, 0, 0], of([3, 0, 0], { [LANCE]: 3 })),
+    "entre"
+  );
+  await ask(1, hold(pass, 3, [25, 15, 6]), "tantas");
+  await ask(1, hold(pass, 3, [25, 15, 5], of([25, 15, 5], guard)));
+  let state = await wait(1, (s) => s.posts.length);
+  assert.deepEqual(state.posts[0].troops, theirs);
+  await ask(1, decree(state.posts[0].id));
+
+  await ask(
+    0,
+    reinforce({ paso: "fuerza", ruta: through, ...of([91, 61, 75], sent) })
+  );
+  state = await wait(0, (s) => told("batalla")(s) && still(s));
+  const [fight] = only(state, "batalla");
+  assert.deepEqual(fight.sent, mine);
+  assert.equal(fight.won, true);
+  for (const [n, left] of fight.left.entries()) {
+    assert.ok(left >= 0 && left <= mine[n], `${fight.left}`);
+  }
+  // Each one of a unit is in his arm, and who is left is who gets there.
+  const ends = state.towns[1].troops;
+  const [stray] = only(state, "rezagados");
+  const apart = (stray?.ill ?? 0) + (stray?.lost ?? 0);
+  const men = (all) => all.slice(0, 3).reduce((a, b) => a + b, 0);
+  assert.equal(men(ends) + apart, men(fight.left) + men([60, 40, 20]));
+  for (let n = 5; n < 16; n++) {
+    assert.ok((ends[n] ?? 0) <= (fight.left[n] ?? 0));
+  }
 });

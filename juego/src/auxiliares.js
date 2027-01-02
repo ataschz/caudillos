@@ -5,7 +5,8 @@ import { NATIONS, they } from "./naciones.js";
 
 // How the engine marks them in slot 11 of a unit, and once they turn back.
 const [ALLIED, LEAVING] = [-3, -4];
-export const isAllied = (w, i) => w[i] === 4 && w[i + 11] <= ALLIED;
+export const isAllied = (w, i) =>
+  w[i] === 4 && (w[i + 11] === ALLIED || w[i + 11] === LEAVING);
 export const homebound = (w, i) => w[i] === 4 && w[i + 11] === LEAVING;
 /** Whether somebody is where those who go home leave the field. */
 export const atEdge = ({ x, z }) => Math.abs(x) > 32 || Math.abs(z) > 24;

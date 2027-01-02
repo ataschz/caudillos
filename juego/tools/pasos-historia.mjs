@@ -227,7 +227,8 @@ export const HISTORY = [
   spot("Punta Gorda", "el Paraná", CANOE, [-60.64, -32.07]),
   spot("Paso de la Patria", "el Paraná", CANOE, [-58.57, -27.31]),
   spot("Paso de Itatí", "el Paraná", CANOE, [-58.24, -27.27]),
-  spot("Paso de Itapúa", "el Paraná", CANOE, [-55.87, -27.33]),
+  // One crossing, between Candelaria and Itapúa: see its section 2.
+  spot("Paso de Candelaria e Itapúa", "el Paraná", CANOE, [-55.87, -27.33]),
   spot("Paso de Caaguazú", "el Corriente", FORD, [-58.5, -29.0], false),
   spot("Paso de Paysandú", "el Uruguay", CANOE, [-58.08, -32.32]),
   spot("Paso del Paraná-Pavón", "el Paraná", CANOE, [-60.2, -33.3], false),
@@ -280,9 +281,13 @@ export const HISTORY = [
   spot("Paso del Maule", "el Maule", FORD, [-71.66, -35.5]),
   // Across the whole estuary, by the only road that goes over the water.
   spot("Cruce del Plata", "el Plata", CANOE, [-58.12, -34.5]),
-  // The only bridges, next to Buenos Aires and over streams.
+  // The bridges that there were, over streams, from its section 1. Those of
+  // Buenos Aires (Gálvez) and Santiago (Cal y Canto) are inside the city here, no
+  // road gets to that of the lake, and that of the Pilcomayo was never finished.
   spot("Puente de Márquez", "el río de las Conchas", BRIDGE, [-58.75, -34.64]),
   spot("Puente de Luján", "el Luján", BRIDGE, [-59.12, -34.56]),
+  spot("Puente de Yocalla", "el río de Yocalla", BRIDGE, [-65.9, -19.4]),
+  spot("Puente colgante del Maipo", "el Maipo", BRIDGE, [-70.6, -33.75]),
   // The Andes.
   spot("Paso de la Cumbre", "", PASS, [-70.07, -32.82]),
   spot("Paso de Los Patos", "", PASS, [-70.2, -32.4], false),

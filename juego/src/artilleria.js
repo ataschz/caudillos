@@ -7,6 +7,7 @@ import { spareRanks } from "./limite.js";
 import { lessFor } from "./generos.js";
 import { PARK } from "./plano.js";
 import { recruitable } from "./poblacion.js";
+import { priceOf } from "./unidades.js";
 import { giftOf } from "../../reglas/mayores.js";
 
 /** The park of guns, for the rules of the great works. */
@@ -86,7 +87,7 @@ export function artillery(on) {
       { guns, room } = parks(rule, on.state),
       crew = rule(311),
       free = Math.max(0, room - guns),
-      whole = on.each((r) => rule(8, CANNON, r, 0)),
+      whole = priceOf(rule, CANNON, on.faction(), t),
       cheaper = lessFor(rule, t, CANNON),
       // Whoever serves it was a neighbour with something to wear.
       needs = { imports: rule(636, CANNON), less: cheaper },

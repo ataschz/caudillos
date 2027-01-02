@@ -3,7 +3,7 @@ titulo: Los vecinos con lanza
 grupo: tropa
 orden: 40
 resumen: Gente del pueblo que sale a defenderlo aunque vos no estés.
-buscar: milicia, lanzas, defensa, defender solo, herrería
+buscar: lanzas, defensa, defender solo, herrería
 ---
 
 ## Qué es
@@ -11,6 +11,8 @@ buscar: milicia, lanzas, defensa, defender solo, herrería
 En la herrería se guardan lanzas. Si atacan tu pueblo, cada hombre que está en casa toma una y pelea, **estés o no**. No cobran, no comen de más y no marchan: siguen siendo vecinos y siguen trabajando.
 
 {rige revision} Si el pueblo te tiene poca [lealtad](lealtad), salen menos.
+
+{rige revision} Son los únicos que pelean a pie con una lanza. No son la [milicia](unidades), que se recluta en el cuartel y puede salir.
 
 ## Cómo hago
 
@@ -38,4 +40,4 @@ Los demás quedan heridos y vuelven al trabajo cuando se reponen. La lanza del q
 
 ## De dónde sale
 
-La milicia era eso: vecinos con su oficio, que se movilizaban rápido. En 1823 Buenos Aires la dividió por ley en activa y pasiva. Que el pueblo tenga un depósito de lanzas lo decidió el juego.
+Los milicianos de la época eran eso: vecinos con su oficio, que se movilizaban rápido. En 1823 Buenos Aires la dividió por ley en activa y pasiva. Que el pueblo tenga un depósito de lanzas lo decidió el juego.

@@ -6,10 +6,12 @@ import { herdOf, STABLE } from "./establo.js";
 import { FIRST_WARE } from "./generos.js";
 import { OPENS } from "./mercado.js";
 import { JERKY } from "../../reglas/generos.js";
+import { onFoot } from "./unidades.js";
 
 const KEY = "caudillos-provisiones";
 /** Of food that one of dried meat is worth, among the rules of the wares. */
-const [DRIED, FILLING] = [3, 4];
+export const DRIED = 3;
+export const FILLING = 4;
 const total = (list) => list.reduce((a, b) => a + b, 0);
 
 /** What some horses eat in an hour. */
@@ -73,7 +75,7 @@ export function fewer(
         troops,
         hours,
         more,
-        Math.min(mounts, troops[0] + troops[1]),
+        Math.min(mounts, onFoot(troops)),
         allied,
       ),
       { food, mules } = dried ? salted(rule, load, troops) : load;

@@ -9,6 +9,7 @@ export const UNKNOWN =
 const GOODS = 5;
 /** Why an army came back without a fight. Older reports do not say it. */
 const REFUSALS = {
+  apartado: ": su dueño no puede jugar por unos días",
   coalicion: ": su dueño está con vos en la Coalición",
   metropoli: ": es una metrópoli",
   faccion: ": su dueño es de tu facción",
@@ -150,7 +151,7 @@ export function reports({ provinces, safe, tellers }) {
         ? `No pagaron el peaje de ${place}. Se vuelven.`
         : `No te dejaron pasar por ${place}. Se vuelven.`,
       desvio: `No pasaron por ${place} y siguen por otro camino`,
-      demora: `El envío de ${safe(r.from ?? "")} a ${place} tarda más de lo que elegiste`,
+      demora: `El envío de ${safe(r.from ?? "")} a ${place} ${r.cause === undefined ? "tarda más de lo que elegiste" : "no pudo salir"}`,
       envios: "Tus envíos programados tienen camino nuevo",
       protegido:
         taken(r, place) ||

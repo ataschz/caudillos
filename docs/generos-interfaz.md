@@ -83,9 +83,11 @@ const kit = outfitting(
 
 `price` es todo lo que ya cuestan, sumando los cinco recursos. `gold` es lo que se paga de más. Si al lado del puerto no hay recargo, no se gastan efectos. En la primera semana no pide nada.
 
-**¿Es un arma de fuego?** Lo contesta una sola función, `isFirearm(rule, tropa)` de `reglas/generos.js`: lo es todo lo que lleva efectos de ultramar según la regla 636. Con esa respuesta, `cheaperWith(rule, tropa, arma)` de `reglas/metropolis.js` dice qué ayudas de una metrópoli la abaratan. `arma` es como qué pelea, si no es lo mismo que la tropa.
+**¿Es un arma de fuego?** Lo contesta una sola función, `isFirearm(rule, tropa)` de `reglas/generos.js`: lo es todo lo que lleva efectos de ultramar según la regla 636. Con esa respuesta, `cheaperWith(rule, tropa, arma)` de `reglas/metropolis.js` dice qué ayudas de una metrópoli la abaratan. `arma` es como qué pelea, si no es lo mismo que la tropa: para una unidad, `rule(670, tropa)`.
 
-La pieza de unidades dice cuánta ropa y cuántos efectos lleva cada una. La milicia, que casi no se viste, pasa `cloth: 0`. Los que gastan ropa por día se cuentan en `dependents().clad`.
+Las [unidades](unidades.md) dicen cuánta ropa (regla 682) y cuántos efectos (regla 636) lleva cada una. Para reclutar no hace falta armar nada de esto: `this.recruit(town, what, price, { count }, now)` lo hace con el precio de la regla 673, que no sabe de puertos. Es el único lugar donde se suma la distancia.
+
+Los que gastan ropa por día se cuentan con `clothed` en `dependents().clad`, que le resta la milicia que está en casa, porque `live` cuenta ahí a todos. Las armas de un grupo, con `firearms`. Nunca sumar un ejército entero: tiene hasta 16 lugares y las unidades ya están contadas en los tres primeros.
 
 ## Para la lealtad
 
@@ -94,7 +96,8 @@ La causa 11 de la lealtad ya los cuenta, 5 puntos por cada uno y hasta 15, dentr
 ## Para el sitio
 
 - El tasajo ya se come solo cuando se acaba el alimento. `larder(town)` dice cuánto hay en total.
-- El campamento que tiene vicios se cansa la mitad: lo que llevó va en `trip.wares`, y `vicesIn(wares)` dice cuántos vicios distintos hay.
+- El campamento que tiene vicios se cansa la mitad: los de su pueblo (`vicesOf(town)`) o los que capturó, que van en `trip.wares`. También pasan por `vicesOf`, con el lugar del pueblo sitiado, para que la coca cuente solo donde le cuenta a un pueblo.
+- El tasajo de un viaje va en `trip.dried`, medido en alimento: es la parte de `trip.food` que es tasajo, y se come al final.
 - Las catorce metrópolis no se atacan ni se gobiernan: `isMetropolis(city)`.
 
 ## La distancia
@@ -117,7 +120,7 @@ Las constantes salen de `reglas/generos.js`, nunca escritas a mano: `TOBACCO` a 
 | 633   | Cuánto vale uno, en oro                                                             |
 | 634   | La parte que suben las armas, según las leguas hasta el puerto y si está bloqueado  |
 | 635   | Lo mismo, sin ropa                                                                  |
-| 636   | Armas de fuego que lleva una tropa                                                  |
+| 636   | Armas de fuego que lleva una tropa, una unidad o un cañón                           |
 | 637   | Efectos que pide cada nivel de una mejora de la herrería                            |
 | 638   | La parte de las armas que recompone una herrería                                    |
 | 639   | Números sueltos para contar: ver `told` en el archivo. El 7 es un vicio en un trato |

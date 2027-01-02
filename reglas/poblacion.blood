@@ -199,6 +199,10 @@ const CARTS: u64 = 35
 const NAME: u64 = 36
 /// How many of the levels of the works are in the outskirts.
 const BEYOND: u64 = 37
+/// Whether its line troops are veterans, who leave less, and how much gold the
+/// militia at home does not ask for. Both are of unidades.blood.
+const SEASONED: u64 = 38
+const FREELY: u64 = 39
 /// What it writes, besides bringing all of that up to date: what comes in, what
 /// is left after eating and paying, the hands at work, the peons that the works
 /// need, food for villagers and troops, gold for hands and troops, and who is
@@ -222,6 +226,10 @@ const SHARE: u64 = 85
 const DAY: u64 = 86
 const HONEST: u64 = 87
 const DUTIES: u64 = 88
+/// How many of the soldiers at home, of each of the three kinds, are militia.
+/// And how many of the riders brought a horse of their own, and leave on it.
+const ROUGH: u64 = 89
+const OWNED: u64 = 92
 /// And after them the animals, from 96, the firewood, from 120, and the shops,
 /// from 128: see establo.blood, lena.blood and negocios.blood.
 /// Hourly decline of gold and stone until the next floor.
@@ -258,7 +266,8 @@ fn balance(mut a: [f64]) {
     // Whoever is not looking after the works may be hired, if there is anybody.
     let idle = std.num.max(0.0,left-needed)
     let fit = if wanted > idle { idle/wanted } else { 1.0 }
-    let troops = a[WAGES]+a[GUARD]*wage(2.0)+a[GUARD+1]*wage(3.0)+a[GUARD+2]*wage(4.0)
+    let guard = a[GUARD]*wage(2.0)+a[GUARD+1]*wage(3.0)+a[GUARD+2]*wage(4.0)
+    let troops = a[WAGES]+std.num.max(0.0,guard-a[FREELY])
     troops += clothe(mut a,troops)
     let taxes = a[PEOPLE]*DUTY
     // What people leave in the shops comes in every hour too.
@@ -316,19 +325,25 @@ fn balance(mut a: [f64]) {
 }
 fn lacks(a: [f64], r: u64) -> bool { a[STOCK+r] <= 0.0 && a[NET+r] < -DUST }
 
-/// Those who are not paid or fed go home, a few every hour.
+/// Those who are not paid or fed go home, a few every hour. Being a veteran is
+/// of the line: the militia goes like any other. In each kind the last ones to
+/// go are the militia, and of the riders, those on a horse of their own.
 fn desert(mut a: [f64]) {
     let soldiers = a[GUARD]+a[GUARD+1]+a[GUARD+2]
-    let many = leaving(soldiers)
+    let steady: f64 = 0.0
+    if a[SEASONED] > 0.0 {
+        for n in 0..3u64 { steady += std.num.max(0.0,a[GUARD+n]-a[ROUGH+n]) }
+    }
+    let many = leaving(soldiers-steady*(1.0-STAUNCH))
     while many > 0.0 && (lacks(a,0) || lacks(a,2)) {
         // The largest group goes first, so that what is left stays mixed.
         let k: u64 = 0
         for n in 1..3u64 { if a[GUARD+n] > a[GUARD+k] { k = n } }
         if a[GUARD+k] < 1.0 { return }
+        if k == 2 && a[GUARD+k] > a[OWNED] { a[HERD+HORSES] += 1.0 }
         a[GUARD+k] -= 1.0
         a[GONE+k] += 1.0
         a[MOUTHS] -= 1.0
-        if k == 2 { a[HERD+HORSES] += 1.0 }
         if a[PEOPLE]+a[MOUTHS] < a[ROOM] { a[FOLK+MEN] += 1.0; a[PEOPLE] += 1.0 }
         many -= 1.0
         balance(mut a)

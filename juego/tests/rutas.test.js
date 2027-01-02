@@ -236,6 +236,8 @@ test("Los partes dicen qué pasó con el camino", () => {
   assert.match(say({ kind: "cerrado", user: "Rosa", why: "peaje" }), /peaje/);
   assert.equal(say({ kind: "cerrado", user: "Rosa" }), "");
   assert.match(say({ every: 4, kind: "demora" }), /las 4 horas/);
+  const stuck = say({ cause: "Te faltan 10.", every: 4, kind: "demora" });
+  assert.match(stuck, /Te faltan 10\. Lo intenta de nuevo/);
   const lista = [
     { every: 4, from: "A", lasts: 5000, late: true, over: [pass], to: "B" },
     { every: 24, from: "B", lasts: 9000, late: false, over: [], to: "A" },

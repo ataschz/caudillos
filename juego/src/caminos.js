@@ -3,6 +3,7 @@
 import { start } from "./motor.js";
 import { passes } from "./pasos.js";
 import { lines, stops as houses } from "./postas.js";
+import { formerly } from "./vados-viejos.js";
 
 const ZONES = 339_264,
   SHY = 340_000,
@@ -117,8 +118,16 @@ export const stops = [
     kind === 4 ? "" : river,
   ]),
 ];
-const places = new Map(stops.map((s) => [s[0] + s[1] * COLS, s]));
-export const stopAt = (x, y) => places.get(x + y * COLS);
+/** The same until the day of the revision of 2027, in the order of then. */
+export const formerStops = houses.filter(
+  ([x, y]) => !formerly.some((f) => f[1] === x && f[2] === y),
+);
+for (const [n, ...stop] of formerly) formerStops.splice(n, 0, stop);
+const byCell = (list) => new Map(list.map((s) => [s[0] + s[1] * COLS, s])),
+  places = [byCell(stops), byCell(formerStops)];
+/** What there is on a cell. `isOld`, as the map showed it until that day. */
+export const stopAt = (x, y, isOld = 0) =>
+  places[Number(isOld)].get(x + y * COLS);
 
 /** The passes that a way goes through, as stops, in order. The way has to be
  * one that `find` gave, cell by cell. */

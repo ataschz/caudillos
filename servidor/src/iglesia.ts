@@ -65,7 +65,7 @@ function beside(spot: Place, [ax, ay, bx, by]: number[]) {
 }
 
 /** The closest cell to its historic place where a mission fits. The same world
- * always gives the same answer. */
+ * always gives the same answer, before and after the revision of 2027. */
 export function settleDown(
   [cx, cy]: [number, number],
   taken: (x: number, y: number) => boolean,
@@ -90,7 +90,7 @@ export function settleDown(
       x > 0 &&
       y > 0 &&
       rule(13, x, y) % 32 > 0 &&
-      !rule(15, x, y) &&
+      !rule(15, x, y, 1) &&
       !city(x, y) &&
       !taken(x, y) &&
       camps.every((way) => beside({ x, y }, way) > ROOM) &&
@@ -279,6 +279,21 @@ export class Church {
     this.deed(owner, "remove", now);
     this.chapels().delete(town);
     this.host.write("DELETE FROM chapel WHERE town=?", town);
+  }
+
+  /** Its town is of somebody else from now on, or of nobody. What was still being
+   * built is lost, and it helps the new one as much as they get on. */
+  inherit(town: number, owner: string, now: number) {
+    const chapel = this.chapel(town);
+    if (!chapel) {
+      return;
+    }
+    if (chapel.done > now) {
+      this.lose(town);
+      return;
+    }
+    this.chapels().set(town, { ...chapel, owner });
+    this.host.write("UPDATE chapel SET owner=? WHERE town=?", owner, town);
   }
 
   /** Its town was left behind. Nobody thinks worse of anybody for that. */

@@ -20,7 +20,7 @@ Si la perdés en un [sitio](sitio), pasa a serlo el pueblo más viejo que te que
 1. Mudá a tu caudillo al pueblo que querés. {ir pueblo}
 2. En el panel de ese pueblo buscá **Capital** y tocá **Mudar la capital**.
 
-No se muda con un sitio encima, ni a una ciudad histórica.
+No se muda con un sitio encima, ni a una ciudad histórica, ni antes de que se puedan sitiar pueblos.
 
 ## Números
 

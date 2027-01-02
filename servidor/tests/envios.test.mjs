@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, revised, rules } from "./past.mjs";
+import { past, revised, rules, settled } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
@@ -24,7 +24,7 @@ assert.ok(PLACE > 12_000);
 const town = (id, owner, more = {}) => [
   "town",
   {
-    at: Date.now(),
+    at: settled(),
     city: 0,
     id,
     levels: [6, 1, 1, 1, 1, id === 1 ? 0 : 20, 1, 0, 0, 6],
@@ -132,7 +132,7 @@ test("Goods leave again and again until somebody says no", async (t) => {
   const due = convoy.at - 4 * HOUR;
   state = await edit(...LATER);
   assert.equal(state.towns[0].res[1], 8000);
-  assert.equal(Math.floor(state.towns[1].res[1]), 500);
+  assert.equal(state.towns[1].res[1], 500);
   assert.equal(state.marches.length, 1);
   assert.equal(state.marches[0].depart, due);
   [convoy] = state.convoys;
@@ -146,7 +146,7 @@ test("Goods leave again and again until somebody says no", async (t) => {
   assert.equal(state.marches.length, 1);
   await ask(0, { convoy: convoy.id, op: "suspender" }, "ya no está");
   state = await edit(LATER[0]);
-  assert.equal(Math.floor(state.towns[1].res[1]), 1000);
+  assert.equal(state.towns[1].res[1], 1000);
   assert.deepEqual(state.marches, []);
 
   // One that somebody sends by hand is still told.
@@ -242,6 +242,51 @@ test("Nothing is sent to where it does not fit", async (t) => {
   await ask(0, late());
   state = await edit(DUE);
   assert.ok(state.convoys[2].sent <= 1);
+});
+
+/** Militia, who wear their own clothes: see reglas/unidades.blood. */
+const militia = (n) => [n, 0, 0, 0, 0, n, ...new Array(10).fill(0)];
+const CLOTHS = 8;
+const cloths = (n) => new Array(7).fill(0).with(CLOTHS - 7, n);
+
+test("An order without cloth does not stop the world, nor one that cannot go", async (t) => {
+  const { ask, edit } = await open(
+    t,
+    [
+      town(1, 0, { troops: militia(40) }),
+      town(2, 0, { res: [0, 0, 0, 0, 0] }),
+      town(3, 1),
+    ],
+    revised(5)
+  );
+  const stock = (n) =>
+    `UPDATE town SET wares=json_set(wares,'$.stock',json('${JSON.stringify(cloths(n))}')) WHERE id=1`;
+  await edit(stock(11));
+  // Nobody there wears any, so all of it can go.
+  let state = await ask(
+    0,
+    plan({ generos: cloths(10), goods: [0, 0, 0, 0, 0] })
+  );
+  assert.equal(state.convoys[0].sent, 10);
+  // And with none the carts stay, whoever it is that looks.
+  await edit(stock(0), ...LATER);
+  state = await ask(0, { op: "estado" });
+  assert.deepEqual(
+    [state.convoys[0].sent, state.convoys[0].why],
+    [0, "galpon"]
+  );
+  await ask(1, { op: "estado" });
+  // Something nobody thought of: it waits for its turn, and its owner is told.
+  await ask(0, plan());
+  state = await edit(...LATER, "UPDATE convoy SET loot='{}' WHERE id=2");
+  await ask(1, { op: "estado" });
+  const late = (s) => s.reports.filter((r) => r.cause !== undefined);
+  assert.equal(late(state).length, 1);
+  assert.equal(late(state)[0].from, "Pueblo 1");
+  assert.ok(state.convoys[1].at > Date.now());
+  assert.equal(state.towns[0].res[1], 9000 - WOOD[1]);
+  state = await edit(LATER[1]);
+  assert.equal(late(state).length, 1);
 });
 
 test("One does not leave until the last one got there", async (t) => {

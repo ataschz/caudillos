@@ -3,6 +3,7 @@
 // with their own food. The numbers are in reglas/auxilio.blood and the reasons
 // in docs/auxilio.md.
 import { appetite } from "./provisiones.js";
+import { groups, NAMED, UNITS } from "./unidades.js";
 
 /** What a request asks for when it is not one of the goods. */
 export const SOLDIERS = 5;
@@ -27,9 +28,10 @@ export const abroad = ({ auxilio }) =>
   );
 /** "3 lanceros y 1 jinete". */
 export function crowd(troops, fmt = String) {
-  const parts = KINDS.flatMap(([one, many], k) =>
-    troops[k] ? `${fmt(troops[k])} ${troops[k] === 1 ? one : many}` : [],
-  );
+  const parts = groups(troops).map(({ k, n }) => {
+    const { one, many } = UNITS[k - NAMED] ?? {};
+    return `${fmt(n)} ${n === 1 ? (one ?? KINDS[k - 2][0]) : (many ?? KINDS[k - 2][1])}`;
+  });
   return [parts.slice(0, -1).join(", "), parts.at(-1)]
     .filter(Boolean)
     .join(" y ");
@@ -66,6 +68,10 @@ const WHY = {
   pueblo: [
     "Ese pueblo ya no es de quien los pidió.",
     "Ese pueblo ya no es tuyo.",
+  ],
+  sitio: [
+    "Se levantó el sitio y ya no hacían falta.",
+    "Se levantó el sitio y ya no hacían falta.",
   ],
   rechazo: ["Te los mandaron de vuelta.", "Los mandaste de vuelta."],
   tranquera: [

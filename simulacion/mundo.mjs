@@ -46,7 +46,12 @@ registerHooks({
   load(url, context, next) {
     if (!(url.startsWith("file:") && url.endsWith(".ts")))
       return next(url, context);
-    const source = readFileSync(new URL(url), "utf8");
+    let source = readFileSync(new URL(url), "utf8");
+    // Somebody tries other numbers, without touching the rules: see obras.mjs.
+    if (globalThis.__regla && url.endsWith("/servidor/src/motor.ts"))
+      source = `${source.replace("export function rule(", "function written(")}
+export const rule = (op: number, a = 0, b = 0, c = 0, d = 0, e = 0): number =>
+  globalThis.__regla(op, written(op, a, b, c, d, e), a, b, c, d, e);`;
     const { code } = transformSync(source, { loader: "ts", target: "es2022" });
     return { format: "module", shortCircuit: true, source: code };
   },
@@ -81,6 +86,9 @@ export function seed(n) {
  * one thrown more in one of them changes all that come after. Here each one
  * depends on the hour, on the function that throws it and on how many it threw
  * before at that moment. */
+/** Functions that throw the same one and changed their name on the way, so that
+ * moving code is not taken for changing the game: the old name of each. */
+const RENAMED = { "Storms.land": "Mundo.pass" };
 /** Which functions threw them. */
 export const throwers = new Set();
 function still(n) {
@@ -91,7 +99,7 @@ function still(n) {
     const from = /at (?:async )?([^\s(]+) \(file:\S*\/servidor\/src\//.exec(
       new Error("de dónde").stack,
     );
-    const who = from?.[1] ?? "";
+    const who = RENAMED[from?.[1]] ?? from?.[1] ?? "";
     throwers.add(who);
     const times = (thrown.get(who) ?? 0) + 1;
     thrown.set(who, times);
@@ -290,16 +298,15 @@ export function world({
     // Writing to the disk each time takes as long as the order itself. So there
     // is a long transaction, and each order only marks where to go back to.
     transactionSync(work) {
-      if (depth) return work();
       if (!db.isTransaction) db.exec("BEGIN");
-      depth++;
-      db.exec("SAVEPOINT orden");
+      const name = `orden${depth++}`;
+      db.exec(`SAVEPOINT ${name}`);
       try {
         const result = work();
-        db.exec("RELEASE orden");
+        db.exec(`RELEASE ${name}`);
         return result;
       } catch (cause) {
-        db.exec("ROLLBACK TO orden; RELEASE orden");
+        db.exec(`ROLLBACK TO ${name}; RELEASE ${name}`);
         fresh.clear();
         throw cause;
       } finally {

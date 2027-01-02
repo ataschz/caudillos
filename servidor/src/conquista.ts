@@ -1,10 +1,9 @@
 // biome-ignore-all lint/complexity/useLiteralKeys: this is a part of the world that lives in its own file, and TypeScript only lets another file name what is private like this.
-import { CHAPEL } from "../../reglas/mayores.js";
 import { type Army, army } from "./artilleria";
 import type { Asedio } from "./asedio";
-import { breach, raze, wallsOf } from "./mayores";
+import { breach, wallsOf } from "./mayores";
 import { rule } from "./motor";
-import type { Goods, Mundo, Player, Town } from "./mundo";
+import type { Goods, Happening, Mundo, Player, Town } from "./mundo";
 import { headcount } from "./poblacion";
 import {
   AS_IF,
@@ -18,13 +17,13 @@ import {
   REMAIN,
   soldiers,
 } from "./sitio";
+import { add, less, onFootFirst, sum } from "./unidades";
 
 // A town changes hands, or is left with nobody. What hangs from it goes with it
 // or stays with whoever lost it, and a caudillo with no towns left is out.
 
 /** Those who work a rich place, among the posts of the map. */
 const CREW = 3;
-const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const nothing = (): Goods => [0, 0, 0, 0, 0];
 export const only = (r: number, n: number) =>
   nothing().map((_, k) => (k === r ? n : 0)) as Goods;
@@ -47,7 +46,13 @@ export class Conquest {
   }
 
   /** Soldiers that whoever goes in has to leave in it. */
-  keepers = (town: Town) => rule(560, Math.floor(town.people * number(REMAIN)));
+  keepers = (town: Town) =>
+    rule(560, Math.floor(town.people * this.remain(town)));
+
+  /** The part of its people who stay when it changes hands. Those of a town that
+   * nobody rules left when it was let go. */
+  private readonly remain = ({ city, owner }: Town) =>
+    owner || city ? number(REMAIN) : 1;
 
   /** Somebody goes in, if they can pay for it and have whom to leave. Tells what
    * is missing if they do not. */
@@ -64,6 +69,7 @@ export class Conquest {
     const price = this.gift(town, player);
     const purse = this.m["townsOf"](player.id)
       .sort((a, b) => Number(b.id === origin) - Number(a.id === origin))
+      .filter((t) => !this.siege.isBesieged(t.id))
       .map((t) => this.m["settle"](t, now))
       .find((t) => price.every((n, r) => t.res[r] >= n));
     if (!purse) {
@@ -72,14 +78,9 @@ export class Conquest {
     this.m["pay"](purse, price as Goods);
     this.m["store"](purse);
     // First those who walk: the riders are of more use somewhere else.
-    let missing = needs;
-    const stay = army([0, 0, 0]);
-    for (const k of [0, 1, 2]) {
-      stay[k] = Math.min(missing, troops[k]);
-      missing -= stay[k];
-    }
+    const stay = army(onFootFirst(troops, needs, this.m["musters"](now)));
     this.change(town.id, player, stay, now);
-    return { left: troops.map((n, k) => n - stay[k]) as Army };
+    return { left: less(troops, stay) };
   }
 
   /** Nobody went in. An old city goes back to its militia, and the others stay
@@ -102,6 +103,7 @@ export class Conquest {
         forage: 0,
         force: 0,
         need: 0,
+        place: { host: null, x: town.x, y: town.y },
         told: [],
         worn: 0,
       },
@@ -125,6 +127,7 @@ export class Conquest {
       y: town.y,
     });
     this.siege.book.lose(town.id);
+    m["church"].lose(town.id);
     for (const table of ["espera", "herido", "job", "lanza", "mejora"]) {
       m["sql"].exec(`DELETE FROM ${table} WHERE town=?`, town.id);
     }
@@ -145,7 +148,16 @@ export class Conquest {
     const { siege: _, ...mood } = town.mood;
     town.mood = { ...mood, tended: now, value: number(CALMED) };
     m["store"](town);
+    const chief = m["player"](town.owner);
+    if (chief && !chief.home && !this.siege.isOut(chief.id)) {
+      // He was healing when they lost it, and had no other bed.
+      m["storeHero"]({ ...chief, home: town.id }, now);
+    }
     book.end(town.id);
+    if (!chief) {
+      m["rally"](town, now);
+      m["store"](town);
+    }
     for (const camp of camps.filter((c) => c.trip.thrown)) {
       book.strike(camp.id);
       this.siege.goIn(camp, town, now);
@@ -187,6 +199,7 @@ export class Conquest {
       this.part(chief, town, now);
     }
     this.empty(town, chief, now);
+    m["church"].inherit(id, heir?.id ?? "", now);
     const joins =
       heir && town.city ? m["joining"](town, heir, chief, now) : [0, 0, 0];
     this.settleNew(town, heir, stay, joins, now);
@@ -221,13 +234,17 @@ export class Conquest {
     m["leaveUndone"](chief?.id ?? null, town, now);
     m["sql"].exec("DELETE FROM job WHERE town=?", id);
     m["sql"].exec("DELETE FROM happening WHERE kind='trato' AND town=?", id);
+    for (const offer of m["rows"]<Happening>(
+      "SELECT * FROM happening WHERE kind='oferta' AND level=?",
+      id
+    )) {
+      // What others offered was for whoever ruled it.
+      m["expire"](offer, now);
+    }
     m["waiting"].forget(id);
     m["smithy"].empty(id);
     m["wards"].empty(id);
     m["crafts"].lose(id);
-    m["church"].lose(id);
-    // Or whoever builds the next chapel would find a church.
-    raze(town, CHAPEL);
     m["crossing"].guards.remove(id);
     m["withdraw"](town);
   }
@@ -241,11 +258,11 @@ export class Conquest {
     now: number
   ) {
     // Half of its people do not want to live there any more.
-    const part = number(REMAIN);
+    const part = this.remain(town);
     town.folk = town.folk.map((n) => Math.floor(n * part));
     town.people = headcount(town.folk);
     const guns = heir ? whole(town) : army([0, 0, 0]);
-    town.troops = stay.map((n, k) => n + guns[k] + (joins[k] ?? 0)) as Army;
+    town.troops = add(add(stay, guns), joins);
     town.hands = nothing();
     town.riders = 0;
     town.barred = 0;
@@ -255,9 +272,13 @@ export class Conquest {
       ? { seized: true, tended: now, value: number(CALMED) }
       : {};
     town.owner = heir?.id ?? null;
-    if (!(heir || town.city)) {
+    if (!heir) {
       // They look after themselves, and nobody else comes to do it.
-      town.troops = army([rule(561, town.people), 0, 0]);
+      town.troops = army(
+        town.city
+          ? this.m["garrison"](town.city)
+          : [rule(561, town.people), 0, 0]
+      );
     }
     this.m["store"](town);
     this.m["holdings"].clear();
@@ -284,10 +305,21 @@ export class Conquest {
     const { m } = this;
     const que = heir ? "perdido" : "suelto";
     this.siege.tell(chief.id, now, que, town, heir && { user: heir.user });
-    if (heir) {
-      m["embassy"].fell(chief.id, now);
-    }
-    if (!m["townsOf"](chief.id).some((t) => !t.city)) {
+    const isLast = !(town.city || m["townsOf"](chief.id).some((t) => !t.city));
+    this.siege.ring(
+      chief.id,
+      town,
+      heir
+        ? `${heir.user} se quedó con ${town.name}`
+        : `${town.name} ya no es tuyo`,
+      isLast
+        ? "Era tu último pueblo. Entrá y fundá otro con la misma cuenta."
+        : "Tus otros pueblos siguen igual."
+    );
+    // Nobody was protecting them, whoever has it now.
+    m["embassy"].fell(chief.id, now);
+    // Whoever is out already leaves the cities, one by one.
+    if (isLast) {
       this.expel(chief, foe, town, now);
     }
   }
@@ -365,15 +397,15 @@ export class Conquest {
     }
   }
 
+  private readonly since = (id: number) => this.siege.book.takenAt(id) ?? 0;
+
   private inherit(owner: string, now: number) {
     const { m } = this;
     if (!this.capitalOf(owner)) {
       const [next] = m["townsOf"](owner)
         .filter((t) => !t.city)
-        .sort(
-          (a, b) =>
-            (m["roots"].of(a.id)?.rank ?? 0) - (m["roots"].of(b.id)?.rank ?? 0)
-        );
+        // The one that has been theirs for longer.
+        .sort((a, b) => this.since(a.id) - this.since(b.id) || a.id - b.id);
       if (!next) {
         return;
       }
@@ -423,20 +455,20 @@ export class Conquest {
     m["note"]("capital", now);
   }
 
-  /** Towns that went from hand to hand between the same two people, by name, for
+  /** Towns that went from hand to hand between the same people, by name, for
    * the team to look at. */
   swaps() {
     const { nameOf } = this.siege;
-    return this.siege.book.swaps().flatMap(({ both, list }) => {
-      const between = both.map(nameOf);
+    return this.siege.book.swaps().flatMap(({ list, who }) => {
+      const between = who.map(nameOf);
       return between.every(Boolean)
         ? [
             {
               between,
-              towns: list.map(({ at, name, winner }) => ({
+              towns: list.map(({ at, name, to }) => ({
                 at,
                 name,
-                winner: nameOf(winner),
+                winner: nameOf(to),
               })),
             },
           ]
@@ -464,11 +496,10 @@ export class Conquest {
       this.siege.review(camp.town, now);
     }
     for (const battle of m["battlesOf"](id)) {
+      // Also when it was an assault, those who defend go back to their places.
+      m["standBack"](battle, now);
       if (battle.trip.campo) {
-        m["sql"].exec("DELETE FROM battle WHERE id=?", battle.id);
         this.siege.review(battle.trip.campo.town, now);
-      } else {
-        m["standBack"](battle, now);
       }
     }
     for (const guest of m["lent"].of(id)) {

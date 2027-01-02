@@ -1,0 +1,205 @@
+/// A battle that nobody leads, since there are units: what each soldier is worth
+/// against each other one, in lancers. It is not a guess: it is how many of one are
+/// even with one of the other on the field, between lieutenants, in every ground.
+/// `node tools/unidades/papel.mjs medir` prints it again. See docs/unidades.md.
+namespace dominios
+
+/// The three of the line and then each kind, against the same ones. Guns go apart.
+const TROOPERS: u64 = 14
+const COUNTS: [f64; 196] = [
+    1.00,1.00,1.20,1.00,1.00,1.20,1.20,1.20,1.00,1.00,1.00,1.00,1.20,1.20,
+    1.25,0.57,0.57,1.25,0.57,0.57,0.57,0.57,1.25,0.57,0.57,1.25,0.57,0.57,
+    1.24,1.74,1.24,1.24,1.74,1.24,1.24,1.24,1.24,1.74,1.74,1.24,1.24,1.24,
+    0.49,0.54,0.50,0.49,0.52,0.54,0.51,0.53,0.48,0.56,0.54,0.46,0.54,0.52,
+    0.55,0.28,0.30,0.57,0.28,0.27,0.28,0.25,0.57,0.28,0.27,0.54,0.27,0.25,
+    0.62,0.63,0.55,0.58,0.72,0.55,0.52,0.54,0.57,0.58,0.71,0.55,0.55,0.51,
+    1.55,1.43,1.58,1.53,1.57,1.65,1.58,1.62,1.42,1.71,1.64,1.64,1.56,1.67,
+    0.99,1.05,0.87,0.94,1.26,0.88,0.85,0.87,0.95,0.96,1.18,0.92,0.89,0.84,
+    1.16,1.18,1.26,1.18,1.13,1.37,1.37,1.32,1.16,1.21,1.11,1.15,1.32,1.34,
+    1.45,0.65,0.76,1.39,0.65,0.83,0.63,0.83,1.41,0.65,0.66,1.49,0.63,0.84,
+    1.54,0.60,0.93,1.52,0.61,0.83,0.81,0.83,1.63,0.60,0.60,1.66,0.84,0.81,
+    0.82,0.86,0.95,0.86,0.87,1.06,0.90,1.02,0.83,0.83,0.80,0.82,0.98,0.99,
+    1.68,1.94,1.57,1.57,2.16,1.55,1.58,1.54,1.61,2.33,2.14,1.63,1.57,1.61,
+    0.79,0.82,0.70,0.76,0.98,0.74,0.66,0.72,0.75,0.73,0.94,0.76,0.68,0.70]
+/// What each one is in a crowd.
+const BULK: [f64; 14] = [1.0,0.57,1.24,0.48,0.28,0.53,1.27,0.86,1.12,0.62,0.74,0.82,1.61,0.69]
+/// A gun with men around it, against who walks and against the rest, and what is
+/// left of it with nobody to keep them away. Each one needs so many.
+const ON_FOOT: f64 = 0.75
+const ON_OTHERS: f64 = 0.55
+const UNGUARDED: f64 = 0.3
+const ESCORTED: f64 = 3.3
+
+fn arm_in(row: u64) -> u64 { if row < 3 { row } else { ARM[row-2].to_u64()-2 } }
+fn is_raw(row: u64) -> bool { row > 2 && LOOSELY[row-2] > 0.0 }
+/// Soldiers of a row. Riders of an ally go with the common ones.
+fn rank_of(aux: [f64], s: u64, row: u64) -> f64 {
+    if row < 3 { aux[s+3+row]-special(aux,s,row.to_f64()+2.0) } else { brought(aux,s,row-2) }
+}
+/// How much of an army each row is, with its leader among the riders and the
+/// neighbours among the militia.
+fn crowd(aux: [f64], o: u64, row: u64) -> f64 {
+    let n = rank_of(aux,o,row)
+    if row == 2 && aux[o+2] > 0.0 { n += 1.13 }
+    if row == 3 { n += levies(aux,o) }
+    n*BULK[row]
+}
+fn escorted(aux: [f64], s: u64) -> f64 {
+    let need = battery(aux,s)*ESCORTED
+    let men = aux[s+3]+aux[s+4]+aux[s+5]+levies(aux,s)
+    if need <= men { 1.0 } else { UNGUARDED+(1.0-UNGUARDED)*men/need }
+}
+fn rival(s: u64) -> u64 { if s == IDS+1 { 1 } else { 0 } }
+
+/// How strong an army is against the one from slot o.
+fn tabled(aux: [f64], s: u64, o: u64) -> f64 {
+    let arms = Vec.filled<f64>(3,0.0)
+    let guns = battery(aux,o)*PIECE*escorted(aux,o)
+    let all = guns
+    for row in 0..TROOPERS {
+        let n = crowd(aux,o,row)
+        arms[arm_in(row)] += n
+        all += n
+    }
+    // Against nobody at all everybody is worth what they are against a lancer.
+    let nobody = all <= 0.0
+    if nobody { all = 1.0 }
+    let civ = aux[s]
+    let side = aux[IDS+CREED+1-rival(s)].to_u64()
+    let fort = aux[IDS+13] > 0.0
+    let raid = aux[IDS+CREED+rival(s)] == RAIDERS.to_f64()
+    let v: f64 = 0.0
+    for row in 0..TROOPERS {
+        let n = rank_of(aux,s,row)
+        let hero = if row == 2 && aux[s+2] > 0.0 { 1.13 } else { 0.0 }
+        if n+hero > 0.0 {
+            let arm = arm_in(row)
+            let each = BULK[row]*(if arm == 2 { 1.3 } else { 1.0 })*guns/all
+            for foe in 0..TROOPERS { each += COUNTS[row*TROOPERS+foe]*crowd(aux,o,foe)/all }
+            if nobody { each = COUNTS[row*TROOPERS] }
+            // The riders of a raid are light ones.
+            if raid && (row == BLANDENGUE+2 || row == INFANTE+2) { each *= 1.0+(half(PREY[row-2])-1.0)*arms[2]/all }
+            if (arm == 2 && civ == 0.0) || (arm == 1 && civ == 1.0) { each *= half(GIFTED) }
+            if arm != 1 && side == REMOUNTS { each *= 1.0+(half(FRESH)-1.0)*0.25 }
+            if is_raw(row) {
+                if fort && s == IDS+7 { each *= half(DOORSTEP) }
+            } else {
+                // Neither the smithy nor a doctrine turns the arm that beats it.
+                let beaten = arms[(arm+1)%3]/all
+                each *= geared(aux,s,beaten)
+                if side == VETERANS {
+                    let ours = n+hero-(if row == 2 { friends(aux,s) } else { 0.0 })
+                    each *= 1.0+(half(HARDENED)-1.0)*(1.0-beaten)*ours/(n+hero)
+                }
+            }
+            // They are for the open, and not for going over a ditch.
+            if row == MONTONERO+2 && fort && o == IDS+7 { each *= half(BANE[MONTONERO]/PREY[MONTONERO]) }
+            v += (n+hero)*each
+        }
+    }
+    v += levies(aux,s)*NEIGHBOUR*(1.0+0.2*arms[2]/all)
+    v += battery(aux,s)*PIECE*escorted(aux,s)*(ON_OTHERS+(ON_FOOT-ON_OTHERS)*arms[0]/all)
+    if aux[s+2] > 0.0 && aux[s+1] == 2.0 { v *= 1.1 }
+    if side == THREE_ARMS && united(aux,s) { v *= half(LEAGUE*UNTOUCHED) }
+    v
+}
+/// On a field twice the men count four times and here twice, so what changes a
+/// blow counts half.
+fn half(v: f64) -> f64 { std.f64.sqrt(v) }
+
+/// Two armies in the open, each of one row of the table and as many as that.
+priv fn even_of(mut aux: [f64], s: u64, row: u64, n: f64) {
+    if row < 3 { aux[s+3+row] += n } else { levy_of(mut aux,s,row-2,n) }
+}
+test "On paper each unit beats whom the table says, and by as much" {
+    for row in 0..TROOPERS { for foe in 0..TROOPERS {
+        let aux = Vec.filled<f64>(9600,0.0)
+        aux[IDS] = battleground(0.0)+1280.0
+        aux[IDS+1] = 2.0
+        aux[IDS+7] = 2.0
+        even_of(mut aux,IDS+1,row,30.0)
+        even_of(mut aux,IDS+7,foe,30.0)
+        let ratio = tabled(aux,IDS+1,IDS+7)/tabled(aux,IDS+7,IDS+1)
+        let told = COUNTS[row*TROOPERS+foe]/COUNTS[foe*TROOPERS+row]
+        assert ratio > told-0.001 && ratio < told+0.001
+    } }
+}
+test "A battle from before the units is counted as it was, and a new one by the table" {
+    let aux = Vec.filled<f64>(9600,0.0)
+    aux[IDS+1] = 1.0
+    aux[IDS+5] = 30.0
+    aux[IDS+10] = 30.0
+    aux[IDS] = battleground(0.0)
+    let before = might(aux,IDS+1,IDS+7)
+    aux[IDS] += 1280.0
+    assert before > might(aux,IDS+1,IDS+7)*1.15
+    // No lesson counts in the old ones.
+    aux[IDS+CREED] = VETERANS.to_f64()
+    aux[IDS] -= 1280.0
+    assert might(aux,IDS+1,IDS+7) == before
+}
+test "Nobody loses to a town with no one in it" {
+    for row in 0..TROOPERS { for level in 0..11u64 {
+        for many in 1..3u64 {
+            let aux = Vec.filled<f64>(9600,0.0)
+            aux[IDS] = battleground(0.0)+1280.0
+            aux[IDS+13] = 1.0
+            for b in 0..10u64 { aux[IDS+14+b] = level.to_f64() }
+            even_of(mut aux,IDS+1,row,many.to_f64()*60.0)
+            assert tabled(aux,IDS+1,IDS+7) > 0.0
+            assert reckon(mut aux,0.5,0.5,0.5) == 1.0
+        }
+    } }
+    // Against one alone each of them is worth as much as against thirty.
+    let aux = Vec.filled<f64>(9600,0.0)
+    aux[IDS] = battleground(0.0)+1280.0
+    aux[IDS+4] = 10.0
+    aux[IDS+10] = 1.0
+    let one = tabled(aux,IDS+1,IDS+7)
+    aux[IDS+10] = 30.0
+    assert tabled(aux,IDS+1,IDS+7) == one
+}
+test "Guns with nobody around them stop no one" {
+    let aux = Vec.filled<f64>(9600,0.0)
+    aux[IDS] = battleground(0.0)+1280.0
+    aux[IDS+GUNS] = 6.0
+    for arm in 0..3u64 {
+        aux[IDS+10+arm] = 20.0
+        assert reckon(mut aux,1.0,0.0,0.5) == 0.0
+        aux[IDS+10+arm] = 0.0
+    }
+    // With an escort they are worth more than the men they replace.
+    aux[IDS+10] = 60.0
+    aux[IDS+5] = 40.0
+    let guarded = tabled(aux,IDS+1,IDS+7)
+    aux[IDS+GUNS] = 0.0
+    assert guarded > tabled(aux,IDS+1,IDS+7)*1.2
+}
+test "Neither the smithy nor the veterans turn the triangle, nor help who is not of the line" {
+    for arm in 0..3u64 {
+        let prey = (arm+2)%3
+        for extra in 0..6u64 {
+            let aux = Vec.filled<f64>(9600,0.0)
+            aux[IDS] = battleground(0.0)+1280.0
+            aux[IDS+1] = 2.0
+            aux[IDS+7] = extra.to_f64()
+            aux[IDS+CREED+1] = extra.to_f64()
+            for n in 0..2u64 { aux[IDS+KIT+2+n] = MASTERLY }
+            for n in 0..2u64 {
+                let k = if n == 0 { arm } else { prey }
+                let price = if k == 2 { 60.0 } else { 0.0 }
+                for r in 0..5u64 { price += outfit(k.to_f64()+2.0,r,2.0,-1.0,-1.0) }
+                aux[IDS+4+n*6+k] = std.f64.floor(9000.0/price+0.5)
+            }
+            assert reckon(mut aux,0.5,0.5,0.5) == 1.0
+        }
+    }
+    let aux = Vec.filled<f64>(9600,0.0)
+    aux[IDS] = battleground(0.0)+1280.0
+    levy_of(mut aux,IDS+1,1,30.0)
+    aux[IDS+10] = 30.0
+    let bare = tabled(aux,IDS+1,IDS+7)
+    aux[IDS+KIT] = MASTERLY
+    aux[IDS+CREED] = VETERANS.to_f64()
+    assert tabled(aux,IDS+1,IDS+7) == bare
+}

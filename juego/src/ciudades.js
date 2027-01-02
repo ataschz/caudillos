@@ -3,6 +3,7 @@
 // reglas/ciudades.blood and the words in crisis.js.
 import { ShieldOff, Store, Thermometer, WheatOff } from "lucide";
 import { clamp, safe } from "./game.js";
+import { heads } from "./unidades.js";
 import { FAIR, HISTORY, TROUBLES } from "./crisis.js";
 import { pick, unchosen, wording } from "./cambio.js";
 import { amountOf, crammed, fleetOf } from "./mercado.js";
@@ -283,7 +284,7 @@ export function cities(on) {
   }
   function detail(r) {
     if (r.kind === "batalla") {
-      const away = r.apart?.reduce((a, b) => a + b, 0);
+      const away = heads(r.apart ?? []);
       if (!r.crisis) return "";
       return `<p>La ciudad estaba en crisis: ${TROUBLES[r.crisis].name.toLowerCase()}.${away ? ` ${fmt(away)} de los tuyos no estaban en su puesto y no pelearon. ${r.conquered ? "Van camino a otro pueblo tuyo." : "Siguen en la ciudad."}` : " Se defendió con menos tropa."}</p>`;
     }

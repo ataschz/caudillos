@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- A battle with units, painted by the real shader. See fotos.mjs. -->
+<base href="/" />
+<link rel="stylesheet" href="/src/style.css" />
+<body class="fighting">
+  <canvas id="field"></canvas>
+  <div id="hud"><div id="sellos"></div></div>
+</body>
+<script type="module">
+  import { Game } from "/src/game.js";
+  import { stock } from "/src/motor.js";
+  import { seals } from "/src/sellos.js";
+  import { World } from "/src/world.js";
+  import { setupOf } from "/tools/unidades/armar.js";
+
+  window.start = async (rules, battle, detail, seconds, zoom) => {
+    const mod = await stock(
+      await WebAssembly.compile(
+        Uint8Array.from(atob(rules), (c) => c.charCodeAt(0)),
+      ),
+    );
+    const world = await World.create(
+      document.querySelector("#field"),
+      detail,
+      false,
+    );
+    const game = Game.battle(mod, setupOf(battle), 0);
+    world.load(game);
+    const marks = seals(document.querySelector("#sellos"), () => {});
+    const paint = (dt) => {
+      const men = game.shown().filter((i) => game.w[i] >= 2 && game.w[i] <= 4);
+      world.draw([], 0, dt, 1);
+      marks.draw(game.w, 0, men, (i) => {
+        const o = world.objects.get(i);
+        return o && world.screen(o.x, o.y + o.h + 0.35, o.z);
+      });
+    };
+    for (let t = 0; t < seconds; t += 0.05) {
+      game.step(0.05);
+      if (t % 1 < 0.05) paint(0.05);
+    }
+    window.world = world;
+    window.game = game;
+    window.paint = paint;
+    const men = game.shown().filter((i) => game.w[i] >= 2 && game.w[i] <= 4);
+    const mid = (n) => men.reduce((s, i) => s + game.w[i + n], 0) / men.length;
+    world.x = mid(2);
+    world.z = mid(3);
+    if (zoom) world.zoom = zoom;
+    for (let n = 0; n < 12; n++) paint(0.05);
+  };
+</script>
