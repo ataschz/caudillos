@@ -6326,7 +6326,7 @@ details.pass summary {
   display: flex;
   min-width: 0;
 }
-#dialog.news .count {
+#dialog.news .turno {
   margin: 0 0 0 6px;
   white-space: nowrap;
   color: var(--apagado);

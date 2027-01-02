@@ -2443,7 +2443,7 @@ export function newsroom({
       if (n === item) dot.setAttribute("aria-current", "true");
       else dot.removeAttribute("aria-current");
     });
-    const count = box.querySelector(".count");
+    const count = box.querySelector(".turno");
     if (count) count.textContent = `${item + 1} de ${items.length}`;
     const back = box.querySelector("#news-back"),
       next = box.querySelector("#news-next");
@@ -2497,7 +2497,7 @@ export function newsroom({
         <button type="button" id="news-back" aria-label="Anterior">${icon(ChevronLeft, 20)}</button>
         ${
           items.length > DOTS
-            ? '<p class="count"></p>'
+            ? '<p class="turno"></p>'
             : `<div class="dots" ${items.length < 2 ? "hidden" : ""}>${items
                 .map(
                   (it, n) =>
