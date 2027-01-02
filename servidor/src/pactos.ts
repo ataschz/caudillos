@@ -8,12 +8,12 @@ import type { Host } from "./pueblos";
 //
 // The table "pacto" is older and belongs to the Coalition: see restaurador.ts.
 
-/** In `alianza` the lower id always goes first, and `breaker` is who has a
- * chasqui on the way to say that it is over. A proposal with no `until` has not
- * got there yet. Nobody writes down whom a traitor betrayed. In `despedida` are
+/** In `alianza` the lower id always goes first, and `a_ends` and `b_ends` say
+ * whether each one has a chasqui on the way to say that it is over: both may. A
+ * proposal with no `until` has not got there yet. Nobody writes down whom a traitor betrayed. In `despedida` are
  * the lent soldiers who go home as soon as a battle is over. */
 export const PACTS = `
-CREATE TABLE IF NOT EXISTS alianza (a TEXT NOT NULL, b TEXT NOT NULL, since INTEGER NOT NULL, breaker TEXT NOT NULL DEFAULT '', PRIMARY KEY (a, b)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS alianza (a TEXT NOT NULL, b TEXT NOT NULL, since INTEGER NOT NULL, a_ends INTEGER NOT NULL DEFAULT 0, b_ends INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (a, b)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS alianza_b ON alianza (b);
 CREATE TABLE IF NOT EXISTS propuesta (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, who TEXT NOT NULL, share REAL NOT NULL, at INTEGER NOT NULL, until INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS desplante (owner TEXT NOT NULL, who TEXT NOT NULL, until INTEGER NOT NULL, PRIMARY KEY (owner, who)) WITHOUT ROWID;
@@ -42,6 +42,8 @@ export const hostile = (act: string, words: string) => {
 export interface Letter {
   /** The proposal. */
   id?: number;
+  /** When the pact that is over was signed: there may already be another. */
+  since?: number;
   what: "denuncia" | "propuesta";
   who: string;
 }
@@ -49,7 +51,8 @@ export interface Letter {
  * going to attack. */
 export type Parting = "ataque" | "pacto";
 export interface Pact {
-  breaker: string;
+  /** Whether whoever asks has a chasqui on the way to end it. */
+  ending: boolean;
   since: number;
   who: string;
 }
@@ -106,11 +109,15 @@ export class Pacts {
       const known = new Map<string, Map<string, Pact>>();
       const put = (id: string, pact: Pact) =>
         known.set(id, (known.get(id) ?? new Map()).set(pact.who, pact));
-      for (const { a, b, ...pact } of this.host.rows<
-        Omit<Pact, "who"> & { a: string; b: string }
-      >("SELECT * FROM alianza ORDER BY since")) {
-        put(a, { ...pact, who: b });
-        put(b, { ...pact, who: a });
+      for (const { a, a_ends, b, b_ends, since } of this.host.rows<{
+        a: string;
+        a_ends: number;
+        b: string;
+        b_ends: number;
+        since: number;
+      }>("SELECT * FROM alianza ORDER BY since")) {
+        put(a, { ending: a_ends > 0, since, who: b });
+        put(b, { ending: b_ends > 0, since, who: a });
       }
       this.known = known;
     }
@@ -245,12 +252,16 @@ export class Pacts {
     this.drop();
   }
 
-  /** Somebody rides to say that it is over, or was called back. */
-  renounce(owner: string, who: string, isOver: boolean) {
+  /** Somebody rides to say that it is over, or was called back. What the other
+   * one may be saying at the same time goes on. */
+  renounce(owner: string, { since, who }: Pact, isOver: boolean) {
+    const [first, second] = pair(owner, who);
     this.host.write(
-      "UPDATE alianza SET breaker=? WHERE a=? AND b=?",
-      isOver ? owner : "",
-      ...pair(owner, who)
+      `UPDATE alianza SET ${first === owner ? "a_ends" : "b_ends"}=? WHERE a=? AND b=? AND since=?`,
+      Number(isOver),
+      first,
+      second,
+      since
     );
     this.known = undefined;
   }

@@ -169,7 +169,7 @@ export class Embassy<T extends Town> {
     if (!(who && pact)) {
       return this.world.refuse("No tenés un pacto con ese caudillo.");
     }
-    if (pact.breaker === player.id) {
+    if (pact.ending) {
       this.world.refuse("Ya sale de camino un chasqui con tu denuncia.");
     }
     const seen = this.world
@@ -187,48 +187,56 @@ export class Embassy<T extends Town> {
       return;
     }
     const [{ goal, town }] = ways;
-    const letter: Letter = { what: "denuncia", who: who.id };
-    this.pacts.renounce(player.id, who.id, true);
+    const letter: Letter = {
+      since: pact.since,
+      what: "denuncia",
+      who: who.id,
+    };
+    this.pacts.renounce(player.id, pact, true);
     this.world.ride(player, town, goal, letter, now, true);
   }
 
+  /** The pact that a letter says is over, if it is not over already. */
+  private ended(from: string, { since, who }: Letter) {
+    return this.pacts.of(from).find((p) => p.who === who && p.since === since);
+  }
+
   /** A chasqui got there with a letter. `place` is who rules there now. */
-  arrived(
-    from: string,
-    { id, what, who }: Letter,
-    place: unknown,
-    now: number
-  ) {
+  arrived(from: string, letter: Letter, place: unknown, now: number) {
+    const { id, what, who } = letter;
     if (what === "denuncia") {
-      const pact = this.pacts.of(from).find((p) => p.who === who);
-      if (pact?.breaker === from) {
+      // When both said it, the first one to get there ends it.
+      if (this.ended(from, letter)) {
         this.finish(from, who, now);
       }
       return;
     }
-    const letter = id === undefined ? undefined : this.pacts.find(id);
-    if (!letter) {
+    const offer = id === undefined ? undefined : this.pacts.find(id);
+    if (!offer) {
       return;
     }
     if (place !== who || !this.world.player(who)) {
-      this.pacts.withdraw(letter.id);
+      this.pacts.withdraw(offer.id);
       this.tell(from, "nadie", who, now);
       return;
     }
-    const until = this.pacts.deliver(letter.id, now);
+    const until = this.pacts.deliver(offer.id, now);
     this.tell(who, "propuesta", from, now, {
-      parte: letter.share,
-      propuesta: letter.id,
+      parte: offer.share,
+      propuesta: offer.id,
       until,
     });
   }
 
   /** It will not get there: whoever had it was called back. */
-  lost(from: string, { id, what, who }: Letter) {
-    if (what === "denuncia") {
-      this.pacts.renounce(from, who, false);
-    } else if (id !== undefined) {
-      this.pacts.withdraw(id);
+  lost(from: string, letter: Letter) {
+    if (letter.what === "denuncia") {
+      const pact = this.ended(from, letter);
+      if (pact) {
+        this.pacts.renounce(from, pact, false);
+      }
+    } else if (letter.id !== undefined) {
+      this.pacts.withdraw(letter.id);
     }
   }
 
@@ -497,7 +505,7 @@ export class Embassy<T extends Town> {
           : [];
       }),
       tope: most(),
-      vigentes: of.flatMap(({ breaker, since, who }) => {
+      vigentes: of.flatMap(({ ending, since, who }) => {
         const person = named(who);
         const paid = this.tributes.between(id, who, PROTECTION);
         return person
@@ -505,7 +513,7 @@ export class Embassy<T extends Town> {
               {
                 ...person,
                 // Only whoever denounced it knows that it is about to end.
-                denunciado: breaker === id || undefined,
+                denunciado: ending || undefined,
                 since,
                 tributo: paid && {
                   dio: paid.took.map(Math.floor),
