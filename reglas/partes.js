@@ -6,6 +6,7 @@ export const REPORTS = /** @type {const} */ ([
   "agotada",
   "agravio",
   "alianza",
+  "amago",
   "arraigo",
   "auxiliares",
   "auxilio",
