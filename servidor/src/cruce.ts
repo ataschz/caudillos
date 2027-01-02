@@ -104,6 +104,7 @@ interface World extends MailWorld {
   pact: (a: string, b: string) => boolean;
   prepare: (m: March, now: number) => March;
   saddle: (town: Town, troops: Army, n: unknown) => number;
+  save: (m: March) => void;
   saveTown: (t: Town) => void;
   send: (
     m: Omit<March, "id" | "arrive" | "depart" | "foeplay">,

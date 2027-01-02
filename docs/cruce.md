@@ -4,24 +4,28 @@ Se abre 72 horas después del arranque de la revisión (regla 530). No hay asalt
 
 ## El viaje
 
-Tocá una columna que veas desde un pueblo, mangrullo, puesto o chasqui tuyo. Nadie comparte la vista de sus aliados. El juego busca el primer lugar donde tu tropa llega a tiempo por el camino elegido, con sus pasos, barro y clima. Si no alcanza, no sale. Al salir perdés la bienvenida. Quien ve venir a la tropa recibe aviso.
+Tocá una columna que veas desde un pueblo, mangrullo, puesto o chasqui tuyo. Nadie comparte la vista de sus aliados. El juego busca el primer lugar donde tu tropa llega a tiempo por el camino elegido, con sus pasos, barro y clima. Si no alcanza, no sale. Al salir perdés la bienvenida. Quien ve venir a la tropa recibe aviso. Podés salir hasta 2 veces contra el mismo viaje (592). Cada salida cuenta aunque después pierdas el rastro.
 
 Si al encontrarse ya no están ahí, hay pacto, protección o terminó la guerra, la tropa vuelve. La columna pelea salvo que hayas elegido volver. Podés cambiarlo en marcha. Los malones conservan la persecución que ya tenían.
 
-- **Pelear.** Batalla en el terreno del encuentro, sin zanja. Las columnas con pacto que van al mismo lugar y están en la misma casilla se defienden juntas si pueden pelear. Si se salen al cruce entre sí, pelean al encontrarse y vuelven. Quien gana se queda con los víveres y animales y recupera el 50 % de los fusiles de los muertos del otro bando (590). Cada fusil ahorra el oro de reclutar a un fusilero. La columna vencedora sigue tras 10 minutos (587). La vencida se vuelve.
-- **Hostigar.** Solo a caballo. Sacás el 25 % de la comida y los animales sueltos o de carga (584) y sumás un 20 % al tiempo que quede (586). Dividí ambos porcentajes por uno más la cantidad de hostigamientos de las últimas 12 horas (583). Si hay caballería del otro lado, tiene un 50 % de posibilidades de forzar batalla (585). La tropa que se queda sin comida para seguir vuelve.
+- **Pelear.** Batalla en el terreno del encuentro, sin zanja. Las columnas propias y las aliadas que van al mismo lugar y están en la misma casilla se defienden juntas si pueden pelear. También cuidan las carretas. Si se salen al cruce entre sí, pelean al encontrarse. Quien gana se queda con los víveres y animales y recupera el 50 % de los fusiles de los muertos del otro bando (590). Cada fusil ahorra el oro de reclutar a un fusilero. Si gana la columna, sigue con su orden tras una demora de hasta 10 minutos (587). Si pierde, se vuelve sin pasar hambre, incluso cuando salió de refuerzo sin que se lo pidan.
+- **Hostigar.** Solo a caballo. Sacás hasta el 25 % de la comida y los animales sueltos o de carga (584), según lo que puedan cargar tus sobrevivientes. Sumás hasta un 20 % al tiempo que quede (586). Dividí ambos porcentajes por uno más la cantidad de hostigamientos de las últimas 12 horas (583). Si hay caballería del otro lado, tiene un 50 % de posibilidades de forzar batalla (585). Si no hay caballería, la infantería responde y causa en promedio un 5 % de bajas entre tus jinetes (593). La tropa que se queda sin comida para seguir vuelve.
+
+La demora baja en proporción a la fuerza del atacante. Si tiene la mitad de la fuerza de la columna, la demora se reduce a la mitad. Con fuerzas parejas o si el atacante es más fuerte, llega al máximo. Se cuentan los combatientes y los cañones según su valor en tropa (317). Entre todos los cruces nunca suman más de 60 minutos por viaje (591).
+
+Podés recuperar los géneros que se llevaron si le salís al cruce al que vuelve con el botín. Si la columna vencedora termina en un puesto o en un pueblo ajeno, el botín va al pueblo de donde salió. Abrirte paso por un puesto conserva la orden y los fusiles recuperados.
 
 ## Carretas
 
-Sumá escolta al mandar carga, víveres o al ofrecer o aceptar un trato. En una oferta, la tropa se queda en el pueblo hasta que acepten. Si entonces falta tropa o comida, el trato no sale. Cada lado manda lo suyo. La escolta sale con raciones para ir y volver (290).
+Sumá escolta al mandar carga, víveres o al ofrecer o aceptar un trato. En una oferta, la tropa se queda en el pueblo hasta que acepten. Si entonces falta tropa o comida, se anula la oferta y recuperás la carga. El comprador solo sabe que el trato se cayó. Cada lado manda lo suyo. La escolta sale con raciones para ir y volver (290).
 
 Sin escolta o si pierde, los carreteros entregan hasta lo que carga la tropa (11) y siguen con el resto. No mueren carreteros. El dueño sabe quién lo asaltó. El asaltante pierde 2 de respeto (588) y 5 de reputación con la ciudad más cercana de esa provincia (589), aun si pierde. Las familias que van a fundar y la tropa prestada cuentan como columna.
 
 ## Chasquis
 
-La guardia de un pueblo o puesto propio prueba cuando el chasqui pasa a 2 leguas o menos (580). Tiene un 50 % de posibilidades (581). Hay hasta 2 intentos en todo el viaje (582), uno por lugar. Los pactos y la bienvenida del viajero lo protegen. De lejos no se sabe de quién es.
+La guardia de un pueblo o puesto propio prueba cuando el chasqui pasa a 2 leguas o menos (580). Tiene un 50 % de posibilidades (581). Hay hasta 2 intentos en todo el viaje (582), uno por lugar. Los pactos y la bienvenida del viajero lo protegen. De lejos no se sabe de quién es. Entre cambios de guardia esperá 2 segundos reales (594).
 
-Quien lo detiene ve el remitente, el destino y el mensaje. Hasta la hora de entrega puede dejarlo seguir o retenerlo. Si no responde, sigue. Solo retenerlo quita la bienvenida. No hay pérdida de fama. El dueño recibe el parte cuando debía volver. Una denuncia perdida deja el pacto en pie. Un pedido de ayuda perdido no llega.
+Quien lo detiene ve el remitente, el destino y el mensaje. Hasta la hora de entrega puede dejarlo seguir o retenerlo. Si no responde, sigue. Solo retenerlo quita la bienvenida. No hay pérdida de fama. El dueño pierde el chasqui para siempre. Hasta la hora en que debía volver, lo ve en camino y puede llamarlo como siempre. Recién entonces recibe el parte y se descuenta el jinete. Una denuncia perdida deja el pacto en pie. Un pedido de ayuda perdido no llega.
 
 ## Al cambiar el mundo
 

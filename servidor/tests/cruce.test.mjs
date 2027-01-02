@@ -5,6 +5,7 @@ import { intercept } from "../../reglas/alcance.js";
 import { WatchGrid } from "../src/cruce-guardias.ts";
 import { row, town } from "./niebla.mjs";
 import { past, rules } from "./past.mjs";
+import "./workers.mjs";
 
 const rule = await rules();
 const [a, b, c, far] = row(0, 5, 10, 60);
@@ -607,6 +608,10 @@ test("El refuerzo queda en el puesto y los animales tomados van al pueblo", asyn
     73,
     [
       fort(),
+      [
+        "UPDATE town SET herd=json_set(herd,'$.horses',0,'$.mules',0) WHERE id=2",
+        [],
+      ],
       tripOf(1, {
         bounty: { goods: empty, horses: 6, mules: 2 },
         horses: 6,
@@ -617,8 +622,8 @@ test("El refuerzo queda en el puesto y los animales tomados van al pueblo", asyn
   );
   const end = await ask(1);
   assert.equal(end.posts[0].troops[0], 4);
-  assert.equal(end.towns[0].herd.horses, end.towns[1].herd.horses + 6);
-  assert.equal(end.towns[0].herd.mules, end.towns[1].herd.mules + 2);
+  assert.equal(end.towns[0].herd.horses, 6);
+  assert.equal(end.towns[0].herd.mules, 2);
 });
 
 test("Si falta la escolta, el vendedor recupera la carga y al comprador no le cuentan por qué", async (t) => {
@@ -781,4 +786,125 @@ test("Si dispersan a los que iban sin pedido no pasan hambre en la vuelta", asyn
     ["UPDATE march SET depart=? WHERE id=?", [Date.now() - 13 * hour, back.id]],
   ]);
   assert.equal((await ask(1)).marches[0].troops[0], 40);
+});
+
+const { Guards } = await import("../src/cruce-chasquis.ts");
+const { Crossings } = await import("../src/cruce.ts");
+
+test("Con cuatrocientas guardias y trescientos chasquis se leen los puestos una vez", () => {
+  const now = 1_000_000;
+  const places = Array.from({ length: 400 }, (_, i) => ({
+    place: i + 1,
+    since: 0,
+    x: 10 * (i % 20),
+    y: 10 * Math.floor(i / 20),
+    owner: `persona-${i + 1}`,
+  }));
+  const marches = new Map(
+    Array.from({ length: 300 }, (_, i) => [
+      i + 1,
+      {
+        id: i + 1,
+        kind: "chasqui",
+        owner: "otro",
+        fx: 1,
+        fy: i % 180,
+        x: 190,
+        y: i % 180,
+        depart: now,
+        arrive: now * 2,
+        trip: {},
+      },
+    ])
+  );
+  let queries = 0,
+    lookups = 0;
+  const guards = new Guards({
+    rows() {
+      queries++;
+      return places;
+    },
+    write: () => undefined,
+    marches: () => marches,
+    open: () => true,
+    forbidden: () => assert.fail("Todavía no se cruzaron"),
+    place() {
+      lookups++;
+      return { owner: "guardia", x: 4, y: 2 };
+    },
+    refuse: assert.fail,
+  });
+  for (const m of marches.values()) {
+    guards.plan(m, now);
+  }
+  guards.set({ id: "guardia" }, 401, true, now);
+  guards.set({ id: "guardia" }, 401, false, now + 3000);
+  assert.equal(queries, 1);
+  assert.equal(lookups, 2);
+});
+
+test("Aunque la guardia acierte siempre, una tercera no puede detener al chasqui", (t) => {
+  const roll = t.mock.method(Math, "random", () => 0);
+  const m = { ...ride(1, "chasqui")[1], trip: {} };
+  const now = m.depart + 1;
+  const posts = [1, 2, 3].map((place) => ({
+    place,
+    owner: "guardia",
+    x: m.fx,
+    y: m.fy,
+    since: 0,
+  }));
+  const guards = new Guards({
+    rows: () => posts,
+    write: () => undefined,
+    report: () => undefined,
+    open: () => true,
+    marches: () => new Map([[m.id, m]]),
+    player: (id) => ({ id }),
+    place: (id) => posts[id - 1],
+    forbidden: () => false,
+  });
+  guards.plan(m, now);
+  for (const id of [1, 2]) {
+    assert.equal(m.trip.stop.place, id);
+    guards.try(m.id, now);
+    assert.equal(m.trip.held, "guardia");
+    guards.decide({ id: "guardia" }, m.id, false, now);
+  }
+  assert.equal(m.trip.stop, undefined);
+  m.trip.stop = { ...posts[2], at: now };
+  guards.try(m.id, now);
+  assert.equal(roll.mock.callCount(), 2);
+  assert.equal(m.trip.held, undefined);
+  assert.deepEqual(m.trip.attempted, [1, 2]);
+});
+
+test("La vuelta de una columna vencida pierde la marca de tropa sin pedido", () => {
+  const m = {
+    ...ride(1, "refuerzo", { troops: arm(5) })[1],
+    trip: { offered: true, food: 40 },
+  };
+  const attack = {
+    ...dispatch(arm(1500))[1],
+    loot: [...empty],
+    trip: { cut: { id: 1, raid: false } },
+  };
+  let back;
+  const world = new Crossings({
+    player: (id) => ({ id }),
+    open: () => true,
+    forbidden: () => false,
+    marches: () => new Map([[1, m]]),
+    prepare: (v) => v,
+    report: () => undefined,
+    home: () => undefined,
+    back(_p, v) {
+      back = v;
+    },
+    fallen: () => 0,
+    ally: () => undefined,
+  });
+  world.meet({ id: attack.owner }, attack, m.depart + 1);
+  assert.equal(back.trip.offered, undefined);
+  assert.equal(back.trip.food, 0);
 });

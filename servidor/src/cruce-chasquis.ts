@@ -32,7 +32,6 @@ export interface MailWorld extends Host {
   player: (id: string) => Player | undefined;
   refuse: (why: string) => never;
   report: (id: string, now: number, text: string) => void;
-  save: (m: March) => void;
   shield: (player: Player, now: number) => void;
   townName: (x: number, y: number) => string | undefined;
 }
@@ -170,6 +169,14 @@ export class Guards {
     grid.add(relocated);
     this.adjust(relocated, true, now);
   }
+  // These are the roster's own objects. No route changed, so don't recheck tolls.
+  private remember(m: March) {
+    this.w.write(
+      "UPDATE march SET trip=? WHERE id=?",
+      JSON.stringify(m.trip),
+      m.id
+    );
+  }
   private candidate(m: March, g: Watch, now: number, until: number) {
     if (
       g.owner === m.owner ||
@@ -201,7 +208,7 @@ export class Guards {
     }
     if (best !== m.trip.stop) {
       m.trip.stop = best;
-      this.w.save(m);
+      this.remember(m);
     }
   }
   try(id: number, now: number) {
@@ -224,7 +231,7 @@ export class Guards {
         m.trip.passedGuards = [...(m.trip.passedGuards ?? []), g.place];
       }
     }
-    this.w.save(m);
+    this.remember(m);
     this.plan(m, now);
   }
   private roll(m: March, g: Stop, now: number) {
@@ -261,7 +268,7 @@ export class Guards {
       this.w.blockOrder(m);
     }
     m.trip.held = undefined;
-    this.w.save(m);
+    this.remember(m);
     this.plan(m, now);
   }
   private words(m: March) {
