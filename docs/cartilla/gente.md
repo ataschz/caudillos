@@ -20,6 +20,7 @@ Cada pueblo tiene lugar para cierta cantidad de gente, y se va llenando solo. Ll
 2. Tocá la gente, arriba, y mirá **Crece**: dice qué suma y qué resta hoy.
 3. Tené comida de sobra y algunos soldados en casa.
 4. Cuidá el trato con [la Iglesia](iglesia), con [las naciones](naciones) y con [las ciudades](ciudades).
+5. No dejes caer la [lealtad](lealtad): con menos de {regla(509, 1)}, llega {regla(503, 0) | parte} de la gente.
 
 ### Cómo recuperar hombres después de una guerra
 

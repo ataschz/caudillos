@@ -8,9 +8,9 @@ buscar: espía, espionaje, ver pueblo enemigo, chasqui, descubierto, visita, ali
 
 ## Qué es
 
-Antes de atacar conviene saber qué hay adentro. Los chasquis que **espían** traen qué edificios tiene y cuántos soldados, más o menos. Nunca traen cuántos recursos hay.
+Antes de atacar conviene saber qué hay adentro. Los chasquis que **espían** traen qué edificios tiene, cuántos soldados, más o menos, y si la [lealtad](lealtad) es baja, media o alta. Nunca traen cuántos recursos hay.
 
-A un aliado se lo **visita**: se ven sus edificios con el nivel, y él se entera.
+A un aliado se lo **visita**: se ven sus edificios con el nivel y la lealtad, y se entera.
 
 ## Cómo hago
 

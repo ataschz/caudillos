@@ -44,6 +44,8 @@ A todos se les paga en oro, también a los soldados. Los vecinos, a su vez, gast
 | Una obra sin nadie rinde                 | {codigo(reglas/poblacion, ALONE) \| %}     |
 | Lo que deja cada vecino                  | {regla(130)} de oro por hora               |
 
+Todo eso sube o baja con la [lealtad](lealtad) del pueblo.
+
 **Si se acaba el oro**, primero paran los conchabados. Después los peones rinden {regla(132) | parte}, y la tropa se va de a {codigo(reglas/poblacion, LEAVE) | %} por hora.
 
 ## Palabras
