@@ -83,6 +83,7 @@ export function handbook({
         ...facts,
         address: addressOf,
         back,
+        guest: back !== leave,
         go(where) {
           leave();
           go(where);

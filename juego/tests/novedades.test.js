@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { GREAT } from "../../reglas/metropolis.js";
 import { rulebook } from "../src/game.js";
+import { WORDS } from "../src/hojas.js";
 import {
   TRUCE,
   UPDATES,
@@ -136,7 +138,10 @@ test("La revisión se cuenta con su fecha, una sola vez y en su lugar", () => {
   assert.match(all[0].title, /miércoles 10 de febrero$/);
   const told = JSON.stringify(all[0]);
   assert.match(told, /Empieza el miércoles 10 de febrero, a las 21/);
-  assert.match(told, /sábado 13 de febrero a las 21, se abren los sitios/);
+  assert.match(
+    told,
+    /Los sitios se abren después, el sábado 13 de febrero a las 21/,
+  );
   // Whoever had seen everything until then gets to see it.
   const store = memory(UPDATES[0].id);
   assert.equal(pending(all, { veteran: true, store }), all[0]);
@@ -163,6 +168,30 @@ test("Los sitios se abren cuando dicen las reglas", () => {
     ),
   );
   assert.equal(TRUCE, rule(530));
+  // And these are written as words.
+  const [{ items }] = published(BEGINS, "2027-02-01"),
+    about = (title) => items.find((it) => it.title.includes(title)),
+    works = about("Obras mayores"),
+    [more, , last] = [0, 1, 2].map((n) => rule(725, n));
+  assert.equal(
+    works.title,
+    `Obras mayores, del nivel ${last + 1} al ${last + more}`,
+  );
+  assert.match(works.text, new RegExp(`Con la comandancia en ${last},`));
+  assert.match(works.text, new RegExp(`crecer ${WORDS[more]} niveles más`));
+  assert.match(works.text, rule(725, 1) === 1 ? /Es una a la vez/ : /^$/);
+  const cities = about("que nadie ataca");
+  assert.equal(cities.title.toLowerCase().split(" ")[0], WORDS[GREAT.length]);
+  assert.match(cities.text, new RegExp(`y otras ${WORDS[GREAT.length - 3]} `));
+  const others = items.filter(
+    (it) => it !== works && it !== cities && it !== items[0],
+  );
+  for (const { title, text } of others)
+    assert.doesNotMatch(
+      text.replace("de 0 a 100", "").replace("llegue a 0", ""),
+      /\b\d+\b(?! de )/,
+      title,
+    );
 });
 test("Cada cosa de la revisión lleva a una página que existe", () => {
   const [{ items }] = published(BEGINS, "2027-02-01");

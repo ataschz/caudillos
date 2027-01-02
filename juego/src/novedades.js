@@ -2180,19 +2180,20 @@ export function revision(begins, id) {
     title: `Todo lo que cambia desde el ${day}`,
     items: [
       {
-        // Clip: revision-mapa, the map with its passes and metropolises.
+        // Clip: revision-mapa, the whole map, and then close to the passes of a
+        // river and to a metropolis.
         title: `Empieza el ${day}, ${hour}`,
-        text: `Es hora argentina, y empieza todo junto. El Mundo 1 no se reinicia: tus pueblos y tu tropa siguen, y lo que esté en marcha termina a su hora. Tres días después, el ${open} ${then}, se abren los sitios, y ahí un pueblo se puede perder. Lo que lees acá es un resumen: todo está explicado en la Cartilla del caudillo, que se abre desde el menú.`,
+        text: `Es hora argentina, y empieza todo junto. El Mundo 1 no se reinicia: tus pueblos y tu tropa siguen, y lo que esté en marcha termina a su hora. Los sitios se abren después, el ${open} ${then}, y desde ahí un pueblo se puede perder. Lo que leés acá es un resumen: todo está explicado en la Cartilla del caudillo, que se abre desde el menú.`,
         more: [["Abrir la Cartilla", ""]],
       },
       {
         title: "Tus pueblos tienen lealtad",
-        text: "Va de 0 a 100 y cambia cuánto rinde cada uno. Sube si hay comida, sueldos al día, soldados tuyos y algún vicio, como el tabaco. Baja si pasan hambre, si debés sueldos o si pasás más de un día sin atenderlo. Los que ya tenés arrancan en el valor que les toca ese día, y las faltas de antes no cuentan.",
+        text: "Va de 0 a 100 y cambia cuánto rinde cada uno. Sube si hay comida, sueldos al día, soldados tuyos y algún vicio, como el tabaco. Baja si pasan hambre, si debés sueldos o si lo dejás sin atender. Cada pueblo que sumás tiene menos que el anterior, así que cuidar bien uno solo también rinde. Ese día los tuyos empiezan en el valor que les toca, y las faltas de antes no cuentan.",
         more: [["La lealtad", "lealtad"]],
       },
       {
         title: "Cada tierra hace algo distinto",
-        text: "Tabaco, aguardiente, yerba, coca, tejidos o tasajo: cada región da uno, y algunas ninguno. Los demás se compran en una ciudad o se cambian con otro jugador. Los tejidos visten a la tropa, y las armas llegan por mar: lejos de un puerto salen más caras. Si te faltan, pagás con oro. La primera semana nadie te los pide.",
+        text: "Tabaco, aguardiente, yerba, coca, tejidos o tasajo: cada región da uno, y algunas ninguno. Los demás se compran en una ciudad o se cambian con otro jugador. Los tejidos visten a la tropa de línea, y las armas llegan por mar: lejos de un puerto salen más caras. Si te faltan, pagás con oro. Al principio nadie te los pide, así tenés tiempo de conseguirlos.",
         more: [
           ["Los géneros", "generos"],
           ["Ropa y armas", "armas"],
@@ -2212,16 +2213,20 @@ export function revision(begins, id) {
         ],
       },
       {
-        // Clip: revision-tropa, a lancer on horseback next to a unit of a land.
-        // The page is "unidades" once that piece is in.
+        // Clip: revision-tropa, a battle with lancers on horseback and a unit of
+        // the land, each with its letters.
         title: "Cada tierra, con su tropa",
-        text: "Podés entrenar milicia, que es barata y no cobra sueldo, o tropa de línea, que aguanta más. Cada región suma una unidad propia, como los blandengues o los montoneros, y cada facción pelea a su manera. Los lanceros ahora van a caballo. Los soldados que ya tenés quedan como tropa de línea.",
-        more: [["La tropa", "tropa"]],
+        text: "Podés entrenar milicia, que es barata y no cobra sueldo, o tropa de línea, que aguanta más. Casi todas las tierras suman una unidad propia, como los blandengues o los montoneros, y la recluta quien tenga un pueblo ahí. Cada facción pelea a su manera. Los lanceros ahora van a caballo, con el suyo. Los soldados que ya tenés quedan como tropa de línea.",
+        more: [
+          ["Milicia, línea y unidades", "unidades"],
+          ["Cómo pelea cada facción", "doctrinas"],
+        ],
       },
       {
-        // Clip: revision-paso, carts that go to a ford and cross.
+        // Clip: revision-paso, choosing a route for some carts, and the carts that
+        // cross by a ford with its guard.
         title: "Los ríos se cruzan por un paso",
-        text: "Los ríos grandes y la cordillera se cruzan solo por sus vados, canoas, puentes y pasos. Salir del camino lleva más tiempo, y al mandar gente elegís la ruta. Quien llega primero a un paso libre lo cuida con una guardia: deja cruzar, cobra o lo cierra. Tu pueblo y tus puestos quedan donde están.",
+        text: "Los ríos grandes y la cordillera se cruzan solo por sus vados, canoas, puentes y pasos. Salir del camino lleva más tiempo, y al mandar gente elegís la ruta. Quien llega primero a un paso libre se lo queda, con un puesto o una guardia: deja cruzar, cobra o lo cierra. Tu pueblo y tus puestos quedan donde están, y tus envíos programados siguen, aunque casi todos tardan más.",
         more: [
           ["Caminos y pasos", "caminos"],
           ["Tener un paso", "pasos"],
@@ -2238,37 +2243,38 @@ export function revision(begins, id) {
         more: [["Las obras mayores", "obras-mayores"]],
       },
       {
-        title: "Las sequías avisan un día antes",
-        text: "Ahora le tocan a una provincia entera, y te enterás un día antes, con tiempo de cavar pozos. Si ese día ya tenías una, termina a su hora.",
+        title: "Las sequías avisan antes",
+        text: "Ahora le tocan a una provincia entera, y te enterás antes de que empiecen, con tiempo de cavar pozos. Si ese día ya tenías una, termina a su hora.",
         more: [["Las sequías", "sequias"]],
       },
       {
         title: `Desde el ${open}, tu facción no te cubre`,
-        text: "Un compañero de facción te va a poder atacar, y vos a él. Los tres días de antes son para hablar y firmar pactos con quienes confíes. La protección de los que recién empiezan sigue igual.",
+        text: "Un compañero de facción te va a poder atacar, y vos a él. Los días de antes son para hablar y firmar pactos con quienes confíes. La protección de los que recién empiezan sigue igual.",
         more: [["Las facciones", "facciones"]],
       },
       {
-        // Clip: revision-sitio, a camp that closes around a town.
+        // Clip: revision-sitio, a camp around a town, and the panel that says how
+        // much is missing to close it and how the loyalty goes.
         title: "Un pueblo se puede perder",
-        text: "También desde ese día. Un ataque común saquea y nada más: para quedarse con un pueblo hay que sitiarlo. El ejército acampa alrededor, le corta todo y espera a que la lealtad llegue a 0. Lleva más de un día real, así que hay tiempo de pedir ayuda, salir a pelear o negociar. Las ciudades que no son metrópolis se toman igual.",
+        text: "También desde ese día. Un ataque común saquea y nada más: para quedarse con un pueblo hay que sitiarlo. El ejército acampa alrededor, le corta todo y espera a que la lealtad llegue a 0. Con más lealtad y más comida aguanta más, y da tiempo de pedir ayuda, salir a pelear o hacer un trato para que se vayan. Las ciudades que no son metrópolis se toman igual, y ahí la caballería sola no alcanza.",
         more: [["Sitiar y resistir", "sitio"]],
       },
       {
         title: "Quedarse con un pueblo, o volver a empezar",
-        text: "Quien lo toma paga un obsequio, deja soldados y se queda con los edificios. Si perdés el último, volvés a empezar con la misma cuenta, lejos de quien te lo sacó y con la protección de los primeros días. Tu capital es el primer pueblo que fundaste: rinde entero, y la podés mudar.",
+        text: "Quien lo toma paga un obsequio, deja soldados y se queda con los edificios. Si perdés el último, volvés a empezar con la misma cuenta, lejos de quien te lo sacó y con la protección de los primeros días. Tu capital es el primer pueblo que fundaste: rinde entero, y desde ese día la podés mudar.",
         more: [
           ["Conquistar", "conquista"],
           ["La capital", "capital"],
         ],
       },
       {
-        // Clip: revision-cruce, riders who meet some carts on the road.
-        // The second page is "viveres" once that piece is in.
+        // Clip: revision-cruce, riders who go out to meet some carts on the road,
+        // and the report of how it went.
         title: "Salir al cruce, y cuidar lo tuyo",
         text: `Desde el ${open} podés atacar una columna o una carreta en el camino, o detener un chasqui y leer el recado. Para cuidar lo tuyo, sumá una escolta. Y desde el primer día, si tu tropa salió con provisiones, le podés mandar una carreta de comida que la alcance.`,
         more: [
           ["Salir al cruce", "cruce"],
-          ["Las provisiones", "provisiones"],
+          ["Mandar víveres", "viveres"],
         ],
       },
     ],
