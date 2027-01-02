@@ -18,11 +18,13 @@ const rule = rulebook(
   ),
 );
 /** Like fetch, but it only knows those pages, and what the server adds to them
- * as the days go by: see servidor/src/cartilla.ts. */
+ * as the days go by: see servidor/src/cartilla.ts. Unless told otherwise, all
+ * the rules of the revision count. */
 export function site({
   clock = Date.now,
   pages = clean(),
   places = worlds(),
+  stage = () => "abierta",
 } = {}) {
   const files = new Map();
   const keep = (text) => {
@@ -42,6 +44,8 @@ export function site({
       day = (w) => dayIn({ ...w, long: rule(73) }, now),
       { pathname, searchParams } = new URL(path, HOME);
     if (pathname === "/api/dominios/cartilla") {
+      if (searchParams.get("ver") === "rige")
+        return Response.json({ estado: stage() });
       const world = open.find((w) => w.id === searchParams.get("mundo")),
         want = searchParams.get("ver"),
         page = searchParams.get("pagina") ?? "";

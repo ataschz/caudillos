@@ -37,7 +37,7 @@ Caminos, ciudades y bandoleros se ven siempre. Los pueblos y los ejércitos ajen
 
 Un casillero es una legua. Por camino cada legua lleva un {1 - codigo(reglas/caminos, ROAD) | %} menos de tiempo. Salir del camino cuesta, y los ríos grandes se cruzan por un [paso](caminos).
 
-**El mangrullo del pueblo.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones.
+**El mangrullo del pueblo.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla).
 
 ::: niveles 1 5
 

@@ -46,7 +46,7 @@ import { elective, MAIN, type Realm, roomsOf } from "./mundos";
 import { panel } from "./panel";
 import { leaveNote, type Note } from "./recados";
 import { PANEL } from "./roles";
-import { fairness, respond, standing } from "./sanciones";
+import { fairness, outcasts, respond, standing } from "./sanciones";
 import { everywhere, keepsakesOf, opened, realmOf, signs } from "./temporadas";
 import { forgetWatched, observe, tie } from "./vigia";
 
@@ -873,6 +873,17 @@ function visited(
  * happens when they come back to it. */
 const changeRooms = (env: Bindings, id: string) =>
   chat(env, "mudar", { id }).catch(() => undefined);
+
+/** The worlds know who is suspended, because they do not count for whom a city
+ * favours. Everybody each time: whoever did not hear it will, the next day. */
+export async function tellSuspended(env: Bindings, now = Date.now()) {
+  const apartados = await outcasts(env.DOMINIOS_DB, now);
+  await Promise.all(
+    (await opened(env)).map((realm) =>
+      world(env, "apartados", { apartados }, realm).catch(() => undefined)
+    )
+  );
+}
 
 /** Somebody was just suspended: whoever still trusts them stops doing it. */
 export const expel = (env: Bindings, id: string) =>

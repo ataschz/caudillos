@@ -34,7 +34,7 @@ Además esconde una parte: si te saquean, eso no se lo pueden llevar.
 
 Sin galpón guardás {regla(4, 0)} y escondés {regla(5, 0)}. Los [negocios](negocios) hacen que esconda menos oro. De los géneros esconde según lo que valen: pocos efectos de ultramar, mucho tabaco.
 
-Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones. Guardan lo mismo que el nivel {regla(725, 2)} y arman un depósito que nadie puede saquear, además de lo que ya esconde:
+Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Guardan lo mismo que el nivel {regla(725, 2)} y arman un depósito que nadie puede saquear, además de lo que ya esconde:
 
 ::: niveles 1 5
 

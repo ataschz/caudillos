@@ -49,7 +49,7 @@ buscar: vecinos, asuntos, decisiones
 - Las «Palabras» van solas al glosario.
 - «De dónde sale» se muestra plegado. Dice qué es historia y qué decidió el juego. Es la única parte donde se escriben años a mano.
 
-Se escribe en voseo, con oraciones cortas, sin tecnicismos y sin guiones largos. La página entera tiene que leerse en una pantalla o dos. Se pueden usar párrafos, listas, tablas, **negrita** y enlaces a otra página: `[el respeto](respeto)`.
+Se escribe en voseo, con oraciones cortas, sin tecnicismos y sin guiones largos. La página entera tiene que leerse en una pantalla o dos. Si una tabla la hace larga, partila: [las obras mayores](obras-mayores.md) se explican en una página y [su tabla](obras-mayores-tabla.md) va en otra. Con más de 5.000 letras falla una prueba, porque el bot de Discord no la podría leer entera junto con otras. Se pueden usar párrafos, listas, tablas, **negrita** y enlaces a otra página: `[el respeto](respeto)`.
 
 ## Los números
 
@@ -134,6 +134,13 @@ Desde hoy, tal cosa.
 Si la página entera tiene que esperar, va arriba: `desde: regla(72, 12)`.
 
 Hasta ese día no viaja en el juego ni en las páginas públicas: lo tiene solo el servidor, que responde como si no existiera. Otra página no la puede enlazar si no es adentro de un `desde`, porque el enlace ya la nombra. Ojo con lo que no se puede tapar: esta carpeta está en un repositorio público.
+
+**Lo que espera a la revisión general** se marca arriba, y se puede leer igual:
+
+- `rige: revision` si vale desde la fecha de `DOMINIOS_REVISION`, como los pactos o los géneros.
+- `rige: pelea` si vale desde las 72 horas siguientes, cuando se abre la pelea dentro de la facción, como salir al cruce.
+
+Hasta entonces el bot de Discord no lee esa página, y si le preguntan dice que hoy no está. Lo que no espera a esa fecha no lleva nada.
 
 **Tampoco se adelanta la Crónica.** «De dónde sale» no nombra un hecho que es el título de un capítulo, ni su fecha: se cuenta en general. Hay una prueba que mira los títulos.
 

@@ -30,9 +30,10 @@ interface Keeper {
 }
 
 export const DEPOT = `wares TEXT NOT NULL DEFAULT '${JSON.stringify({ stock: noWares() })}'`;
-/** Whoever came after all of this began, and when. The others were here. */
-export const ARRIVALS =
-  "CREATE TABLE IF NOT EXISTS llegada (owner TEXT PRIMARY KEY, at INTEGER NOT NULL);";
+/** Whoever came after all of this began, and when: the others were here. And
+ * what the way from a place to each port costs, which takes long to work out. */
+export const ARRIVALS = `CREATE TABLE IF NOT EXISTS llegada (owner TEXT PRIMARY KEY, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS puerto (place TEXT PRIMARY KEY, survey INTEGER NOT NULL, near TEXT NOT NULL);`;
 
 const STORE = 5;
 const FOOT = 3;

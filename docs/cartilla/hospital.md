@@ -30,7 +30,7 @@ No todos los que caen mueren. Una parte vuelve herida a su pueblo y se repone so
 
 El primer nivel cuesta {precio(hospital, 1)}. Algunas [metrópolis](metropolis) lo hacen curar antes, si tu pueblo está cerca.
 
-Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones. Salvan cada vez a más:
+Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Salvan cada vez a más:
 
 ::: niveles 1 5
 
