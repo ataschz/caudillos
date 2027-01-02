@@ -1,3 +1,4 @@
+import { remainingRoute } from "../../reglas/alcance.js";
 import {
   type Moving,
   onwards,
@@ -37,19 +38,7 @@ export function borders(env: Dates, world: Borders) {
 export const position = whereabouts;
 export const road = routeOf;
 export function remaining(march: Moving, now: number): Route {
-  const { x, y, passed } = position(march, now);
-  const fraction =
-    (now - march.depart) / Math.max(1, march.arrive - march.depart);
-  return [
-    x,
-    y,
-    0,
-    ...road(march)
-      .slice(passed)
-      .map((v, n) =>
-        n % 3 === 2 ? Math.round((v - 10_000 * fraction) / (1 - fraction)) : v
-      ),
-  ];
+  return remainingRoute(road(march), position(march, now), march, now);
 }
 
 export function delay(march: March, now: number, added: number, halt = false) {

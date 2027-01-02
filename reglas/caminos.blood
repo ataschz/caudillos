@@ -37,6 +37,8 @@ const DETOUR: f64 = 60.0
 const FORDS: u64 = 14
 const FORD_X: [u8; 14] = [85u8,59u8,112u8,128u8,149u8,132u8,133u8,148u8,144u8,131u8,168u8,187u8,136u8,23u8]
 const FORD_Y: [u8; 14] = [158u8,174u8,158u8,118u8,119u8,165u8,155u8,131u8,174u8,184u8,179u8,50u8,44u8,193u8]
+/// Supply carts may step off the road only at either end.
+const SUPPLY_CART: f64 = 4.0
 /// How many times slower everybody is off the road, on open ground.
 const OFF_ROAD: [f64; 3] = [1.0,2.0,3.0]
 /// Steps to the east, southwest, south and southeast, in rios.blood.
@@ -129,7 +131,7 @@ fn toil(x: f64, y: f64, who: f64) -> f64 {
     let ground = t/32
     let bare: f64 = if ground == 1 { 0.94 } else if ground == 2 { 1.15 } else if ground == 3 { 1.12 } else { 0.86 }
     if who == WARRIORS || who == OLDEN { return bare }
-    let kind: u64 = if who == WHEELS { 2 } else { 1 }
+    let kind: u64 = if who == WHEELS || who == SUPPLY_CART { 2 } else { 1 }
     bare/0.86*ROAD*OFF_ROAD[kind]
 }
 /// Kind of stop on a cell: 1 posta, 2 crossing of a river, 3 mountain pass, 0
@@ -244,7 +246,7 @@ pub fn way(mut b: [f64], ax: f64, ay: f64, bx: f64, by: f64, who: f64) -> f64 {
             if d != 4 && u >= 0.0 && v >= 0.0 && u < wide && v < tall {
                 let next = v.to_u64()*COLS+u.to_u64()
                 let wet = !free && over(here,next,d)
-                if b[LANDS*4+next] >= 0.0 && (free || may(here,next,wet)) {
+                if b[LANDS*4+next] >= 0.0 && (who != SUPPLY_CART || road(u,v) || (next == goal && road(x,y))) && (free || may(here,next,wet)) {
                     let cost = b[here]+(hard+toil(u,v,who))*(if d%2 == 0 { 0.70710678 } else { 0.5 })+b[LANDS*5+next]
                     if !free { cost += held(b,here,next,wet) }
                     if cost < b[next]-0.0000001 {
@@ -420,6 +422,13 @@ test "Every city is on a road and the roads are the best way" {
         assert apart(x,y,(j%COLS).to_f64(),(j/COLS).to_f64()) > WATCH
     }
     b[ZONES] = 0.0
+    // A cart following troops never cuts across open land.
+    let loaded = way(mut b,CITY_X[0].to_f64(),CITY_Y[0].to_f64(),CITY_X[4].to_f64(),CITY_Y[4].to_f64(),SUPPLY_CART)
+    assert loaded >= cost
+    for n in 1..b[TRAIL].to_u64() {
+        let j = b[TRAIL+1+n*2].to_u64()
+        assert road((j%COLS).to_f64(),(j/COLS).to_f64())
+    }
     // Nobody goes off the map, and warriors go anywhere.
     assert way(mut b,0.0,0.0,227.0,247.0,WARRIORS) > 0.0
     assert way(mut b,-1.0,0.0,227.0,247.0,1.0) == -1.0
