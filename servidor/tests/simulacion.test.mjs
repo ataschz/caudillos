@@ -43,6 +43,8 @@ const EQUAL = /\*\*Es igual\.\*\*/;
 const DIFFERENT = /\*\*No es igual\.\*\*/;
 const TAKEN = /(\S+) h · (\S+) h/g;
 const NOTHING = /No se conectó a nada/;
+const DEAL = /\| (sí|no) \|$/gm;
+const HOARD = /## Tener muchos pueblos/;
 
 before(() =>
   tool("inventar", "--gente", "16", "--dias", "1", "--salida", copy)
@@ -147,4 +149,17 @@ test("the test world has nothing of production", () => {
   ok(!JSON.stringify(other.migrations).includes("transferred"));
   // But the same objects, or it would not be the same game.
   deepEqual(other.durable_objects, real.durable_objects);
+});
+
+test("those who play here know how to end a siege with a deal", async () => {
+  const text = await tool("sitios", "--trato");
+  const ends = [...text.matchAll(DEAL)].map(([, how]) => how);
+  deepEqual(ends, ["sí", "no", "sí", "no"]);
+});
+
+test("a way of making many towns cost more is tried without errors", async () => {
+  const { fallas, freno } = await play("freno", "--freno", "junto");
+  deepEqual(fallas, {});
+  equal(freno, "junto");
+  match(await tool("informe", "freno"), HOARD);
 });

@@ -243,7 +243,10 @@ export function world({
       const reads = /^\s*(SELECT|WITH)/i.test(query);
       found = {
         // Only what is plainly a list of tables: the rest is always asked.
-        keep: reads && !/json_each|random\(|\bFROM\s*\(|ahora\(/i.test(query),
+        // The columns of a table change with an ALTER of it, not of these.
+        keep:
+          reads &&
+          !/json_each|pragma_|random\(|\bFROM\s*\(|ahora\(/i.test(query),
         names: names(
           reads ? "FROM|JOIN" : "INTO|UPDATE|FROM|TABLE|EXISTS|INDEX",
         ),

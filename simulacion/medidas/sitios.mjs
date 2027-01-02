@@ -17,12 +17,12 @@ export default {
     // The server writes the whole row again each hour, so what begins is what
     // was not there. It has to be asked: an OR IGNORE in here would not count,
     // because the one of the server wins.
-    db.exec(`CREATE TEMP TABLE cerco (town INTEGER, since REAL, owner TEXT, city INTEGER, gente INTEGER, tropa INTEGER, lealtad REAL, unico INTEGER, pide REAL, cierra REAL, alza REAL, termina REAL, como TEXT, PRIMARY KEY (town, since));
+    db.exec(`CREATE TEMP TABLE cerco (town INTEGER, since REAL, owner TEXT, city INTEGER, gente INTEGER, tropa INTEGER, lealtad REAL, unico INTEGER, pide REAL, cierra REAL, alza REAL, termina REAL, como TEXT, escudo REAL, PRIMARY KEY (town, since));
       CREATE TEMP TABLE tropa (camp INTEGER PRIMARY KEY, town INTEGER, since REAL, fue INTEGER, queda INTEGER, hambre REAL, vianda REAL);
       CREATE TEMP TABLE trato (at REAL);
       CREATE TEMP TABLE expulsado (at REAL, owner TEXT);
       CREATE TEMP TRIGGER cercan AFTER INSERT ON ${NEWS} WHEN NEW.stage<>'libre' BEGIN
-        INSERT INTO cerco SELECT id, NEW.since, owner, city, people, troops->>0+troops->>1+troops->>2, mood->>'value', owner IS NOT NULL AND (SELECT count(*) FROM town o WHERE o.owner=t.owner AND o.city=0)=1, NULL, NULL, NULL, NULL, NULL FROM town t WHERE id=NEW.town AND NOT EXISTS (SELECT 1 FROM cerco WHERE ${WHERE});
+        INSERT INTO cerco SELECT id, NEW.since, owner, city, people, troops->>0+troops->>1+troops->>2, mood->>'value', owner IS NOT NULL AND (SELECT count(*) FROM town o WHERE o.owner=t.owner AND o.city=0)=1, NULL, NULL, NULL, NULL, NULL, (SELECT shield FROM player p WHERE p.id=t.owner) FROM town t WHERE id=NEW.town AND NOT EXISTS (SELECT 1 FROM cerco WHERE ${WHERE});
         UPDATE cerco SET pide=NEW.state->>'need', cierra=ifnull(cierra, CASE WHEN NEW.state->>'closed' THEN ahora() END), alza=ifnull(alza, CASE WHEN NEW.stage='alzado' THEN ahora() END) WHERE ${WHERE};
       END;
       CREATE TEMP TRIGGER levantan AFTER DELETE ON ${NEWS} WHEN OLD.stage<>'libre' BEGIN
@@ -76,6 +76,7 @@ export default {
         alza: hours(s.alza),
         cierra: hours(s.cierra),
         ciudad: s.city > 0,
+        clase: players.get(s.owner)?.kind,
         como:
           s.como ??
           (s.termina === null
@@ -84,6 +85,11 @@ export default {
               ? "levantado"
               : "recuperado"),
         empieza: day(s.since),
+        // Days since their welcome ended, or under 0 if it had not.
+        escudo:
+          s.escudo === null
+            ? undefined
+            : Math.round((10 * (s.since - s.escudo)) / DAY) / 10,
         gente: s.gente,
         // When they began to leave for lack of food, and when a cart came.
         hambre: first(mine, "hambre"),
