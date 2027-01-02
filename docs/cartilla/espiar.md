@@ -35,4 +35,10 @@ A un aliado se lo **visita**: se ven sus edificios con el nivel y la lealtad, y 
 | Lo más alto                                                               | {codigo(reglas/miradas, SUREST)} % |
 | Entre una vez y otra al mismo caudillo                                    | {regla(441, 1) \| horas}           |
 
-Si los descubren no traen nada, y el dueño sabe quién los mandó. No se espía a quien recién empieza ni a quien tiene un [pacto](pactos) con vos. Ser de la misma facción no lo impide.
+Si los descubren no traen nada, y el dueño sabe quién los mandó. No se espía a quien recién empieza.
+
+{hasta pelea} Tampoco a los de tu facción: a ellos se los visita.
+
+{rige revision} Tampoco a quien tiene un [pacto](pactos) con vos.
+
+{rige pelea} Ser de la misma facción no lo impide.

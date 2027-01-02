@@ -53,7 +53,7 @@ export function handbook({ modal, icon, leave, ready, reading, go, notice }) {
     sheet(TITLE, '<p role="status">Abriendo la cartilla…</p>');
     const here = document.querySelector("#dialog").firstChild;
     try {
-      const [{ pagesIn, shelf }, facts] = await Promise.all([
+      const [{ pagesIn, shelf, stageOf }, facts] = await Promise.all([
         // After a new version this file may have another name.
         import("./estante.js").catch(() => {
           throw new Error(
@@ -62,7 +62,10 @@ export function handbook({ modal, icon, leave, ready, reading, go, notice }) {
         }),
         reading(),
       ]);
-      const pages = await pagesIn(facts.realm);
+      const [pages, stage] = await Promise.all([
+        pagesIn(facts.realm),
+        stageOf(facts.revision, facts.now),
+      ]);
       // Something else took the screen in the meantime.
       if (mine !== asked || !here.isConnected) return;
       shelf({
@@ -78,6 +81,7 @@ export function handbook({ modal, icon, leave, ready, reading, go, notice }) {
         pages,
         read: shelve,
         sheet,
+        stage,
         title: TITLE,
       }).open(to);
     } catch (err) {

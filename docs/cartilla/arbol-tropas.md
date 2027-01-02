@@ -27,12 +27,13 @@ Hay {fijo tres} familias y ninguna le gana a todas: el **lancero** frena al jine
     - [Lancero montado](montar): pide caballos del establo
     - Se especializa en [fusilero o jinete](tropa)
   - {Pide cuartel regla(10, fusilero)}
-    - [Fusilero](tropa): le gana al lancero. Sus armas vienen de [un puerto](generos)
+    - [Fusilero](tropa): le gana al lancero
+      - {rige revision} Sus armas vienen de [un puerto](generos)
   - {Pide cuartel regla(10, jinete)}
     - [Jinete](tropa): le gana al fusilero. Usa un caballo del [establo](establo)
 - {Pide herreria 1}
   - [Vecinos con lanza](vecinos): defienden su pueblo y nada más
-  - Con [obras mayores](obras-mayores), sus mejoras llegan a un nivel más para toda la tropa
+  - {rige revision} Con [obras mayores](obras-mayores), sus mejoras llegan a un nivel más para toda la tropa
 - {Pide parque 1}
   - [Cañón](canones): rompe edificios. Para salir pide mulas del [establo](establo)
 - Un tratado con una nación

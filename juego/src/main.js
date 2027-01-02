@@ -2074,8 +2074,10 @@ const manual = handbook({
   ready: () => !!accounts.player?.caudillo && (realm.on || !!game) && !building,
   reading: async () => ({
     mine: realm.on ? realm.standing : null,
+    now: realm.on ? realm.now : undefined,
     pace: accounts.realm.haste || 1,
     realm: accounts.realm.id ?? "",
+    revision: realm.on ? realm.revision : undefined,
     rule: (await getEngine()).rule,
     world: accounts.realm.name ?? "tu mundo",
   }),

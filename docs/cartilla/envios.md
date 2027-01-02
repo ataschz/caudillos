@@ -8,18 +8,21 @@ buscar: carretas, envíos programados, mandar, transporte, automático, volver
 
 ## Qué es
 
-Las carretas llevan recursos y [géneros](generos) de un pueblo tuyo a otro. Podés mandarlas una vez o dejar que **salgan solas** cada tantas horas, o todos los días a la misma hora.
+Las carretas llevan recursos de un pueblo tuyo a otro. Podés mandarlas una vez o dejar que **salgan solas** cada tantas horas, o todos los días a la misma hora.
+
+{rige revision} También llevan [géneros](generos), en el mismo viaje y en los programados.
 
 ## Cómo hago
 
 ### Cómo mandar recursos a otro pueblo mío
 
 1. Entrá al mercado y elegí **Mandar**. {ir mercado}
-2. Elegí el pueblo, qué y cuánto. Los géneros van en el mismo viaje.
-3. Para un solo viaje, tocá **Sumar escolta** si querés que vaya tropa. La escolta lleva comida para ir y volver.
-4. Si querés que se repita, elegí cada cuánto. Los envíos programados salen sin escolta.
+2. Elegí el pueblo, qué y cuánto.
+3. {rige pelea} Para un solo viaje, tocá **Sumar escolta** si querés que vaya tropa. La escolta lleva comida para ir y volver.
+4. Si querés que se repita, elegí cada cuánto.
+5. {rige pelea} Los envíos programados salen sin escolta.
 
-Si les [salen al cruce](cruce) y nadie los defiende, los carreteros entregan lo que el atacante puede cargar. Siguen con el resto y te cuentan quién fue.
+{rige pelea} Si les [salen al cruce](cruce) y nadie los defiende, los carreteros entregan lo que el atacante puede cargar. Siguen con el resto y te cuentan quién fue.
 
 ### Cómo hacer volver una carreta
 
@@ -36,13 +39,13 @@ Si les [salen al cruce](cruce) y nadie los defiende, los carreteros entregan lo 
 | Qué                                                  | Cuánto                                                                             |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Carga total por nivel de mercado                     | {regla(21, 1)}                                                                     |
-| Cada [obra mayor](obras-mayores) del mercado suma    | {regla(724, mercado, 1, 2)}                                                        |
-| Con las obras mayores de la [posta](chasquis) tardan | Hasta {regla(724, posta, 5, 0) \| %} menos                                         |
+| {rige revision} Cada [obra mayor](obras-mayores) del mercado suma    | {regla(724, mercado, 1, 2)}                                                        |
+| {rige revision} Con las obras mayores de la [posta](chasquis) tardan | Hasta {regla(724, posta, 5, 0) \| %} menos                                         |
 | {fijo 10} leguas en carreta                          | {10 * regla(12, 0) \| segundos}                                                    |
 | Envíos programados por mercado                       | Hasta {codigo(servidor/mundo, CONVOYS)}                                            |
 | Salen                                                | Cada {codigo(servidor/mundo, EVERY, 0)} a {codigo(servidor/mundo, EVERY, 7)} horas |
 
-Un envío programado no sale si el anterior sigue en viaje: espera a la próxima salida, y te avisa la primera vez. Las horas de un envío programado son las del reloj, en cualquier mundo. También llevan géneros. Los animales se mandan aparte y no ocupan carretas.
+Un envío programado no sale si el anterior sigue en viaje: espera a la próxima salida, y te avisa la primera vez. Las horas de un envío programado son las del reloj, en cualquier mundo. Los animales se mandan aparte y no ocupan carretas.
 
 ## Palabras
 

@@ -2,7 +2,7 @@
 titulo: El galpón
 grupo: pueblo
 orden: 30
-resumen: Cuánto guardás de cada cosa, qué géneros tenés y cuánto escondés de un saqueo.
+resumen: Cuánto guardás de cada cosa y cuánto escondés de un saqueo.
 buscar: depósito, almacén, capacidad, lleno, límite, esconder, botín, saqueo
 ---
 
@@ -10,7 +10,7 @@ buscar: depósito, almacén, capacidad, lleno, límite, esconder, botín, saqueo
 
 Guarda lo que produce el pueblo. Tiene un tope para cada recurso por separado. **Lo que no entra, se pierde.**
 
-Ahí también están tus [géneros](generos), con el mismo tope para cada uno.
+{rige revision} Ahí también están tus [géneros](generos), con el mismo tope para cada uno.
 
 Además esconde una parte: si te saquean, eso no se lo pueden llevar.
 
@@ -32,13 +32,15 @@ Además esconde una parte: si te saquean, eso no se lo pueden llevar.
 
 :::
 
-Sin galpón guardás {regla(4, 0)} y escondés {regla(5, 0)}. Los [negocios](negocios) hacen que esconda menos oro. De los géneros esconde según lo que valen: pocos efectos de ultramar, mucho tabaco.
+Sin galpón guardás {regla(4, 0)} y escondés {regla(5, 0)}. Los [negocios](negocios) hacen que esconda menos oro.
 
-Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Guardan lo mismo que el nivel {regla(725, 2)} y arman un depósito que nadie puede saquear, además de lo que ya esconde:
+{rige revision} De los géneros esconde según lo que valen: pocos efectos de ultramar, mucho tabaco.
+
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Guardan lo mismo que el nivel {regla(725, 2)} y arman un depósito que nadie puede saquear, además de lo que ya esconde:
 
 ::: niveles 1 5
 
-| Nivel               | Nadie se lleva, de cada cosa |
+| {rige revision} Nivel               | Nadie se lleva, de cada cosa |
 | ------------------- | ---------------------------- |
 | {regla(725, 2) + n} | {regla(724, galpon, n, 0)}   |
 

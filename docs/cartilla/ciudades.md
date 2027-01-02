@@ -2,15 +2,19 @@
 titulo: Las ciudades históricas
 grupo: ciudades
 orden: 10
-resumen: Unas se conquistan y otras se ganan comerciando. Todas dan puntos.
+resumen: Cuáles hay, cómo se ganan y qué le dan a tu facción.
 buscar: conquistar, santa fe, paraná, porto alegre, guarnición, puntos, voluntarios, gobernar
 ---
 
 ## Qué es
 
-Son {codigo(servidor/mundo, CITIES)} y están en su lugar del mapa. Las {fijo 14} más grandes son [metrópolis](metropolis): nadie las ataca, y favorecen a la facción que mejor comercia con ellas.
+Son {codigo(servidor/mundo, CITIES)} y están en su lugar del mapa.
 
-Las demás se conquistan. Al principio se defienden solas. Quien las gana **las gobierna**: suman puntos para su facción, dan una ventaja a todos los suyos y traen voluntarios a quien la tomó primero.
+{rige revision} Las más grandes son [metrópolis](metropolis): nadie las ataca, y favorecen a la facción que mejor comercia con ellas. Las demás se conquistan.
+
+{hasta revision} Todas se conquistan.
+
+Al principio se defienden solas. Quien las gana **las gobierna**: suman puntos para su facción, dan una ventaja a todos los suyos y traen voluntarios a quien la tomó primero.
 
 Por dentro es un pueblo más, pero sus obras no cuentan para tu límite de pueblos.
 
@@ -39,7 +43,13 @@ Por dentro es un pueblo más, pero sus obras no cuentan para tu límite de puebl
 | Lo más que se puede sumar de cada cosa                  | {regla(29, 99) \| %}                         |
 | En la provincia que encabeza, quien la gobierna produce | {regla(30) \| %} más                         |
 
-Unas dan alimento, madera, oro o piedra; otras, entrenar o marchar más rápido. Si cuando llega tu ejército ya la ganó alguien con quien tenés un [pacto](pactos), vuelve entero. Si la ganó otro de tu facción, pelea igual.
+Unas dan alimento, madera, oro o piedra; otras, entrenar o marchar más rápido.
+
+Si cuando llega tu ejército la ciudad ya es de otro:
+
+- {hasta pelea} De alguien de tu facción: la tropa vuelve entera.
+- {rige revision} De alguien con quien tenés un [pacto](pactos): vuelve entera.
+- {rige pelea} De alguien de tu facción, sin pacto: pelea igual.
 
 ## Palabras
 

@@ -14,7 +14,7 @@ Un [paso](caminos) sin dueño está abierto y es gratis. El primero que llega se
 - **Con una guardia**: tropa apostada, sin levantar nada. Come de lo que lleva y, cuando se le acaba, se vuelve y el paso queda libre.
 - **Desde tu pueblo**, si está pegado al paso. La guardia come de tu galpón, y no cuenta como un puesto.
 
-Quien lo tiene decide si deja pasar, si cobra o si cierra. Puede ser distinto para su facción, para quienes tienen un pacto con él y para los demás. Un río no se puede rodear por al lado: al que le cierran tiene que ir hasta otro paso o pelear.
+Quien lo tiene decide si deja pasar, si cobra o si cierra. Puede ser distinto para su facción y para los demás. Un río no se puede rodear por al lado: al que le cierran tiene que ir hasta otro paso o pelear.
 
 Si un paso está cerrado, en el mapa dice quién lo cerró.
 
@@ -52,15 +52,15 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 | A una carreta le cobran                                 | Hasta {regla(60, 0)} % de la carga                  |
 | A un ejército le cobran                                 | Hasta {regla(60, 1)} de oro por soldado             |
 | Lo que pierde de fuerza quien ataca, si nadie lo dirige | {1 - regla(612) \| %}                               |
-| Pasos de una metrópolis                                 | Los que están a {regla(613)} leguas o menos de ella |
+| {rige revision} Pasos de una metrópolis                                 | Los que están a {regla(613)} leguas o menos de ella |
 
 **Una guardia cuenta como un puesto:** juntos no pueden pasar los que te deja tener tu comandancia. Las de un pueblo pegado al paso no cuentan.
 
-**Quien tiene un [pacto](pactos) con el dueño** cruza gratis, aunque esté cerrado para los demás, salvo que el dueño elija otra cosa.
+{rige revision} **Quien tiene un [pacto](pactos) con el dueño** cruza gratis, aunque esté cerrado para los demás, salvo que el dueño elija otra cosa.
 
 **Siempre cruzan gratis** los recién llegados, quien vuelve a su casa, las carretas vacías y los chasquis.
 
-**Los pasos de las metrópolis nunca se cierran.** Cobrar, sí. Son los de Buenos Aires, Montevideo, Asunción, Córdoba, Corrientes, Tucumán, Salta, Mendoza, La Paz, Cochabamba, Chuquisaca, Potosí, Santiago de Chile y Valparaíso.
+**Los pasos de las ciudades más grandes nunca se cierran.** Cobrar, sí. Son los de [las metrópolis](arbol-metropolis).
 
 ## Palabras
 

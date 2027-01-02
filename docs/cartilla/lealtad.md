@@ -19,7 +19,7 @@ Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al p
 1. Abrí el panel del pueblo y buscá **Lealtad**. {ir pueblo}
 2. Tocá **¿Por qué está así y qué cambia?** Cada causa está con su signo.
 3. Arreglá primero lo que resta más. Casi siempre es la comida o los sueldos.
-4. Conseguí tabaco, aguardiente o yerba. Si faltan no resta, pero si hay suma.
+4. {rige revision} Conseguí tabaco, aguardiente o yerba. Si faltan no resta, pero si hay suma.
 5. Dejá tropa propia en el pueblo: alcanza con un soldado cada {regla(509, 3)} vecinos.
 
 ### Cómo evitar que baje por descuido
@@ -42,7 +42,7 @@ Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al p
 | Hay sueldos sin pagar                             | −{0 - regla(500, 1, 0)}                                                       |
 | Falta leña                                        | −{0 - regla(500, 2, 1)}                                                       |
 | Capilla                                           | +{regla(500, 3, 1)}                                                           |
-| Si ya es una iglesia, además                      | De +{regla(724, 31, 1, 0)} a +{regla(724, 31, 5, 0)}                          |
+| {rige revision} Si ya es una iglesia, además                      | De +{regla(724, 31, 1, 0)} a +{regla(724, 31, 5, 0)}                          |
 | Tu caudillo vive ahí                              | +{regla(500, 4, 0)}, y +{fijo 1} cada {regla(509, 5)} de [respeto](respeto)   |
 | Un soldado propio cada {regla(509, 3)} vecinos    | +{regla(500, 5, 1, 1)}                                                        |
 | Tropa prestada por un amigo                       | +{regla(500, 6, 1)}                                                           |
@@ -50,7 +50,7 @@ Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al p
 | Los atacaron y perdieron                          | −{0 - regla(500, 8, 1)}, por {regla(507) \| horas}                            |
 | Llamaste a los muchachos                          | −{0 - regla(500, 9, 1)}, por {regla(128) \| horas}                            |
 | Hay [sequía](sequias)                             | −{0 - regla(500, 10, 1)}                                                      |
-| Cada [vicio](generos) que no falta                | +{regla(500, 11, 1)}, hasta +{regla(500, 11, codigo(reglas/generos, ENOUGH))} |
+| {rige revision} Cada [vicio](generos) que no falta                | +{regla(500, 11, 1)}, hasta +{regla(500, 11, codigo(reglas/generos, ENOUGH))} |
 | Cada pueblo que tenés antes que ese               | −{0 - regla(500, 12, 2)}, hasta −{0 - regla(500, 12, 99)}                     |
 | Cada {regla(509, 2) \| horas fijos} sin atenderlo | −{0 - regla(500, 13, regla(509, 2))}, hasta −{0 - regla(500, 13, 9999)}       |
 | Cuánto se mueve                                   | {fijo 1} punto cada {1 / regla(508) \| horas}                                 |

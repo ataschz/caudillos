@@ -8,7 +8,9 @@ buscar: reputación, casa de comercio, corrientes, salta, potosí, caballos, mul
 
 ## Qué es
 
-Cada ciudad histórica vende lo que la hizo conocida y compra lo que le falta. Tu **reputación** en cada una va de {fijo 0} a {fijo 100}: cuanto más alta, mejor te pagan. En las [metrópolis](metropolis), además, se compran y se venden [géneros](generos), y tu reputación ayuda a que favorezcan a tu facción.
+Cada ciudad histórica vende lo que la hizo conocida y compra lo que le falta. Tu **reputación** en cada una va de {fijo 0} a {fijo 100}: cuanto más alta, mejor te pagan.
+
+{rige revision} En las [metrópolis](metropolis), además, se compran y se venden [géneros](generos), y tu reputación ayuda a que favorezcan a tu facción.
 
 Cuando te tienen confianza, podés abrir una **casa de comercio**, que junta sola el producto de esa ciudad.
 
@@ -28,8 +30,9 @@ Cuando te tienen confianza, podés abrir una **casa de comercio**, que junta sol
 
 ### Cómo comprar caballos o mulas
 
-1. Caballos, en Corrientes. Mulas, en Salta.
-2. Potosí compra los que te sobren.
+1. Caballos, en Corrientes. {ir mapa}
+2. {hasta revision} Mulas, en Salta. Potosí compra los que te sobren.
+3. {rige revision} Mulas, en Salta, pero solo en los años en que hay feria. Potosí compra los que te sobren mientras no esté cerrada. Cómo están hoy lo dicen [sus fichas](arbol-metropolis).
 
 ## Números
 

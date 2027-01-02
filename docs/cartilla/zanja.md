@@ -42,11 +42,11 @@ Sirve más con fusileros adentro. Sola no para a nadie.
 
 En los duelos y en la práctica no hay zanja.
 
-Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). La zanja pasa a ser una muralla de adobe. En la batalla frena igual que en el nivel {regla(725, 2)}. Sirve contra un sitio:
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). La zanja pasa a ser una muralla de adobe. En la batalla frena igual que en el nivel {regla(725, 2)}. Sirve contra un sitio:
 
 ::: niveles 1 5
 
-| Nivel               | Soldados de más que hacen falta para cercarte |
+| {rige revision} Nivel               | Soldados de más que hacen falta para cercarte |
 | ------------------- | --------------------------------------------- |
 | {regla(725, 2) + n} | {regla(724, zanja, n, 0) \| %}                |
 

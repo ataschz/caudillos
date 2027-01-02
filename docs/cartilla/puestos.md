@@ -17,7 +17,7 @@ Va sobre un camino o en un paso, y vos decidís qué hace: **deja pasar**, **cob
 1. Necesitás la {pide comandancia regla(55, 2, 2)}.
 2. Tocá un tramo de camino por donde pase gente: cerca de un [paso](caminos) o de una ciudad. {ir mapa}
 3. Mandá los soldados con la comida, y elegí qué hace.
-4. Para leer los recados que pasan cerca, marcá [Detener chasquis](cruce). La guardia nunca asalta carretas por su cuenta.
+4. {rige pelea} Para leer los recados que pasan cerca, marcá [Detener chasquis](cruce). La guardia nunca asalta carretas por su cuenta.
 
 ### Cómo no pagar peaje
 
@@ -37,7 +37,9 @@ Va sobre un camino o en un paso, y vos decidís qué hace: **deja pasar**, **cob
 | Lejos de otro puesto     | {regla(60, 2)} casilleros                                                                                      |
 | Lejos de un pueblo ajeno | {regla(60, 3)}                                                                                                 |
 
-**Los animales y los géneros pagan en oro** del pueblo de donde salieron, según lo que valen. Si no alcanza, dejan lo que haya y siguen.
+**Los animales pagan en oro** del pueblo de donde salieron, según lo que valen. Si no alcanza, dejan lo que haya y siguen.
+
+{rige revision} Con los [géneros](generos) es igual.
 
 **No pagan:** los chasquis, quien vuelve a su casa, las carretas vacías, los malones, los bandoleros, los recién llegados y quien ya pagó {regla(60, 5) | letras} en el mismo viaje. El puesto muestra los últimos que pasaron y qué pagaron.
 

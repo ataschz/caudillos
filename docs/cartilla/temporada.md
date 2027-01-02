@@ -8,7 +8,9 @@ buscar: capítulo, crónica, calendario, fecha, final, reinicio, mundo, años, h
 
 ## Qué es
 
-Cada temporada va de mayo de {fijo 1810} a febrero de {fijo 1852}. Cada tantos días se abre un capítulo de la **Crónica**, y casi todos cambian algo mientras duran: marchar más rápido, entrenar en menos tiempo, mejor cambio. Las [metrópolis](metropolis) también cambian de época. Lo que viene es sorpresa.
+Cada temporada va de mayo de {fijo 1810} a febrero de {fijo 1852}. Cada tantos días se abre un capítulo de la **Crónica**, y casi todos cambian algo mientras duran: marchar más rápido, entrenar en menos tiempo, mejor cambio. Lo que viene es sorpresa.
+
+{rige revision} Las [metrópolis](metropolis) también cambian de época.
 
 Cuando termina no se ataca más y empieza otra, con el mapa vacío. Te quedan la cuenta, el caudillo y los mensajes privados. Los pueblos, la tropa y los recursos, no.
 

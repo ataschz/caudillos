@@ -12,7 +12,7 @@ Van entre las casas. Dan trabajo a pocos vecinos y dejan oro solos, según quié
 
 El saladero y la curtiembre compran **lo que sobra de la cosecha de esa hora**. Nunca tocan lo que tenés guardado.
 
-En las tierras de ganado, el saladero puede **guardar tasajo** en vez de vender la carne: entonces no deja oro. Está en [Los géneros](generos).
+{rige revision} En las tierras de ganado, el saladero puede **guardar tasajo** en vez de vender la carne: entonces no deja oro. Está en [Los géneros](generos).
 
 ## Cómo hago
 
@@ -42,16 +42,17 @@ Por hora y por cada nivel:
 
 | Qué                                          | Cuánto                                                                                                                                                                                                                          |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lugares                                      | Uno cada {codigo(reglas/negocios, STEP)} niveles de mercado, hasta {codigo(reglas/negocios, PITCHES)}. Con las [obras mayores](obras-mayores) del mercado, hasta {codigo(reglas/negocios, PITCHES) + regla(724, mercado, 5, 0)} |
+| Lugares                                      | Uno cada {codigo(reglas/negocios, STEP)} niveles de mercado, hasta {codigo(reglas/negocios, PITCHES)}. |
+| {rige revision} Con las [obras mayores](obras-mayores) del mercado | Hasta {codigo(reglas/negocios, PITCHES) + regla(724, mercado, 5, 0)} |
 | El primer nivel cuesta                       | {codigo(reglas/negocios, PREMISES, 0)} de alimento, {codigo(reglas/negocios, PREMISES, 1)} de madera y {codigo(reglas/negocios, PREMISES, 2)} de oro                                                                            |
 | Vecinos que ocupa                            | {regla(307)} por nivel                                                                                                                                                                                                          |
 | Oro que deja de esconder el [galpón](galpon) | {1 - regla(306, 1) \| %} por nivel                                                                                                                                                                                              |
 
-Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Con la misma gente adentro:
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Con la misma gente adentro:
 
 ::: niveles 1 5
 
-| Nivel               | Cualquier negocio rinde más |
+| {rige revision} Nivel               | Cualquier negocio rinde más |
 | ------------------- | --------------------------- |
 | {regla(725, 2) + n} | {regla(724, 30, n, 0) \| %} |
 

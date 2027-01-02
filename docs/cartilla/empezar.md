@@ -30,6 +30,6 @@ Los primeros días **nadie te puede atacar**. Usalos para crecer.
 | Obras a la vez                       | {regla(470, 0)}, y {regla(470, 1)} en espera |
 | Pueblos que podés tener al principio | {fijo 1}                                     |
 
-Los [géneros](generos) no te los pide nadie en los primeros {24 * regla(639, 5) | horas}.
+{rige revision} Los [géneros](generos) no te los pide nadie en los primeros {24 * regla(639, 5) | horas}.
 
 La protección se pierde si atacás a otro jugador. Los bandoleros no cuentan.

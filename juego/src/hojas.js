@@ -3,7 +3,8 @@
 // between braces: here the rules are asked for it. So the book cannot say a
 // number that the game does not use. How a page is written: docs/cartilla/LEEME.md.
 import { safe } from "./game.js";
-import { WORKS } from "./situacion.js";
+import { ruled, visible, waiting } from "./rige.js";
+import { OWN, WORKS } from "./situacion.js";
 
 const TROOPS = { lancero: 2, fusilero: 3, canon: 3.5, jinete: 4 };
 const GOODS = { alimento: 0, madera: 1, oro: 2, piedra: 3, cueros: 4 };
@@ -165,6 +166,7 @@ export const RATE = /(?:^|\s+)por (?:hora|d[ií]a)$/;
 
 const plain = (html) =>
   html
+    .replace(/<svg[^]*?<\/svg>/g, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .replace(/ ([.,:;)])/g, "$1")
@@ -178,8 +180,11 @@ export const loose = (text) =>
 export function begun(pages, reached) {
   const here = (list) =>
     list
-      .filter(({ when }) => !when || reached(when))
-      .map(({ when: _, ...rest }) => rest);
+      .filter(
+        ({ until, when }) =>
+          (!when || reached(when)) && !(until && reached(until)),
+      )
+      .map(({ until: _, when: __, ...rest }) => rest);
   return pages
     .filter(({ desde }) => !desde || reached(desde))
     .map(({ desde: _, ...page }) => ({
@@ -191,9 +196,9 @@ export function begun(pages, reached) {
         .filter((s) => s.parts.length),
     }));
 }
-/** Whether a page keeps something for later. */
+/** Whether a page keeps something for later, or has something that ends. */
 export const waits = ({ desde, sections }) =>
-  !!desde || sections.some((s) => s.parts.some((p) => p.when));
+  !!desde || sections.some((s) => s.parts.some((p) => p.when || p.until));
 
 /** Of what waits, what has already begun: only the pages that are not the same
  * as the ones that anybody has. */
@@ -220,9 +225,24 @@ const MARK = /\{([^{}]+)\}/g;
  * `paces` are how fast the worlds go: with more than one, what depends on it
  * keeps how it is in each of them. `mine` is the town of whoever reads, if they
  * are playing: see situacion.js. All that is in the pages is read, so what has
- * not begun yet must not be in them: see `begun`. */
-export function reader({ pages, rule, paces = [1], mine = null }) {
-  const own = { faccion: -1, habilidad: -1, negocios: 0, ...mine?.values };
+ * not begun yet must not be in them: see `begun`. `stage` is how far the revision
+ * got (rige.js): what is not for it is left out, or only hidden with `both`, for
+ * a page that may be open when that changes. */
+export function reader({
+  both = false,
+  mine = null,
+  paces = [1],
+  pages,
+  rule,
+  stage = "abierta",
+}) {
+  const shown = (html) =>
+    both ? ruled(html, stage) : visible(ruled(html, stage));
+  const own = {
+    ...Object.fromEntries(OWN.map((name) => [name, ""])),
+    ...{ faccion: -1, habilidad: -1, negocios: 0 },
+    ...mine?.values,
+  };
   const on = {
     value(name) {
       const v = own[name] ?? NAMES[name];
@@ -311,17 +331,19 @@ export function reader({ pages, rule, paces = [1], mine = null }) {
       }
     });
 
-  const part = (piece) =>
-    piece.mine && !mine
-      ? ""
-      : piece.mine
-        ? `<aside class="tuyo"><b>Lo tuyo${mine.town ? `, en ${safe(mine.town)}` : ""}</b>${fill(piece.html)}</aside>`
-        : fill(piece.html);
+  function part(piece) {
+    if (!piece.mine) return fill(piece.html);
+    const said = mine ? fill(piece.html) : "";
+    // Of what the world has not begun yet there is nothing to say.
+    return plain(said)
+      ? `<aside class="tuyo"><b>Lo tuyo${mine.town ? `, en ${safe(mine.town)}` : ""}</b>${said}</aside>`
+      : "";
+  }
   function body(page) {
     // Whoever opens a tree comes for the tree.
     const tree = page.grupo === "arboles",
       last = ({ name }) => (tree && name === "Cómo hago" ? 1 : 0);
-    return [...page.sections]
+    const sheet = [...page.sections]
       .sort((a, b) => last(a) - last(b))
       .map(({ name, parts }) => {
         const inside = parts.map(part).join("");
@@ -331,13 +353,15 @@ export function reader({ pages, rule, paces = [1], mine = null }) {
           : `<section><h2>${tree && name === "Números" ? "El árbol" : name}</h2>${inside}</section>`;
       })
       .join("");
+    return shown((page.rige ? waiting(page.rige) : "") + sheet);
   }
-  const text = (page) => plain(body(page));
+  const text = (page) => plain(visible(body(page)));
   return {
     body,
     count,
     fill,
     say,
+    shown,
     text,
     /** All of them, or only those of a group. */
     list: (group) => pages.filter((p) => !group || p.grupo === group),

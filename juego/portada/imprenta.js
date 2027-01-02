@@ -12,8 +12,17 @@ const quoted = (text) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll('"', "&quot;");
-const bookOf = ({ pages, places, rule }) =>
-  reader({ pages, rule, paces: places.map((w) => w.pace) });
+/** What waits for the revision goes along, hidden or with its sign: the page may
+ * be read when that has changed (lector.js). Nobody knows that the rules count
+ * until somebody says so. */
+const bookOf = ({ pages, places, rule, stage = "no" }) =>
+  reader({
+    both: true,
+    paces: places.map((w) => w.pace),
+    pages,
+    rule,
+    stage,
+  });
 
 /** One page of a book, or its cover if `id` is empty. */
 function leafOf(book, id, { groups, places }) {
