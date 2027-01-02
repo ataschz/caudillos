@@ -11,7 +11,7 @@ rige: pelea
 
 Un ejército acampa alrededor de un pueblo y no deja pasar nada. La [lealtad](lealtad) de adentro baja y, si llega a {fijo 0}, el pueblo **se subleva** y puede [cambiar de dueño](conquista).
 
-Solo un **cerco cerrado** por {regla(550, 24) | horas fijos}, con soldados para rodear todo, o un asalto ganado tumban un pueblo. Nadie lo pierde por no entrar al juego: hay que sitiarlo.
+Solo un **cerco cerrado** por {regla(550, 24) | horas fijos}, con soldados para rodear todo, o un asalto ganado tumban un pueblo sitiado. Tu capital no se pierde por no entrar al juego: hay que sitiarla.
 
 Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [pactos](pactos). No se sitia a quien recién empieza, a quien tiene un pacto con vos ni a las [metrópolis](metropolis). Cuando termina la guerra se levantan todos los sitios.
 

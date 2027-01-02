@@ -143,6 +143,7 @@ import { Crossings, type Orders } from "./cruce";
 import { WATCH } from "./cruce-chasquis";
 import { borders as limitsOf, position, siegeMessage } from "./cruce-enganches";
 import type { Bindings } from "./cuentas";
+import { Unrest } from "./descontento";
 import {
   both,
   CHOICE,
@@ -213,7 +214,9 @@ import {
   seatOf,
   serious,
   slotsOf,
+  spareSlots,
   steady,
+  unrestOf,
 } from "./lealtad";
 import { crowded, muster } from "./limite";
 import { BOURSE, Lonja } from "./lonja";
@@ -1665,6 +1668,7 @@ export class Mundo {
   private readonly embassy: Embassy<Town>;
   /** See asedio.ts. */
   private readonly sieges: Asedio;
+  private readonly unrest: Unrest;
   readonly refuse = refuse;
 
   constructor(ctx: DurableObjectState, env: Bindings) {
@@ -1729,6 +1733,7 @@ export class Mundo {
     this.choices = new Choices(host, this.rush);
     this.embassy = this.envoys(host);
     this.sieges = new Asedio(this, host, this.rush);
+    this.unrest = new Unrest(this);
     this.crossing = this.crossroads(host);
     ctx.storage.transactionSync(() => this.modernize());
     recall(this.sql, dayOf(Date.now()));
@@ -1821,6 +1826,7 @@ export class Mundo {
     this.choices.drop();
     this.embassy.drop();
     this.sieges.drop();
+    this.unrest.drop();
     this.crossing.guards.drop();
     this.gates = undefined;
     this.start = undefined;
@@ -2678,6 +2684,7 @@ export class Mundo {
       root: this.roots.due(),
       siege: this.sieges.due(),
       tribute: this.embassy.tributes.due(),
+      unrest: this.unrest.due(),
       vein: this.veins.due(),
       wait: this.waiting.due(),
       ward: this.wards.due(),
@@ -2723,6 +2730,9 @@ export class Mundo {
     }
     if (kind === "favour") {
       return this.favour.weigh(Number(id), t);
+    }
+    if (kind === "unrest") {
+      return this.unrest.review(t);
     }
     this.event({ id, kind, t });
   }
@@ -3069,6 +3079,10 @@ export class Mundo {
   private isOpen(now: number) {
     return isRevised(this.env, now);
   }
+  /** When that began or will begin, or nothing while nobody knows. */
+  private opens(now: number) {
+    return opensAt(this.env, now);
+  }
   /** What is known of the map, of who marches and of the offers is not what it
    * was any more. */
   refresh() {
@@ -3157,6 +3171,13 @@ export class Mundo {
     return slotsOf(town.mood, causes, at, this.tempo, seatOf(town.city));
   }
 
+  /** And as one more town of its caudillo, if it is not the first. */
+  private spareOf(town: Town, at: number) {
+    return !town.city && this.place(town) > 1
+      ? spareSlots(town.mood, this.unrest.isHeld(town, at), at, this.tempo)
+      : undefined;
+  }
+
   /** Somebody gave an order, maybe in a town of theirs, and looked after it if
    * that counts. */
   private lookAfter(id: number, counts: boolean, now: number) {
@@ -3224,6 +3245,7 @@ export class Mundo {
       // Nothing from before is remembered.
       town.mood = {};
     }
+    const spare = causes && this.spareOf(town, town.at);
     const { loyal, mouths, ...now } = dwell({
       ...land,
       ...dependents,
@@ -3249,6 +3271,7 @@ export class Mundo {
       patience: (Math.max(calm, player.shield) - town.at) / beat,
       people: town.people,
       room: roomOf(town),
+      spare,
       stock: town.res,
       street: street(town, this.bustle(town), finery(rule, town), {
         level: saltingAt(rule, {
@@ -3270,7 +3293,14 @@ export class Mundo {
     town.dug = dig(town, at, this.haste, this.legacyMines);
     town.at = Math.max(town.at, at);
     if (causes) {
-      town.mood = { ...town.mood, value: loyal.value };
+      const unrest =
+        spare &&
+        unrestOf(town.mood, loyal.unrest, {
+          at: town.at,
+          from: this.opens(at) ?? at,
+          pace: this.tempo,
+        });
+      town.mood = { ...town.mood, unrest, value: loyal.value };
     }
     return {
       ...life,
@@ -3282,6 +3312,8 @@ export class Mundo {
         aim: loyal.aim,
         causes: reasons(loyal.reasons, causes),
         slots: this.heart(town, causes, town.at),
+        spare: this.spareOf(town, town.at),
+        until: this.unrest.until(town.mood),
         value: loyal.value,
       },
       mouths,

@@ -12,13 +12,20 @@ const [WON, SACKED, BOYS, DROUGHT, VICES, SPREAD, NEGLECT, SEIZED, CHURCH] = [
 /** All that a spy gets to know of it. */
 export const BANDS = ["baja", "media", "alta"];
 const LOOKS = ["low", "mid", "high"];
+/** One of the goods that are not food. */
+const WOOD = 1;
 /** Where the points an hour of a siege are, among what the server sends. */
 const GRIP = 9;
 
 /** How loyal it is, in a word. */
 export const band = (rule, value) => BANDS[rule(505, value)];
-/** What the works and the shops of a town give for what they would. */
-export const zeal = (rule, t) => (t.loyalty ? rule(501, t.loyalty.value) : 1);
+/** What a town gives of a good for what it would. A town that is not the first of
+ * its caudillo gives all but food in proportion to its loyalty. The shops go
+ * with the food, which is the one that counts if nobody says another. */
+export const zeal = (rule, { loyalty }, good = FOOD) =>
+  loyalty ? rule(loyalty.spare && good !== FOOD ? 511 : 501, loyalty.value) : 1;
+/** Own soldiers that keep a town, however little loyal it is. */
+const keepers = (rule, t) => rule(560, Math.floor(t.people));
 
 /** What each cause is called, with the points it has, and what to do about it. */
 const CAUSES = {
@@ -48,18 +55,32 @@ const ADVICE = {
 };
 
 /** The panel. `on` gives what the board already knows. */
-export function loyalty({ draft, fmt, pace, plural, rule, span }) {
+export function loyalty({ clockTag, draft, fmt, pace, plural, rule, span }) {
   const sign = (n) => `${n < 0 ? "−" : "+"}${fmt(Math.abs(n))}`;
   const look = (n) => (n < 0 ? "less" : "more");
   const badge = (value) =>
     `<b class="${LOOKS[rule()(505, value)]}">${fmt(Math.round(value))}<small>${band(rule(), value)}</small></b>`;
   /** What the works and the shops give more or less, for it. */
-  const effect = (value) => {
-    const n = Math.round((rule()(501, value) - 1) * 100);
-    return n
-      ? `Las obras y los negocios rinden un ${fmt(Math.abs(n))} % ${n < 0 ? "menos" : "más"}.`
-      : "Las obras y los negocios rinden lo normal.";
+  const effect = (t) => {
+    const part = (good) => Math.round((zeal(rule(), t, good) - 1) * 100),
+      tell = (n) =>
+        n ? `un ${fmt(Math.abs(n))} % ${n < 0 ? "menos" : "más"}` : "lo normal";
+    return t.loyalty.spare
+      ? `No es tu capital: de madera, oro, piedra, cueros y géneros rinde ${tell(part(WOOD))}. De alimento y en los negocios, ${tell(part(FOOD))}.`
+      : `Las obras y los negocios rinden ${tell(part(FOOD))}.`;
   };
+  /** That it may be lost for want of soldiers, when it will be, and what stops
+   * it. */
+  function risk(t) {
+    const { slots, spare, until, value } = t.loyalty,
+      least = rule()(509, 1);
+    if (!spare || value >= least || slots?.[GRIP] > 0) return "";
+    const needs = keepers(rule(), t),
+      there = t.troops.slice(0, 3).reduce((a, b) => a + b, 0);
+    if (there >= needs)
+      return `<p class="why">Tu guarnición evita que se subleve. Con menos de ${fmt(least)} de lealtad, no dejes menos de ${plural(needs, "soldado", "soldados")}.</p>`;
+    return `<p class="why">${until ? `Se subleva en ${clockTag(until)} y lo perdés.` : "Se puede sublevar."} Lo frenás con ${plural(needs, "soldado tuyo", "soldados tuyos")} adentro (hay ${fmt(there)}) o si llega a ${fmt(least)} de lealtad.</p>`;
+  }
   /** Where it is going, and when it will be there. */
   function trend({ aim, slots, value }) {
     const gap = aim - value;
@@ -79,9 +100,12 @@ export function loyalty({ draft, fmt, pace, plural, rule, span }) {
       .filter(([k]) => !there.has(k))
       .map(([k, name]) => `${name}, ${sign(rule()(500, k, 1))}`);
   }
-  function why({ causes }) {
-    const all = rule(),
+  function why(t) {
+    const { causes, spare } = t.loyalty,
+      all = rule(),
       base = all(504, 0),
+      // The rest goes its own way in a town that is not the first.
+      works = spare ? "el alimento" : "las obras",
       left = missing(causes),
       row = (name, n, how = "") =>
         `<div class="step"><span>${name}${how ? `<small>${how}</small>` : ""}</span><b class="${look(n)}">${sign(n)}</b></div>`;
@@ -96,11 +120,11 @@ export function loyalty({ draft, fmt, pace, plural, rule, span }) {
       ${points([
         [
           "Con más",
-          `Por encima de ${fmt(base)}, las obras y los negocios rinden más: hasta un ${Math.round((all(501, 100) - 1) * 100)} % con 100.`,
+          `Por encima de ${fmt(base)}, ${works} y los negocios rinden más: hasta un ${Math.round((all(501, 100) - 1) * 100)} % con 100.`,
         ],
         [
           "Con menos",
-          `Por debajo de ${fmt(base)} rinden menos, hasta la mitad con 0, y salen menos vecinos a defender el pueblo. Con menos de ${all(509, 1)}, viene la mitad de gente.`,
+          `Por debajo de ${fmt(base)}, ${works} y los negocios rinden menos, hasta la mitad con 0, y salen menos vecinos a defender el pueblo. Con menos de ${all(509, 1)}, viene la mitad de gente.`,
         ],
         [
           "El descuido",
@@ -108,8 +132,16 @@ export function loyalty({ draft, fmt, pace, plural, rule, span }) {
         ],
         [
           "Cómo cambia",
-          `De a ${plural(all(508), "punto", "puntos")} cada ${span(3600 / pace())}. Nadie pierde un pueblo solo por esto.`,
+          `De a ${plural(all(508), "punto", "puntos")} cada ${span(3600 / pace())}.${spare ? "" : " Tu capital no se pierde solo por esto."}`,
         ],
+        ...(spare
+          ? [
+              [
+                "No es tu capital",
+                `Salvo el alimento y los negocios, rinde en proporción a su lealtad: con 60, el ${fmt(all(511, 60) * 100)} %. Con menos de ${fmt(all(509, 1))} y sin ${plural(keepers(all, t), "soldado tuyo", "soldados tuyos")} adentro, a las ${plural(all(509, 9), "hora", "horas")} se subleva y queda sin dueño.`,
+              ],
+            ]
+          : []),
       ])}`,
       { key: "lealtad", draft: draft(), page: "lealtad" },
     );
@@ -128,7 +160,7 @@ export function loyalty({ draft, fmt, pace, plural, rule, span }) {
     /** In the panel of the town, and in that of its people. */
     section: (t) =>
       t.loyalty
-        ? `<section class="loyal"><div class="step"><span><strong>Lealtad</strong>${bookLink("lealtad")}<small>${effect(t.loyalty.value)} ${trend(t.loyalty)}</small></span>${badge(t.loyalty.value)}</div>${why(t.loyalty)}</section>`
+        ? `<section class="loyal"><div class="step"><span><strong>Lealtad</strong>${bookLink("lealtad")}<small>${effect(t)} ${trend(t.loyalty)}</small></span>${badge(t.loyalty.value)}</div>${risk(t)}${why(t)}</section>`
         : "",
     /** Below the button of the people, in a line. */
     tip: (t) =>

@@ -283,12 +283,14 @@ pierde quien sitia, quiénes quedan sin nada cada semana y qué tiene el que má
 
 ### Tener muchos pueblos
 
-`simulacion/frenos.mjs` prueba formas de que juntar pueblos cueste más, sin tocar las reglas.
+`simulacion/frenos.mjs` prueba formas de que juntar pueblos cueste más, sin tocar las reglas. La que mejor midió,
+`cosecha`, ya está en ellas: ver [lealtad.md](lealtad.md). Cada `--freno` la saca primero, para
+comparar contra un juego sin ninguna. Sin `--freno` se juega con la de las reglas.
 El primer pueblo de cada uno nunca cambia, y las ciudades históricas tampoco.
 
 | `--freno` | Qué prueba |
 | --- | --- |
-| `nada` | El juego como está, para comparar |
+| `nada` | El juego sin ningún freno, para comparar |
 | `lealtad` | Un pueblo de más produce en proporción a su lealtad. Con menos de 30 y sin su guarnición, a las 48 horas se subleva solo |
 | `cosecha` | Lo mismo que `lealtad`, pero el alimento que da su tierra no baja |
 | `subleva` | Solo se subleva: produce igual que hoy |

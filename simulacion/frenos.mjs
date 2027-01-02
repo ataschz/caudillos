@@ -1,7 +1,10 @@
-// Ways of making it cost more to have many towns, which no rule has yet: they
-// are tried here, over the real server, for temporada.mjs --freno X.
+// Ways of making it cost more to have many towns, tried here over the real
+// server, for temporada.mjs --freno X. The rules have one of them since then:
+// «cosecha», in reglas/lealtad.blood. Here it is taken out first, so that each way
+// is compared with a game that has none. Without --freno the one of the rules is
+// played.
 //
-//   nada    as it is today, with the same sums at the same hours
+//   nada    none at all, with the same sums at the same hours
 //   lealtad a town too many gives in proportion to its loyalty, and rises by
 //           itself after two days under 30 without its garrison
 //   cosecha the same, but what its fields give to eat is not touched
@@ -34,6 +37,7 @@ export function brake(w, name) {
   const way = WAYS[name];
   if (!way) throw new Error(`Los frenos son: ${Object.keys(WAYS).join(", ")}`);
   const { mundo } = w;
+  mundo.spareOf = () => undefined;
   /** How many towns their caudillo has, or 0 for the first one and for those
    * that do not count. */
   const many = (town) => {

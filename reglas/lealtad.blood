@@ -1,9 +1,10 @@
 /// The loyalty of a town to its caudillo, from 0 to 100. Every hour it moves a
 /// little towards a value of its own, which is the one everybody begins with
 /// and what happens in the town. Over that beginning the works and the shops
-/// give more, and under it less. Nobody loses a town for it alone: for that it
-/// takes a siege, which says here how fast it goes down and no more. What each
-/// number means to a player is told in docs/lealtad.md.
+/// give more, and under it less. A siege says here how fast it goes down and no
+/// more. Whoever has several towns gets from each one after the first as much as
+/// it is loyal, and loses it if nobody is there to keep it while it is low. What
+/// each number means to a player is told in docs/lealtad.md.
 namespace dominios
 
 /// Where a town is drawn to when there is nothing to say of it, and where one of
@@ -87,6 +88,14 @@ fn fervour(v: f64) -> f64 {
     let n = std.num.max(0.0,std.num.min(100.0,v))
     if n >= PLAIN { 1.0+LAVISH*(n-PLAIN) } else { SULLEN+(1.0-SULLEN)*n/PLAIN }
 }
+/// The same in every town of a caudillo but the first, for all that they make
+/// except food: so much of it as they are loyal, and next to nothing at 0. It was
+/// measured like this, with simulacion/frenos.mjs.
+const CRUMBS: f64 = 0.005
+fn reluctant(v: f64) -> f64 { std.num.max(CRUMBS,std.num.min(1.0,v/100.0)) }
+/// Real hours that one of those towns puts up with being under SHY and without
+/// its garrison, which is the same as in a siege: see garrison_for.
+const RESTLESS: f64 = 48.0
 /// Of so many neighbours with a lance, those who come out.
 fn willing(men: f64, v: f64) -> f64 { std.f64.floor(men*std.num.max(0.0,std.num.min(1.0,v/PLAIN))+DUST) }
 /// Under this, half of the people come to live there.
@@ -125,8 +134,16 @@ const FLOOR_NOW: u64 = 155
 const AIM: u64 = 156
 const REASONS: u64 = 157
 
-/// What the town gives for what it would.
+/// Whether its caudillo has others before it, and the real hours that it has been
+/// without anybody to keep it, under 0 if it is quiet and under -1 if they do not
+/// count, as in a siege. They are after the wares of generos.blood.
+const SPARE: u64 = 198
+const UNREST: u64 = 199
+
+/// What the town gives for what it would: its food and its shops, and then the
+/// rest of what it makes.
 fn zeal(a: [f64]) -> f64 { if a[ROOTS_AT] > 0.0 && a[LOYAL] >= 0.0 { fervour(a[LOYAL]) } else { 1.0 } }
+fn effort(a: [f64]) -> f64 { if a[SPARE] > 0.0 && a[ROOTS_AT] > 0.0 && a[LOYAL] >= 0.0 { reluctant(a[LOYAL]) } else { zeal(a) } }
 /// How many people come for how many would.
 fn hospitality(a: [f64]) -> f64 { if a[ROOTS_AT] > 0.0 && a[LOYAL] >= 0.0 { welcome(a[LOYAL]) } else { 1.0 } }
 
@@ -157,6 +174,13 @@ fn recall(mut a: [f64], hours: f64) {
     a[BOYS] -= hours
     a[IDLE] += hours*a[REAL]
     a[FLOOR_NOW] = std.num.max(0.0,a[FLOOR_NOW]-STEADFAST*hours*a[REAL])
+    if a[SPARE] > 0.0 && a[UNREST] >= 0.0 { a[UNREST] += hours*a[REAL] }
+}
+/// Another hour: whether somebody keeps it, once it is known how loyal it is.
+fn seethe(mut a: [f64]) {
+    if a[SPARE] <= 0.0 || a[ROOTS_AT] <= 0.0 || a[UNREST] < -1.0 { return }
+    let kept = a[LOYAL] >= SHY || a[GUARD]+a[GUARD+1]+a[GUARD+2] >= garrison_for(std.f64.floor(a[PEOPLE]+DUST))
+    if kept { a[UNREST] = -1.0 } else if a[UNREST] < 0.0 { a[UNREST] = 0.0 }
 }
 /// Another hour: one step towards where it is going.
 fn sway(mut a: [f64]) {
@@ -191,13 +215,15 @@ fn loyalty(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 508 { return DRIFT }
     // Numbers to tell: where the middle and the low begin, hours without an
     // order, neighbours for each soldier in both cases, respect for each point,
-    // what a siege can take in an hour, and the least that an attack has to bring
-    // for a defence to count: soldiers, and neighbours for each one.
+    // what a siege can take in an hour, the least that an attack has to bring for
+    // a defence to count: soldiers, and neighbours for each one, and the hours
+    // that a town after the first puts up with.
     if op == 509 {
-        let all: [f64; 9] = [PLAIN,SHY,FORGOTTEN,WATCHFUL,KEPT_BY,ESTEEMED,STEADFAST,SERIOUS,DARED]
-        return if a >= 0.0 && a < 9.0 { all[a.to_u64()] } else { 0.0 }
+        let all: [f64; 10] = [PLAIN,SHY,FORGOTTEN,WATCHFUL,KEPT_BY,ESTEEMED,STEADFAST,SERIOUS,DARED,RESTLESS]
+        return if a >= 0.0 && a < 10.0 { all[a.to_u64()] } else { 0.0 }
     }
     if op == 510 { return if braved(a,b) { 1.0 } else { 0.0 } }
+    if op == 511 { return reluctant(a) }
     0.0
 }
 
@@ -377,4 +403,97 @@ test "Each vice that is not missing is worth five points, up to three" {
     live(mut once)
     for n in 0..80u64 { often[HOURS] = 0.25; live(mut often) }
     assert once[KEPT] == 0.0 && once[REASONS+11] == 0.0 && once[LOYAL] == often[LOYAL] && once[AIM] == 80.0
+}
+/// One more town of somebody, which begins quiet.
+priv fn spare_town(people: f64, value: f64) -> Vec<f64> {
+    let a = loyal_town(people,value)
+    a[SPARE] = 1.0
+    a[UNREST] = -1.0
+    a
+}
+test "A town after the first gives as much as it is loyal, except food" {
+    assert reluctant(100.0) == 1.0 && reluctant(62.0) == 0.62 && reluctant(0.0) == CRUMBS
+    for v in 0..101u64 { assert reluctant(v.to_f64()) <= fervour(v.to_f64()) }
+    let cases: [f64; 4] = [100.0,60.0,25.0,0.0]
+    for c in 0..4u64 {
+        let first = loyal_town(100.0,cases[c])
+        let other = spare_town(100.0,cases[c])
+        for r in 0..5u64 { first[GIVES+r] = 200.0; other[GIVES+r] = 200.0 }
+        first[MEAT] = 50.0
+        other[MEAT] = 50.0
+        first[CROP] = 10.0
+        other[CROP] = 10.0
+        balance(mut first)
+        balance(mut other)
+        assert other[GROSS] == first[GROSS] && other[TAKINGS] == first[TAKINGS] && first[GROSS] > 0.0
+        for r in 1..5u64 { assert std.f64.abs(other[GROSS+r]*fervour(cases[c])-first[GROSS+r]*reluctant(cases[c])) < DUST && other[GROSS+r] > 0.0 }
+        assert std.f64.abs(crop(other,0)*fervour(cases[c])-crop(first,0)*reluctant(cases[c])) < DUST
+    }
+}
+test "It counts the hours without anybody to keep it, and stops as soon as somebody does" {
+    let a = spare_town(100.0,20.0)
+    a[LASTING_POINTS] = -90.0
+    a[GUARD] = 3.0
+    a[HOURS] = 0.5
+    live(mut a)
+    // The clock has not struck yet.
+    a[CLOCK] = 0.5
+    assert a[UNREST] == -1.0
+    a[HOURS] = 0.5
+    live(mut a)
+    assert a[UNREST] == 0.0
+    a[HOURS] = 47.5
+    live(mut a)
+    assert std.f64.abs(a[UNREST]-47.5) < DUST
+    a[HOURS] = 0.5
+    live(mut a)
+    assert std.f64.abs(a[UNREST]-RESTLESS) < DUST
+    // Somebody comes, and then leaves.
+    let enough = garrison_for(std.f64.floor(a[PEOPLE]))
+    a[GUARD] = enough
+    a[MOUTHS] = enough
+    a[HOURS] = 1.0
+    live(mut a)
+    assert a[UNREST] == -1.0
+    a[GUARD] = 0.0
+    a[MOUTHS] = 0.0
+    a[HOURS] = 3.0
+    live(mut a)
+    assert std.f64.abs(a[UNREST]-2.0) < DUST
+    // It is loyal enough again.
+    a[LASTING_POINTS] = 0.0
+    a[LOYAL] = 29.0
+    a[HOURS] = 1.0
+    live(mut a)
+    assert a[LOYAL] == 30.0 && a[UNREST] == -1.0
+}
+test "The first town never counts them, nor one that is besieged" {
+    let a = loyal_town(100.0,10.0)
+    a[LASTING_POINTS] = -90.0
+    a[HOURS] = 60.0
+    live(mut a)
+    assert a[UNREST] == 0.0
+    let b = spare_town(100.0,10.0)
+    b[LASTING_POINTS] = -90.0
+    b[UNREST] = -2.0
+    b[HOURS] = 60.0
+    live(mut b)
+    assert b[UNREST] == -2.0
+    // And in a world twice as fast the same real hours go by.
+    let c = spare_town(100.0,10.0)
+    c[LASTING_POINTS] = -90.0
+    c[REAL] = 0.5
+    c[HOURS] = 61.0
+    live(mut c)
+    assert std.f64.abs(c[UNREST]-30.0) < DUST
+}
+test "Those hours are the same however many times somebody looks" {
+    let once = spare_town(100.0,45.0)
+    once[LASTING_POINTS] = -90.0
+    once[CLOCK] = 0.75
+    let often = once.clone()
+    once[HOURS] = 40.0
+    live(mut once)
+    for n in 0..160u64 { often[HOURS] = 0.25; live(mut often) }
+    assert once[UNREST] > 20.0 && std.f64.abs(once[UNREST]-often[UNREST]) < DUST
 }

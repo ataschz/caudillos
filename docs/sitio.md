@@ -1,6 +1,6 @@
 # Sitio, capitulación y conquista
 
-Un pueblo ya se puede perder, pero solo en un sitio: un ejército acampa alrededor, le corta todo y espera a que se rinda o se subleve. Lleva días reales, así que siempre hay tiempo para pedir ayuda, salir a pelear o negociar. Nadie pierde un pueblo por no entrar al juego.
+Un pueblo ya se puede perder en un sitio: un ejército acampa alrededor, le corta todo y espera a que se rinda o se subleve. Lleva días reales, así que siempre hay tiempo para pedir ayuda, salir a pelear o negociar. Nadie pierde su capital por no entrar al juego. Los otros pueblos se pueden sublevar solos si nadie los cuida: ver [lealtad.md](lealtad.md#los-pueblos-que-no-son-la-capital).
 
 Las cuentas están en [reglas/sitio.blood](../reglas/sitio.blood) (reglas 550 a 565). Lo que se guarda, en [servidor/src/sitio.ts](../servidor/src/sitio.ts). El cerco, en [servidor/src/asedio.ts](../servidor/src/asedio.ts); las peleas, en [asalto.ts](../servidor/src/asalto.ts); los tratos, en [parlamento.ts](../servidor/src/parlamento.ts), y el cambio de dueño y la capital, en [conquista.ts](../servidor/src/conquista.ts). Las pantallas están en [juego/src/sitio.js](../juego/src/sitio.js). Se apoya en la [lealtad](lealtad.md) y en los [pactos](pactos.md).
 

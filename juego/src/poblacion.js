@@ -152,6 +152,8 @@ export function ledger(module) {
       128,
     );
     if (t.loyalty) a.set(t.loyalty.slots, 144);
+    // And what is only of a town that is not the first.
+    if (t.loyalty?.spare) a.set(t.loyalty.spare, 198);
     a.set(slotsOf(rule, t), KEPT);
     live(page, LIFE);
     const needed = a[55],
@@ -175,8 +177,8 @@ export function ledger(module) {
       idle: Math.max(0, left - needed - sum(at)),
       /** Part of the harvest that is left when hands or wages are missing. */
       share: a[85],
-      /** What loyalty leaves of it, or adds. */
-      zeal: zeal(rule, t),
+      /** What loyalty leaves of it, or adds, for each of the goods. */
+      zeal: FIVE.map((r) => zeal(rule, t, r)),
       /** Part of the peons who are paid. */
       honest: a[87],
       // What a place without roots needs is told apart.
@@ -235,11 +237,11 @@ export function roomAt(rule, t, site, level) {
   );
 }
 /** Part of the harvest that reaches the store, with the works as they are or
- * with others: whatever a work gives, the peons who are missing take from it, and
- * loyalty takes or adds. */
-export function reaped(sums, t, levels = t.levels) {
+ * with others: whatever a work that gives a good would give, the peons who are
+ * missing take from it, and loyalty takes or adds. */
+export function reaped(sums, t, good, levels = t.levels) {
   const { share, zeal: will } = sums({ ...t, levels }, { hands: NOBODY });
-  return share * will;
+  return share * will[good];
 }
 /** The peons that the works need, with their levels as they are or with others:
  * how many are missing, or how many villagers are left once they are all there. */
@@ -850,14 +852,14 @@ export function household({
           ]
         : []),
     ].filter(([, n]) => n * pace() >= 0.5);
-    const more = (s.gross[r] - bare.gross[r]) / s.zeal,
+    const more = (s.gross[r] - bare.gross[r]) / s.zeal[r],
       // What loyalty adds to all that, or takes from it.
-      will = s.gross[r] * (1 - 1 / s.zeal),
+      will = s.gross[r] * (1 - 1 / s.zeal[r]),
       site = placesOf(r, t.land).find((n) => t.levels[n]);
     const wanted = sum(t.hands),
       working = sum(s.hands);
     return `<header>${tile(goods[r])}<div><h2>${wares[r]}</h2><small>${fmt(kept)} en el galpón, entran ${fmt(limit)}.</small></div></header>
-      ${row("Dan las obras", signed(bare.gross[r] / s.zeal))}
+      ${row("Dan las obras", signed(bare.gross[r] / s.zeal[r]))}
       ${more * pace() >= 0.5 ? row("Suman los conchabados", signed(more)) : ""}
       ${Math.abs(will) * pace() >= 0.5 ? row(`Lealtad ${fmt(Math.round(t.loyalty.value))}`, signed(will), will < 0 ? "La gente trabaja con pocas ganas." : "La gente trabaja con más ganas.") : ""}
       ${r === GOLD && s.duties * pace() >= 0.5 ? row("Compras e impuestos", signed(s.duties), "Lo que deja la gente del pueblo.") : ""}

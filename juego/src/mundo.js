@@ -648,7 +648,10 @@ export function realm({
       fmt,
       amount,
       pace(),
-      kind === HIDES ? rule(48) * harvest(t) : undefined,
+      // A town that is not the first does not give less meat, only fewer hides.
+      kind === HIDES
+        ? (rule(48) * harvest(t) * zeal(rule, t)) / zeal(rule, t, HIDES)
+        : undefined,
     );
   /** By how much history multiplies a kind of thing in a town. */
   const times = (kind, t = town()) =>
@@ -1338,6 +1341,7 @@ export function realm({
   });
   // The indigenous nations, the same way.
   const heart = loyalty({
+    clockTag,
     draft: () => draft,
     fmt,
     pace,
@@ -2670,14 +2674,14 @@ export function realm({
       const levels = t.levels.with(n, l);
       const base = yields(t, kind, l) * bonusAt(rule, t, n);
       if (!mineral(kind))
-        return Math.round(Math.floor(base) * reaped(sums, t, levels));
+        return Math.round(Math.floor(base) * reaped(sums, t, kind, levels));
       // Preview a paused pit with its crew back at work.
       const active = { ...t, levels, minas: { ...t.minas, [n]: [0, 0] } };
       const { share, hands, zeal: will } = sums(active);
       return (
         base *
         share *
-        will *
+        will[kind] *
         (1 + rule(86, hands[kind], jobsFor(rule, active, kind)))
       );
     };
@@ -2749,7 +2753,7 @@ export function realm({
         ? `<details class="tuck upgrade" data-fold="ampliar" ${draft.ampliar ? "open" : ""}><summary>Ampliar al nivel ${next}<small>${lacking}</small></summary>${action}</details>`
         : action;
     return `<header>${tile(face, me().faction)}<div><h2>${name}${bookLink(PAGE_OF[work])}</h2><small>${level ? `Nivel ${levelAt(t, n)}. ` : ""}${about}</small></div></header>
-      ${level && !over && !mineral(kind) && n !== CRAFT_PLACE ? `<div class="step"><span>Hoy${kind >= 0 && sums(t).share < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level) * bonusAt(rule, t, n) * zeal(rule, t) * pace())}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
+      ${level && !over && !mineral(kind) && n !== CRAFT_PLACE ? `<div class="step"><span>Hoy${kind >= 0 && sums(t).share < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level) * bonusAt(rule, t, n) * zeal(rule, t, kind) * pace())}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
       ${pits.panel(t, n, kind, gives)}
       ${kind >= 0 && !level ? `<p class="epoca">${LYING[kind]}</p>` : ""}
       ${kind >= 0 ? settling.reason(t) + kindred(t, kind) : ""}
@@ -2806,7 +2810,7 @@ export function realm({
                     ? sums(t).gross[kind]
                     : together(kind, t.land, t.levels, (l, at) =>
                         Math.floor(yields(t, kind, l) * bonusAt(rule, t, at)),
-                      ) * reaped(sums, t),
+                      ) * reaped(sums, t, kind),
                 )
               : 0,
           )}</b></div>`

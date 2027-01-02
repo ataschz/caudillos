@@ -1,6 +1,6 @@
 # La lealtad de cada pueblo
 
-Cada pueblo de un caudillo tiene una lealtad de 0 a 100. Si lo cuidás, trabaja con ganas; si lo descuidás, rinde menos y sale menos gente a defenderlo. Nadie pierde un pueblo solo por esto. Las reglas están en [reglas/lealtad.blood](../reglas/lealtad.blood), lo que recuerda el servidor en [servidor/src/lealtad.ts](../servidor/src/lealtad.ts) y lo que se lee en el juego en [juego/src/lealtad.js](../juego/src/lealtad.js). Cómo engancharle otra mecánica está en [lealtad-interfaz.md](lealtad-interfaz.md).
+Cada pueblo de un caudillo tiene una lealtad de 0 a 100. Si lo cuidás, trabaja con ganas; si lo descuidás, rinde menos y sale menos gente a defenderlo. La capital no se pierde solo por esto; [los otros pueblos](#los-pueblos-que-no-son-la-capital), sí. Las reglas están en [reglas/lealtad.blood](../reglas/lealtad.blood), lo que recuerda el servidor en [servidor/src/lealtad.ts](../servidor/src/lealtad.ts) y lo que se lee en el juego en [juego/src/lealtad.js](../juego/src/lealtad.js). Cómo engancharle otra mecánica está en [lealtad-interfaz.md](lealtad-interfaz.md).
 
 **Los números son una decisión del juego.** No salen de una fuente histórica.
 
@@ -70,6 +70,44 @@ Una causa nueva no cambia las horas que ya pasaron. Para eso, todo lo que cambia
 - Multiplica lo que dan las obras del campo, con su carne, y lo que dejan los negocios. También lo que el saladero y la curtiembre alcanzan a comprar. No toca los impuestos, lo que come y cobra la gente, la leña, la cría ni lo que traen los campamentos.
 - Los que nacen no cambian: la mitad es de los que llegan de afuera.
 
+## Los pueblos que no son la capital
+
+Tener muchos pueblos no costaba nada. En el [mundo de prueba](mundo-de-prueba.md), los diez que más juntan llegaban a 5,7 pueblos en una temporada de 24 días, y quien tenía tres o más producía un 68 % más cuidándolos y un 72 % más sin cuidarlos. Por eso, en cada pueblo que no es la capital:
+
+- **Rinde según su lealtad.** La madera, el oro, la piedra, los cueros y los géneros de su tierra salen en esa proporción: con 60, el 60 %; con 100, lo normal (regla 511). Reemplaza a la tabla de arriba, no se suma.
+- **El alimento, la carne y los negocios siguen la tabla de arriba.** Si también bajara el alimento, el hambre bajaría la lealtad y el pueblo se sublevaría por culpa del propio freno: se probó, y pasaba el doble de veces.
+- **Se subleva solo** si pasa 48 horas seguidas con menos de 30 de lealtad y sin su guarnición, que es la misma del sitio: un soldado propio cada 6 vecinos, nunca menos de 15 (regla 560). No cuentan los prestados, los auxiliares ni los vecinos con lanza.
+
+La capital y las ciudades históricas nunca cambian. La capital es el pueblo que rinde entero, y se puede [mudar](sitio.md).
+
+### Las 48 horas
+
+- Son horas reales, también en un mundo más rápido, como las de un sitio. Se miran cuando da la hora, igual que la lealtad, y salen de la misma cuenta: da lo mismo que alguien mire el pueblo o no.
+- Si al dar la hora la lealtad llegó a 30 o está la guarnición, la cuenta se borra. La próxima empieza de cero.
+- Con un sitio encima no corre: el sitio ya dice qué pasa con el pueblo. Tampoco mientras el equipo tiene apartado al caudillo, ni cuando ya terminó la guerra de la temporada.
+- Empieza a contar cuando se abren los sitios, 72 horas después de la revisión. Hasta ahí nadie pierde un pueblo.
+- Si se cumple en medio de una batalla en el pueblo, espera a que termine.
+
+Al cumplirse queda como cualquier pueblo al que nadie entró después de sublevarse: [libre](sitio.md), sin dueño y defendido por sus vecinos. La tropa propia que había y el caudillo se van a otro pueblo suyo.
+
+### Cómo se entera su dueño
+
+- En el panel del pueblo: cuánto rinde de menos, cuánto falta para que se subleve, cuántos soldados hacen falta y cuántos hay.
+- Un parte y un aviso al celular cada vez que empieza la cuenta, y otros si lo pierde.
+- Al preparar una expedición, antes de fundar.
+
+### Cuánto frena
+
+De las formas que se probaron en temporadas de 24 días, es la que mejor midió:
+
+|                                                       | Sin freno | Con freno     |
+| ----------------------------------------------------- | --------- | ------------- |
+| Pueblos de los diez que más juntan                    | 5,7       | 4,7           |
+| Producción con dos pueblos cuidados, contra tener uno | +56 %     | +40 %         |
+| Con tres o más, cuidados                              | +68 %     | +58 %         |
+| Con tres o más, sin cuidar                            | +72 %     | +44 %         |
+| Pueblos de más que se sublevan en la temporada        | 0         | 37,5 de 144,5 |
+
 ## Dónde se ve
 
 - En el panel del pueblo y en el de la gente: el número, la palabra (baja, media o alta), el color, qué cambia, a dónde va y cuándo llega. Al desplegar, cada causa con su signo.
@@ -84,7 +122,7 @@ Un pueblo recién fundado también arranca en el valor que le toca.
 
 ## Cuánto cuesta
 
-No hay un reloj por pueblo. La lealtad se calcula hora por hora en la misma cuenta que la producción, cuando alguien mira el pueblo o le pasa algo, y da lo mismo mirarlo una vez o mil. El navegador hace las mismas cuentas con lo que le manda el servidor.
+No hay un reloj por pueblo. Una vez por hora del mundo, el servidor pone al día solo los pueblos que no son la capital de nadie y que ya pueden estar por debajo de 30. La lealtad se calcula hora por hora en la misma cuenta que la producción, cuando alguien mira el pueblo o le pasa algo, y da lo mismo mirarlo una vez o mil. El navegador hace las mismas cuentas con lo que le manda el servidor.
 
 ## Cómo se midió
 

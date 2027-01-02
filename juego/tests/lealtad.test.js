@@ -52,6 +52,7 @@ const town = (more = {}) => ({
 });
 const heart = (draft = {}, pace = 1) =>
   loyalty({
+    clockTag: () => "un rato",
     draft: () => draft,
     fmt: (n) => String(Math.round(n)),
     pace: () => pace,
@@ -66,15 +67,56 @@ test("La lealtad sube o baja lo que dan las obras, y nada más", () => {
     const t = town({ loyalty: loyal(value) }),
       s = sums(t),
       will = rule(501, value);
-    near(s.zeal, will);
+    s.zeal.forEach((n) => near(n, will));
     s.gross.forEach((n, r) => near(n, plain.gross[r] * will));
-    near(reaped(sums, t), will);
+    near(reaped(sums, t, 1), will);
     // The peons are the same, and so is what everybody eats and is paid.
     assert.equal(s.share, 1);
     assert.deepEqual([s.eaten, s.duties], [plain.eaten, plain.duties]);
     near(s.paid.peons, plain.paid.peons);
   }
   assert.equal(zeal(rule, town()), 1);
+});
+test("En un pueblo que no es la capital, todo menos el alimento rinde según su lealtad", () => {
+  const plain = sums(town());
+  for (const value of [5, 45, 60, 100]) {
+    const loyalty = { ...loyal(value), spare: [1, -1] },
+      t = town({ loyalty }),
+      s = sums(t);
+    s.gross.forEach((n, r) =>
+      near(n, plain.gross[r] * (r ? value / 100 : rule(501, value))),
+    );
+    near(reaped(sums, t, 1), value / 100);
+    near(reaped(sums, t, 0), rule(501, value));
+    near(s.duties, plain.duties);
+  }
+});
+test("Avisa que se puede sublevar, cuándo y cómo se frena", () => {
+  const say = (value, more = {}, rest = {}) =>
+    words(
+      heart().section(
+        town({
+          loyalty: { ...loyal(value), spare: [1, -1], ...more },
+          troops: [3, 0, 0, 0],
+          ...rest,
+        }),
+      ),
+    );
+  const needs = rule(560, 125);
+  assert.match(say(45), /de madera, oro, .* rinde un 55 % menos/);
+  assert.match(say(45), /negocios, un 12 % menos/);
+  assert.doesNotMatch(say(45), /Lo frenás/);
+  const risk = say(12, { until: 9e12, spare: [1, 5] });
+  assert.match(risk, /Se subleva en un rato y lo perdés/);
+  assert.match(risk, new RegExp(`con ${needs} soldados tuyos adentro .hay 3.`));
+  assert.match(risk, /a las 48 horas se subleva/);
+  const kept = say(12, {}, { troops: [needs, 0, 0, 0] });
+  assert.match(kept, /Tu guarnición evita que se subleve/);
+  // The capital never does, nor does one that is besieged say so.
+  const capital = words(heart().section(town({ loyalty: loyal(12) })));
+  assert.match(capital, /Tu capital no se pierde solo por esto/);
+  assert.doesNotMatch(capital, /subleva/);
+  assert.doesNotMatch(say(12, loyal(12, [], 0, 1)), /Lo frenás/);
 });
 test("La cuenta de un recurso muestra la lealtad en un renglón aparte", () => {
   const panel = household({

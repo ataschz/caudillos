@@ -243,6 +243,7 @@ fn manhood(a: [f64]) -> f64 { a[FOLK+MEN]+a[MOUTHS]-a[CARTS] }
 fn balance(mut a: [f64]) {
     // How much of it people put their hearts into.
     let will = zeal(a)
+    let drive = effort(a)
     let works: f64 = 0.0
     let wanted: f64 = 0.0
     for r in 0..5u64 {
@@ -270,9 +271,9 @@ fn balance(mut a: [f64]) {
     let paid: f64 = 1.0
     let even = false
     if a[STOCK+2] <= 0.0 {
-        let none = a[GIVES+2]*will*tended(peons*UNPAID,needed)+duties-troops
-        let some = a[GIVES+2]*will*tended(peons,needed)+duties-troops-DAILY*peons
-        let all = some+a[GIVES+2]*will*tended(peons,needed)*extra(a[HANDS+2]*fit,CREW*a[LEVELS+2])-PAY*wanted*fit
+        let none = a[GIVES+2]*drive*tended(peons*UNPAID,needed)+duties-troops
+        let some = a[GIVES+2]*drive*tended(peons,needed)+duties-troops-DAILY*peons
+        let all = some+a[GIVES+2]*drive*tended(peons,needed)*extra(a[HANDS+2]*fit,CREW*a[LEVELS+2])-PAY*wanted*fit
         if all < 0.0 {
             if some >= 0.0 { paid = some/(some-all) }
             else if none > 0.0 { paid = 0.0; honest = none/(none-some) }
@@ -289,7 +290,8 @@ fn balance(mut a: [f64]) {
     }
     a[GROSS] += a[MEAT]*share*(1.0+extra(a[HANDS+4],CREW*a[LEVELS+4]))
     if a[SKY] != 1.0 { a[GROSS] = std.f64.floor(a[GROSS]*a[SKY]) }
-    for r in 0..5u64 { a[GROSS+r] *= will }
+    a[GROSS] *= will
+    for r in 1..5u64 { a[GROSS+r] *= drive }
     a[NEEDED] = needed
     a[ABLE] = able
     a[SHARE] = share
@@ -496,7 +498,7 @@ pub fn live(mut a: [f64]) -> f64 {
             // The chest is empty before that, and then the hands stop.
             // With a declining mine, solve stock + rate*t - loss*t*t/2 = 0.
             // Use the conjugate when subtracting nearly equal numbers.
-            let loss = a[DECLINE]*zeal(a)*a[SHARE]*(1.0+extra(a[HANDS+2],CREW*a[LEVELS+2]))
+            let loss = a[DECLINE]*effort(a)*a[SHARE]*(1.0+extra(a[HANDS+2],CREW*a[LEVELS+2]))
             if loss > 0.0 {
                 let rate = a[NET+2]+loss*step/2.0
                 let root = std.f64.sqrt(rate*rate+2.0*loss*a[STOCK+2])
@@ -522,6 +524,7 @@ pub fn live(mut a: [f64]) -> f64 {
         if a[CLOCK] <= DUST/1000.0 {
             strike(mut a,gone < a[PATIENCE],gone < a[BARRED])
             sway(mut a)
+            seethe(mut a)
             next_dawn(mut a)
             a[CLOCK] = 1.0
             strikes += 1.0

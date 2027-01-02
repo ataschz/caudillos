@@ -137,6 +137,7 @@ export function founding({
       ${row("Come por día", `${daily(e.eats)} de alimento`, `Lo que llevan alcanza para ${days(e.lasts)}`)}
       ${row("Vas a tener que mandarle", `unos ${fmt(Math.round(e.more / 100) * 100)}`, "De alimento en total. Menos si levanta chacras")}
       ${row("Después rinde", percent(e.share), "De lo que rinden las mismas obras en tu primer pueblo. Es para siempre")}
+      ${state().revision ? "<p>Como no va a ser tu capital, rinde según su lealtad, salvo el alimento y los negocios. Con poca lealtad y sin guarnición, se subleva y lo perdés.</p>" : ""}
       ${another?.(rank) ?? ""}
       <p>Si le falta el alimento, la gente se vuelve de a poco a ${safe(t.name)}. Nadie muere, y sigue cuando vuelva a llegar.</p>
       ${reason}
