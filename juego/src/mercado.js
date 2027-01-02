@@ -3,6 +3,8 @@
 import { wares } from "./game.js";
 import { BEASTS, drove, HORSE, isBeast } from "./establo.js";
 import { giftOf } from "../../reglas/mayores.js";
+import { helped, isWare, WARE_NAMES, wareIn } from "./generos.js";
+import { CARTS as CARTWRIGHTS, REACH } from "../../reglas/metropolis.js";
 import { STORE, working } from "../../reglas/negocios.js";
 
 const SHOP = 9,
@@ -19,14 +21,17 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /** How far a market can deal. Friends are reached from twice as far, and with
  * animals everybody is much closer: they walk. */
 export const reach = (rule, town, friend, herd = false) =>
-  rule(49, town.levels[SHOP], friend ? 1 : 0) * (herd ? rule(332) : 1) +
+  rule(49, town.levels[SHOP], friend ? 1 : 0) *
+    (herd ? rule(332) : 1) *
+    (1 + helped(town, REACH)) +
   working({ shops: [], ...town }, STORE) +
   giftOf(rule, town, SHOP, 1);
-/** What all the carts of a market take, with the great works of the town. */
-export const fleetOf = (rule, town) =>
+/** What all the carts of a market take, with the great works of the town and
+ * what a great city close by adds. */
+export const fleetOf = (rule, town, level = town.levels[SHOP]) =>
   Math.floor(
-    (rule(21, town.levels[SHOP]) + giftOf(rule, town, SHOP, 2)) *
-      (1 + giftOf(rule, town, SAWMILL, 1)),
+    (rule(21, level) + giftOf(rule, town, SHOP, 2)) *
+      (1 + helped(town, CARTWRIGHTS) + giftOf(rule, town, SAWMILL, 1)),
   );
 /** People a town can offer a deal to, the closest first. */
 export function partners(rule, from, towns, faction, herd = false) {
@@ -67,8 +72,7 @@ export function loading({
   chosen = "elegiste",
 }) {
   const lack = goods.findIndex((v, r) => v > has[r]);
-  if (lack >= 0)
-    return `Tenés ${fmt(has[lack])} de ${wares[lack].toLowerCase()}.`;
+  if (lack >= 0) return `Tenés ${amountOf(lack, has[lack])}.`;
   const load = total(goods);
   if (load > carts) return crammed({ carts, load, fleet, need: chosen });
   return "";
@@ -77,7 +81,7 @@ export function loading({
 export const amountOf = (kind, n) =>
   isBeast(kind)
     ? drove(kind, Math.floor(n))
-    : `${fmt(n)} de ${wares[kind].toLowerCase()}`;
+    : `${fmt(n)} de ${(isWare(kind) ? WARE_NAMES[wareIn(kind)] : wares[kind]).toLowerCase()}`;
 /** What stops one side of a deal from leaving a town, or nothing. Animals go on
  * foot and take no room in the carts. */
 function parting(kind, n, { has, ...more }) {
@@ -85,7 +89,7 @@ function parting(kind, n, { has, ...more }) {
     return n > has[kind]
       ? `En el pueblo tenés ${has[kind] ? drove(kind, has[kind]) : `cero ${BEASTS[kind - HORSE].many}`}.`
       : "";
-  const goods = wares.map((_, r) => (r === kind ? n : 0));
+  const goods = has.map((_, r) => (r === kind ? n : 0));
   return loading({ goods, has, ...more });
 }
 /** What stops an offer from being made, or nothing. `worth` is what one of each
@@ -110,8 +114,8 @@ export function haggling({
   if (theirs > mine * most) {
     const top = Math.floor((mine * most) / worth(ask));
     return top
-      ? `Podés pedir hasta el doble de lo que das: ${isBeast(ask) ? drove(ask, top) : fmt(top)}.`
-      : `Es muy poco. Por ${drove(ask, 1)} ofrecé por lo menos ${amountOf(give, Math.ceil(worth(ask) / most / worth(give)))}.`;
+      ? `Podés pedir hasta ${most === 2 ? "el doble" : `${most} veces`} de lo que das: ${isBeast(ask) ? drove(ask, top) : fmt(top)}.`
+      : `Es muy poco. Por ${amountOf(ask, 1)} ofrecé por lo menos ${amountOf(give, Math.ceil(worth(ask) / most / worth(give)))}.`;
   }
   if (mine > theirs * most) {
     const least = Math.ceil(mine / most / worth(ask));
@@ -131,7 +135,7 @@ export function taking({ offer, has, carts, fleet, space }) {
   return {
     stop: "",
     note:
-      !isBeast(offer.give) && space < offer.given
+      !isBeast(offer.give) && !isWare(offer.give) && space < offer.given
         ? `Ojo: hoy en tu galpón entran solo ${fmt(Math.max(0, space))}.`
         : "",
   };

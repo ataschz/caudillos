@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PLACES } from "../../reglas/lugares.js";
 import { billOf, finery, greatAt, raisedAt } from "../../reglas/mayores.js";
+import { CARTS } from "../../reglas/metropolis.js";
 import { parks } from "../src/artilleria.js";
 import { behind } from "../src/enmarcha.js";
 import { stalls } from "../src/establo.js";
 import { rulebook } from "../src/game.js";
+import { CRAFT_PLACE, slotsOf } from "../src/generos.js";
 import {
   CHAPEL,
   giftOf,
@@ -167,6 +169,23 @@ test("El tablero cuenta lo mismo que el servidor", () => {
   assert.deepEqual(
     finery(rule, great),
     STALLS.map(() => gift(30)),
+  );
+});
+test("El oficio y una metrópolis cerca se suman a las obras mayores", () => {
+  const made = (t) => slotsOf(rule, t)[7];
+  assert.ok(made(town()) > 0);
+  assert.ok(
+    Math.abs(
+      made(town({ [CRAFT_PLACE]: 5 })) / made(town()) - 1 - rule(724, 22, 5, 0),
+    ) < 1e-9,
+  );
+  // The same sum as the server: both parts go over what the carts take.
+  const region = { help: { kind: CARTS, part: 0.25 } };
+  assert.equal(
+    fleetOf(rule, town({ 2: 5, 9: 5 }, { region })),
+    Math.floor(
+      (rule(21, 10) + rule(724, 9, 5, 2)) * (1.25 + rule(724, 2, 5, 1)),
+    ),
   );
 });
 test("La herrería enseña el cuarto nivel a tantas como obras tiene", () => {

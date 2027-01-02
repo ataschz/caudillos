@@ -2,6 +2,8 @@
 // somebody attacks their town. Whatever else it makes is another section below,
 // with its own orders. The numbers are in reglas/milicia.blood.
 import { less, more } from "./cuenta.js";
+import { SOONER } from "../../reglas/metropolis.js";
+import { helped } from "./generos.js";
 import { FORGE, HOSPITAL } from "./plano.js";
 import { recruitable } from "./poblacion.js";
 
@@ -63,7 +65,7 @@ export function smithy(on) {
         ),
       ),
       count = Math.max(1, Math.min(on.draft[`n${BATCH}`] ?? 1, 50)),
-      each = rule(252, t.levels[FORGE]) / on.pace();
+      each = (rule(252, t.levels[FORGE]) * (1 - helped(t, SOONER))) / on.pace();
     const now = !out
       ? "Ahora nadie sale: se quedan en sus casas."
       : !lances

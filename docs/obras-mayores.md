@@ -226,7 +226,48 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 Los cinco niveles de un edificio llevan 25 días. Medido con el simulador de partidas de 90 días, una sola ciudad por cuenta:
 
-MEDICION
+| Jugador simulado                           | Primera obra mayor | Último edificio normal | Completos hasta el 15 | A medias al terminar  | Última que empieza |
+| ------------------------------------------ | ------------------ | ---------------------- | --------------------- | --------------------- | ------------------ |
+| Muy dedicado, con géneros de sobra (techo) | día 10             | día 50                 | 2                     | uno en 14 y uno en 12 | día 87             |
+| Muy dedicado, compra géneros con oro       | día 9              | día 48                 | 2                     | dos en 13             | día 89             |
+| Muy dedicado, cambia lo de su tierra       | día 23             | día 50                 | 2                     | uno en 13             | día 86             |
+| Comerciante                                | día 22             | día 51                 | 2                     | uno en 13             | día 85             |
+| Guerrero                                   | día 20             | día 53                 | 2                     | uno en 14             | día 90             |
+| Defensivo                                  | día 33             | día 56                 | 2                     | uno en 11             | día 87             |
+| Principiante, dos entradas por día         | no llega           | sigue el día 90        | 0                     | ninguno               | ninguna            |
+
+Qué sale de ahí:
+
+- **Nadie completa más de dos**, y el que más hizo terminó 16 niveles de obra mayor. Un pueblo tiene más de treinta lugares para subir, a cinco niveles cada uno.
+- **Siempre queda algo.** En los seis casos que llegan, la última obra empieza entre el día 85 y el 90 y terminaría después del cierre. Los edificios normales se acaban cerca del día 50: desde ahí, las obras mayores son lo que queda para construir.
+- **El límite es el tiempo.** Los recursos y los géneros frenaron solo al guerrero (26 horas en total) y una vez al que compra con oro (72 horas).
+- **Sin comerciar no se puede.** La misma partida sin géneros ni comercio no empezó ninguna.
+
+Lo que la medición no cubre:
+
+- Es una partida por fila. Sirve para ver el orden de las cosas, no para afinar un día.
+- Los cambios de géneros están simplificados: se cambian por su valor en oro con 30 % de pérdida, sin esperar la carreta ni que te ataquen en el camino. En el juego va a costar más.
+- El principiante se midió antes de que existieran los géneros. Con ellos llegaría todavía menos.
+- Corrió con las reglas de esta rama antes de sumar las demás piezas de la revisión. Conviene medir de nuevo con todo unido.
+
+## Números a confirmar
+
+Ata no eligió estos números. Cada uno está en una sola regla y se cambia ahí.
+
+| Decisión                                                           | Regla o archivo           | Por qué                                                                                  |
+| ------------------------------------------------------------------ | ------------------------- | ---------------------------------------------------------------------------------------- |
+| 4, 4,5, 5, 5,5 y 6 días por nivel                                  | 723                       | Son 25 días por edificio: entran dos completos en la temporada y empieza el tercero      |
+| Una sola obra mayor a la vez entre todos los pueblos               | `servidor/src/mayores.ts` | Tener más pueblos no da más obras, así una sola ciudad compite hasta el final            |
+| Va aparte de las cuadrillas                                        | `servidor/src/mayores.ts` | Una obra de días no puede trabar las de horas                                            |
+| Los recursos más caros piden de 50 a 90 % de un galpón de nivel 10 | 720                       | Hay que juntar a propósito, pero siempre entra en el galpón                              |
+| De 40 a 120 efectos de ultramar, o de 1.000 a 3.000 de un vicio    | 721 y 722                 | Es mucho para juntarlo de paso y no frena a quien comercia                               |
+| Cada edificio pide géneros que no se hacen todos en una región     | 721                       | Ninguna tierra alcanza sola                                                              |
+| Piden la comandancia en nivel 10                                   | 725                       | Es el centro del pueblo: primero se termina lo principal                                 |
+| Cancelar devuelve la mitad                                         | `servidor/src/mayores.ts` | Lo mismo que las obras comunes                                                           |
+| Lo que da cada nivel                                               | 724                       | Entre 10 y 60 % según el edificio: se nota y no decide sola una batalla                  |
+| La herrería lleva una mejora por nivel de 3 a 4                    | 724                       | Obliga a elegir en qué se distingue la tropa                                             |
+| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad         | 724                       | Ayuda en un sitio largo y no lo decide                                                   |
+| Comprar todos los géneros con oro alcanza                          | 721 y 722                 | En la prueba costó 168.000 de oro en la temporada. Si parece fácil, subir las cantidades |
 
 ## Dónde está cada cosa
 

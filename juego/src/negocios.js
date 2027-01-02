@@ -77,6 +77,8 @@ const tradeIn = (t, place) =>
   tradeAt(t.shops ?? [], place) ||
   (held(t)?.what === place ? held(t).trade : 0);
 export const tradeName = (t, place) => TRADES[tradeIn(t, place)] || "Negocio";
+/** Whether it is the house that salts the meat. */
+export const salts = (t, place) => tradeAt(t.shops ?? [], place) === SALTING;
 const shut = (t, place) => (t.shops?.[stallAt(place)] ?? 0) < 0;
 
 /** How many shops fit with the mercado at a level, past the tenth ones too. Those
