@@ -73,7 +73,9 @@ export function smithy(on) {
         ),
       ),
       count = Math.max(1, Math.min(on.draft[`n${BATCH}`] ?? 1, 50)),
-      each = (rule(252, t.levels[FORGE]) * (1 - helped(t, SOONER))) / on.pace();
+      each =
+        (rule(252, t.levels[FORGE]) * (1 - helped(rule, t, SOONER))) /
+        on.pace();
     const now = !out
       ? "Ahora nadie sale: se quedan en sus casas."
       : !lances

@@ -1,4 +1,5 @@
 import type { SqlStorageValue } from "@cloudflare/workers-types";
+import { GREAT } from "../../reglas/metropolis.js";
 import { rule } from "./motor";
 
 // The score of the season: what each faction gathers for every day that its
@@ -42,6 +43,8 @@ interface Known {
   start: number;
 }
 interface Host {
+  /** Whether nobody rules the great cities any more, so only their favour counts. */
+  freed: () => boolean;
   haste: () => number;
   rows: <T>(query: string, ...values: SqlStorageValue[]) => T[];
   write: (query: string, ...values: SqlStorageValue[]) => void;
@@ -79,15 +82,18 @@ export class Score {
   }
 
   private read(): Known {
+    const isFreed = this.host.freed();
     this.known ??= {
       ...this.host.rows<{ at: number; start: number }>(
         "SELECT at, start FROM marcador, era"
       )[0],
       held: [
-        ...this.host.rows<Holder>(
-          "SELECT city, owner, user, json_extract(leader,'$.faction') AS faction FROM town JOIN player ON player.id=town.owner WHERE city>0"
-        ),
-        ...this.favoured(),
+        ...this.host
+          .rows<Holder>(
+            "SELECT city, owner, user, json_extract(leader,'$.faction') AS faction FROM town JOIN player ON player.id=town.owner WHERE city>0"
+          )
+          .filter(({ city }) => !(isFreed && GREAT.includes(city))),
+        ...(isFreed ? this.favoured() : []),
       ],
       marks: this.host.rows<Mark>(
         "SELECT puntos.*, user, json_extract(leader,'$.faction') AS current FROM puntos LEFT JOIN player ON player.id=puntos.owner"
