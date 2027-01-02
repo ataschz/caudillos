@@ -26,6 +26,7 @@ Al fundar elegís un bando y queda para toda la temporada. Te da una ventaja, de
 2. {rige revision} Mirá la tierra: cada una tiene una [unidad propia](unidades) que se recluta ahí.
 3. Si jugás con amigos, elijan la misma: así arrancan en la misma tierra.
 4. Fijate cuántos tiene cada una. Con menos gente hay más lugar.
+5. Elegila antes de fundar tu primer pueblo. {ir faccion}
 
 ## Números
 
