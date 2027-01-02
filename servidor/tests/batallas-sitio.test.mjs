@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { besiege, march, open, pact, RICH, told, town } from "./cerco.mjs";
+import {
+  besiege,
+  HOUR,
+  march,
+  open,
+  pact,
+  RICH,
+  told,
+  town,
+} from "./cerco.mjs";
 
 // The battles of a siege. See servidor/src/asalto.ts.
 
@@ -139,7 +148,12 @@ test("An assault has all the defences in front and takes no town", async (t) => 
       town(2, 1, [10, 0, 0, 0], RICH),
     ],
   });
-  const siege = await camp(0, besiege(2, [250, 150, 0]));
+  // It began days ago, so nothing holds its loyalty any more.
+  const siege = await camp(
+    0,
+    besiege(2, [250, 150, 0]),
+    `UPDATE town SET mood=json_set(mood,'$.siege.began',${Date.now() - 200 * HOUR}) WHERE id=2`
+  );
   const [{ id }] = siege.camps;
   const before = (await ask(1)).cercos[0].lealtad;
   await ask(0, { camp: id, op: "cerco", que: "asaltar" });

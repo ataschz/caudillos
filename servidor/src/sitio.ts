@@ -353,6 +353,22 @@ export class Sieges {
     return this.moved;
   }
 
+  /** Two people who took towns from each other more than once, in any order:
+   * the last ones first. */
+  swaps() {
+    const pairs = new Map<string, Handover[]>();
+    for (const h of this.handovers()) {
+      if (h.loser && h.winner) {
+        const pair = [h.loser, h.winner].sort().join(" ");
+        pairs.set(pair, [...(pairs.get(pair) ?? []), h]);
+      }
+    }
+    return [...pairs]
+      .filter(([, list]) => list.length > 1)
+      .map(([pair, list]) => ({ both: pair.split(" "), list }))
+      .sort((a, b) => (b.list.at(-1)?.at ?? 0) - (a.list.at(-1)?.at ?? 0));
+  }
+
   handover({ at, loser, name, town, winner }: Handover) {
     this.host.write(
       "INSERT INTO traspaso (town,name,loser,winner,at) VALUES (?,?,?,?,?)",

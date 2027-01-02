@@ -413,6 +413,27 @@ export class Conquest {
     m["note"]("capital", now);
   }
 
+  /** Towns that went from hand to hand between the same two people, by name, for
+   * the team to look at. */
+  swaps() {
+    const { nameOf } = this.siege;
+    return this.siege.book.swaps().flatMap(({ both, list }) => {
+      const between = both.map(nameOf);
+      return between.every(Boolean)
+        ? [
+            {
+              between,
+              towns: list.map(({ at, name, winner }) => ({
+                at,
+                name,
+                winner: nameOf(winner),
+              })),
+            },
+          ]
+        : [];
+    });
+  }
+
   /** When somebody may move their capital again, or 0. */
   movesAt(owner: string, now: number) {
     const at = this.siege.book.movedAt(owner);

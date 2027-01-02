@@ -146,3 +146,22 @@ test("A caudillo moves the capital to where they are, once a week", async (t) =>
   await edit("UPDATE player SET home=3");
   await ask(0, { op: "capital", town: 3 }, "hace poco");
 });
+
+test("The team sees the towns that go from hand to hand", async (t) => {
+  const { edit, peek } = await open(t, {
+    rows: [town(1, 0, [0, 0, 0]), town(2, 1, [0, 0, 0])],
+  });
+  const gives = (loser, winner, at) =>
+    `INSERT INTO traspaso (town,name,loser,winner,at) VALUES (1,'Pueblo 1','persona-${loser}','persona-${winner}',${at})`;
+  await edit(gives(0, 1, 1), gives(2, 1, 2));
+  assert.deepEqual((await peek("traspasos")).swaps, []);
+  await edit(gives(1, 0, 3));
+  const [swap, ...rest] = (await peek("traspasos")).swaps;
+  assert.equal(rest.length, 0);
+  assert.equal(new Set(swap.between).size, 2);
+  assert.deepEqual(
+    swap.towns.map((h) => h.at),
+    [1, 3]
+  );
+  assert.ok(swap.towns.every((h) => swap.between.includes(h.winner)));
+});

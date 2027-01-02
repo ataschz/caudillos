@@ -1599,6 +1599,8 @@ export class Mundo {
         );
       case "pactos":
         return { pacts: this.embassy.among(body.ids) };
+      case "traspasos":
+        return { swaps: this.sieges.conquest.swaps() };
       case "galpones":
         return this.storesOf(body.ids, now);
       case "cierre":
