@@ -221,9 +221,13 @@ test("Places are remembered as they were when somebody went by", async (t) => {
   // Halfway back is as far as it was.
   state = await ask(0, go);
   await sleep(300);
-  state = await ask(0, { march: state.marches[0].id, op: "volver" });
+  const [out] = state.marches;
+  state = await ask(0, { march: out.id, op: "volver" });
   assert.equal(state.marches.length, 1);
-  assert.ok(state.marches[0].arrive - state.now < 2000);
+  const [turned] = state.marches;
+  // Nobody takes less than a second.
+  const since = Math.max(1000, turned.depart - out.depart);
+  assert.equal(turned.arrive - turned.depart, since);
   await wait(0, (s) => !s.marches.length);
 
   // An empty cell is not remembered as a town.
