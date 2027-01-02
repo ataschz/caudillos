@@ -8,6 +8,10 @@ import { GUNS as GUNNERS } from "../../reglas/metropolis.js";
 import { helped } from "./generos.js";
 import { PARK } from "./plano.js";
 import { recruitable } from "./poblacion.js";
+import { giftOf } from "../../reglas/mayores.js";
+
+/** The park of guns, for the rules of the great works. */
+const GREAT = 14;
 
 /** Where the guns go in the list of the troops, and what the rules call them. */
 export const GUNS = 4;
@@ -34,7 +38,9 @@ export function parks(rule, { towns, marches, battles = [] }) {
           t.jobs.filter((j) => j.kind === "pieza").map((j) => j.qty),
         ),
       ),
-    room: total(towns.map((t) => rule(310, t.levels[PARK] ?? 0))),
+    room: total(
+      towns.map((t) => rule(310, t.levels[PARK] ?? 0) + giftOf(rule, t, GREAT)),
+    ),
   };
 }
 /** The guns that leave with an army. They never go on their own. */

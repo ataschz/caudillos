@@ -45,6 +45,16 @@ Por hora, con todos sus peones y sin ventajas:
 
 La ventaja de tu facción, tu caudillo, las ciudades que gobierna tu facción y la herrería se suman aparte.
 
+Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones. Cuánto más rinde esa obra que en el nivel {regla(725, 2)}:
+
+::: niveles 1 5
+
+| Nivel               | Cualquiera del campo            | Chacra, lo que se ahorra de una [sequía](sequias) | Aserradero, más carga en tus carretas | Vaquería, más alimento por cada cuero |
+| ------------------- | ------------------------------- | ------------------------------------------------- | ------------------------------------- | ------------------------------------- |
+| {regla(725, 2) + n} | {regla(724, chacra, n, 0) \| %} | {regla(724, chacra, n, 1) \| %}                   | {regla(724, aserradero, n, 1) \| %}   | {regla(724, vaqueria, n, 1)}          |
+
+:::
+
 ::: tuyo
 Con tu comandancia podés trabajar {regla(300, nivel(comandancia))} lugares de las afueras.
 

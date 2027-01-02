@@ -29,6 +29,7 @@ export const PLACES = [
   work(20), // 32: establo
   work(21), // 33: ditch and palisade
   work(22), // 34: what the people of each region make. See reglas/generos.js.
+  ...[4, 5, 6].map(shop), // 35 to 37: shops that open with a great mercado.
 ];
 /** Places that a battle hears about. */
 export const FIXED = 10;
