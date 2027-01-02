@@ -16,7 +16,7 @@ Además de los recursos de siempre hay **géneros**. Cada tierra sabe hacer uno,
 - **Tasajo:** comida que no se pudre, para viajar o para vender lejos.
 - **Efectos de ultramar:** las armas que llegan por mar. Nadie los hace acá.
 
-Ninguno es obligatorio. Sin vicios no baja nada, y sin ropa ni efectos se paga un poco más de oro.
+Ninguno es obligatorio. Sin vicios no baja nada. Sin ropa o sin efectos se paga con oro: por cada recluta sin tejidos, {regla(635, 0) | parte} de todo su precio.
 
 ## Cómo hago
 
@@ -60,7 +60,7 @@ El primer nivel cuesta {precio(oficio, 1)}. Como todo lo demás, rinde según la
 | De cada vicio, por hora, cada {fijo cien} vecinos | {100 / regla(639, 0) \| por hora}                                   |
 | Un tejido le dura a un soldado                    | {regla(639, 1) \| horas}                                            |
 | Sueldo de más sin ropa                            | {regla(639, 2) \| %}                                                |
-| Un recluta sin tejidos cuesta                     | {regla(635, 0) \| %} más                                            |
+| Un recluta sin tejidos suma, en oro               | {regla(635, 0) \| %} de todo su precio, no solo del oro             |
 | Un fusilero, un cañón                             | {regla(636, fusilero)} y {regla(636, canon)} de efectos             |
 | Cada nivel de una mejora de la herrería           | {regla(637, 1)}, {regla(637, 2)} y {regla(637, 3)} de efectos       |
 | Un tasajo                                         | Sale de {regla(639, 3)} de alimento y alimenta como {regla(639, 4)} |
@@ -74,6 +74,16 @@ El primer nivel cuesta {precio(oficio, 1)}. Como todo lo demás, rinde según la
 | Armas del vencido que se queda quien gana                                           | {regla(639, 6) \| %}                                                                                |
 | Lo que recompone la herrería, por nivel                                             | {regla(638, 1) \| %} de las de tus caídos                                                           |
 | Al empezar, nadie te pide ropa ni efectos por                                       | {24 * regla(639, 5) \| horas}                                                                       |
+
+En oro, lo que termina costando cada soldado:
+
+| Soldado  | Con tejidos y cerca de un puerto | Sin tejidos                                                                                                                                                       | Sin tejidos y a {codigo(reglas/generos, REMOTE)} leguas                                                                                                                               | Y si además bloquean tu puerto                                                                                                                                                           |
+| -------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lancero  | {regla(8, lancero, 2)}           | {regla(8, lancero, 2) + regla(635, 0) * (regla(8, lancero, 0) + regla(8, lancero, 1) + regla(8, lancero, 2) + regla(8, lancero, 3) + regla(8, lancero, 4))}       | {regla(8, lancero, 2) + regla(635, 0) * (regla(8, lancero, 0) + regla(8, lancero, 1) + regla(8, lancero, 2) + regla(8, lancero, 3) + regla(8, lancero, 4))}                           | {regla(8, lancero, 2) + regla(635, 1) * (regla(8, lancero, 0) + regla(8, lancero, 1) + regla(8, lancero, 2) + regla(8, lancero, 3) + regla(8, lancero, 4))}                              |
+| Fusilero | Nada                             | {regla(8, fusilero, 2) + regla(635, 0) * (regla(8, fusilero, 0) + regla(8, fusilero, 1) + regla(8, fusilero, 2) + regla(8, fusilero, 3) + regla(8, fusilero, 4))} | {regla(8, fusilero, 2) + (regla(635, 0) + regla(634, 999)) * (regla(8, fusilero, 0) + regla(8, fusilero, 1) + regla(8, fusilero, 2) + regla(8, fusilero, 3) + regla(8, fusilero, 4))} | {regla(8, fusilero, 2) + (regla(635, 1) + regla(634, 999, 1)) * (regla(8, fusilero, 0) + regla(8, fusilero, 1) + regla(8, fusilero, 2) + regla(8, fusilero, 3) + regla(8, fusilero, 4))} |
+| Jinete   | {regla(8, jinete, 2)}            | {regla(8, jinete, 2) + regla(635, 0) * (regla(8, jinete, 0) + regla(8, jinete, 1) + regla(8, jinete, 2) + regla(8, jinete, 3) + regla(8, jinete, 4))}             | {regla(8, jinete, 2) + regla(635, 0) * (regla(8, jinete, 0) + regla(8, jinete, 1) + regla(8, jinete, 2) + regla(8, jinete, 3) + regla(8, jinete, 4))}                                 | {regla(8, jinete, 2) + regla(635, 1) * (regla(8, jinete, 0) + regla(8, jinete, 1) + regla(8, jinete, 2) + regla(8, jinete, 3) + regla(8, jinete, 4))}                                    |
+
+Los demás recursos no cambian. El cuartel te muestra cada recargo, y el total, antes de reclutar.
 
 Los vicios suman a la [lealtad](lealtad), {regla(500, 11, 1)} por cada uno que no falta, y cuentan hasta {codigo(reglas/generos, ENOUGH) | letras} distintos. El galpón guarda de cada género lo mismo que de cada recurso. Viajan en las [carretas](envios).
 
