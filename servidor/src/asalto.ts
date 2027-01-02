@@ -15,10 +15,18 @@ import { BLOW, type Camp, fresh, number, type Siege, soldiers } from "./sitio";
 // The others are fought in the open, between those who camp and somebody who
 // comes out of the town, arrives from somewhere else or camps there too.
 
+/** Soldiers lent to the camp that attacks, who go with it. They do not leave
+ * their place in it, and what they lose is taken out of there afterwards. */
+interface Lent {
+  id: number;
+  owner: string;
+  troops: Army;
+}
 /** What a battle has to do with a siege. */
 export interface Campo {
   /** When it was announced. */
   at?: number;
+  band?: Lent[];
   /** The camp of whoever attacks, if they come from one. */
   camp?: number;
   /** Those who camp there and defend themselves, once it begins. */
@@ -42,6 +50,7 @@ export interface Campo {
 const isFeud = ({ trip: { campo } }: Battle) => campo?.de === "campamento";
 
 const nothing = (): Goods => [0, 0, 0, 0, 0];
+const minus = (n: number) => -n;
 const plus = (a: number[], b: number[]) =>
   a.map((n, k) => n + (b[k] ?? 0)) as Army;
 
@@ -91,10 +100,26 @@ export class Assaults {
 
   /** The soldiers and the caudillo of a battle, wherever they are now. */
   cast({ hero, trip: { campo }, troops }: Battle) {
+    const { band, leads, sent } = campo ?? {};
     return {
-      hero: campo?.leads ? 1 : hero,
-      troops: campo?.sent ?? troops,
+      hero: leads ? 1 : hero,
+      troops: sent ? this.joined(sent, band) : troops,
     };
+  }
+
+  private readonly joined = (troops: Army, band: Lent[] = []) =>
+    band.reduce((n, c) => plus(n, c.troops), troops);
+
+  /** Those lent to a camp who can go with it. */
+  private follows(camp: Camp, now: number): Lent[] {
+    return this.siege
+      .band(camp)
+      .map((c) => ({
+        id: c.id,
+        owner: c.owner,
+        troops: fresh(c.troops, this.tiredness(c, now)),
+      }))
+      .filter((c) => soldiers(c.troops));
   }
 
   /** What part of its strength a camp has lost. */
@@ -103,12 +128,15 @@ export class Assaults {
   }
 
   /** The vices that a camp has: those of the town that it came from, or what it
-   * took, which is worth there what it is to any town of that land. */
-  vices({ origin, town, trip }: Camp) {
+   * took, which is worth there what it is to any town of that land. Whoever was
+   * lent also has those of the camp where they are. */
+  vices({ origin, town, trip }: Camp): number {
     const home = this.m["town"](origin);
     const place = this.m["town"](town);
+    const host = trip.under && this.siege.hostOf(town, trip.under);
     return Math.max(
       home ? vicesOf(home) : 0,
+      host ? this.vices(host) : 0,
       place && trip.wares
         ? vicesOf({ wares: { stock: trip.wares }, x: place.x, y: place.y })
         : 0
@@ -142,7 +170,9 @@ export class Assaults {
           : "Están por pelear entre los que sitian. Esperá a que termine."
       );
     }
-    if (town.city && !(camp.troops[0] + camp.troops[1] + camp.troops[4])) {
+    const band = this.follows(camp, now);
+    const all = this.joined(camp.troops, band);
+    if (town.city && !(all[0] + all[1] + all[4])) {
       refuse(
         "Una ciudad no se asalta solo con caballería. Llevá infantería o cañones."
       );
@@ -150,7 +180,8 @@ export class Assaults {
     m["worthy"](camp.troops[4], town);
     m["settle"](town, now);
     const sent = fresh(camp.troops, this.tiredness(camp, now));
-    if (!soldiers(sent)) {
+    const many = soldiers(this.joined(sent, band));
+    if (!many) {
       refuse("No queda nadie en condiciones de asaltar.");
     }
     this.insert(
@@ -168,6 +199,7 @@ export class Assaults {
       town,
       {
         at: now,
+        band,
         camp: camp.id,
         hace: "asalto",
         leads: hero && camp.hero > 0,
@@ -176,11 +208,15 @@ export class Assaults {
       }
     );
     this.siege.tell(town.owner, now, "asalto", town, { user: player.user });
+    for (const { owner } of band) {
+      const { user } = player;
+      this.siege.tell(owner, now, "asalto", town, { side: 0, user });
+    }
     this.siege.ring(
       town.owner,
       town,
       `Asaltan ${town.name}`,
-      `${player.user} manda ${soldiers(sent)} soldados contra el pueblo.`
+      `${player.user} manda ${many} soldados contra el pueblo.`
     );
     m["note"]("sitio:asalto", now);
   }
@@ -216,18 +252,27 @@ export class Assaults {
     if (!camp) {
       return;
     }
-    const { leads, sent, ...rest } = campo;
+    const { band = [], leads, sent, ...rest } = campo;
     const { allied, kit, mounts, party } = camp.trip;
     this.siege.feed(camp, now);
     // Some may have gone hungry, or fallen, since it was announced.
     const able = this.able(camp, campo, now);
     const isLed = leads === true && camp.hero > 0;
-    battle.troops = able.map((n, k) => Math.min(n, sent?.[k] ?? 0)) as Army;
+    const own = able.map((n, k) => Math.min(n, sent?.[k] ?? 0)) as Army;
+    const ready = this.follows(camp, now);
+    const go = band.flatMap((was) => {
+      const is = ready.find((c) => c.id === was.id);
+      const troops = was.troops.map((n, k) =>
+        Math.min(n, is?.troops[k] ?? 0)
+      ) as Army;
+      return soldiers(troops) ? [{ ...was, troops }] : [];
+    });
+    battle.troops = this.joined(own, go);
     battle.hero = Number(isLed);
     battle.trip = {
       ...battle.trip,
       allied,
-      campo: rest,
+      campo: { ...rest, band: go.length ? go : undefined },
       hold: m["allies"].ready(battle.owner, allied)?.hold,
       kit,
       mounts,
@@ -240,7 +285,66 @@ export class Assaults {
       JSON.stringify(battle.trip),
       battle.id
     );
-    this.leaveCamp({ ...camp, waits: 0 }, battle.troops, isLed);
+    this.leaveCamp({ ...camp, waits: 0 }, own, isLed);
+  }
+
+  /** What a battle left of whoever led it, without those who were lent. Each one
+   * of these has their own dead and wounded, who go back to their own town. */
+  partWith(battle: Battle, outcome: Outcome, now: number) {
+    const { m } = this;
+    const { book } = this.siege;
+    const band = battle.trip.campo?.band ?? [];
+    if (!band.length) {
+      return { alone: { battle, outcome }, lent: [] };
+    }
+    const own = plus(battle.troops, this.joined(army([]), band).map(minus));
+    const [mine, ...others] = portions(
+      [own, ...band.map((c) => c.troops)].map((t) => t.slice(0, 3) as Troops),
+      outcome.left
+    );
+    const { x, y } = battle;
+    const lent = band.flatMap(({ id, owner, troops }, n) => {
+      const fell = others[n].map((v, k) => troops[k] - v);
+      const camp = book.camp(id);
+      const chief = m["player"](owner);
+      if (!(camp && chief)) {
+        return [];
+      }
+      m["tend"](camp.origin, now);
+      const place = { origin: camp.origin, x, y };
+      const hurt = m["carry"](chief, place, fell, outcome.won, now);
+      const next = this.thinned(camp, fell, 0);
+      if (soldiers(next.troops)) {
+        book.store(next);
+      } else {
+        book.strike(id);
+      }
+      return [{ hurt, owner }];
+    });
+    return {
+      alone: {
+        battle: { ...battle, troops: own },
+        outcome: { ...outcome, left: mine },
+      },
+      lent,
+    };
+  }
+
+  /** And they are told of it. */
+  tellLent(
+    lent: { hurt: unknown; owner: string }[],
+    common: object,
+    won: boolean,
+    now: number
+  ) {
+    for (const { hurt, owner } of lent) {
+      this.m["report"](owner, now, {
+        ...(common as Report),
+        hurt: hurt as Report["hurt"],
+        side: 0,
+        won,
+      });
+    }
   }
 
   /** Those of a camp who can fight. Whoever was thrown out of their town has
@@ -508,11 +612,15 @@ export class Assaults {
     const { play, trip, ...who } = force;
     const town = m["town"](id) as Town;
     const foes = this.facing(campo, who.owner);
-    const waits = campo.camp !== undefined && {
+    const from = this.siege.book.camp(campo.camp);
+    const band = from ? this.follows(from, now) : [];
+    const waits = from && {
+      band: band.length ? band : undefined,
       leads: who.hero > 0,
       sent: who.troops,
     };
-    const { allied, food, horses, kit, mounts, mules, party, wares } = trip;
+    const { allied, dried, food, horses, kit, mounts, mules, party, wares } =
+      trip;
     this.insert(
       {
         ...who,
@@ -520,7 +628,17 @@ export class Assaults {
         foeowner: foes[0]?.owner ?? null,
         play,
         town: 0,
-        trip: { allied, food, horses, kit, mounts, mules, party, wares },
+        trip: {
+          allied,
+          dried,
+          food,
+          horses,
+          kit,
+          mounts,
+          mules,
+          party,
+          wares,
+        },
         until: now + (play ? m["patience"]() : 0),
       },
       town,
@@ -537,7 +655,7 @@ export class Assaults {
           owner,
           town,
           `Atacan tu campamento en ${town.name}`,
-          `${user} viene con ${soldiers(who.troops)} soldados.`
+          `${user} viene con ${soldiers(this.joined(who.troops, band))} soldados.`
         );
       }
     }
@@ -572,15 +690,20 @@ export class Assaults {
   /** The camps that somebody is going to find. Nobody fights their own people,
    * nor whoever they made peace with on the way. */
   facing({ camp, foes, town }: Campo, owner: string) {
-    return this.siege
-      .besiegers(town)
-      .filter(
-        (c) =>
-          c.id !== camp &&
-          c.owner !== owner &&
-          (!foes || foes.includes(c.id)) &&
-          !this.siege.peace(owner, c.owner)
-      );
+    const all = this.siege.besiegers(town);
+    /** Whoever was lent goes with the camp where they are. */
+    const isFoe = ({ id, trip }: Camp) =>
+      !foes ||
+      foes.includes(id) ||
+      all.some((c) => c.owner === trip.under && foes.includes(c.id));
+    return all.filter(
+      (c) =>
+        c.id !== camp &&
+        c.owner !== owner &&
+        c.trip.under !== owner &&
+        isFoe(c) &&
+        !this.siege.peace(owner, c.owner)
+    );
   }
 
   /** Those who camp take their places. */
@@ -725,18 +848,21 @@ export class Assaults {
     m["note"](isLed ? "batalla:dirigida" : "batalla:sola", now);
     m["tellBattle"](battle, undefined, outcome.won, now);
     const respect = m["praise"](battle, undefined, outcome, now);
-    m["follow"](battle, undefined, outcome, now);
+    const { alone, lent } = this.partWith(battle, outcome, now);
+    const { left } = alone.outcome;
+    const { troops } = alone.battle;
+    m["follow"](alone.battle, undefined, alone.outcome, now);
     const guns = barrage(
       { foe: battle.trip.guns ?? 0, sent: battle.troops[4] },
       outcome,
       false
     );
     const [ours, theirs] = kept(guns, outcome.won);
-    const lost = battle.troops.slice(0, 3).map((n, k) => n - outcome.left[k]);
+    const lost = troops.slice(0, 3).map((n, k) => n - left[k]);
     const hurt =
       attacker && m["carry"](attacker, battle, lost, outcome.won, now);
     const riders = Math.min(lost[2], hurt?.n ?? 0);
-    const horses = m["roundUp"](battle, undefined, outcome, {
+    const horses = m["roundUp"](alone.battle, undefined, alone.outcome, {
       horses: 0,
       riders,
     });
@@ -760,6 +886,7 @@ export class Assaults {
         won: outcome.won,
       });
     }
+    this.tellLent(lent, common, outcome.won, now);
     const spoils = this.bear(
       battle,
       outcome,
@@ -771,8 +898,8 @@ export class Assaults {
       if (battle.hero && !outcome.hero) {
         this.toBed(attacker, battle.origin, now);
       }
-      const left = army(outcome.left, ours);
-      this.proceed(attacker, battle, left, outcome.hero, outcome.won, now);
+      const rest = army(left, ours);
+      this.proceed(attacker, battle, rest, outcome.hero, outcome.won, now);
       return;
     }
     if (campo.camp) {
@@ -885,9 +1012,19 @@ export class Assaults {
   ) {
     const { campo, loot = nothing(), ...trip } = battle.trip;
     const { camp: own, de, town: id } = campo as Campo;
-    const { allied, food = 0, horses, mounts, mules, party, wares } = trip;
+    const {
+      allied,
+      dried,
+      food = 0,
+      horses,
+      mounts,
+      mules,
+      party,
+      wares,
+    } = trip;
     const load = {
       allied,
+      dried: food >= 1 ? dried : undefined,
       food: food >= 1 ? food : undefined,
       horses,
       mounts,

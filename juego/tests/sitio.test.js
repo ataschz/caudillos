@@ -114,6 +114,7 @@ function board({
     muster: () => "TROPA",
     now: () => NOW,
     pace: () => 1,
+    pact: (user) => friends.includes(user),
     party: (troops) => `{${troops.join()}}`,
     peace: (user) =>
       friends.includes(user)
@@ -170,6 +171,76 @@ test("Qué se le puede mandar a hacer a una tropa según el lugar", () => {
   // To a friend they only go to help.
   assert.deepEqual(ways({ mark: seen, side: true }), ["romper"]);
   assert.deepEqual(ways({ side: true }), []);
+});
+
+test("A un pactado que sitia se le puede prestar tropa", () => {
+  const go = (more, draft = {}, friends = ["Beto"]) => {
+    const it = board({
+      draft: { sitio: "reforzar", ...draft },
+      friends,
+      marks: [seen],
+    });
+    const task = it.errand({
+      city: 0,
+      id: 9,
+      party: { allied: 0, mounts: 0, troops: [5, 0, 0, 0, 0], ...more },
+      seconds: 60,
+      t: town(1),
+    });
+    ok(task.html + task.supplies);
+    return { ...it, task };
+  };
+  const { order, sent, task } = go({});
+  // Five are enough: they join those who are there.
+  assert.ok(!task.stop && !task.fights);
+  assert.equal(task.label, "Mandar refuerzos");
+  assert.deepEqual(order("reforzar"), {
+    sitio: { a: "Beto", hace: "reforzar" },
+  });
+  assert.match(sent("reforzar"), /reforzar/);
+  assert.ok(go({ hero: true }).task.stop);
+  const two = go({}, { aliado: "Ciro" }, ["Beto", "Ciro"]);
+  assert.match(two.task.supplies, /name="aliado"/);
+  assert.equal(two.order("reforzar").sitio.a, "Ciro");
+  // Without a pact there is nobody to lend them to.
+  assert.notEqual(go({}, {}, []).task.hace, "reforzar");
+  // Those who lent some can send more, or begin on their own account.
+  const ways = errands({
+    city: 0,
+    friends: true,
+    lent: true,
+    mark: seen,
+    open: true,
+    rule,
+  });
+  assert.deepEqual(ways, ["sitiar", "reforzar"]);
+});
+
+test("Quien prestó tropa la ve y la hace volver, y no decide nada", () => {
+  const guest = camp({ con: "Beto", id: 8, mio: true, user: "Ata" });
+  const { alarms, panel } = board({
+    cercos: [
+      outer({
+        camps: [camp(), guest],
+        dueno: "Dora",
+        guarnicion: undefined,
+        obsequio: undefined,
+      }),
+    ],
+  });
+  const html = ok(panel(9));
+  assert.match(html, /Tu tropa con Beto/);
+  assert.match(html, /data-cerco="ver" data-tienda="levantar"/);
+  assert.doesNotMatch(html, /Asaltar|Para quedártelo|Negociar|Pelear contra/);
+  assert.match(ok(alarms()[0]()), /Tu tropa sitia .* con Beto/);
+  // And whoever has them there sees whose they are, and does not fight them.
+  const theirs = camp({ con: "Ata", id: 8, user: "Beto" });
+  const own = ok(
+    board({ cercos: [outer({ camps: [mine(), theirs] })] }).panel(9),
+  );
+  assert.match(own, /Tropa de Beto/);
+  assert.match(own, /Refuerza el campamento de Ata/);
+  assert.doesNotMatch(own, /Pelear contra/);
 });
 
 test("La comida para acampar se suma a la del viaje", () => {

@@ -1086,6 +1086,7 @@ export function realm({
     muster: (t) => muster(t),
     now,
     pace,
+    pact: (user) => pacts.bond(user) === "pacto",
     party: (troops) => party(troops),
     /** What keeps me from fighting somebody, and whether it still does. */
     peace: (user) => {
@@ -4590,7 +4591,7 @@ export function realm({
     }
     // Travel time depends on who goes and where.
     if (
-      /^(t\d|guns|hero|horses|partida|auxiliares|demas|tasajo|food|racion|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take|trato|cuanto|paga|parte|sitio|dura|vecino|entra)$/.test(
+      /^(t\d|guns|hero|horses|partida|auxiliares|demas|tasajo|food|racion|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take|trato|cuanto|paga|parte|sitio|dura|vecino|entra|aliado)$/.test(
         name,
       )
     )

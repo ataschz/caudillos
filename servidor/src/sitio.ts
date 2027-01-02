@@ -134,6 +134,9 @@ export interface Camp {
     thrown?: boolean;
     /** Whether they know that they have nothing to eat. */
     told?: boolean;
+    /** The caudillo they were lent to. They eat from that camp, and have no say
+     * in the siege. */
+    under?: string;
     /** Wares of the regions that they took from whoever wanted to go in. */
     wares?: Wares;
   };
@@ -169,6 +172,8 @@ type Raw<T, K extends keyof T> = Omit<T, K> & Record<K, string>;
 export const fresh = (troops: Army, tired: number) =>
   troops.map((n, k) => (k < 3 ? Math.floor(n * (1 - tired)) : n)) as Army;
 export const soldiers = (troops: number[]) => troops[0] + troops[1] + troops[2];
+/** Whether a camp is of somebody who decides in the siege. */
+export const leads = ({ trip }: Pick<Camp, "trip">) => !trip.under;
 /** What a camp has to eat, with the dried meat that it took from others. */
 export const pantry = ({ food, trip }: Pick<Camp, "food" | "trip">) =>
   larder({ res: [food], wares: { stock: trip.wares ?? noWares() } });

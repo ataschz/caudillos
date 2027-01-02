@@ -11280,6 +11280,7 @@ export class Mundo {
         part: (a, b, now) => {
           this.recallFrom(a, b, "pacto", now);
           this.recallFrom(b, a, "pacto", now);
+          this.sieges.parted(a, b, now);
         },
         player: (id) => this.player(id),
         refuse,
@@ -12616,13 +12617,18 @@ export class Mundo {
     this.settleBattle(id, reckon(this.fight(battle).setup), now);
   }
 
-  private settleBattle(id: string, outcome: Outcome, now: number, led = false) {
+  private settleBattle(
+    id: string,
+    outcome: Outcome,
+    now: number,
+    isLed = false
+  ) {
     const [battle] = this.rows<Battle>("SELECT * FROM battle WHERE id=?", id);
     if (!battle?.since) {
       return;
     }
     if (battle.trip.campo?.hace === "campo") {
-      this.sieges.fights.finish(battle, outcome, now, led);
+      this.sieges.fights.finish(battle, outcome, now, isLed);
       return;
     }
     const origin = this.town(battle.origin);
@@ -12637,19 +12643,22 @@ export class Mundo {
     const attacker = this.player(battle.owner);
     const fight = this.fight(battle);
     const conquered = this.isConquest(battle, town, outcome, now);
-    this.note(led ? "batalla:dirigida" : "batalla:sola", now);
+    this.note(isLed ? "batalla:dirigida" : "batalla:sola", now);
     if (conquered) {
       this.note("conquista", now);
     }
     this.tellBattle(battle, town, outcome.won, now);
     const respect = this.praise(battle, town, outcome, now);
-    const followers = this.follow(battle, town, outcome, now);
+    // Soldiers lent to the camp of whoever attacks are not theirs.
+    const led = this.sieges.fights.partWith(battle, outcome, now);
+    const { battle: sent, outcome: end } = led.alone;
+    const followers = this.follow(sent, town, end, now);
     const post = this.garrisonOf(battle);
     const { loot, wares } =
       outcome.won && !conquered
         ? this.plunder(battle, town, outcome, now)
         : { loot: nothing(), wares: undefined };
-    const { alone, others } = apart(battle, outcome);
+    const { alone, others } = apart(sent, end);
     const { guns, militia, ours } = this.stand(
       alone.battle,
       { conquered, loot, post, town },
@@ -12669,8 +12678,8 @@ export class Mundo {
       { hurt: theirs?.n ?? 0, others, outcome, riders },
       now
     );
-    const rode = riding(battle.troops, battle.trip.mounts);
-    const horses = this.roundUp(battle, town, outcome, friends);
+    const rode = riding(sent.troops, battle.trip.mounts);
+    const horses = this.roundUp(sent, town, end, friends);
     const arms = this.salvage(
       alone.battle,
       { conquered, post, town, wares },
@@ -12714,8 +12723,8 @@ export class Mundo {
     if (attacker) {
       const back = this.spareLives(
         attacker,
-        battle,
-        outcome,
+        sent,
+        end,
         { followers, guns: ours, hurt: friends.hurt },
         now
       );
@@ -12731,10 +12740,11 @@ export class Mundo {
         side: 0,
         won: outcome.won,
       });
+      this.sieges.fights.tellLent(led.lent, common, outcome.won, now);
       this.afterAttack(
         attacker,
-        battle,
-        outcome,
+        sent,
+        end,
         { conquered, followers, guns: ours, loot },
         now
       );

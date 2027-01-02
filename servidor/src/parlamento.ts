@@ -7,7 +7,6 @@ import { rule } from "./motor";
 import type { Goods, March, Mundo, Player, Town } from "./mundo";
 import { type Eye, sees } from "./niebla";
 import type { Letter } from "./pactos";
-import { appetite } from "./provisiones";
 import {
   type Camp,
   DAYS,
@@ -121,9 +120,20 @@ export class Parley {
     if (camp?.owner !== player.id || camp.trip.thrown) {
       return this.m.refuse("Ese campamento ya no está.");
     }
+    if (camp.trip.under) {
+      return this.lentTo(camp.trip.under);
+    }
     return camp.waits
       ? this.m.refuse("Todavía esperan a que los dejen sumarse.")
       : camp;
+  }
+
+  /** Whoever lent some soldiers only says when they come back. */
+  private lentTo(under: string) {
+    const user = this.siege.nameOf(under);
+    return this.m.refuse(
+      `Tu tropa está en el campamento de ${user}, que decide. Vos podés hacerla volver.`
+    );
   }
 
   private instruct(town: Town, { aside, sally }: Record<string, unknown>) {
@@ -171,8 +181,7 @@ export class Parley {
     const camp = this.siege.book.camp(id);
     const other = camp && this.m["player"](camp.owner);
     const mine =
-      camp &&
-      this.siege.besiegers(camp.town).some((c) => c.owner === player.id);
+      camp && this.siege.leaders(camp.town).some((c) => c.owner === player.id);
     if (!(camp?.waits && other && mine)) {
       return this.m.refuse("Esa tropa ya no espera un pacto.");
     }
@@ -188,13 +197,20 @@ export class Parley {
     now: number
   ) {
     const { book } = this.siege;
-    const foe = book.camp(contra);
+    const chosen = book.camp(contra);
+    // Those who were lent are there for somebody else.
+    const foe = chosen?.trip.under
+      ? this.siege.hostOf(chosen.town, chosen.trip.under)
+      : chosen;
     const camp = book
       .around(foe?.town ?? 0)
       .find((c) => c.owner === player.id && !c.trip.thrown);
     const rival = foe && this.m["player"](foe.owner);
     if (!(foe && camp && rival) || rival.id === player.id || foe.trip.thrown) {
       return this.m.refuse("Ese campamento ya no está.");
+    }
+    if (camp.trip.under) {
+      return this.lentTo(camp.trip.under);
     }
     this.calm(foe.town);
     const town = this.m["town"](foe.town) as Town;
@@ -218,7 +234,8 @@ export class Parley {
     const outside = camp && this.m["player"](camp.owner);
     const inside = town && this.m["player"](town.owner);
     const isOurs = player.id === outside?.id || player.id === inside?.id;
-    if (!(camp && town && outside && inside && isOurs) || camp.waits) {
+    const isOut = camp?.waits || camp?.trip.under;
+    if (!(camp && town && outside && inside && isOurs) || isOut) {
       return this.m.refuse("Con ese campamento no hay nada que arreglar.");
     }
     if (this.siege.book.of(town.id)?.stage !== "cerco") {
@@ -417,7 +434,7 @@ export class Parley {
     this.siege.dismiss({ ...camp, loot, trip }, town, now);
     // Nobody else goes home because of it.
     const quedan = this.siege
-      .besiegers(town.id)
+      .leaders(town.id)
       .filter((c) => c.owner !== outside.id)
       .map((c) => this.siege.nameOf(c.owner));
     for (const [who, other, side] of [
@@ -659,7 +676,11 @@ export class Parley {
     now: number
   ) {
     const { m } = this;
-    const camp = this.siege.book.camp(id);
+    const said = this.siege.book.camp(id);
+    // Whoever was lent eats from the camp of their friend.
+    const camp = said?.trip.under
+      ? this.siege.hostOf(said.town, said.trip.under)
+      : said;
     const isFriend =
       camp &&
       (camp.owner === player.id ||
@@ -796,7 +817,7 @@ export class Parley {
       llamado: isCalled || undefined,
       place: name,
       propio: false,
-      quienes: camps.map((c) => this.siege.nameOf(c.owner)),
+      quienes: this.siege.leaders(id).map((c) => this.siege.nameOf(c.owner)),
       town: id,
       tropa: sum(camps.map((c) => soldiers(c.troops))),
       until: siege.until || undefined,
@@ -834,7 +855,8 @@ export class Parley {
     const holds = this.atLeast(siege, town, now);
     const waiting = fights.waiting(town.id);
     const counts = !isOwner || this.counts(player, town);
-    const camping = mine && !mine.trip.thrown ? mine : undefined;
+    const camping =
+      mine && !(mine.trip.thrown || mine.trip.under) ? mine : undefined;
     return {
       // Days that it holds out: 0, 1 or 2 and more. The hour, only its caudillo
       // knows.
@@ -901,15 +923,17 @@ export class Parley {
     const { hero, id, owner, trip, troops, waits } = camp;
     const isMine = owner === player.id;
     const chief = this.m["player"](owner);
-    const each = appetite(troops, trip);
+    const each = this.siege.appetite(camp);
     const world = ((now - camp.at) * this.m["haste"]) / 3_600_000;
     const { forage } = this.siege.book.of(camp.town)?.state ?? { forage: 0 };
     const food = Math.max(0, pantry(camp) - each * world);
-    const isParty = isMine || isOwner;
+    const isParty = (isMine || isOwner) && !trip.under;
     const inside = this.m["player"](town.owner);
     return {
       afuera: trip.thrown,
       cansancio: fights(this.siege, camp, now),
+      // In whose camp they are, if they were lent.
+      con: trip.under && this.siege.nameOf(trip.under),
       espera: waits || undefined,
       faction: chief?.leader.faction,
       hero: hero > 0,
@@ -940,10 +964,11 @@ export class Parley {
       // Those inside see how many they are, and what they are only if somebody
       // can count them.
       tropa: soldiers(troops),
-      troops: isMine || counts ? troops : undefined,
+      troops: isMine || counts || trip.under === player.id ? troops : undefined,
       user: chief?.user,
       vicios: isMine ? this.siege.fights.vices(camp) : undefined,
-      viveres: isMine ? { come: each, campo: forage, food } : undefined,
+      viveres:
+        isMine && !trip.under ? { come: each, campo: forage, food } : undefined,
     };
   }
 
@@ -1001,13 +1026,14 @@ export class Parley {
       const isCounted = sees(eyes, town.x, town.y);
       const isFree = siege.stage === "libre";
       const camps = this.siege.besiegers(town.id);
+      const leaders = this.siege.leaders(town.id);
       return [
         {
           cerrado: siege.state.closed,
           etapa: siege.stage,
           guarnicion: isFree ? this.siege.conquest.keepers(town) : undefined,
           obsequio: isFree ? this.siege.conquest.gift(town, player) : undefined,
-          quienes: camps.map((c) => this.siege.nameOf(c.owner)),
+          quienes: leaders.map((c) => this.siege.nameOf(c.owner)),
           tropa: isCounted
             ? camps.reduce((n, c) => n + soldiers(c.troops), 0)
             : undefined,
