@@ -93,6 +93,7 @@ export function reports({ provinces, safe, tellers }) {
       malon: `${the(r.name ?? "")} ${gang(r.name) ? "van" : "va"} hacia ${place}`,
       pacto: `${the(r.name ?? "")} ${gang(r.name) ? "cobraron y se fueron" : "aceptó tus raciones y se volvió"}`,
       trato: `Hay contrabandistas cerca de ${place}`,
+      amago: `Se viene una sequía en ${where}: todavía podés cavar pozos`,
       sequia: `Sequía en ${where}: las chacras rinden la mitad`,
       lluvia: `Volvió a llover en ${where}`,
       temporal: `Temporal en ${where}: los caminos están embarrados`,
