@@ -1,8 +1,7 @@
 // biome-ignore-all lint/complexity/useLiteralKeys: this is a part of the world that lives in its own file, and TypeScript only lets another file name what is private like this.
-import { CHAPEL } from "../../reglas/mayores.js";
 import { type Army, army } from "./artilleria";
 import type { Asedio } from "./asedio";
-import { raze, wallsOf } from "./mayores";
+import { wallsOf } from "./mayores";
 import { rule } from "./motor";
 import type { Goods, Happening, Mundo, Player, Town } from "./mundo";
 import { headcount } from "./poblacion";
@@ -133,6 +132,7 @@ export class Conquest {
       y: town.y,
     });
     this.siege.book.lose(town.id);
+    m["church"].lose(town.id);
     for (const table of ["espera", "herido", "job", "lanza", "mejora"]) {
       m["sql"].exec(`DELETE FROM ${table} WHERE town=?`, town.id);
     }
@@ -159,6 +159,10 @@ export class Conquest {
       m["storeHero"]({ ...chief, home: town.id }, now);
     }
     book.end(town.id);
+    if (!chief) {
+      m["rally"](town, now);
+      m["store"](town);
+    }
     for (const camp of camps.filter((c) => c.trip.thrown)) {
       book.strike(camp.id);
       this.siege.goIn(camp, town, now);
@@ -200,6 +204,7 @@ export class Conquest {
       this.part(chief, town, now);
     }
     this.empty(town, chief, now);
+    m["church"].inherit(id, heir?.id ?? "", now);
     const joins =
       heir && town.city ? m["joining"](town, heir, chief, now) : [0, 0, 0];
     this.settleNew(town, heir, stay, joins, now);
@@ -245,9 +250,6 @@ export class Conquest {
     m["smithy"].empty(id);
     m["wards"].empty(id);
     m["crafts"].lose(id);
-    m["church"].lose(id);
-    // Or whoever builds the next chapel would find a church.
-    raze(town, CHAPEL);
     m["crossing"].guards.remove(id);
     m["withdraw"](town);
   }
@@ -275,9 +277,13 @@ export class Conquest {
       ? { seized: true, tended: now, value: number(CALMED) }
       : {};
     town.owner = heir?.id ?? null;
-    if (!(heir || town.city)) {
+    if (!heir) {
       // They look after themselves, and nobody else comes to do it.
-      town.troops = army([rule(561, town.people), 0, 0]);
+      town.troops = army(
+        town.city
+          ? this.m["garrison"](town.city)
+          : [rule(561, town.people), 0, 0]
+      );
     }
     this.m["store"](town);
     this.m["holdings"].clear();
@@ -304,11 +310,21 @@ export class Conquest {
     const { m } = this;
     const que = heir ? "perdido" : "suelto";
     this.siege.tell(chief.id, now, que, town, heir && { user: heir.user });
-    if (heir) {
-      m["embassy"].fell(chief.id, now);
-    }
+    const isLast = !(town.city || m["townsOf"](chief.id).some((t) => !t.city));
+    this.siege.ring(
+      chief.id,
+      town,
+      heir
+        ? `${heir.user} se quedó con ${town.name}`
+        : `${town.name} ya no es tuyo`,
+      isLast
+        ? "Era tu último pueblo. Entrá y fundá otro con la misma cuenta."
+        : "Tus otros pueblos siguen igual."
+    );
+    // Nobody was protecting them, whoever has it now.
+    m["embassy"].fell(chief.id, now);
     // Whoever is out already leaves the cities, one by one.
-    if (!(town.city || m["townsOf"](chief.id).some((t) => !t.city))) {
+    if (isLast) {
       this.expel(chief, foe, town, now);
     }
   }

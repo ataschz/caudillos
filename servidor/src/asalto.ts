@@ -4,7 +4,7 @@ import type { Report } from "../../reglas/partes.js";
 import { type Army, army, barrage, kept } from "./artilleria";
 import type { Asedio, Task } from "./asedio";
 import { portions } from "./auxilio";
-import { loaded, vicesIn, vicesOf } from "./generos";
+import { loaded, vicesOf } from "./generos";
 import { shaken } from "./lealtad";
 import { type Outcome, rule, type Troops } from "./motor";
 import type { Battle, Goods, March, Mundo, Player, Town } from "./mundo";
@@ -99,11 +99,19 @@ export class Assaults {
 
   /** What part of its strength a camp has lost. */
   tiredness(camp: Camp, now: number) {
-    const home = this.m["town"](camp.origin);
-    return rule(
-      556,
-      this.siege.clock(camp.since, now),
-      Math.max(home ? vicesOf(home) : 0, vicesIn(camp.trip.wares ?? []))
+    return rule(556, this.siege.clock(camp.since, now), this.vices(camp));
+  }
+
+  /** The vices that a camp has: those of the town that it came from, or what it
+   * took, which is worth there what it is to any town of that land. */
+  vices({ origin, town, trip }: Camp) {
+    const home = this.m["town"](origin);
+    const place = this.m["town"](town);
+    return Math.max(
+      home ? vicesOf(home) : 0,
+      place && trip.wares
+        ? vicesOf({ wares: { stock: trip.wares }, x: place.x, y: place.y })
+        : 0
     );
   }
 

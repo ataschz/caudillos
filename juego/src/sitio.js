@@ -6,7 +6,7 @@ import { ask, bookLink, points } from "./ayuda.js";
 import { safe as plain } from "./game.js";
 import { isMetropolis } from "../../reglas/metropolis.js";
 import { herdOf } from "./establo.js";
-import { appetite, outfit } from "./provisiones.js";
+import { DRIED, appetite, outfit, salted } from "./provisiones.js";
 
 const FOOD = 0,
   CANNONS = 4;
@@ -37,20 +37,24 @@ export function errands({ city, mark, mine, open, rule, side }) {
   return [...(mine ? [] : ["atacar"]), "sitiar", ...(others ? ["romper"] : [])];
 }
 
-/** Food and mules for an army that stays so many real hours besides the trip. */
+/** Food and mules for an army that stays so many real hours besides the trip.
+ * With dried meat for the trip, all the food of the store is to stay. */
 export function larder(
   rule,
-  { allied, hours, mounts, pace, rush, trip, troops },
+  { allied, hours, jerky, mounts, pace, rush, trip, troops },
 ) {
-  const load = outfit(rule, troops, trip, false, mounts, allied),
+  const fresh = outfit(rule, troops, trip, false, mounts, allied),
+    dried = !!jerky && fresh.food > 0,
+    load = dried ? salted(rule, fresh, troops) : fresh,
     each = (appetite(rule, troops, mounts, allied) * pace) / rush,
     extra = Math.ceil(each * hours),
-    food = load.food + extra;
+    weight = extra + fresh.food / (dried ? rule(639, DRIED) : 1);
   return {
+    dried,
     extra,
-    food,
+    food: extra + (dried ? 0 : load.food),
     mules: hours
-      ? Math.max(load.mules, rule(291, food, each, hours))
+      ? Math.max(load.mules, rule(291, weight, each, hours))
       : load.mules,
   };
 }
@@ -106,6 +110,7 @@ export function sieges(on) {
       const load = larder(on.rule, {
         allied,
         hours,
+        jerky: on.dries(t),
         mounts,
         pace: on.pace(),
         rush: on.rush(),
@@ -126,7 +131,7 @@ export function sieges(on) {
       (h) =>
         `<option value="${h}" ${h === hours ? "selected" : ""}>${h ? (h < 72 ? `${h} horas` : `${h / 24} días`) : "Solo la del viaje"}</option>`,
     ).join("")}</select></label>
-      ${men && (hours || lacks) ? `<p${lacks ? ' class="why"' : ""}>Con el viaje son ${fmt(load.food)} de alimento${load.mules ? ` en ${plural(load.mules, "mula", "mulas")}` : ""}. Tenés ${fmt(has)}${load.mules ? ` y ${plural(mules, "mula", "mulas")}` : ""}.</p>` : ""}<p>Con carretas les podés mandar más cuando ya estén acampados. Sin comida se va el ${percent(on.rule(559))} por hora.</p>
+      ${men && (hours || lacks) ? `<p${lacks ? ' class="why"' : ""}>${load.dried ? "Además del tasajo son" : "Con el viaje son"} ${fmt(load.food)} de alimento${load.mules ? ` en ${plural(load.mules, "mula", "mulas")}` : ""}. Tenés ${fmt(has)}${load.mules ? ` y ${plural(mules, "mula", "mulas")}` : ""}.</p>` : ""}<p>Con carretas les podés mandar más cuando ya estén acampados. Sin comida se va el ${percent(on.rule(559))} por hora.</p>
       <fieldset class="stance"><legend>Si ya hay otro acampado</legend>
         ${radio("vecino", "pacto", on.draft.vecino ?? "pacto", "Proponerle un pacto y sitiar juntos", `Esperan hasta ${plural(n(6), "hora", "horas")} y si no quiere se vuelven`)}
         ${radio("vecino", "insiste", on.draft.vecino ?? "pacto", "Proponerle un pacto, y pelear si no quiere")}

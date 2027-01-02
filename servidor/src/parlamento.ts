@@ -2,7 +2,7 @@
 import { army } from "./artilleria";
 import type { Asedio } from "./asedio";
 import { wholeLoad } from "./establo";
-import { vicesIn, vicesOf } from "./generos";
+import { larder } from "./generos";
 import { rule } from "./motor";
 import type { Goods, March, Mundo, Player, Town } from "./mundo";
 import { type Eye, sees } from "./niebla";
@@ -15,6 +15,7 @@ import {
   LOCKED,
   number,
   PAUSE,
+  pantry,
   type Siege,
   SLIPS,
   STANDS,
@@ -489,13 +490,6 @@ export class Parley {
     if (who?.id === player.id) {
       return m.refuse("Ese sos vos.");
     }
-    const again =
-      this.askedAt(player.id, who?.id) + this.siege.hours(number(TALKS));
-    if (again > now) {
-      return m.refuse(
-        `Hace poco le pediste ayuda a ${who?.user}. Podés insistir en ${this.siege.left(again - now)}.`
-      );
-    }
     const isAsked = m["marchesOf"](player.id).some(
       ({ trip: { carta } }) =>
         carta?.what === "auxilio" &&
@@ -504,6 +498,13 @@ export class Parley {
     );
     if (isAsked) {
       return m.refuse(`Ya va un chasqui a pedirle ayuda a ${who?.user}.`);
+    }
+    const again =
+      this.askedAt(player.id, who?.id) + this.siege.hours(number(TALKS));
+    if (again > now) {
+      return m.refuse(
+        `Hace poco le pediste ayuda a ${who?.user}. Podés insistir en ${this.siege.left(again - now)}.`
+      );
     }
     const { world } = m["embassy"] as unknown as {
       world: {
@@ -535,7 +536,7 @@ export class Parley {
     const parte = {
       afuera: camps.reduce((n, c) => n + soldiers(c.troops), 0),
       cerrado: siege.state.closed,
-      comida: Math.floor(town.res[FOOD]),
+      comida: Math.floor(larder(town)),
       lealtad: Math.round(town.mood.value ?? 0),
     };
     const letter: Letter = {
@@ -895,14 +896,13 @@ export class Parley {
     now: number
   ) {
     const deal = this.standing(camp, now);
-    const { hero, id, origin, owner, trip, troops, waits } = camp;
+    const { hero, id, owner, trip, troops, waits } = camp;
     const isMine = owner === player.id;
     const chief = this.m["player"](owner);
     const each = appetite(troops, trip);
     const world = ((now - camp.at) * this.m["haste"]) / 3_600_000;
     const { forage } = this.siege.book.of(camp.town)?.state ?? { forage: 0 };
-    const food = Math.max(0, camp.food - each * world);
-    const home = this.m["town"](origin);
+    const food = Math.max(0, pantry(camp) - each * world);
     const isParty = isMine || isOwner;
     const inside = this.m["player"](town.owner);
     return {
@@ -940,9 +940,7 @@ export class Parley {
       tropa: soldiers(troops),
       troops: isMine || counts ? troops : undefined,
       user: chief?.user,
-      vicios: isMine
-        ? Math.max(home ? vicesOf(home) : 0, vicesIn(trip.wares ?? []))
-        : undefined,
+      vicios: isMine ? this.siege.fights.vices(camp) : undefined,
       viveres: isMine ? { come: each, campo: forage, food } : undefined,
     };
   }

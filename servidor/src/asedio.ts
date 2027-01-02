@@ -1,14 +1,16 @@
 // biome-ignore-all lint/complexity/useLiteralKeys: this is a part of the world that lives in its own file, and TypeScript only lets another file name what is private like this.
+
+import { bale, JERKY } from "../../reglas/generos.js";
 import { type Army, army } from "./artilleria";
 import { Assaults } from "./asalto";
 import { Conquest } from "./conquista";
 import { wholeLoad } from "./establo";
-import { loaded, some, vicesOf } from "./generos";
+import { asJerky, driedFrom, larder, loaded, some, vicesOf } from "./generos";
 import { besiege, cheered, freed, seatOf, shaken } from "./lealtad";
 import { rule } from "./motor";
 import type { Goods, March, Mundo, Player, Town } from "./mundo";
 import { Parley } from "./parlamento";
-import { appetite } from "./provisiones";
+import { appetite, salted } from "./provisiones";
 import type { Host } from "./pueblos";
 import {
   BREACH,
@@ -20,6 +22,7 @@ import {
   LOCKED,
   number,
   PATIENCE,
+  pantry,
   RECENT,
   RISEN,
   SHAKY,
@@ -460,7 +463,10 @@ export class Asedio {
     const each = (appetite(army.troops, army) * this.haste) / this.rush;
     const extra = Math.ceil(each * hours);
     const food = (load.food ?? 0) + extra;
-    const mules = Math.max(load.mules ?? 0, rule(291, food, each, hours));
+    // Dried meat weighs less, and it is only for the way.
+    const dried = salted(load);
+    const weight = food - dried + dried / driedFrom();
+    const mules = Math.max(load.mules ?? 0, rule(291, weight, each, hours));
     if (extra > town.res[FOOD]) {
       m.refuse(
         `Para quedarse ${hours} h necesitan ${extra} de alimento más, y en tu galpón hay ${Math.floor(town.res[FOOD])}.`
@@ -817,6 +823,7 @@ export class Asedio {
       trip: {
         ...trip,
         allied: both("allied"),
+        dried: salted({ ...trip, food: old.food }) + salted(more) || undefined,
         horses: both("horses"),
         mounts: both("mounts"),
         mules: both("mules"),
@@ -861,6 +868,7 @@ export class Asedio {
     }
     const {
       allied,
+      dried,
       food = 0,
       horses,
       kit,
@@ -881,6 +889,7 @@ export class Asedio {
       town: town.id,
       trip: {
         allied,
+        dried,
         fights: errand.fights,
         horses,
         kit,
@@ -961,6 +970,7 @@ export class Asedio {
       return;
     }
     m["settle"](town, now);
+    m["rally"](town, now);
     const taken = book.takenAt(town.id);
     const isRecent =
       taken !== undefined && now - taken < this.days(number(RECENT));
@@ -1031,8 +1041,7 @@ export class Asedio {
     camp.at = Math.max(camp.at, now);
     // What they gather is eaten there, and nobody takes the rest home.
     const each = Math.max(0, appetite(camp.troops, camp.trip) - forage);
-    const rest = camp.food - each * world;
-    camp.food = Math.max(0, rest);
+    const rest = this.unsalt(camp, each * world);
     if (rest < 0 && world > 0) {
       const hungry = (-rest / each) * (this.rush / this.haste);
       this.m["tend"](camp.origin, now);
@@ -1045,6 +1054,28 @@ export class Asedio {
       }
     }
     this.book.store(camp);
+  }
+
+  /** Takes so much out of the food of a camp, and tells what is left, or what is
+   * missing if it is less than nothing. The dried meat that they took from
+   * others is opened last. */
+  private unsalt(camp: Camp, eaten: number) {
+    let rest = camp.food - eaten;
+    let { wares } = camp.trip;
+    const bales = Math.min(wares?.[JERKY] ?? 0, asJerky(Math.max(0, -rest)));
+    if (bales) {
+      const opened = bale(JERKY, bales);
+      wares = loaded(
+        wares,
+        opened.map((n) => -n)
+      );
+      rest += larder({ res: [0], wares: { stock: opened } });
+    }
+    camp.food = Math.max(0, rest);
+    // What is left of the last one is still dried meat.
+    const dried = bales ? camp.food : salted({ ...camp.trip, food: camp.food });
+    camp.trip = { ...camp.trip, dried: dried || undefined, wares };
+    return rest;
   }
 
   private inside(town: Town) {
@@ -1150,7 +1181,7 @@ export class Asedio {
   }
 
   private warnHungry(camp: Camp, town: Town, now: number) {
-    if (camp.food > 0 || camp.trip.told) {
+    if (pantry(camp) > 0 || camp.trip.told) {
       return;
     }
     this.book.store({ ...camp, trip: { ...camp.trip, told: true } });
@@ -1290,7 +1321,8 @@ export class Asedio {
     const onlyRiders = town.city > 0 && !(troops[0] + troops[1] + guns);
     const closed = cover >= 1 && !onlyRiders;
     state.cover = onlyRiders ? Math.min(0.9, cover) : cover;
-    const isHungry = Boolean(town.owner) && town.res[FOOD] < 1;
+    // Dried meat is food too.
+    const isHungry = Boolean(town.owner) && larder(town) < 1;
     const grip = rule(
       554,
       state.cover,
@@ -1465,7 +1497,7 @@ export class Asedio {
     }
     const { x, y } = town;
     const { hero, origin, trip, troops } = camp;
-    const { allied, horses, mounts, mules, party, wares } = trip;
+    const { allied, dried, horses, mounts, mules, party, wares } = trip;
     const { food } = camp;
     this.m["tend"](origin, now);
     this.m["goHome"](
@@ -1473,7 +1505,7 @@ export class Asedio {
       {
         hero,
         origin,
-        trip: { allied, food, horses, mounts, mules, party, wares },
+        trip: { allied, dried, food, horses, mounts, mules, party, wares },
         x,
         y,
       },

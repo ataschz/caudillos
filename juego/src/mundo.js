@@ -1074,6 +1074,7 @@ export function realm({
     },
     clockTag,
     commander: (t) => commander(t),
+    dries: (t) => larder.dries(t),
     fmt,
     going,
     guns: (t) => guns.hitch(t),

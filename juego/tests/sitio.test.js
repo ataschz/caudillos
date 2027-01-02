@@ -92,6 +92,7 @@ function board({
   const on = {
     clockTag: (t) => `<${(t - NOW) / HOUR} h>`,
     commander: () => "",
+    dries: () => !!draft.tasajo,
     draft,
     fmt: (n) => String(Math.floor(n)),
     going: (t) => ({
@@ -187,6 +188,13 @@ test("La comida para acampar se suma a la del viaje", () => {
   // In a world twice as fast they eat twice as much in the same hours.
   const fast = larder(rule, { ...army, hours: 48, pace: 2, trip: 1 });
   assert.equal(fast.extra, near.extra * 2);
+  // With dried meat for the way, the food is only to stay, and it weighs less.
+  const far = larder(rule, { ...army, hours: 48, trip: 20 }),
+    dried = larder(rule, { ...army, hours: 48, jerky: true, trip: 20 });
+  assert.equal(dried.food, dried.extra);
+  assert.ok(dried.mules < far.mules && far.food > far.extra);
+  // Those who go near need nothing for the way.
+  assert.ok(!larder(rule, { ...army, hours: 48, jerky: true, trip: 1 }).dried);
   // And the worlds in a rush have shorter hours too.
   const rush = larder(rule, { ...army, hours: 48, pace: 9, rush: 9, trip: 1 });
   assert.equal(rush.extra, near.extra);

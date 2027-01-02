@@ -327,7 +327,14 @@ import {
   WAGE,
   warned,
 } from "./poblacion";
-import { appetite, type Load, leftover, outfit, quarter } from "./provisiones";
+import {
+  appetite,
+  type Load,
+  leftover,
+  outfit,
+  quarter,
+  salted,
+} from "./provisiones";
 import {
   BOND,
   type Bond,
@@ -3156,7 +3163,9 @@ export class Mundo {
       wares: town.wares,
     });
     // What its people make in an hour, with the great works of their craft.
-    slots[MADE] *= 1 + giftAt(rule, town, CRAFT_PLACE);
+    // It comes from the fields, so nobody makes anything in a closed town.
+    slots[MADE] *=
+      (1 + giftAt(rule, town, CRAFT_PLACE)) * this.sieges.share(town.id);
     return slots;
   }
 
@@ -9890,7 +9899,7 @@ export class Mundo {
       this.spend(town, bale(JERKY, jerky));
       this.store(town);
       this.note("tasajo", now);
-      return { load: { ...load, dried: true, mules: mules || undefined }, way };
+      return { load: { ...load, dried: food, mules: mules || undefined }, way };
     }
     if (food > town.res[0]) {
       refuse(
@@ -9907,7 +9916,8 @@ export class Mundo {
   private unpack(march: March, now: number): March {
     const food = leftover(march, now, this.haste);
     const troops = this.alive(march, now);
-    return { ...march, trip: { ...march.trip, food }, troops };
+    const dried = salted({ ...march.trip, food }) || undefined;
+    return { ...march, trip: { ...march.trip, dried, food }, troops };
   }
 
   /** Who is still alive in a march. Only those that went to defend a town that
@@ -9953,16 +9963,18 @@ export class Mundo {
 
   /** What an army brought is put away where it stays. Those who came along
    * live there if there is room, and if not they go on their way. */
-  private unloadArmy(town: Town, { dried, food = 0, guests = 0 }: Load) {
+  private unloadArmy(town: Town, load: Load) {
+    const { food = 0, guests = 0 } = load;
+    const dried = salted(load);
     if (guests) {
       const { mouths } = this.dependents(town);
       const room = Math.max(0, roomOf(town) - town.people - mouths);
       this.gather(town, onlyMen(Math.min(guests, room)));
     }
     if (dried) {
-      credit(town, bale(JERKY, jerkyBack(food)));
+      credit(town, bale(JERKY, jerkyBack(dried)));
     }
-    this.stow(town, only(0, dried ? 0 : Math.floor(food)));
+    this.stow(town, only(0, Math.floor(food - dried)));
   }
 
   /** Whether an army has something to do where it is being sent. */
@@ -12279,6 +12291,25 @@ export class Mundo {
     return battle;
   }
 
+  /** Whether the militia of a city that nobody rules is whole again. Nobody else
+   * gets into a closed one, nor fights for one that rose. */
+  private isRested({ city, id, owner, rest }: Town, now: number) {
+    return (
+      city > 0 &&
+      !(owner || this.sieges.isShut(id)) &&
+      now - rest > MILITIA_BACK / this.haste
+    );
+  }
+
+  private rally(town: Town, now: number) {
+    if (this.isRested(town, now)) {
+      town.troops = army(this.garrison(town.city));
+      if (!this.isOpen(now)) {
+        town.res = this.coffers(town.city);
+      }
+    }
+  }
+
   /** Fixes who fights and takes the defenders out of their settlement. */
   private open(battle: Battle, now: number) {
     const town = battle.town ? this.town(battle.town) : undefined;
@@ -12298,17 +12329,7 @@ export class Mundo {
     this.sieges.fights.begin(battle, now);
     if (town) {
       this.settle(town, now);
-      if (
-        !town.owner &&
-        town.city &&
-        now - town.rest > MILITIA_BACK / this.haste &&
-        !this.sieges.isBesieged(town.id)
-      ) {
-        town.troops = army(this.garrison(town.city));
-        if (!this.isOpen(now)) {
-          town.res = this.coffers(town.city);
-        }
-      }
+      this.rally(town, now);
       this.callUp(battle, town, now);
       this.summon(battle, town);
     } else if (post) {
@@ -12758,7 +12779,7 @@ export class Mundo {
       return;
     }
     // Their animals were already rounded up.
-    this.unloadArmy(there, { food });
+    this.unloadArmy(there, { dried: trip.dried, food });
     return { food, mules };
   }
 
@@ -16000,7 +16021,7 @@ export class Mundo {
           trip.food === undefined && !trip.guests
             ? undefined
             : {
-                dried: trip.dried,
+                dried: trip.dried ? true : undefined,
                 each: appetite(m.troops, trip),
                 food: trip.food,
                 guests: trip.guests,

@@ -1,5 +1,6 @@
-import type { Wares } from "../../reglas/generos.js";
+import { noWares, type Wares } from "../../reglas/generos.js";
 import type { Army } from "./artilleria";
+import { larder } from "./generos";
 import { type Kit, rule } from "./motor";
 import type { Host } from "./pueblos";
 
@@ -118,6 +119,8 @@ export interface Camp {
     allied?: number;
     /** What those of the camp, or those inside, offered last. */
     deal?: Deal & { at: number; inside: boolean };
+    /** Of their food, what is dried meat. */
+    dried?: number;
     /** What they do if nobody wants them there. */
     fights?: boolean;
     horses?: number;
@@ -166,6 +169,9 @@ type Raw<T, K extends keyof T> = Omit<T, K> & Record<K, string>;
 export const fresh = (troops: Army, tired: number) =>
   troops.map((n, k) => (k < 3 ? Math.floor(n * (1 - tired)) : n)) as Army;
 export const soldiers = (troops: number[]) => troops[0] + troops[1] + troops[2];
+/** What a camp has to eat, with the dried meat that it took from others. */
+export const pantry = ({ food, trip }: Pick<Camp, "food" | "trip">) =>
+  larder({ res: [food], wares: { stock: trip.wares ?? noWares() } });
 
 export class Sieges {
   private readonly host: Host;
