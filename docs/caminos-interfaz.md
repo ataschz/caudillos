@@ -76,6 +76,7 @@ Para cambiarle el camino a una marcha: `this.recount(march, now)` antes, guardar
 | `gate`, `sidestep`               | Alguien llega a un puesto que no lo deja pasar.                                                                                                                               |
 | `SEARCHES`, `explore`            | El límite de órdenes que buscan un camino. Una orden nueva que mande a alguien va en esa lista.                                                                               |
 | `undone(trip)`                   | El mismo viaje sin la ruta elegida, para la vuelta.                                                                                                                           |
+| `this.alliesOf(id)`              | Con quién tiene pacto. En la pantalla, `pacts.mates()`.                                                                                                                       |
 | `strangers(dueño, destino, now)` | Los pueblos que evita «Por tierra de aliados»: los conocidos con dueño que no es uno ni alguien con pacto. Entran los 300 más cercanos al destino, igual que en el navegador. |
 
 ## Quién tiene un paso

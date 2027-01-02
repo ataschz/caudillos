@@ -185,7 +185,7 @@ test("Whoever comes later takes it by fighting, and stays", async (t) => {
   await ask(1, hold(pass, 3, [5, 0, 0]));
   await wait(1, (s) => s.posts.length);
   // Nobody throws out their own people.
-  await ask(2, hold(pass, 4, [10, 0, 0]), "no lo podés atacar");
+  await ask(2, hold(pass, 4, [10, 0, 0]), "misma facción");
   await ask(0, hold(pass, 1, [20, 15, 10]));
   let state = await wait(0, (s) => s.posts.length);
   assert.equal(state.posts[0].kind, GUARD);
@@ -590,4 +590,35 @@ test("Carts with nothing but wares are not empty ones", async (t) => {
   });
   state = await wait(0, (s) => told("cerrado")(s) && still(s));
   assert.ok(got(state) < 440);
+});
+
+test("Nobody takes the empty post of whoever they may not attack", async (t) => {
+  const { ask, edit, wait } = await open(t, ford, revised);
+  await ask(1, hold(ford.pass, 3, [10, 0, 0]));
+  await wait(1, (s) => s.posts.length);
+  const shield = (until) => [
+    "UPDATE player SET shield=? WHERE id='persona-1'",
+    [until],
+  ];
+  await edit(
+    "UPDATE post SET kind=2, troops='[0,0,0]'",
+    shield(Date.now() + 3_600_000)
+  );
+  const taking = hold(ford.pass, 1, [10, 0, 0]);
+  await ask(0, taking, "no se lo podés sacar");
+  // Nor if the peace came while they were on their way.
+  await edit(shield(0));
+  await ask(0, taking);
+  await edit(signed(0, 1), [
+    "UPDATE march SET arrive=?+arrive-depart, depart=?",
+    [Date.now() + 3000, Date.now() + 3000],
+  ]);
+  let state = await wait(0, still);
+  assert.deepEqual([state.posts.length, told("ocupado")(state)], [0, true]);
+  await ask(0, taking, "Tenés un pacto");
+  // And it is there for whoever may.
+  await edit("DELETE FROM alianza");
+  await ask(0, taking);
+  state = await wait(0, (s) => s.posts.length);
+  assert.equal(state.posts[0].kind, GUARD);
 });

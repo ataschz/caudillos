@@ -19,7 +19,7 @@ Un paso sin dueño está abierto y es gratis. Lo tiene el primero que llega, de 
 
 ## Sacárselo a otro
 
-Una guardia que llega a un paso que ya tiene alguien, a 2 leguas o menos, pelea con quien lo tiene y, si gana, se queda. Si tienen un pacto o están juntos en la Coalición, si el otro tiene la protección de los recién llegados, o si es de su facción y todavía no pasaron las 72 horas de la revisión, no pelea y vuelve. El que lo tiene recibe el mismo aviso que con un ataque y puede dirigir la defensa. Quien ataca con esa protección la pierde, como en cualquier ataque.
+Una guardia que llega a un paso que ya tiene alguien, a 2 leguas o menos, pelea con quien lo tiene y, si gana, se queda. Si tienen un pacto o están juntos en la Coalición, si el otro tiene la protección de los recién llegados, o si es de su facción y todavía no pasaron las 72 horas de la revisión, no pelea y vuelve. Lo mismo vale para un puesto vacío de alguien a quien no se puede atacar: nadie se lo saca. El que lo tiene recibe el mismo aviso que con un ataque y puede dirigir la defensa. Quien ataca con esa protección la pierde, como en cualquier ataque.
 
 También sirve atacarlo como siempre: la guardia se va y la tropa vuelve a su pueblo. Y quien va de paso con la orden de pelear sigue viaje si gana.
 

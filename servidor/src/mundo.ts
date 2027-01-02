@@ -2088,7 +2088,6 @@ export class Mundo {
     }
     this.unpaved = false;
     for (const { id, leader } of this.rows<Player>("SELECT * FROM player")) {
-      const pace = (rule(12, 0, leader.faction, 0) * 1000) / this.haste;
       const towns = this.townsOf(id);
       const line = (
         from: Town | undefined,
@@ -2113,6 +2112,7 @@ export class Mundo {
             now
           )
         );
+        const pace = (carting(leader.faction, from) * 1000) / this.haste;
         const lasts = Math.round(cost * pace);
         return [
           {
@@ -3602,6 +3602,8 @@ export class Mundo {
       }
       this.score.settle(Date.now());
       this.stalls = undefined;
+      // Traitors are remembered by name.
+      this.embassy.drop();
       this.sql.exec(
         "UPDATE player SET leader=?, user=? WHERE id=?",
         JSON.stringify(caudillo),
@@ -6053,14 +6055,10 @@ export class Mundo {
       sight: eyes,
       sizes: towns.length ? undefined : this.sign(now).sizes,
       // Of those whose name they know, who broke a pact by attacking.
-      traidores: this.embassy.pacts
-        .traitors()
-        .filter(([user]) =>
-          [
-            ...live.map(({ place }) => place),
-            ...remembered.map((m) => m.what),
-          ].some((place) => place[6] === user)
-        ),
+      traidores: this.embassy.pacts.traitors([
+        ...live.map(({ place }) => place[6]),
+        ...remembered.map(({ what }) => what[6]),
+      ]),
       vetas: this.riches(id, towns, eyes, now),
       // As always, and when it was last seen: 0 now, -1 never.
       towns: [
@@ -6679,14 +6677,14 @@ export class Mundo {
     rates: number[],
     now: number
   ): undefined | Why {
+    const dismissed = this.embassy.pacts.dismissed(guest.id);
+    if (dismissed) {
+      return dismissed;
+    }
     const lender = this.player(guest.owner);
     const host = this.player(town.owner);
     if (!(lender && host && this.helps(lender, host))) {
       return "bando";
-    }
-    const dismissed = this.embassy.pacts.dismissed(guest.id);
-    if (dismissed) {
-      return dismissed;
     }
     if (offered(guest)) {
       if (!this.volunteers.isOpen(town.owner)) {
@@ -8076,6 +8074,14 @@ export class Mundo {
     );
   }
 
+  /** Whose post it is, if nobody may take it from them even while it is empty. */
+  private sheltered(player: Player, post: Post | undefined, now: number) {
+    const foe = post && this.player(post.owner);
+    return foe && foe.id !== player.id && this.isSafe(foe, player, now)
+      ? foe
+      : undefined;
+  }
+
   /** Where those who watch a pass are, as far as somebody knows. */
   private keeper(
     player: Player,
@@ -8107,6 +8113,12 @@ export class Mundo {
       const foe = this.player(held.owner);
       if (foe && this.isSafe(foe, player, now)) {
         refuse(`Ese paso ya lo tiene ${foe.user}, y no lo podés atacar.`);
+      }
+    }
+    if (!held && this.spot(player, x, y, now) === "live") {
+      const foe = this.sheltered(player, this.postAt(x, y), now);
+      if (foe) {
+        refuse(`Ese puesto es de ${foe.user}, y no se lo podés sacar.`);
       }
     }
   }
@@ -8173,9 +8185,18 @@ export class Mundo {
       return;
     }
     const there = this.postAt(march.x, march.y);
-    // While they are out there fighting for it, it is not one.
+    // While they are out there fighting for it, it is not one. Nor is that of
+    // whoever they have a pact with.
     const ruin =
-      there && !(sum(there.troops) || this.besieged(there)) ? there : undefined;
+      there &&
+      !(
+        sum(there.troops) ||
+        this.besieged(there) ||
+        this.embassy.pacts.have(player.id, there.owner) ||
+        (kind === GUARD && this.sheltered(player, there, now))
+      )
+        ? there
+        : undefined;
     if (
       this.townAt(march.x, march.y) ||
       this.church.at(march.x, march.y) ||
@@ -8250,6 +8271,9 @@ export class Mundo {
     if (player.shield > now) {
       this.storeHero({ ...player, shield: now }, now);
     }
+    // As in any attack, nobody has people with whoever they fight.
+    this.recallFrom(player.id, foe.id, "ataque", now);
+    this.recallFrom(foe.id, player.id, "ataque", now);
     const { kind, name, play, trip, x, y } = march;
     this.besiege({ ...march, x: held.x, y: held.y }, undefined, now, {
       kind,
@@ -8977,13 +9001,18 @@ export class Mundo {
     };
   }
 
+  /** Those whose land is as good as one's own: whoever has a pact with somebody. */
+  private alliesOf(owner: string): ReadonlySet<string> {
+    return new Set(this.embassy.pacts.of(owner).map(({ who }) => who));
+  }
+
   /** Places that somebody knows of people who are neither theirs nor allies. */
   private strangers(
     owner: string,
     goal: { x: number; y: number },
     now: number
   ): Spot[] {
-    const friends = new Set(this.embassy.pacts.of(owner).map((p) => p.who));
+    const friends = this.alliesOf(owner);
     const towns = this.townsOf(owner);
     const { knows } = this.gazetteer(this.player(owner), towns, now);
     const spots = this.atlas(now).towns.flatMap(({ owner: whose, place }) => {
@@ -9860,12 +9889,16 @@ export class Mundo {
   }
 
   /** A pact is kept also with those who are out of sight, if one remembers that
-   * the place is theirs. */
+   * the place is theirs. So is the peace of a faction until the revision opens,
+   * or an army could leave before and get there afterwards. */
   private honour(player: Player, x: number, y: number, now: number) {
     const foe = this.believed(player, x, y, now);
     const pact = foe && this.embassy.pacts.forbids("ataque", player, foe);
     if (pact) {
       refuse(pact);
+    }
+    if (foe && this.bond(player, foe, now) === "faccion") {
+      refuse(`${foe.user} es de tu misma facción.`);
     }
   }
 
@@ -10868,12 +10901,7 @@ export class Mundo {
         const [one, other] = [this.player(a), this.player(b)];
         return Boolean(one && other && this.helps(one, other));
       },
-      makes: (owner) => {
-        const player = this.player(owner);
-        return sum(
-          this.townsOf(owner).map((t) => sum(this.tilled(t, player).gives))
-        );
-      },
+      makes: (owner) => this.made(owner),
       names: GOOD_NAMES,
       player: (id) => this.player(id),
       refuse,
@@ -10913,6 +10941,14 @@ export class Mundo {
 
   // Pacts -----------------------------------------------------------------------
 
+  /** What the towns of somebody make in an hour, of everything. */
+  private made(owner: string) {
+    const player = this.player(owner);
+    return sum(
+      this.townsOf(owner).map((t) => sum(this.tilled(t, player).gives))
+    );
+  }
+
   /** What pacts need from the rest of the world. */
   private envoys(host: Host) {
     return new Embassy<Town>(
@@ -10934,6 +10970,7 @@ export class Mundo {
           ];
         },
         live: (town, now) => this.live(town, now),
+        makes: (owner) => this.made(owner),
         part: (a, b, now) => {
           this.recallFrom(a, b, "pacto", now);
           this.recallFrom(b, a, "pacto", now);
@@ -11808,13 +11845,6 @@ export class Mundo {
     }
     const band = target ? 0 : this.bandAt(march.x, march.y, now, player.id);
     const post = target ? undefined : this.postAt(march.x, march.y);
-    if (post && !sum(post.troops) && !this.besieged(post)) {
-      // Nobody is left to defend it, so they set it on fire.
-      this.dropPost(post, now);
-      this.report(player.id, now, { kind: "quemado", place: post.name });
-      this.goHome(player, march, march.troops, march.loot, now);
-      return;
-    }
     if (!(target || band || post)) {
       this.report(player.id, now, { kind: "vacio", x: march.x, y: march.y });
       this.goHome(player, march, march.troops, march.loot, now);
@@ -11835,8 +11865,16 @@ export class Mundo {
       return;
     }
     if (foe) {
-      // Nobody attacks a town from inside.
+      // Nobody attacks a town from inside, nor whoever is defending them.
       this.recallFrom(player.id, foe.id, "ataque", now);
+      this.recallFrom(foe.id, player.id, "ataque", now);
+    }
+    if (post && !sum(post.troops) && !this.besieged(post)) {
+      // Nobody is left to defend it, so they set it on fire.
+      this.dropPost(post, now);
+      this.report(player.id, now, { kind: "quemado", place: post.name });
+      this.goHome(player, march, march.troops, march.loot, now);
+      return;
     }
     if (!this.isWorthy(march.troops[GUNS], target)) {
       this.report(player.id, now, { kind: "sincanones", place: target?.name });
@@ -15690,7 +15728,7 @@ export class Mundo {
       auxilio: player && this.quarters(id, towns, now),
       apoyo:
         player &&
-        this.support.view(id, sum(towns.map((t) => sum(t.gives))), now),
+        this.support.view(player, sum(towns.map((t) => sum(t.gives))), now),
       battles,
       // Everybody hears what goes on in the cities.
       ciudades: this.fortunes.view(id),

@@ -939,7 +939,20 @@ test("Cuando abandonás un pueblo se levanta la guardia de ese lugar", async (t)
 });
 
 test("Perder un chasqui no anula la denuncia que mandó el otro caudillo", async (t) => {
-  const { ask, edit } = await open(t, [], 73, [pair]);
+  // Each of them knows where the other one lives, or nobody would ride.
+  const met = (who, id, [x, y], user, faction) => {
+    const what = [id, x, y, 0, faction, `Pueblo ${id}`, user, 10, 0];
+    const towns = { [`${x},${y}`]: { at: Date.now(), what } };
+    return [
+      "INSERT OR REPLACE INTO known (owner,data) VALUES (?,?)",
+      [who, JSON.stringify({ news: [], posts: {}, towns })],
+    ];
+  };
+  const { ask, edit } = await open(t, [], 73, [
+    pair,
+    met("persona-1", 4, far, "Persona2", 4),
+    met("persona-2", 2, b, "Persona1", 3),
+  ]);
   const first = await ask(1, {
     op: "pactar",
     que: "denunciar",
