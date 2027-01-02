@@ -75,6 +75,7 @@ las horas que pasan. Sin `--dias` juega hasta el final de la temporada.
 | `--conducta archivo` | Suma una conducta que no está en la carpeta |
 | `--revision FECHA` | Desde cuándo vale la revisión general (`DOMINIOS_REVISION`), o `copia` para que empiece con la copia |
 | `--ritmo` | La gente de la copia entra tan seguido como entró de verdad, no deja de jugar y no llega nadie |
+| `--freno X` | Prueba una forma de que tener muchos pueblos cueste más. Está en «Tener muchos pueblos» |
 | `--guardar` | Deja el mundo para abrirlo después en el navegador |
 | `--detalle` | Suma cuánto tardó cada orden |
 | `--exacto` | Sin los atajos de velocidad, para comprobar que dan lo mismo |
@@ -99,7 +100,8 @@ en la copia se les da la clase según los minutos que jugaron.
 Todos construyen, mejoran, entrenan, conchaban y cuidan la comida. Encima, cada uno
 saca por sorteo sus **conductas**, que están en `simulacion/conductas/`: saquea,
 ataca ciudades, comercia, funda, cobra peaje, socorre a un amigo, espía, pacta, vive de los
-géneros, hace obras mayores, sitia pueblos ajenos y se defiende de los sitios.
+géneros, hace obras mayores, sitia pueblos ajenos, se defiende de los sitios y deja
+guarnición en los otros pueblos que tiene.
 
 Una conducta que usa una orden que el servidor todavía no tiene queda afuera sola, y
 el informe lo dice. Cuando esa pieza se una, entra sola.
@@ -239,7 +241,9 @@ node simulacion/dedicado.mjs --revision --perfiles --parte 8 --por-hora 6 --nomb
 node simulacion/dedicado.mjs --salidas revision,hora6
 ```
 
-`--salidas` muestra solo lo que cambia de una a otra entre los días 41 y 85.
+`--salidas` muestra solo lo que cambia de una a otra entre los días 41 y 85. `--primero a,b`
+hace que empiecen por las obras mayores de esos edificios, por su número, para saber si
+conviene.
 
 ## Cuánto aguanta un pueblo sitiado
 
@@ -271,8 +275,34 @@ guerra como gasto»: las mismas cuentas, de los que sitian al lado de los que no
 Con `--mulas`, `sitios.mjs` dice cuántas mulas pide un sitio según la distancia y el pueblo, y
 cuánto se tarda en criarlas. Con `--copia` cuenta además cuántas tienen hoy los pueblos.
 
+Con `--trato` comprueba que la gente inventada sabe negociar: en un pueblo cerrado, con la
+lealtad en 40 y sin comida, uno de los dos ofrece un tributo y el otro contesta.
+
 El informe dice cuántos pueblos cambian de dueño, cuántos sitios se levantan, cuánta tropa
 pierde quien sitia, quiénes quedan sin nada cada semana y qué tiene el que más juntó.
+
+### Tener muchos pueblos
+
+`simulacion/frenos.mjs` prueba formas de que juntar pueblos cueste más, sin tocar las reglas.
+El primer pueblo de cada uno nunca cambia, y las ciudades históricas tampoco.
+
+| `--freno` | Qué prueba |
+| --- | --- |
+| `nada` | El juego como está, para comparar |
+| `lealtad` | Un pueblo de más produce en proporción a su lealtad. Con menos de 30 y sin su guarnición, a las 48 horas se subleva solo |
+| `guardia` | Sin su guarnición pierde medio punto de lealtad por hora, como con un cerco abierto |
+| `peso` | La lealtad de todos los pueblos de más cae más rápido: la mitad más por cada uno desde el tercero |
+| `junto` | Cada pueblo de más les quita 10 puntos a todos los otros, sin tope, y además vale `lealtad` |
+
+```sh
+node simulacion/temporada.mjs --copia --parte 3 --dias 24 --llegan 0 --revision copia --freno nada --nombre hoy
+node simulacion/temporada.mjs --copia --parte 3 --dias 24 --llegan 0 --revision copia --freno junto --nombre junto
+node simulacion/informe.mjs hoy junto
+```
+
+El informe suma «Tener muchos pueblos»: cuántos juntan los diez que más toman, cómo los
+pierden, cuánto producen y cuántos puntos sacan los que tienen uno, justo dos, o tres o más.
+Quién deja guarnición afuera se sortea, para comparar al que cuida con el que no.
 
 ## El ensayo del día del cambio
 
