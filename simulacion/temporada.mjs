@@ -12,7 +12,8 @@
 // --llegan N      how many arrive on day 5 (60); each day there are fewer
 // --sin a,b       without those conducts; --con a,b only with those
 // --conducta F    one more conduct, from a file that is not in conductas
-// --revision T    from when the general revision counts (DOMINIOS_REVISION)
+// --revision T    from when the general revision counts (DOMINIOS_REVISION), or
+//                 "copia" for the moment in which the copy was made
 // --nombre X      how to call it in the report
 // --ritmo         those of the copy come in as often as they really did, they do
 //                 not stop playing and nobody else arrives
@@ -102,8 +103,12 @@ const anyKind = () => {
   return kinds.find((k) => (n -= CLASSES[k].n) < 0) ?? "casual";
 };
 
-const env = {
-  ...(value("revision") && { DOMINIOS_REVISION: value("revision") }),
+const begins = value("revision");
+const env = begins && {
+  DOMINIOS_REVISION:
+    begins === "copia"
+      ? new Date(copy?.at ?? Date.UTC(2027, 0, 2, 12)).toISOString()
+      : begins,
 };
 for (const end of ["", "-journal"]) rmSync(file + end, { force: true });
 const from = copy?.at ?? Date.UTC(2027, 0, 2, 12);
