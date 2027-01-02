@@ -1,5 +1,6 @@
 import { workAt } from "../../reglas/lugares.js";
 import { tradeAt } from "../../reglas/negocios.js";
+import type { Mood } from "./lealtad";
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
 
@@ -33,6 +34,9 @@ export interface Aim {
 export interface Picture {
   /** Between how many and how many soldiers. A zero is no end. */
   guardia?: [number, number];
+  /** How loyal it is: to a guest the number, and to a spy whether it is low, 0,
+   * middling, 1, or high, 2. */
+  lealtad?: number;
   negocios?: number[] | [number, number][];
   obras?: number[] | [number, number][];
   /** With whom they heard that the owner has a pact. */
@@ -43,11 +47,16 @@ export interface Picture {
 interface Place {
   land: number[];
   levels: number[];
+  mood: Mood;
   shops: number[];
 }
 
 /** Works and shops that are standing, with their levels. */
-const standing = ({ land, levels, shops }: Place) => {
+const standing = ({
+  land,
+  levels,
+  shops,
+}: Pick<Place, "land" | "levels" | "shops">) => {
   const built = levels.flatMap((level, n) =>
     level ? [{ level, trade: tradeAt(shops, n), work: workAt(n, land) }] : []
   );
@@ -77,11 +86,16 @@ export function spyOn(
   const { negocios, obras } = standing(town);
   return {
     guardia: [rule(442, riders, guard, 0), rule(442, riders, guard, 1)],
+    lealtad:
+      town.mood.value === undefined ? undefined : rule(505, town.mood.value),
     negocios: kinds(negocios),
     obras: kinds(obras),
   };
 }
-export const visitTo = (town: Place): Picture => standing(town);
+export const visitTo = (town: Place): Picture => ({
+  ...standing(town),
+  lealtad: town.mood.value,
+});
 
 export class Glances {
   private readonly host: Host;

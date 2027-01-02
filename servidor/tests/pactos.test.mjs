@@ -85,8 +85,9 @@ describe("Pacts", { concurrency: 4 }, () => {
     const told = await wait(1, (s) => s.pactos.recibidas.length);
     const [letter] = told.pactos.recibidas;
     assert.equal(heard(told, "propuesta")[0].propuesta, letter.id);
-    // An army that was already on its way turns round. It left in a slower world.
-    await edit([], 1);
+    // An army that was already on its way turns round. It left in a slower world,
+    // where the letter does not grow old while a busy computer gets there.
+    await edit([["UPDATE propuesta SET until=?", [Date.now() + HOUR]]], 1);
     await attack(THEIRS);
     const pacted = await pact(1, { id: letter.id, que: "aceptar" });
     assert.equal(pacted.pactos.vigentes[0].user, "Persona0");
@@ -125,7 +126,10 @@ describe("Pacts", { concurrency: 4 }, () => {
       y: THEIRS[1],
     };
     await ask(0, help, "ningún pueblo de tu facción ni de alguien");
-    await edit(["UPDATE town SET res='[900,0,0,0,0]' WHERE id=2"]);
+    // Nobody cuts wood there, so there is always room for what is sent.
+    await edit([
+      "UPDATE town SET res='[900,0,0,0,0]', levels=json_set(levels,'$[1]',0) WHERE id=2",
+    ]);
     await ask(1, { n: 500, op: "pedir", town: 2, what: 1 });
     const key = (await look(1)).apoyo.open[0].id;
     await ask(0, { n: 100, op: "apoyar", pedido: key, town: 1 }, "ya no está");
