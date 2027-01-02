@@ -23,6 +23,7 @@ Al fundar elegís un bando y queda para toda la temporada. Te da una ventaja, de
 1. Si querés crecer tranquilo, mirá las que dan recursos. Si querés pelear, las que dan tropa.
 2. Si jugás con amigos, elijan la misma: así arrancan en la misma tierra.
 3. Fijate cuántos tiene cada una. Con menos gente hay más lugar.
+4. Elegila antes de fundar tu primer pueblo. {ir faccion}
 
 ## Números
 
