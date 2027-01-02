@@ -526,7 +526,7 @@ function valley([x, y]) {
       free(half) &&
       !cells.some((c) => rule(600, ...c)) &&
       Math.min(...[to, [x, y], ford.lair].map((c) => reach(c, half))) > 3 &&
-      closest(way([x, y], to, [], 2, [half]).cells, half) > 2
+      closest(way([x, y], to, [], 2, [half, ford.lair]).cells, half) > 2
     ) {
       return { half, to };
     }
