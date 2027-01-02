@@ -1,6 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
 import { branded, diplomacy, idle, objection, route } from "../src/pactos.js";
 
@@ -110,14 +110,14 @@ test("Con un pacto no se ataca sin decir antes que se rompe la palabra", () => {
   const calm = board({ ...open, pactos });
   const said = calm.gate("Beto", 3, () => "ATAQUE");
   assert.match(said, /Tienen un pacto/);
-  assert.match(said, /data-pact="traicion" data-user="Beto"/);
+  assert.match(said, /data-bond="traicion" data-user="Beto"/);
   assert.ok(!said.includes("ATAQUE"));
   assert.deepEqual(calm.betrayal(), {});
-  assert.equal(calm.press({ pact: "traicion", user: "Beto" }), null);
+  assert.equal(calm.press({ bond: "traicion", user: "Beto" }), null);
   const sure = calm.gate("Beto", 3, () => "ATAQUE");
   assert.match(sure, /Vas a traicionar a Beto.*a la vista de todos.*ATAQUE/s);
   assert.deepEqual(calm.betrayal(), { traicion: true });
-  calm.press({ pact: "no" });
+  calm.press({ bond: "no" });
   assert.deepEqual(calm.betrayal(), {});
 });
 
@@ -132,12 +132,12 @@ test("Si otra cosa también los une, romper el pacto no alcanza", () => {
 
 test("Se propone desde la ficha, con tributo o sin él", () => {
   const { card, draft, press } = board({ ...begun, pactos: PACTS });
-  assert.match(card("Beto"), /data-pact="proponer" data-user="Beto"/);
-  press({ pact: "proponer", user: "Beto" });
+  assert.match(card("Beto"), /data-bond="proponer" data-user="Beto"/);
+  press({ bond: "proponer", user: "Beto" });
   assert.match(card("Beto"), /llega en 60 s/);
   assert.match(card("Beto"), /48 horas para contestar/);
   assert.ok(!/Se descuenta cada hora/.test(card("Beto")));
-  const [order] = press({ pact: "mandar", parte: "0", user: "Beto" });
+  const [order] = press({ bond: "mandar", parte: "0", user: "Beto" });
   assert.deepEqual(order, {
     op: "pactar",
     parte: undefined,
@@ -148,7 +148,7 @@ test("Se propone desde la ficha, con tributo o sin él", () => {
   draft.parte = 2;
   assert.match(card("Beto"), /Se descuenta cada hora.*data-parte="2"/s);
   assert.equal(
-    press({ pact: "mandar", parte: "2", user: "Beto" })[0].parte,
+    press({ bond: "mandar", parte: "2", user: "Beto" })[0].parte,
     0.2,
   );
   // The other towns go on as they were.
@@ -240,7 +240,7 @@ test("El panel junta lo que tienen, lo que les proponen y los avisos", () => {
   assert.match(all, /1 de 12/);
   assert.match(all, /&lt;Ceferina> te pide protección/);
   assert.match(all, /Rompió 2 pactos atacando/);
-  assert.match(all, /data-pact="aceptar" data-id="9"/);
+  assert.match(all, /data-bond="aceptar" data-id="9"/);
   assert.match(all, /Malo marcha hacia Los Talas.*data-post="5,0"/s);
   assert.ok(!all.includes("Ido"));
   assert.match(all, /Le pagás el 10 % de tu producción/);
@@ -254,10 +254,10 @@ test("El panel junta lo que tienen, lo que les proponen y los avisos", () => {
 test("Terminar un pacto pregunta antes, y avisa que alguien lo lleva", () => {
   const pactos = { ...PACTS, vigentes: [mate("Beto")] };
   const { panel, press } = board({ ...begun, pactos });
-  assert.ok(!/data-pact="denunciar"/.test(panel()));
-  press({ pact: "denuncia", user: "Beto" });
-  assert.match(panel(), /se entera antes.*data-pact="denunciar"/s);
-  assert.deepEqual(press({ pact: "denunciar", user: "Beto" })[0], {
+  assert.ok(!/data-bond="denunciar"/.test(panel()));
+  press({ bond: "denuncia", user: "Beto" });
+  assert.match(panel(), /se entera antes.*data-bond="denunciar"/s);
+  assert.deepEqual(press({ bond: "denunciar", user: "Beto" })[0], {
     op: "pactar",
     que: "denunciar",
     user: "Beto",
@@ -272,7 +272,7 @@ test("Terminar un pacto pregunta antes, y avisa que alguien lo lleva", () => {
 test("La protección se le pide a uno fuerte de cerca, siempre con tributo", () => {
   const { draft, learn, panel, press } = board({ ...begun, pactos: PACTS });
   assert.ok(!/A quién pedirle/.test(panel()));
-  press({ pact: "amparo" });
+  press({ bond: "amparo" });
   assert.match(panel(), /Buscando quién hay cerca/);
   learn({
     pactos: { protectores: [{ bulk: 50, faction: 1, far: 12, user: "Beto" }] },
@@ -280,7 +280,7 @@ test("La protección se le pide a uno fuerte de cerca, siempre con tributo", () 
   // What comes later without them does not take them away.
   learn({ pactos: {} });
   assert.match(panel(), /a 60 leguas o menos.*Beto.*a 12 leguas/s);
-  press({ pact: "proponer", user: "Beto" });
+  press({ bond: "proponer", user: "Beto" });
   assert.ok(draft.amparo);
   assert.match(panel(), /value="1" checked/);
   assert.ok(!panel().includes("Sin tributo"));
@@ -317,4 +317,20 @@ test("Cada parte dice qué pasó, y el que propone se contesta ahí mismo", () =
   assert.match(detail({ ...offer, propuesta: 4 }), /20 %.*data-id="4"/s);
   assert.match(detail({ ...offer, propuesta: 5 }), /Ya no espera respuesta/);
   assert.equal(headline({ kind: "batalla" }), undefined);
+});
+
+test("Los botones de los pactos no se confunden con los de otros paneles", () => {
+  // All panels share one handler, which tells them apart by this word alone.
+  const from = new URL("../src/", import.meta.url),
+    users = readdirSync(from).filter(
+      (f) =>
+        f.endsWith(".js") &&
+        readFileSync(new URL(f, from), "utf8").includes("data-bond="),
+    ),
+    desk = readFileSync(new URL("mundo.js", from), "utf8");
+  assert.deepEqual(users, ["pactos.js"]);
+  assert.match(desk, /else if \(d\.bond\) \{[^]{0,120}pacts\.press\(d\)/);
+  assert.ok(
+    !/data-pact=/.test(readFileSync(new URL("pactos.js", from), "utf8")),
+  );
 });
