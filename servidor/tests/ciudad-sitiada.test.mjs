@@ -106,25 +106,15 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
   assert.equal(caught.cercos[0].camps[0].loot[1], 200);
   const own = await until(1, (s) => !s.marches.length, 20);
   assert.ok(told(own, "capturado"));
-  // Half of the chasquis get through a closed circle.
-  for (let n = 0; n < 8; n++) {
-    const state = await ask(1, call);
-    if (!state.cercos[0].pide) {
-      break;
-    }
-    await sleep(HOUR * 1.1);
+  const sent = await ask(1, call);
+  assert.ok(told(sent, "pedido") && !sent.cercos[0].pide);
+  // One at a time to each friend. It gets there half way through its trip.
+  const rider = sent.marches.find((m) => m.carta);
+  if (rider && (rider.depart + rider.arrive) / 2 > Date.now() + 500) {
+    await ask(1, call, "Ya va un chasqui");
   }
-  const sent = await ask(1);
-  assert.ok(told(sent, "pedido") || told(sent, "atrapado"));
-  if (told(sent, "pedido")) {
-    // One at a time to each friend. It gets there half way through its trip.
-    const rider = sent.marches.find((m) => m.carta);
-    if (rider && (rider.depart + rider.arrive) / 2 > Date.now() + 500) {
-      await ask(1, call, "Ya va un chasqui");
-    }
-    const friend = await until(2, (s) => told(s, "auxilio"), 30);
-    assert.equal(told(friend, "auxilio").parte.afuera, 170);
-  }
+  const friend = await until(2, (s) => told(s, "auxilio"), 30);
+  assert.equal(told(friend, "auxilio").parte.afuera, 170);
   const { food } = (await ask(0)).cercos[0].camps[0].viveres;
   await ask(0, { camp: id, food: 500, op: "cerco", que: "vianda", town: 1 });
   await until(0, (s) => told(s, "vianda"), 20);

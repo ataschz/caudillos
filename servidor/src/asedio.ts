@@ -683,8 +683,7 @@ export class Asedio {
       return !hasRisen && this.breakIn(player, march, town, now);
     }
     if (!isOwn || bears(march)) {
-      if (other) {
-        this.back(player, { ...march, origin: other.id }, now);
+      if (isOwn && this.redirect(player, march, town, now)) {
         return true;
       }
       this.seize(march, town, now);
@@ -699,6 +698,30 @@ export class Asedio {
       wares: undefined,
     };
     return !isOwn;
+  }
+
+  /** Carts that find a town of their owner closed go on, with all that they
+   * carry, to another one that nobody closed: the one they left from, if it is
+   * not this one. Tells whether there is any. */
+  private redirect(player: Player, march: March, town: Town, now: number) {
+    const { crew, horses, mules, spoils, wares } = march.trip;
+    const open = this.m["townsOf"](player.id).filter(
+      (t) => t.id !== town.id && !this.isShut(t.id)
+    );
+    const refuge = open.find((t) => t.id === march.origin) ?? open[0];
+    if (!refuge) {
+      return false;
+    }
+    const bales = loaded(wares, spoils);
+    const loot = wholeLoad(march.loot, { horses, mules, wares: bales });
+    this.tell(player.id, now, "desviados", town, { loot, to: refuge.name });
+    const there = { ...march, origin: refuge.id };
+    if (crew) {
+      this.back(player, there, now);
+    } else {
+      this.m["turnBack"](player, there, now);
+    }
+    return true;
   }
 
   /** Soldiers that somebody sent to help fight to go in. What was sent in peace

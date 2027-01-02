@@ -20,18 +20,19 @@ A cualquier pueblo de otro caudillo y a 22 ciudades históricas. No a quien tien
 
 Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres números (regla 551): 30, un soldado cada 3 vecinos (cada 2 en una ciudad) o una vez y media los que hay adentro. Un cañón cuenta por 6. Los campamentos con pacto suman. La muralla de adobe, que es la [obra mayor](obras-mayores.md) de la zanja, pide del 20 al 60 % más, un nivel menos por cada brecha, y deja de contar cuando no le queda ninguno.
 
-|                        | Cerco abierto                             | Cerco cerrado                                    |
-| ---------------------- | ----------------------------------------- | ------------------------------------------------ |
-| Las obras del campo    | Rinden menos, en proporción a lo cubierto | No dan nada                                      |
-| Carretas               | Pasan                                     | Las del dueño se vuelven. Las de otro se pierden |
-| Tropa que va al pueblo | Entra                                     | Pelea contra el campamento para entrar           |
-| Lealtad                | Baja hasta 0,5 por hora, y se frena en 30 | Baja 1,5 por hora, hasta 0                       |
-| Ofertas del mercado    | Siguen                                    | Se suspenden                                     |
-| Chasquis               | Pasan                                     | El que pide ayuda pasa la mitad de las veces     |
+|                        | Cerco abierto                             | Cerco cerrado                                                |
+| ---------------------- | ----------------------------------------- | ------------------------------------------------------------ |
+| Las obras del campo    | Rinden menos, en proporción a lo cubierto | No dan nada                                                  |
+| Carretas               | Pasan                                     | Las del dueño van a otro pueblo suyo. Las de otro se pierden |
+| Tropa que va al pueblo | Entra                                     | Pelea contra el campamento para entrar                       |
+| Lealtad                | Baja hasta 0,5 por hora, y se frena en 30 | Baja 1 por hora, hasta 0                                     |
+| Ofertas del mercado    | Siguen                                    | Se suspenden                                                 |
+| Chasquis               | Pasan                                     | El que pide ayuda pasa la mitad de las veces                 |
 
 - **El tasajo es comida.** El pueblo pasa hambre cuando no le queda ni alimento ni tasajo.
 - **El oficio** del pueblo trabaja en proporción a lo que no está rodeado, y con el cerco cerrado para. Los negocios siguen.
 - **El campamento junta** la mitad del alimento que pierde el campo, y nunca más de lo que come.
+- **Las carretas del dueño** que vuelven y lo encuentran cerrado siguen con toda la carga a otro pueblo suyo sin cerco, primero al que las mandó. Si no tiene ninguno, las captura el campamento. En los dos casos le llega un parte con lo que llevaban.
 - **Las carretas de otro** que llegan a un pueblo cerrado quedan para el campamento: la comida a la comida, y el resto, con los animales y los [géneros](generos.md), al botín.
 - **El chasqui atrapado** le muestra al que sitia lo que llevaba, y hay que esperar una hora para mandar otro. Vale para un pedido de ayuda, una denuncia o la propuesta de un pacto: lo que llevaba se pierde, y las dos partes se enteran.
 - **A un amigo se le pide ayuda** una vez cada 3 horas. Mientras dure el sitio, quien recibió el pedido puede mandar tropa a defender el pueblo aunque no tenga pacto ni sea de la misma facción. Cuando el sitio termina, esa tropa se vuelve sola.
@@ -41,7 +42,20 @@ Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres nú
 
 ### Cuánto aguanta
 
-La lealtad nunca baja más rápido que 1,25 puntos por hora desde que empezó el sitio, pase lo que pase. Con 60 son 48 horas; con 100, 80; con 30, 24. Un pueblo tomado hace menos de 3 días aguanta 48. Una ciudad arranca en 80 y aguanta 64, o 96 si tiene puerto (regla 563). Si el sitio se levanta, el próximo empieza la cuenta de nuevo. La iglesia suma de 4 a 12 de lealtad, así que el sitio arranca de más arriba.
+Depende de la lealtad con la que empezó el sitio y de lo que haya adentro. Son horas con el cerco cerrado desde el principio, hasta que se subleva. Después hay 24 más para recuperarlo.
+
+| Lealtad al empezar             | 100 | 80  | 60  | 30  |
+| ------------------------------ | --- | --- | --- | --- |
+| Sin comida: el mínimo          | 80  | 64  | 48  | 24  |
+| Con comida                     | 100 | 80  | 60  | 30  |
+| Con comida y un vicio          | 111 | 89  | 67  | 33  |
+| Con comida y tres vicios       | 143 | 114 | 86  | 43  |
+| Con comida y tropa de un amigo | 133 | 107 | 80  | 40  |
+| Con las tres cosas             | 190 | 152 | 114 | 57  |
+
+**El mínimo no lo acorta nada.** La lealtad nunca baja más rápido que 1,25 puntos por hora desde que empezó el sitio, pase lo que pase. Un pueblo tomado hace menos de 3 días aguanta 48 horas aunque tenga menos lealtad. Una ciudad arranca en 80, y si tiene puerto (regla 563) aguanta 96 como mínimo. Si el sitio se levanta, el próximo empieza la cuenta de nuevo. La iglesia suma de 4 a 12 de lealtad, así que el sitio arranca de más arriba.
+
+**Cuánta gente vive en el pueblo y la muralla no cambian las horas.** Solo cambian cuántos soldados hacen falta para cerrar el cerco.
 
 Además de llegar a 0, hace falta que el cerco lleve 12 horas cerrado, seguidas o no. O que hayan vencido a los defensores en un asalto y el sitio haya empezado hace 12 horas. Un pueblo que ya estaba en 0 tampoco cae antes.
 
@@ -59,7 +73,7 @@ El dueño deja dicho qué hace su guarnición cuando no está (aguantar, o salir
 
 El campamento come primero su alimento y después el tasajo, el que llevó y el que capturó. El tasajo que sobra vuelve como tasajo. También come de lo que le manden su dueño o quienes tienen pacto con él. Lo que manda otro cuenta en el tope diario de la [ayuda](auxilio.md). Sin comida se va el 10 % por hora. Se cansa: 2 % menos de fuerza cada 12 horas, hasta 20 %, y la mitad si no faltan vicios en su pueblo o si los capturó. La coca capturada cuenta solo donde le contaría a un pueblo.
 
-Puede asaltar cuando quiera, con todas las defensas del pueblo de siempre. Si los vence, la lealtad baja 25, sin pasar del mínimo de horas. Si pierde, los que quedan vuelven al campamento. Las armas de los caídos se recuperan en un asalto, y no en las peleas a campo abierto. Un asalto o una salida se anuncian y esperan a que alguien los dirija: hasta que empiezan, la tropa sigue en su lugar y pelea ahí si llega alguien. Cada campamento tiene una pelea por vez, y cada lado, una sola en espera. Lo que se anuncia después de que se cumplió el plazo de una sublevación no lo posterga. A una ciudad no la asalta la caballería sola.
+Puede asaltar cuando quiera, con todas las defensas del pueblo de siempre. Si los vence, la lealtad baja 25, sin pasar del mínimo de horas: cuanto más tarde, más adelanta la caída. Un pueblo de 60 con comida, vencido a las 40 horas, cae a las 50 y no a las 60; vencido a las 12, a las 57. Si pierde, los que quedan vuelven al campamento. Las armas de los caídos se recuperan en un asalto, y no en las peleas a campo abierto. Un asalto o una salida se anuncian y esperan a que alguien los dirija: hasta que empiezan, la tropa sigue en su lugar y pelea ahí si llega alguien. Cada campamento tiene una pelea por vez, y cada lado, una sola en espera. Lo que se anuncia después de que se cumplió el plazo de una sublevación no lo posterga. A una ciudad no la asalta la caballería sola.
 
 Si el sitiado o un tercero vencen al campamento, el sitio termina y la lealtad sube 10.
 
@@ -146,12 +160,12 @@ En partes, y al celular si los tiene prendidos: cuando empieza un sitio, cuando 
 
 La visión del mapa nunca se comparte. Cada uno sabe esto de un sitio:
 
-| Quién                                                 | Qué ve                                                                                                 |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| El dueño del pueblo                                   | La lealtad justa, la hora más temprana en que puede caer y cada campamento                             |
-| El que sitia                                          | Si la lealtad es alta, media o baja, y si el pueblo aguanta menos de un día, de uno a dos o más de dos |
-| El que tiene pacto con el sitiado, o tropa adentro    | Que hay un sitio, quién sitia, cuántos son en total y si el cerco está cerrado                         |
-| El que tiene pacto con el que sitia, y cualquier otro | Lo que ve en su mapa, y nada más                                                                       |
+| Quién                                                 | Qué ve                                                                                                           |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| El dueño del pueblo                                   | La lealtad justa, la hora más temprana en que puede caer y cada campamento                                       |
+| El que sitia                                          | Si la lealtad es alta, media o baja, y si el pueblo puede caer antes de un día, o aguanta por lo menos uno o dos |
+| El que tiene pacto con el sitiado, o tropa adentro    | Que hay un sitio, quién sitia, cuántos son en total y si el cerco está cerrado                                   |
+| El que tiene pacto con el que sitia, y cualquier otro | Lo que ve en su mapa, y nada más                                                                                 |
 
 Los que sitian juntos se cuentan entre ellos. El sitiado sabe cuántos son, pero de qué tropa solo lo sabe si un mangrullo suyo los ve. Los demás ven en el mapa quién sitia, y cuántos son solo con un mangrullo.
 

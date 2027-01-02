@@ -115,7 +115,12 @@ export async function open(
     rows,
     world: "virreinato-2",
   });
-  const bindings = { DOMINIOS_PRISA: String(rush), ...env };
+  // Nobody catches the chasquis of a closed town, unless the test wants it.
+  const bindings = {
+    DOMINIOS_CHASQUI: "pasa",
+    DOMINIOS_PRISA: String(rush),
+    ...env,
+  };
   if (since !== null) {
     bindings.DOMINIOS_REVISION = since ?? BEGAN;
   }
@@ -140,6 +145,20 @@ export async function open(
     await world.close();
     await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
     world = await wake();
+  };
+  /** So many hours go by at once for those who are besieged, one after another,
+   * as if nobody had looked. From the first time on, an hour takes an hour, so
+   * that what a busy machine takes is next to nothing. */
+  const jump = async (hours, ...queries) => {
+    bindings.DOMINIOS_PRISA = "1";
+    const ms = Math.round(hours * 3_600_000);
+    const back = (column, path) =>
+      `${column}=json_set(${column},'$.${path}',json_extract(${column},'$.${path}')-${ms})`;
+    await edit(
+      `UPDATE town SET at=at-${ms}, ${back("mood", "siege.began")} WHERE id IN (SELECT town FROM sitio)`,
+      `UPDATE sitio SET due=due-${ms}, since=since-${ms}, until=max(0,until-${ms}), ${back("state", "seen")}`,
+      ...queries
+    );
   };
   const ask = async (n, order = { op: "estado" }, refused = undefined) => {
     const { data, status } = await world.play(n, order);
@@ -190,7 +209,15 @@ export async function open(
     await edit(FEED, steady(), ...queries);
     return (await ask(n)).cercos[0];
   };
-  return { ask, camp, edit, heard, peek: (...a) => world.ask(...a), until };
+  return {
+    ask,
+    camp,
+    edit,
+    heard,
+    jump,
+    peek: (...a) => world.ask(...a),
+    until,
+  };
 }
 /** Nobody rules a town any more, as when it rose and nobody went in. */
 export const loose = (id) => {

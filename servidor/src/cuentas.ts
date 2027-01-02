@@ -54,6 +54,10 @@ export interface Bindings {
   DOMINIOS_AUTH_SECRET: string;
   DOMINIOS_BATALLA: DurableObjectNamespace;
   DOMINIOS_CHARLA: DurableObjectNamespace;
+  /** When the general revision begins, as a date. See revision.ts. */
+  /** Only for the tests: "pasa" or "cae", whether every chasqui that leaves a
+   * closed town gets through or none does. */
+  DOMINIOS_CHASQUI?: string;
   /** Takes the codes to whoever says an address. */
   DOMINIOS_CORREO?: SendEmail;
   /** Domains of thrown away addresses that are not in the list yet. */
@@ -68,7 +72,6 @@ export interface Bindings {
   DOMINIOS_MUNDO: DurableObjectNamespace;
   DOMINIOS_OWNER_ID?: string;
   DOMINIOS_PRISA?: string;
-  /** When the general revision begins, as a date. See revision.ts. */
   DOMINIOS_REVISION?: string;
   DOMINIOS_SALA: DurableObjectNamespace;
   DOMINIOS_SUERTE?: string;

@@ -290,11 +290,11 @@ export function sieges(on) {
     }</small></span><b>${fmt(s.fuerza)} de ${fmt(s.hace)}</b></div><progress class="yield" max="1" value="${s.cubierto}" aria-label="Cuánto del pueblo está rodeado"></progress>`;
   }
   const MOODS = ["baja", "media", "alta"];
-  /** What those who are not its caudillo know of how long it can take. */
+  /** What those who are not its caudillo know of how long it takes at least. */
   const LASTS = [
     "Puede aguantar menos de un día",
-    "Aguanta de uno a dos días",
-    "Aguanta más de dos días",
+    "Aguanta por lo menos un día",
+    "Aguanta por lo menos dos días",
   ];
   function spirits(s) {
     if (s.etapa !== "cerco") return "";
@@ -868,7 +868,10 @@ export function sieges(on) {
     devuelta: (p, r) =>
       `Tu tropa dejó el campamento de ${safe(r.user)} en ${p}`,
     deshecho: (p) => `Tu campamento en ${p} se deshizo`,
-    desviados: (p, r) => `Tu tropa no pudo entrar a ${p} y va a ${safe(r.to)}`,
+    desviados: (p, r) =>
+      r.loot
+        ? `Tus carretas no pudieron entrar a ${p} y van a ${safe(r.to)}`
+        : `Tu tropa no pudo entrar a ${p} y va a ${safe(r.to)}`,
     falta: (p, r) => `No entraste a ${p}: ${LACK[r.short] ?? "no te alcanzó"}`,
     golpe: (p, r) =>
       r.side
@@ -956,7 +959,10 @@ export function sieges(on) {
     devuelta: () =>
       "El sitio terminó para ellos, o ya no hay un pacto entre ustedes. Vuelven a casa.",
     deshecho: () => "Quedaban muy pocos. Vuelven a casa.",
-    desviados: () => "El cerco estaba cerrado.",
+    desviados: (r) =>
+      r.loot
+        ? "El cerco estaba cerrado. Llevan toda la carga:"
+        : "El cerco estaba cerrado.",
     falta: () => "Tu tropa vuelve. El pueblo quedó sin dueño.",
     golpe: (r) =>
       r.side

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   besiege,
-  HOUR,
   march,
   nearly,
   open,
@@ -10,11 +9,11 @@ import {
   RICH,
   RUSH,
   rule,
-  sleep,
   still,
   told,
   town,
 } from "./cerco.mjs";
+import { hamlet } from "./guardias.mjs";
 import { ways } from "./past.mjs";
 
 // A whole siege with a big river in the middle: everybody who has something to
@@ -90,7 +89,7 @@ test("A whole siege goes by the roads and the passes", async (t) => {
   const sent = await ask(0, { ...besiege(2, [170, 0, 0]), ...at(target) });
   const [army] = sent.marches;
   assert.ok(isByPass(army.route), JSON.stringify(army.route));
-  const { cost } = way(home, target);
+  const { cost } = way(home, target, [], 1);
   const least = (cost * rule(12, 2, 2, 0) * 1000) / RUSH;
   assert.ok(army.arrive - army.depart >= least - 5, `${army.arrive} ${least}`);
   await ask(
@@ -112,16 +111,10 @@ test("A whole siege goes by the roads and the passes", async (t) => {
   );
   assert.ok(all.cercos[0].cerrado);
   // A chasqui looks for help across the river, and carts bring food.
-  for (let n = 0; n < 20; n++) {
-    await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
-    const { marches } = await ask(1);
-    await sleep(HOUR * 1.1);
-    const rider = marches.find((m) => m.carta);
-    if (rider) {
-      assert.ok(isByPass(rider.route), JSON.stringify(rider.route));
-      break;
-    }
-  }
+  const plea = { op: "cerco", que: "pedir", town: 2, user: "Persona2" };
+  const { marches } = await ask(1, plea);
+  const rider = marches.find((m) => m.carta);
+  assert.ok(isByPass(rider.route), JSON.stringify(rider.route));
   await until(2, (s) => told(s, "auxilio"), 60);
   const [{ id }] = all.cercos[0].camps;
   await ask(0, { camp: id, food: 500, op: "cerco", que: "vianda", town: 1 });
@@ -199,13 +192,7 @@ async function across(t) {
   assert.ok(pass && !rule(611, ...pass), "a pass that can be closed");
   /** The chasqui of the besieged goes through, whatever they say at the pass. */
   const plead = async () => {
-    for (let n = 0; n < 20; n++) {
-      await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
-      if ((await ask(1)).marches.some((m) => m.carta)) {
-        break;
-      }
-      await sleep(HOUR * 1.1);
-    }
+    await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
     await world.until(2, (s) => told(s, "auxilio"), 90);
   };
   /** And nobody stops those who go home. */
@@ -268,7 +255,11 @@ test("A pass that is closed leaves nobody out there", async (t) => {
   const { camped, edit, leave, pass, plead, supply, until } = await across(t);
   const camp = await camped();
   await supply(camp);
-  await edit(guard(pass, [-1, -1]));
+  // They would go by another pass, if they had not been told to come back.
+  await edit(guard(pass, [-1, -1]), [
+    "UPDATE march SET trip=json_set(trip,'$.way',json(?))",
+    [JSON.stringify({ shut: "volver" })],
+  ]);
   // Neither more soldiers nor carts get through, and they all come back.
   const all = await until(0, (s) => !s.marches.length, 120);
   const turned = all.reports.filter((r) => r.kind === "cerrado");
@@ -279,11 +270,40 @@ test("A pass that is closed leaves nobody out there", async (t) => {
   );
   assert.ok(!(told(all, "vianda") || told(all, "sumados")));
   assert.equal(all.cercos[0].camps[0].id, camp);
+  // The besieged hold on, however long it took until here.
+  await edit(nearly(2, 95));
   // Unless they were told to fight their way, and then they still know what for.
   await supply(camp, { paso: "fuerza" });
   await until(0, (s) => count(s, "batalla") && told(s, "sumados"), 120);
-  await edit(guard(pass, [-1, -1]));
+  await edit(guard(pass, [-1, -1]), nearly(2, 95));
   await plead();
   await until(0, (s) => !s.marches.length, 120);
   await leave(camp);
+});
+
+test("A closed pass stops nothing that does not cross it", async (t) => {
+  // The besieged live two cells away, on the same bank as everybody else.
+  const place = hamlet();
+  const { ask, camp, edit, until } = await open(t, {
+    factions: [2, 3, 1, 1],
+    rows: [
+      town(1, 0, [400, 20, 0, 0], { ...RICH, ...at(place.from) }),
+      town(2, 1, [30, 0, 0, 0], { ...RICH, ...at(place.far) }),
+      town(5, 3, [30, 0, 0, 0], { ...at(place.lair) }),
+    ],
+  });
+  await edit(guard(place.pass, [-1, -1]));
+  const army = { ...besiege(2, [170, 0, 0]), ...at(place.far) };
+  await camp(0, army);
+  const [{ id }] = (await ask(0)).cercos[0].camps;
+  await ask(0, { camp: id, food: 500, op: "cerco", que: "vianda", town: 1 });
+  await ask(0, { ...army, troops: [60, 0, 0] });
+  const all = await until(
+    0,
+    (s) => told(s, "vianda") && told(s, "sumados") && !s.marches.length,
+    120
+  );
+  for (const kind of ["cerrado", "desvio", "peaje"]) {
+    assert.equal(count(all, kind), 0, kind);
+  }
 });

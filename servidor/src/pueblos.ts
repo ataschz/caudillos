@@ -153,7 +153,8 @@ export function cutOff(
   from: Place,
   /** Milliseconds for each cell of open ground. */
   pace: number,
-  now: number
+  now: number,
+  who: number
 ) {
   const lasts = prey.arrive - now;
   for (let n = 1; n <= 12; n++) {
@@ -164,7 +165,7 @@ export function cutOff(
     if (now + apart({ x, y }, from) * 0.7 * pace > t) {
       continue;
     }
-    const { cost } = travel([from.x, from.y], [x, y]);
+    const { cost } = travel([from.x, from.y], [x, y], { who });
     if (cost && now + cost * pace <= t) {
       return { cost, t, x, y };
     }

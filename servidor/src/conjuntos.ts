@@ -51,8 +51,8 @@ export function together(rows: Shared[], pacts: Signed[]) {
       .map(({ a, b, pact, siege, since, tribute }) => ({
         between: [names.get(a), names.get(b)],
         pact,
-        siege,
         since,
+        ...(siege ? { siege } : {}),
         tribute: tribute && { ...tribute, payer: names.get(tribute.payer) },
       })),
     people,

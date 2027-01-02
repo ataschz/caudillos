@@ -80,7 +80,8 @@ test("Those inside see how many camp there, and a mangrullo what they are", asyn
 });
 
 test("A proposal that leaves a closed town may be read by those outside", async (t) => {
-  const { ask, camp, edit } = await open(t, {
+  const { ask, camp } = await open(t, {
+    env: { DOMINIOS_CHASQUI: "cae" },
     rows: THREE,
     // Those outside only look out for an hour.
     rush: RUSH / 20,
@@ -93,18 +94,7 @@ test("A proposal that leaves a closed town may be read by those outside", async 
     town: 2,
     user: "Persona2",
   };
-  let state;
-  // Half of them get through, and then it is as if nobody had gone.
-  for (let n = 0; n < 12 && !(state && told(state, "atrapado")); n++) {
-    if (state) {
-      await edit(
-        "DELETE FROM propuesta",
-        "DELETE FROM march WHERE owner='persona-1'",
-        still(2, 60)
-      );
-    }
-    state = await ask(1, propose);
-  }
+  const state = await ask(1, propose);
   await ask(1, propose, "están atentos");
   assert.equal(told(state, "atrapado").user, "Persona2");
   assert.deepEqual(state.pactos.mandadas, [], "it got lost");

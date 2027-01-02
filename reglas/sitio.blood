@@ -13,8 +13,9 @@ const AROUND: f64 = 3.0
 const CITY_AROUND: f64 = 2.0
 const OUTNUMBER: f64 = 1.5
 /// Points of loyalty in a real hour, with the circle closed and open, and how
-/// low an open one can take it.
-const TIGHT: f64 = 1.5
+/// low an open one can take it. A closed one is slower than STEADFAST, the most
+/// that loyalty can fall, so that food, friends and vices count for something.
+const TIGHT: f64 = 1.0
 const OPENED: f64 = 0.5
 const OPENED_BOTTOM: f64 = 30.0
 /// What friends inside leave of that, what each vice takes off, and how many
@@ -127,11 +128,26 @@ test "A circle needs the most of three numbers" {
 }
 test "Only a closed circle takes a town, and friends and food hold it back" {
     assert siege_grip(1.0,1.0,0.0,0.0,0.0) == TIGHT && siege_grip(0.5,0.0,0.0,0.0,0.0) == 0.25
-    assert siege_grip(1.0,1.0,1.0,0.0,0.0) == 1.125 && siege_grip(1.0,1.0,0.0,0.0,1.0) == 3.0
+    assert siege_grip(1.0,1.0,1.0,0.0,0.0) == 0.75 && siege_grip(1.0,1.0,0.0,0.0,1.0) == 2.0
     assert siege_grip(1.0,1.0,0.0,3.0,0.0) < siege_grip(1.0,1.0,0.0,1.0,0.0)
     // An open one never does more than half a point, even with no food inside.
     for n in 0..11u64 { assert siege_grip(n.to_f64()/10.0,0.0,0.0,0.0,0.0) <= OPENED }
     assert sieges(555,0.0,0.0,0.0,0.0,0.0) == 30.0 && sieges(555,1.0,0.0,0.0,0.0,0.0) == 0.0
+}
+test "A town with food holds out for longer than a hungry one" {
+    // Loyalty, friends inside, vices, hungry, and real hours closed from the
+    // beginning: what the circle takes, and never faster than `holdout` allows.
+    let cases: [f64; 75] = [
+        100.0,0.0,0.0,0.0,100.0, 60.0,0.0,0.0,0.0,60.0, 30.0,0.0,0.0,0.0,30.0,
+        100.0,0.0,0.0,1.0,80.0, 60.0,0.0,0.0,1.0,48.0, 30.0,0.0,0.0,1.0,24.0,
+        100.0,1.0,0.0,0.0,133.3, 60.0,1.0,0.0,0.0,80.0, 30.0,1.0,0.0,0.0,40.0,
+        100.0,0.0,3.0,0.0,142.9, 60.0,0.0,3.0,0.0,85.7, 30.0,0.0,3.0,0.0,42.9,
+        60.0,1.0,0.0,1.0,48.0, PROUD,0.0,0.0,0.0,80.0, PROUD,0.0,0.0,1.0,64.0]
+    for n in 0..15u64 {
+        let c = n*5
+        let falls = std.num.min(STEADFAST,siege_grip(1.0,1.0,cases[c+1],cases[c+2],cases[c+3]))
+        assert std.f64.abs(cases[c]/falls-cases[c+4]) < 0.05
+    }
 }
 test "A camp gets tired little by little, and never more than a fifth" {
     assert weariness(11.9,0.0) == 0.0 && weariness(12.0,0.0) == WEARY && std.f64.abs(weariness(60.0,0.0)-0.1) < DUST

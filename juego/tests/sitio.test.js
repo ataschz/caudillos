@@ -588,8 +588,8 @@ test("Solo el dueño sabe a qué hora cae; los demás, más o menos", () => {
       }).panel(9),
     );
   assert.match(far(0), /menos de un día/);
-  assert.match(far(1), /de uno a dos días/);
-  assert.match(far(2), /más de dos días/);
+  assert.match(far(1), /por lo menos un día/);
+  assert.match(far(2), /por lo menos dos días/);
 });
 
 test("Un trato con uno avisa si otro se queda, antes y después", () => {

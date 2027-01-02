@@ -57,15 +57,17 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 | Por cada soldado de adentro         | {regla(565, 2)}               |
 | Un cañón cuenta por                 | {regla(550, 1)}               |
 
-| Qué cambia           | Con el cerco abierto                                                       | Con el cerco cerrado                                  |
-| -------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------- |
-| El campo             | Rinde menos, según cuánto esté rodeado                                     | No entra nada                                         |
-| Carretas y refuerzos | Pasan                                                                      | No pasan, o pelean para entrar                        |
-| La lealtad, por hora | Baja hasta {regla(565, 4) \| por hora fija}, y se frena en {regla(565, 5)} | Baja {regla(565, 3) \| por hora fija}, hasta {fijo 0} |
+| Qué cambia           | Con el cerco abierto                                                       | Con el cerco cerrado                                                                |
+| -------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| El campo             | Rinde menos, según cuánto esté rodeado                                     | No entra nada                                                                       |
+| Refuerzos            | Pasan                                                                      | Pelean para entrar                                                                  |
+| Carretas             | Pasan                                                                      | Las tuyas van a otro pueblo tuyo. Si no hay, las capturan, igual que a las de otros |
+| La lealtad, por hora | Baja hasta {regla(565, 4) \| por hora fija}, y se frena en {regla(565, 5)} | Baja {regla(565, 3) \| por hora fija}, hasta {fijo 0}                               |
 
-| Cuánto aguanta, como mínimo | Con lealtad {fijo 30}                          | Con {fijo 60}                                  | Con {fijo 100}                                  |
-| --------------------------- | ---------------------------------------------- | ---------------------------------------------- | ----------------------------------------------- |
-| Aunque lo asalten           | {30 / (60 - regla(506, 60, 1)) \| horas fijos} | {60 / (60 - regla(506, 60, 1)) \| horas fijos} | {100 / (60 - regla(506, 60, 1)) \| horas fijos} |
+| Horas con el cerco cerrado       | Con lealtad {fijo 30}                          | Con {fijo 60}                                  | Con {fijo 100}                                  |
+| -------------------------------- | ---------------------------------------------- | ---------------------------------------------- | ----------------------------------------------- |
+| Con comida                       | {30 / regla(565, 3) \| horas fijos}            | {60 / regla(565, 3) \| horas fijos}            | {100 / regla(565, 3) \| horas fijos}            |
+| Lo mínimo, sin comida o asaltado | {30 / (60 - regla(506, 60, 1)) \| horas fijos} | {60 / (60 - regla(506, 60, 1)) \| horas fijos} | {100 / (60 - regla(506, 60, 1)) \| horas fijos} |
 
 | Adentro                                            | Cuánto                                                                                                     |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |

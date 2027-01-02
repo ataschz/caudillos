@@ -16,6 +16,8 @@ import {
 // Soldiers that somebody lends to the camp of a friend: they count there and
 // eat there, they are still of whoever sent them, and have no say in the siege.
 
+/** A town that has next to nothing in its fields for those outside. */
+const BARE = { levels: [8, 0, 14, 14, 14, 14, 4, 2, 0, 6] };
 const count = (troops) => troops.reduce((a, b) => a + b, 0);
 const rows = ([host, guest], inside = 30) => [
   town(1, 0, [host, 0, 0, 0], RICH),
@@ -46,7 +48,9 @@ async function together(t, sizes, [host, guest], inside) {
 
 test("Soldiers lent to a camp count and eat there, and are still theirs", async (t) => {
   const { ask, camp, edit, peek, until } = await open(t, {
-    rows: rows([100, 60]),
+    rows: rows([100, 60]).map((row) =>
+      row[1].id === 2 ? town(2, 1, [30, 0, 0, 0], BARE) : row
+    ),
   });
   const siege = await camp(0, besiege(2, [60, 0, 0]), still(2, 90));
   const { user } = siege.camps[0];
@@ -81,7 +85,7 @@ test("Soldiers lent to a camp count and eat there, and are still theirs", async 
   const since = Date.now() - hours * 3_600_000;
   await edit(
     `UPDATE campamento SET at=${since}`,
-    "UPDATE sitio SET due=0",
+    `UPDATE sitio SET due=${Date.now()}`,
     still(2, 90)
   );
   await ask(0);

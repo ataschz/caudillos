@@ -38,7 +38,14 @@ import { bookLink, PAGE_OF } from "./ayuda.js";
 import { goods, most, swap } from "./cambio.js";
 import { boxes, listing } from "./casillas.js";
 import { banner, shield } from "./caudillo.js";
-import { FEET, pathfinder, stopAt, stops, WHEELS } from "./caminos.js";
+import {
+  ANYWHERE,
+  FEET,
+  pathfinder,
+  stopAt,
+  stops,
+  WHEELS,
+} from "./caminos.js";
 import { Talk } from "./charla.js";
 import { civs, clamp, Game, safe, skills, unitName, wares } from "./game.js";
 import { dateOf, dayOf } from "./cronica.js";
@@ -722,11 +729,13 @@ export function realm({
     const way = ways(
         [t.x, t.y],
         [x, y],
-        trip.free ? { who: FEET } : lanes.voyage(trip),
+        trip.free
+          ? { who: pacts.started() ? FEET : ANYWHERE }
+          : lanes.voyage(trip),
       ),
       { seconds, slow } = walk(trip, way);
     if (slow > 1) mired.push([span(seconds), slow]);
-    heading = { x, y, route: way.route, seconds, slow };
+    heading = { ...way, x, y, seconds, slow };
     return seconds;
   };
   /** The same for soldiers, who treat the outposts as they usually do. */
@@ -1198,6 +1207,7 @@ export function realm({
       ];
     },
     pace,
+    revised: () => pacts.started(),
     seconds: (who, way) => walk(who, way).seconds,
     span,
     mates: () => pacts.mates(),
@@ -1234,6 +1244,7 @@ export function realm({
     betrayal: () => pacts.betrayal(),
     going,
     heading: () => heading,
+    revised: () => pacts.started(),
     choices: (...a) => choices(...a),
     known: () =>
       (country.posts ?? []).map(
@@ -3355,10 +3366,10 @@ export function realm({
     () => camp.raise(MANGRULLO, x, y),
   ];
   const barrier = (x, y) => [
-    ...(rule(600, x, y)
+    ...(pacts.started() && rule(600, x, y)
       ? [["guardia", "Guardia", () => camp.raise(GUARDIA, x, y)]]
       : []),
-    ...(rule(58, x, y) || rule(600, x, y)
+    ...(rule(58, x, y) || (pacts.started() && rule(600, x, y))
       ? [["puesto", "Puesto", () => camp.raise(PUESTO, x, y)]]
       : []),
   ];
@@ -3518,13 +3529,13 @@ export function realm({
       return head("", 0, "Fuera del territorio", "Acá no llega el virreinato.");
     if (
       folk.camps().some((c) => c.x === x && c.y === y) ||
-      (!rule(24, x, y) && !wiped && folk.whose(x, y))
+      (!rule(24, x, y, 1) && !wiped && folk.whose(x, y))
     )
       return folk.place(
         [x, y],
         halt + choices([scouting(x, y), lookout(x, y), ...barrier(x, y)]),
       );
-    if (!rule(24, x, y))
+    if (!rule(24, x, y, Number(!pacts.started())))
       return `${head(
         "",
         0,

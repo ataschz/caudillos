@@ -13,6 +13,7 @@ import {
   told,
   town,
 } from "./cerco.mjs";
+import { settled } from "./past.mjs";
 
 // What both sides of a siege eat: the food and the dried meat are never mixed,
 // each one comes back as what it was, and dried meat is food for everybody.
@@ -32,9 +33,10 @@ const FAR = [
   town(1, 0, [200, 0, 0, 0], { levels: [8, 7, 2, 2, 2, 14, 4, 2, 0, 6] }),
   town(5, 1, [30, 0, 0, 0], RICH),
 ];
+/** Those at home eat nothing meanwhile, however long a test takes. */
 const packed = () => [
   stock(1, bale(JERKY, 3000)),
-  `UPDATE town SET at=${Date.now()}, res=json_set(res,'$[0]',40000), herd=json_set(herd,'$.mules',900) WHERE id=1`,
+  `UPDATE town SET at=${settled()}, res=json_set(res,'$[0]',40000), herd=json_set(herd,'$.mules',900) WHERE id=1`,
 ];
 /** The food that an army leaves in the store when it comes home. */
 async function bring(until) {
