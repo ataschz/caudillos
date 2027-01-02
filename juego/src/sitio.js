@@ -331,6 +331,8 @@ export function sieges(on) {
     );
   }
   function plea(s) {
+    if (s.pide > on.now())
+      return `<p class="why">Atraparon a tu chasqui y están atentos. Podés mandar otro en ${clockTag(s.pide)}</p>`;
     return tuck("pedir", "Pedir ayuda", () => {
       const who = on
         .people(s)
@@ -343,7 +345,7 @@ export function sieges(on) {
             )
             .join(
               "",
-            )}</select></label><p>Un chasqui le lleva cuántos hay afuera, tu lealtad y tu comida.${s.cerrado ? ` Con el cerco cerrado, ${percent(1 - n(12))} de las veces lo atrapan y leen lo que lleva.` : ""}</p><button class="go">Mandar el chasqui</button>${button("ver", "Ahora no")}</form>`
+            )}</select></label><p>Un chasqui le lleva cuántos hay afuera, tu lealtad y tu comida.${s.cerrado ? ` Con el cerco cerrado, ${percent(1 - n(12))} de las veces lo atrapan, leen lo que lleva y hay que esperar ${plural(n(22), "hora", "horas")} para mandar otro.` : ""}</p><button class="go">Mandar el chasqui</button>${button("ver", "Ahora no")}</form>`
         : `<p>Todavía no conocés a nadie a quien pedirle ayuda.</p>${button("ver", "Cerrar")}`;
     });
   }

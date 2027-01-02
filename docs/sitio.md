@@ -31,7 +31,7 @@ Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres nú
 
 - **El campamento junta** la mitad del alimento que pierde el campo, y nunca más de lo que come.
 - **Las carretas de otro** que llegan a un pueblo cerrado quedan para el campamento: la comida a la comida, y el resto al botín.
-- **El chasqui atrapado** le muestra al que sitia lo que llevaba.
+- **El chasqui atrapado** le muestra al que sitia lo que llevaba, y hay que esperar una hora para mandar otro.
 - **Mientras se pelea** afuera, el cerco queda abierto.
 
 ### Cuánto aguanta

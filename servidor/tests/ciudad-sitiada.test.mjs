@@ -79,7 +79,7 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
 });
 
 test("Friends know of a siege, and whoever is inside can ask for help", async (t) => {
-  const { ask, camp, until } = await open(t, {
+  const { ask, camp, edit, until } = await open(t, {
     rows: [
       town(1, 0, [200, 20, 0, 0], RICH),
       town(2, 1, [30, 0, 0, 0], RICH),
@@ -87,7 +87,18 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
       town(4, 2, [300, 300, 0, 0], RICH),
     ],
   });
-  const siege = await camp(0, besiege(2, [170, 0, 0]), pact(1, 2));
+  const siege = await camp(
+    0,
+    besiege(2, [170, 0, 0]),
+    pact(1, 2),
+    // There has to be room for what they ask for.
+    "UPDATE town SET res=json_set(res,'$[1]',1000)",
+    `UPDATE sitio SET state=json_set(state,'$.quiet',${Date.now() + 9e6})`
+  );
+  // Whoever lost a chasqui waits before they send another.
+  const call = { op: "cerco", que: "pedir", town: 2, user: "Persona2" };
+  await ask(1, call, "Atraparon");
+  await edit("UPDATE sitio SET state=json_remove(state,'$.quiet')");
   const plea = { n: 200, op: "pedir", town: 2, what: 1 };
   const [{ id: pedido }] = (await ask(1, plea)).apoyo.open;
   const [{ id }] = siege.camps;
@@ -100,8 +111,12 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
   const own = await until(1, (s) => !s.marches.length, 20);
   assert.ok(told(own, "capturado"));
   // Half of the chasquis get through a closed circle.
-  for (let n = 0; n < 6; n++) {
-    await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
+  for (let n = 0; n < 8; n++) {
+    const state = await ask(1, call);
+    if (!state.cercos[0].pide) {
+      break;
+    }
+    await sleep(HOUR * 1.1);
   }
   const sent = await ask(1);
   assert.ok(told(sent, "pedido") || told(sent, "atrapado"));

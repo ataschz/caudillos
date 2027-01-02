@@ -15,6 +15,7 @@ import {
   SLIPS,
   soldiers,
   TALKS,
+  WARY,
 } from "./sitio";
 
 // What those who besiege a town and those who are inside tell each other and
@@ -358,6 +359,12 @@ export class Parley {
     if (siege?.stage !== "cerco") {
       return m.refuse("Ese pueblo no está sitiado.");
     }
+    const { closed, quiet = 0 } = siege.state;
+    if (closed && quiet > now) {
+      return m.refuse(
+        `Atraparon al último chasqui y están atentos. Probá en ${this.siege.left(quiet - now)}.`
+      );
+    }
     if (who?.id === player.id) {
       return m.refuse("Ese sos vos.");
     }
@@ -394,7 +401,11 @@ export class Parley {
       comida: Math.floor(town.res[FOOD]),
       lealtad: Math.round(town.mood.value ?? 0),
     };
-    if (siege.state.closed && Math.random() >= number(SLIPS)) {
+    if (closed && Math.random() >= number(SLIPS)) {
+      this.siege.book.keep({
+        ...siege,
+        state: { ...siege.state, quiet: now + this.siege.hours(number(WARY)) },
+      });
       for (const { owner } of camps) {
         this.siege.tell(owner, now, "interceptado", town, {
           parte,
@@ -552,6 +563,8 @@ export class Parley {
       lealtad: isOwner ? value : undefined,
       obsequio: camping && conquest.gift(town, player),
       peleando: fights.of(town.id).length > 0,
+      // When another chasqui can try to get through.
+      pide: isOwner && closed ? siege.state.quiet : undefined,
       place: town.name,
       propio: isOwner,
       reparto: shared,

@@ -40,7 +40,8 @@ export const [
   LARDER,
   EXILE,
   SHAKY,
-] = Array.from({ length: 22 }, (_, n) => n);
+  WARY,
+] = Array.from({ length: 23 }, (_, n) => n);
 export const number = (which: number) => rule(550, which);
 
 /** A town that is besieged, one that rose against its caudillo, and one that
@@ -61,6 +62,8 @@ export interface Siege {
     need: number;
     /** While they fight outside: whether it was closed before. */
     paused?: boolean;
+    /** Until when no other chasqui tries to get through. */
+    quiet?: number;
     /** When somebody last looked. */
     seen?: number;
     /** Whether several have to agree on who goes in. */
