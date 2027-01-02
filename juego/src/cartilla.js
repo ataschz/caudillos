@@ -24,12 +24,13 @@ export function pageIn(address, here = location.href) {
 /** The address to share. */
 export const addressOf = (id) => `https://${HOME}/cartilla${id && `/${id}`}`;
 /** The page that the game was asked to open with, told only once: until then it
- * stays in the address, in case the game has to load again. */
-export function requested() {
+ * stays in the address, in case the game has to load again. `what` may also be
+ * the Crónica, which has no pages to choose from. */
+export function requested(what = "cartilla") {
   const url = new URL(location.href),
-    id = url.searchParams.get("cartilla");
+    id = url.searchParams.get(what);
   if (id === null) return null;
-  url.searchParams.delete("cartilla");
+  url.searchParams.delete(what);
   history.replaceState(null, "", url.pathname + url.search + url.hash);
   return /^[\w-]*$/.test(id) ? id : "";
 }
@@ -53,7 +54,7 @@ export function handbook({ modal, icon, leave, ready, reading, go, notice }) {
     sheet(TITLE, '<p role="status">Abriendo la cartilla…</p>');
     const here = document.querySelector("#dialog").firstChild;
     try {
-      const [{ pagesIn, shelf }, facts] = await Promise.all([
+      const [{ pagesIn, shelf, stageOf }, facts] = await Promise.all([
         // After a new version this file may have another name.
         import("./estante.js").catch(() => {
           throw new Error(
@@ -62,7 +63,10 @@ export function handbook({ modal, icon, leave, ready, reading, go, notice }) {
         }),
         reading(),
       ]);
-      const pages = await pagesIn(facts.realm);
+      const [pages, stage] = await Promise.all([
+        pagesIn(facts.realm),
+        stageOf(facts.revision, facts.now),
+      ]);
       // Something else took the screen in the meantime.
       if (mine !== asked || !here.isConnected) return;
       shelf({
@@ -78,6 +82,7 @@ export function handbook({ modal, icon, leave, ready, reading, go, notice }) {
         pages,
         read: shelve,
         sheet,
+        stage,
         title: TITLE,
       }).open(to);
     } catch (err) {

@@ -8,16 +8,19 @@ buscar: ganar, puntos, ranking, victoria, posiciones, ciudades, quién gana, tem
 
 ## Qué es
 
-No gana quien tiene más pueblos ni más tropa: gana la **facción** que más puntos junta con las [ciudades históricas](ciudades). Unas se gobiernan, y suman por el tiempo que las tienen. Las [metrópolis](metropolis) no las gobierna nadie: le dan sus puntos a la facción con mejor reputación ahí.
+No gana quien tiene más pueblos ni más tropa: gana la **facción** que más puntos junta con las [ciudades históricas](ciudades). Suman por el tiempo que las gobiernan.
+
+{rige revision} Las [metrópolis](metropolis) no las gobierna nadie: le dan sus puntos a la facción con mejor reputación ahí.
 
 ## Cómo hago
 
 ### Cómo sumar puntos para mi facción
 
 1. Abrí el marcador y mirá cómo vienen. {ir marcador}
-2. [Sitiá](sitio) una ciudad, o ayudá a defender las que ya son de los tuyos.
-3. Comerciá con una metrópoli: tu reputación cuenta para que los favorezca.
-4. Pónganse de acuerdo en la [charla](charla) de la facción.
+2. {hasta pelea} Conquistá una ciudad, o ayudá a defender las que ya son de los tuyos.
+3. {rige pelea} [Sitiá](sitio) una ciudad, o ayudá a defender las que ya son de los tuyos.
+4. {rige revision} Comerciá con una metrópoli: tu reputación cuenta para que los favorezca.
+5. Pónganse de acuerdo en la [charla](charla) de la facción.
 
 ## Números
 

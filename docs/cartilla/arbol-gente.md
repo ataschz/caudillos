@@ -22,7 +22,8 @@ Todo sale de los vecinos: los que trabajan el campo, los que atienden los negoci
 
 ::: arbol
 
-- [Vecinos](gente): el lugar lo dan las casas, la comandancia y las obras del campo. Las [obras mayores](obras-mayores) de las casas suman más
+- [Vecinos](gente): el lugar lo dan las casas, la comandancia y las obras del campo
+  - {rige revision} Las [obras mayores](obras-mayores) de las casas suman lugar
   - Chicos hasta los {fijo 13} años y mayores de {fijo 49}
     - No trabajan y [comen](comida). Los chicos, {codigo(reglas/poblacion, CHILD) | parte}
   - Hombres y mujeres de {fijo 14} a {fijo 49} años

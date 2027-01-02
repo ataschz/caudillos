@@ -3,6 +3,7 @@
 // It looks for the few that are about a question and turns them into plain text.
 // A page that is published is known at once: nothing of it is kept here.
 import { dayIn } from "../../juego/portada/dias.js";
+import { counts, known, ruled, visible } from "../../juego/src/rige.js";
 
 export const HOME = "https://caudillos.xyz";
 /** Pages for each question, and letters of all of them together. */
@@ -13,11 +14,6 @@ const KEEP = 10 * 60_000;
 const PATIENCE = 10_000;
 /** And whether the rules of the revision count, which changes in a moment. */
 const FRESH = 60_000;
-/** What a page waits for, and has come, at each stage of the revision: see
- * stageOf in servidor/src/revision.ts. */
-const COME = { no: [], rige: ["revision"], abierta: ["revision", "pelea"] };
-const counts = (stage) => (page) =>
-  !page.rige || COME[stage].includes(page.rige);
 /** With less room than this, another page is not worth it. */
 const SCRAP = 900;
 /** The second and the third page come only if they are this close to the first. */
@@ -189,6 +185,7 @@ export const plain = (html, pace = 1) =>
   unquoted(
     listed(
       html
+        .replace(/<svg[^]*?<\/svg>/g, "")
         .replace(/<p class="tiempos">[^]*?<\/p>/g, "")
         .replace(
           /<span class="plazo"([^>]*)>([^<]*)<\/span>/g,
@@ -317,11 +314,11 @@ export function library({ get = fetch, clock = Date.now } = {}) {
     return `/api/dominios/cartilla?mundo=${id}&ver=${want}${page && `&pagina=${page}`}`;
   };
   /** Null if the index names it and it is not there. */
-  async function page(id, world, more) {
+  async function page(id, world, more, stage) {
     const html = await read(`/cartilla/${id}`);
     if (!html) return null;
     const now = more && (await read(since(world, "hoja", id)));
-    return plain(now || leafOf(html), world.pace);
+    return plain(visible(ruled(now || leafOf(html), stage)), world.pace);
   }
   const index = () =>
     read("/cartilla", (html) => {
@@ -351,8 +348,7 @@ export function library({ get = fetch, clock = Date.now } = {}) {
       "/api/dominios/cartilla?ver=rige",
       (text) => {
         const stage = text ? JSON.parse(text).estado : "no";
-        if (!Object.hasOwn(COME, stage))
-          throw new Error("No se sabe qué reglas rigen.");
+        if (!known(stage)) throw new Error("No se sabe qué reglas rigen.");
         return stage;
       },
       FRESH,
@@ -374,7 +370,9 @@ export function library({ get = fetch, clock = Date.now } = {}) {
     const { entries, look, titles } = listed;
     const waiting = entries.filter((e) => e.rige);
     const ids = pick(look(stage), asked, before),
-      came = await Promise.allSettled(ids.map((id) => page(id, world, mas)));
+      came = await Promise.allSettled(
+        ids.map((id) => page(id, world, mas, stage)),
+      );
     // Without the best one there is no answer. Any other one may be missing.
     if (ids.length && !came[0].value)
       throw came[0].reason ?? new Error(`Falta la página ${ids[0]}.`);

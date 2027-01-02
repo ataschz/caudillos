@@ -24,7 +24,7 @@ A cualquiera le puede pasar, también con su último pueblo.
 
 ### Cómo recuperar un pueblo sublevado
 
-1. Vencé al campamento antes de que se cumpla el plazo, con los que salieron o desde otro pueblo.
+1. Vencé al campamento antes de que se cumpla el plazo, con los que salieron o desde otro pueblo. {ir mapa}
 2. Vuelve a ser tuyo, con lealtad {regla(550, 15)}.
 
 ### Cómo tomar un pueblo libre

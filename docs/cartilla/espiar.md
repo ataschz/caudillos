@@ -8,9 +8,11 @@ buscar: espía, espionaje, ver pueblo enemigo, chasqui, descubierto, visita, ali
 
 ## Qué es
 
-Antes de atacar conviene saber qué hay adentro. Los chasquis que **espían** traen qué edificios tiene, cuántos soldados, más o menos, y si la [lealtad](lealtad) es baja, media o alta. Nunca traen cuántos recursos hay.
+Antes de atacar conviene saber qué hay adentro. Los chasquis que **espían** traen qué edificios tiene y cuántos soldados, más o menos. Nunca traen cuántos recursos hay.
 
-A un aliado se lo **visita**: se ven sus edificios con el nivel y la lealtad, y se entera.
+A un aliado se lo **visita**: se ven sus edificios con el nivel, y se entera.
+
+{rige revision} También traen la [lealtad](lealtad): los que espían, si es baja, media o alta, y los que van de visita, el número.
 
 ## Cómo hago
 
@@ -35,4 +37,10 @@ A un aliado se lo **visita**: se ven sus edificios con el nivel y la lealtad, y 
 | Lo más alto                                                               | {codigo(reglas/miradas, SUREST)} % |
 | Entre una vez y otra al mismo caudillo                                    | {regla(441, 1) \| horas}           |
 
-Si los descubren no traen nada, y el dueño sabe quién los mandó. No se espía a quien recién empieza ni a quien tiene un [pacto](pactos) con vos. Ser de la misma facción no lo impide.
+Si los descubren no traen nada, y el dueño sabe quién los mandó. No se espía a quien recién empieza.
+
+{hasta pelea} Tampoco a los de tu facción: a ellos se los visita.
+
+{rige revision} Tampoco a quien tiene un [pacto](pactos) con vos.
+
+{rige pelea} Ser de la misma facción no lo impide.
