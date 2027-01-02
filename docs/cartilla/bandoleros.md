@@ -31,3 +31,7 @@ Más allá de la frontera del Brasil son patrullas del Imperio.
 :::
 
 Vuelven entre {codigo(servidor/mundo, BAND_BACK) | ms} y {2 * codigo(servidor/mundo, BAND_BACK) | ms} después.
+
+## Palabras
+
+- **Bandoleros:** gente armada que vive de robar en los caminos.

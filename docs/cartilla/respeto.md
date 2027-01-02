@@ -48,3 +48,7 @@ Primero se suman bandoleros que vencés. Más arriba, jinetes de una nación con
 | {regla(231, 3)}            | {regla(232, 3)}                                        |
 
 La partida come y cobra como los demás.
+
+## Palabras
+
+- **Partida:** los hombres que siguen a tu caudillo y solo salen con él.

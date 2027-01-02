@@ -36,3 +36,7 @@ Sin galpón guardás {regla(4, 0)} y escondés {regla(5, 0)}. Los [negocios](neg
 Hoy guardás {regla(4, nivel(galpon))} de cada cosa, y {regla(5, nivel(galpon))} están a salvo de un saqueo.
 
 :::
+
+## Palabras
+
+- **Galpón:** donde se guarda todo. Su nivel dice cuánto entra y cuánto queda escondido si te saquean.

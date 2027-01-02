@@ -37,3 +37,8 @@ Va sobre un camino y vos decidís qué hace: **deja pasar**, **cobra peaje** o *
 | Lejos de un pueblo ajeno | {regla(60, 3)}                                                                                                 |
 
 **No pagan:** los chasquis, quien vuelve a su casa, las carretas vacías, los malones, los bandoleros, los recién llegados y quien ya pagó {regla(60, 5) | letras} en el mismo viaje. El puesto muestra los últimos que pasaron y qué pagaron.
+
+## Palabras
+
+- **Peaje:** lo que cobra un puesto por dejar pasar.
+- **Vado:** el lugar donde un río se puede cruzar a pie o a caballo.

@@ -49,3 +49,9 @@ La ventaja de tu facción, tu caudillo, las ciudades que gobierna tu facción y 
 Con tu comandancia podés trabajar {regla(300, nivel(comandancia))} lugares de las afueras.
 
 :::
+
+## Palabras
+
+- **Chacra:** el campo sembrado, que da alimento.
+- **Vaquería:** la salida a juntar y cuerear ganado suelto. Acá es la obra que da cueros.
+- **Afueras:** los lugares al este del pueblo que se abren de a poco, con la comandancia.

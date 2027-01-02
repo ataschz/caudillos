@@ -36,6 +36,11 @@ Comen pasto, que lo dan las chacras y sobre todo las vaquerías. Si no alcanza, 
 
 Si falta comida, dejan de criar y se pierde el {codigo(reglas/establo, STRAY) | %} por hora. Con menos de {regla(274)} caballos y pasto libre, se amansa un cimarrón cada {redondo(1 / regla(275)) | horas}, tengas establo o no.
 
+## Palabras
+
+- **Cimarrón:** animal suelto que se crió sin dueño.
+- **Yegua:** la que tiene las crías. No se monta ni se usa para la guerra.
+
 ## De dónde sale
 
 En la pampa las yeguas valían casi nada y las mulas mucho: se criaban para venderlas al norte, donde cargaban la plata de Potosí. Cuántas crías da cada yegua lo decidió el juego.

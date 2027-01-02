@@ -39,3 +39,7 @@ Por dentro es un pueblo más, pero sus obras no cuentan para tu límite de puebl
 | En la provincia que encabeza, quien la gobierna produce | {regla(30) \| %} más                         |
 
 Unas dan alimento, madera, oro o piedra; otras, entrenar o marchar más rápido. Si tu facción ya la ganó cuando llega tu ejército, vuelve entero.
+
+## Palabras
+
+- **Guarnición:** los soldados que cuidan una ciudad.

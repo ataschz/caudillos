@@ -33,3 +33,8 @@ Los primeros días solo pasan contrabandistas. Si hace mucho que no entrás, no 
 | Los contrabandistas se quedan | {regla(40, 1) \| horas}                                                |
 | Te dan                        | {redondo(100 * regla(34, 5, 1) / regla(34, 5, 0))} por cada {fijo 100} |
 | Entre un suceso y otro        | {regla(40, 3) \| horas} a {regla(40, 3) + regla(40, 4) \| horas}       |
+
+## Palabras
+
+- **Contrabandistas:** gente que comercia sin pagar la aduana.
+- **Decomisar:** quitarles la carga a los contrabandistas, peleando con quienes la cuidan.

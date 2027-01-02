@@ -39,3 +39,7 @@ La podés dejar solo para tu facción, que se entera desde más lejos.
 | Y una mula                              | {regla(331, 6)}                                            |
 
 Para regalar hay otra manera: [pedir ayuda](ayuda) en un grupo.
+
+## Palabras
+
+- **Trato:** un cambio entre jugadores: das una cosa y recibís otra.

@@ -56,6 +56,11 @@ Empezás en {regla(202)}. Sube hasta {codigo(reglas/comercio, WELCOME)} por día
 
 Venden y compran hasta {regla(337)} animales por día a cada uno. Atacar una ciudad te cierra la casa.
 
+## Palabras
+
+- **Casa de comercio:** un local tuyo en una ciudad, que junta lo típico de ahí.
+- **Reputación:** cuánto te conocen en una ciudad. Es una por ciudad.
+
 ## De dónde sale
 
 Cada producto sale de lo que esa ciudad vendía: la cal de Paraná, la plata de Potosí, la harina de Mendoza. Potosí le compraba mulas y caballos al norte argentino. Los precios los decidió el juego.

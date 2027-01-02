@@ -2,27 +2,8 @@
 // docs/cartilla, already as html (tools/cartilla.mjs), with every number still
 // between braces: here the rules are asked for it. So the book cannot say a
 // number that the game does not use. How a page is written: docs/cartilla/LEEME.md.
+import { WORKS } from "./situacion.js";
 
-/** Names that can be used instead of their number. */
-export const WORKS = {
-  comandancia: [0, "la comandancia"],
-  chacra: [1, "la chacra"],
-  aserradero: [2, "el aserradero"],
-  mina: [3, "la mina"],
-  cantera: [4, "la cantera"],
-  galpon: [5, "el galpón"],
-  casas: [6, "las casas"],
-  cuartel: [7, "el cuartel"],
-  mangrullo: [8, "el mangrullo"],
-  mercado: [9, "el mercado"],
-  vaqueria: [10, "la vaquería"],
-  posta: [11, "la posta"],
-  herreria: [12, "la herrería"],
-  hospital: [13, "el hospital"],
-  parque: [14, "el parque de artillería"],
-  establo: [20, "el establo"],
-  zanja: [21, "la zanja"],
-};
 const TROOPS = { lancero: 2, fusilero: 3, canon: 3.5, jinete: 4 };
 const GOODS = { alimento: 0, madera: 1, oro: 2, piedra: 3, cueros: 4 };
 export const WARES = Object.keys(GOODS);
@@ -262,7 +243,16 @@ export function reader({ pages, rule, paces = [1], day = 0, mine = null }) {
     if (!SAYS[how]) throw new Error(`No se sabe decir un número como «${how}»`);
     return SAYS[how](value);
   }
-  const fill = (html) => html.replace(MARK, (_, inside) => say(inside));
+  /** One wrong number does not take the whole page away: the tests are who see
+   * that there is none (tools/cartilla.mjs). */
+  const fill = (html) =>
+    html.replace(MARK, (_, inside) => {
+      try {
+        return say(inside);
+      } catch {
+        return "…";
+      }
+    });
 
   const begins = (when) => (when ? count(when) : 0);
   const known = () => pages.filter((p) => begins(p.desde) <= day);
@@ -276,13 +266,17 @@ export function reader({ pages, rule, paces = [1], day = 0, mine = null }) {
           ? `<aside class="tuyo"><b>Lo tuyo</b>${fill(piece.html)}</aside>`
           : fill(piece.html);
   function body(page, late) {
-    return page.sections
+    // Whoever opens a tree comes for the tree.
+    const tree = page.grupo === "arboles",
+      last = ({ name }) => (tree && name === "Cómo hago" ? 1 : 0);
+    return [...page.sections]
+      .sort((a, b) => last(a) - last(b))
       .map(({ name, parts }) => {
         const inside = parts.map((p) => part(p, late)).join("");
         if (!inside) return "";
         return name === "De dónde sale"
           ? `<details class="tuck ask fuente"><summary>${name}</summary><div>${inside}</div></details>`
-          : `<section><h2>${name}</h2>${inside}</section>`;
+          : `<section><h2>${tree && name === "Números" ? "El árbol" : name}</h2>${inside}</section>`;
       })
       .join("");
   }

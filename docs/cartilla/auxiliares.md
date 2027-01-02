@@ -33,6 +33,10 @@ Son pocos y salen junto a tropa tuya. Atacan y defienden, pero nunca contra su n
 
 **Se vuelven** si vence o se rompe el tratado, si falta comida o si queda {regla(401, 100) / 100 | parte} de los que vinieron.
 
+## Palabras
+
+- **Auxiliares:** jinetes que te manda una nación con tratado. No son tuyos.
+
 ## De dónde sale
 
 En 1836 pelearon pampas junto a la tropa y los milicianos de Azul, y cada cacique decidía por su cuenta. En 1813 Cumbay ofreció flecheros al ejército patriota en el Alto Perú. Los números los decidió el juego.

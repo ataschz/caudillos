@@ -41,3 +41,8 @@ Un casillero es una legua. Por camino cada legua lleva un {1 - codigo(reglas/cam
 Tu pueblo ve {regla(53, 0, nivel(mangrullo))} casilleros alrededor.
 
 :::
+
+## Palabras
+
+- **Legua:** la medida de antes para los viajes. En el mapa, un casillero.
+- **Niebla:** lo que nadie tuyo está viendo ahora.

@@ -28,3 +28,7 @@ Cuando termina no se ataca más y empieza otra, con el mapa vacío. Te quedan la
 | Entre una temporada y otra | {codigo(servidor/mundos, REST) \| ms fijos}        |
 
 En un mundo más rápido todo pasa antes: las obras, los viajes y los capítulos. Acá los tiempos son los del mundo que dice abajo.
+
+## Palabras
+
+- **Crónica:** el libro que cuenta la historia de la temporada, capítulo por capítulo.

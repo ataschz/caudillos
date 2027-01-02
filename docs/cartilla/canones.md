@@ -34,6 +34,10 @@ Un cañón de campaña con la gente que lo sirve. Abre defensas: llega más lejo
 
 No se pueden llevar contra un pueblo con la comandancia en menos de {codigo(reglas/artilleria, WORTHY)}, ni a un puesto, ni a perseguir un malón.
 
+## Palabras
+
+- **Parque de artillería:** donde se guardan y se cuidan los cañones.
+
 ## De dónde sale
 
 Ángel Monasterio fundió cañones en Buenos Aires desde 1812, en un taller que antes era una iglesia, y fray Luis Beltrán armó el parque del Ejército de los Andes. Los cañones cambiaban de mano: en Tucumán quedaron siete para los patriotas. Que un pueblo tenga su propio parque lo decidió el juego.

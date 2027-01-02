@@ -41,6 +41,11 @@ A nadie se le muere la tropa por esto.
 | La reputación sube                   | Un punto cada {1 / regla(209, 1)}, hasta {regla(209, 99999)}             |
 | Lo menos que se puede mandar         | {regla(171)}                                                             |
 
+## Palabras
+
+- **Motín:** cuando la tropa de una ciudad se levanta porque no le pagan.
+- **Feria:** los días en que una ciudad cambia mejor.
+
 ## De dónde sale
 
 Son cosas que pasaron en esos años: el «gran seco» de 1827 a 1832 en Buenos Aires y Santa Fe, la escarlatina en Valparaíso y Santiago, y motines de tropa en San Juan en 1820 y en La Paz en 1827. Cuándo y dónde le toca a cada una en el juego lo decide el azar.

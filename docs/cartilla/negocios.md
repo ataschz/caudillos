@@ -45,6 +45,12 @@ Por hora y por cada nivel:
 | Vecinos que ocupa                            | {regla(307)} por nivel                                                                                                                               |
 | Oro que deja de esconder el [galpón](galpon) | {1 - regla(306, 1) \| %} por nivel                                                                                                                   |
 
+## Palabras
+
+- **Pulpería:** el almacén donde se compraba, se tomaba algo y se jugaba a la taba.
+- **Saladero:** donde se salaba la carne para venderla lejos.
+- **Platería:** el taller de quien trabajaba la plata.
+
 ## De dónde sale
 
 En 1813 Buenos Aires registró cientos de pulperías, y pocas fondas. La tahona molía con animales y vendía el pan al lado. El tasajo de los saladeros iba a Brasil y a Cuba. Cada región curtía con lo suyo: en Tucumán con cebil, en el Litoral con quebracho. Cuánto deja cada negocio lo decidió el juego.

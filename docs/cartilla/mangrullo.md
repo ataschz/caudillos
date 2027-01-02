@@ -36,3 +36,7 @@ Comen de lo que les dejaste. Sin comida, vuelven.
 Con tu comandancia podés tener {regla(56, 1, nivel(comandancia))}.
 
 :::
+
+## Palabras
+
+- **Mangrullo:** una torre de troncos para mirar lejos.

@@ -30,6 +30,10 @@ En la herrería se guardan lanzas. Si atacan tu pueblo, cada hombre que está en
 
 Los demás quedan heridos y vuelven al trabajo cuando se reponen. La lanza del que cae se pierde siempre.
 
+## Palabras
+
+- **Vecinos con lanza:** gente del pueblo armada por la herrería, que solo pelea si atacan ahí.
+
 ## De dónde sale
 
 La milicia era eso: vecinos con su oficio, que se movilizaban rápido. En 1823 Buenos Aires la dividió por ley en activa y pasiva. Que el pueblo tenga un depósito de lanzas lo decidió el juego.

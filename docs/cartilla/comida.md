@@ -39,3 +39,7 @@ Todos comen: los vecinos, los soldados y, si no hay pasto, los animales. Cuando 
 | Los pueblos nuevos no gastan por             | {regla(385) \| horas}            |
 
 Si falta leña nadie se muere ni se va: llega hasta un {regla(384) | %} menos de gente.
+
+## Palabras
+
+- **Leña:** la madera que queman las casas para cocinar y calentarse.

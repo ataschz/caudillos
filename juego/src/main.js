@@ -29,6 +29,7 @@ import {
   Flag,
   Handshake,
   LocateFixed,
+  BookMarked,
   BookOpen,
   Home,
   Hand,
@@ -121,6 +122,7 @@ import {
 } from "./tema.js";
 import { mostSize, rearrange, size } from "./tamano.js";
 import { workshop } from "./taller.js";
+import { handbook, requested, TITLE as CARTILLA } from "./cartilla.js";
 import { chronicle } from "./cronica.js";
 import { ending } from "./epoca.js";
 import { inviting } from "./invitaciones.js";
@@ -2061,6 +2063,26 @@ const table = scoreboard({
     user: accounts.player.user,
   }),
 });
+/** Everything that the game explains, with the numbers of the world they are in.
+ * In a battle and in practice it says nothing about their town. */
+const manual = handbook({
+  modal,
+  icon,
+  notice,
+  leave: () => (!realm.on && (!game || w[2]) ? menu() : close()),
+  ready: () => !!accounts.player?.caudillo && (realm.on || !!game) && !building,
+  reading: async () => ({
+    day: realm.era?.day,
+    mine: realm.on ? realm.standing : null,
+    pace: accounts.realm.haste || 1,
+    rule: (await getEngine()).rule,
+    world: accounts.realm.name ?? "tu mundo",
+  }),
+  go(where) {
+    if (where === "marcador") table.open();
+    else realm.go(where);
+  },
+});
 // Frames, costs and network, over whatever is on screen. F2 opens it.
 const panel = workshop({
   icon,
@@ -2245,6 +2267,9 @@ async function home(report = false) {
     $("#loading").hidden = true;
     ready();
     phone.mend();
+    // Whoever came for a page reads it before the news.
+    const page = mode ? null : requested();
+    if (page !== null) manual.open(page);
     // Whoever comes back from a battle wants its report, not the news.
     if (!report && !mode && !newSeason() && !realm.elect())
       news.greet(realm.leaderLocked, realm.peace);
@@ -2433,6 +2458,7 @@ function bindPreferences(back) {
 const rows = () =>
   `<button id="tuning">${icon(Settings)}Ajustes<small>Tamaño, papel, sonido</small></button>
  <button id="guide">${icon(BookOpen)}Cómo jugar</button>
+ <button id="manual">${icon(BookMarked)}${CARTILLA}</button>
  <button id="updates">${icon(Megaphone)}Novedades</button>
  ${realm.on && realm.leaderLocked ? `<button id="chat-settings">${icon(AtSign)}Ajustes de la charla</button>` : ""}
  <button id="discord">${icon(MessagesSquare)}Sumate al Discord</button>
@@ -2441,6 +2467,7 @@ function bindRows(back) {
   accounts.bind();
   $("#tuning").onclick = () => tuning(back);
   $("#guide").onclick = guide;
+  $("#manual").onclick = () => manual.open("", back);
   $("#updates").onclick = () => news.open();
   if ($("#chat-settings"))
     $("#chat-settings").onclick = () => {

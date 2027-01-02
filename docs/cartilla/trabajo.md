@@ -45,3 +45,8 @@ A todos se les paga en oro, también a los soldados. Los vecinos, a su vez, gast
 | Lo que deja cada vecino                  | {regla(130)} de oro por hora               |
 
 **Si se acaba el oro**, primero paran los conchabados. Después los peones rinden {regla(132) | parte}, y la tropa se va de a {codigo(reglas/poblacion, LEAVE) | %} por hora.
+
+## Palabras
+
+- **Peón:** vecino que trabaja en una obra del campo y cobra por día.
+- **Conchabado:** un peón de más, que va con mejor paga.

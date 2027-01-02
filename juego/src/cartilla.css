@@ -1,0 +1,302 @@
+/* The Cartilla, in the game and in its public pages. The colours are the ones
+   of whoever wears it: src/style.css, src/papel.css or portada/portada.css. */
+#dialog.cartilla {
+  width: min(980px, 98%);
+}
+.hojas {
+  line-height: 1.5;
+}
+.hojas > nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.hojas > nav button,
+.hojas .ir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--linea);
+  background: var(--alto);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hojas .ir {
+  margin: 4px 2px;
+}
+.hojas > nav button:hover,
+.hojas .ir:hover {
+  background: var(--toque);
+}
+.hojas h2 {
+  margin: 22px 0 8px;
+  font-size: 23px;
+}
+.hojas h3 {
+  margin: 16px 0 6px;
+  scroll-margin-top: 20px;
+  font-size: 18px;
+}
+.hojas section:first-of-type > h2 {
+  margin-top: 0;
+}
+.hojas p {
+  max-width: 68ch;
+  margin: 0 0 10px;
+  color: inherit;
+}
+.hojas a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.hojas a:hover {
+  text-decoration-thickness: 2px;
+}
+.hojas :is(ul, ol) {
+  display: block;
+  margin: 0 0 12px;
+  padding-left: 24px;
+}
+.hojas ul {
+  list-style: disc;
+}
+.hojas ol {
+  list-style: decimal;
+}
+.hojas li {
+  margin: 5px 0;
+}
+.hojas .tiempos {
+  margin: 20px 0 0;
+  color: var(--apagado);
+  font-size: 14px;
+}
+
+/* How far whoever reads is. The mark and the words say it, not only the
+   colour. */
+.hojas em {
+  display: inline-block;
+  color: var(--falta);
+  font-style: normal;
+  font-weight: 700;
+}
+.hojas em::before {
+  content: "○ ";
+}
+.hojas em.si {
+  color: var(--bien);
+}
+.hojas em.si::before {
+  content: "✓ ";
+}
+.hojas .tuyo {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 4px double currentColor;
+  background: var(--alto);
+}
+.hojas .tuyo > b {
+  display: block;
+}
+.hojas .tuyo > :last-child {
+  margin-bottom: 0;
+}
+
+/* Tables: one that does not fit slides by itself, and not the whole page. */
+.hojas .tabla {
+  max-width: 100%;
+  margin: 0 0 14px;
+  overflow-x: auto;
+}
+.hojas table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.hojas :is(th, td) {
+  padding: 7px 14px 7px 0;
+  border-bottom: 1px solid var(--linea);
+  text-align: left;
+  vertical-align: top;
+}
+.hojas th {
+  color: var(--apagado);
+  font-size: 14px;
+  font-weight: 700;
+}
+.hojas tr > :last-child {
+  padding-right: 0;
+}
+
+/* A tree is a list with its branches drawn. */
+.hojas .arbol {
+  margin: 4px 0 16px;
+  overflow-x: auto;
+}
+.hojas .arbol ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hojas .arbol ul ul {
+  margin-left: 9px;
+  padding-left: 15px;
+  border-left: 2px solid var(--linea);
+}
+.hojas .arbol li {
+  position: relative;
+  margin: 0;
+}
+.hojas .arbol li > span {
+  display: block;
+  padding: 6px 0;
+}
+.hojas .arbol ul ul > li::before {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: -15px;
+  width: 11px;
+  border-top: 2px solid var(--linea);
+}
+/* On a computer it grows to the right, from what comes first. */
+@media (min-width: 780px) {
+  .hojas .arbol li {
+    display: flex;
+    align-items: center;
+  }
+  .hojas .arbol li > span {
+    flex: 0 0 auto;
+    width: fit-content;
+    max-width: 220px;
+    margin: 4px 0;
+    padding: 6px 11px;
+    border: 1px solid var(--linea);
+    background: var(--alto);
+  }
+  .hojas .arbol li:has(> span em.no) > span {
+    border-style: dashed;
+  }
+  .hojas .arbol ul ul {
+    position: relative;
+    flex: none;
+    margin-left: 18px;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .hojas .arbol ul ul::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -18px;
+    width: 18px;
+    border-top: 2px solid var(--linea);
+  }
+  .hojas .arbol ul ul > li {
+    padding-left: 18px;
+  }
+  .hojas .arbol ul ul > li::before {
+    top: 50%;
+    left: 0;
+    width: 18px;
+  }
+  /* The trunk, from the first branch to the last. */
+  .hojas .arbol ul ul > li::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-left: 2px solid var(--linea);
+  }
+  .hojas .arbol ul ul > li:first-child::after {
+    top: 50%;
+  }
+  .hojas .arbol ul ul > li:last-child::after {
+    bottom: 50%;
+  }
+  .hojas .arbol ul ul > li:only-child::after {
+    display: none;
+  }
+}
+
+/* The cover */
+.hojas input[type="search"] {
+  width: 100%;
+  min-height: 46px;
+  margin-bottom: 14px;
+  /* Less than this and an iPhone comes closer by itself. */
+  font-size: 16px;
+}
+.hojas .temas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 0 22px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.hojas .temas li {
+  margin: 0;
+  border-bottom: 1px solid var(--linea);
+}
+.hojas .temas a {
+  display: block;
+  min-height: 44px;
+  padding: 9px 0;
+  text-decoration: none;
+}
+.hojas .temas a:hover b {
+  text-decoration: underline;
+}
+.hojas .temas small {
+  display: block;
+  margin-top: 2px;
+  color: var(--apagado);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.hojas .tuck {
+  border-top: 1px solid var(--linea);
+}
+.hojas .tuck summary {
+  min-height: 44px;
+  padding: 11px 0;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hojas .recetas ul {
+  columns: 320px;
+  column-gap: 26px;
+  padding: 0;
+  list-style: none;
+}
+.hojas .recetas li {
+  break-inside: avoid;
+}
+.hojas .recetas a {
+  display: block;
+  padding: 5px 0;
+}
+.hojas dl {
+  margin: 0 0 12px;
+}
+.hojas dt {
+  margin-top: 10px;
+  font-weight: 700;
+}
+.hojas dd {
+  max-width: 68ch;
+  margin: 0;
+}
+.hojas .fuente {
+  margin-top: 22px;
+}

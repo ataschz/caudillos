@@ -30,3 +30,8 @@ Cada mapa tiene sus lomas, las mismas de cada lado. El monte aparece en el norte
 | A pie en el monte       | {1 - regla(362, 1) \| %} más lento                                                     |
 | A caballo en el monte   | {1 - regla(362, 2) \| %} más lento, y los jinetes pegan {1 - regla(362, 4) \| %} menos |
 | Con cañones en el monte | {1 - regla(362, 3) \| %} más lento                                                     |
+
+## Palabras
+
+- **Loma:** una elevación suave del terreno.
+- **Monte:** un lugar con muchos árboles. No es una montaña.

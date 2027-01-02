@@ -76,10 +76,15 @@ export function constant(file, name, place) {
   });
 }
 const CODE = /\bcodigo\(\s*([\w/-]+)\s*,\s*(\w+)\s*(?:,\s*(\d+)\s*)?\)/g;
+/** One that is not there stays as it was written, and compile() tells. */
 const resolved = (text) =>
-  text.replace(CODE, (_, file, name, place) =>
-    String(constant(file, name, place && Number(place))),
-  );
+  text.replace(CODE, (all, file, name, place) => {
+    try {
+      return String(constant(file, name, place && Number(place)));
+    } catch {
+      return all;
+    }
+  });
 
 // Words -------------------------------------------------------------------------
 const safe = (text) =>
@@ -209,6 +214,29 @@ function words(lines, page, when) {
     : "";
 }
 
+/** More rows than these do not fit with the rest: the table is folded, under
+ * the line that announced it. */
+const ROWS = 8;
+const folded = (html) =>
+  html.replace(
+    /(?:<p>((?:(?!<\/p>)[^])*):<\/p>)?(<div class="tabla">(?:(?!<\/div>)[^])*<\/div>)/g,
+    (all, title = "La tabla completa", table) =>
+      table.split("<tr>").length - 2 > ROWS
+        ? `<details class="tuck"><summary>${title}</summary>${table}</details>`
+        : all,
+  );
+/** What goes one after the other for the same people, together. */
+const joined = (parts) =>
+  parts
+    .reduce((all, part) => {
+      const last = all.at(-1);
+      if (last && last.when === part.when && !last.mine && !part.mine)
+        last.html += part.html;
+      else all.push({ ...part });
+      return all;
+    }, [])
+    .map((part) => ({ ...part, html: folded(part.html) }));
+
 // What is wrong -------------------------------------------------------------------
 const COUNTED =
   /(?<![\p{L}\p{M}])(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciséis|dieciocho|veinte|veinti\p{L}+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|mil|mitad|doble|triple|tercio|cuarta parte|tres cuartos)(?![\p{L}\p{M}])/giu;
@@ -223,7 +251,7 @@ export function handwritten(text, section) {
     ...(section === SOURCE
       ? said.replace(/\b1[4-9]\d\d\b/g, " ")
       : said
-    ).matchAll(/\d[\d.,]*/g),
+    ).matchAll(/\d(?:[\d.,]*\d)?/g),
     ...(section === SOURCE ? [] : said.matchAll(COUNTED)),
   ];
   return found.map(([n]) => n);
@@ -333,10 +361,17 @@ export function compile(id, written) {
           n,
           `${token} no le pregunta a nadie: si no es una regla, va con «fijo»`,
         );
+    for (const [, file, name, place] of text.matchAll(CODE))
+      try {
+        constant(file, name, place && Number(place));
+      } catch (err) {
+        wrong(n, err.message);
+      }
     if (/[—–]/.test(text)) wrong(n, "los guiones largos no van");
   }
   flush();
   if (block) wrong(block.n, "falta cerrar el bloque con :::");
+  for (const s of page.sections) s.parts = joined(s.parts);
   const empty = (name) =>
     !page.sections.find((s) => s.name === name)?.parts.length;
   for (const name of NEEDED) if (empty(name)) wrong(1, `falta «## ${name}»`);

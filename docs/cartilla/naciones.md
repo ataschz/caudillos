@@ -45,6 +45,11 @@ Sus tolderías no se atacan.
 
 Defender tu pueblo de un malón nunca empeora el trato.
 
+## Palabras
+
+- **Toldería:** un campamento de toldos de cuero.
+- **Parlamento:** la reunión para arreglar las cosas hablando.
+
 ## De dónde sale
 
 Cada nación está donde vivía cerca de 1829, con su nombre. Los tratados, las raciones y los obsequios fueron la forma de vivir en paz en la frontera: los ranqueles firmaron varios entre 1796 y 1825. También peleaban entre ellas y con cada bando. El juego simplifica mucho, y cuánto sube o baja el trato lo decidió él.

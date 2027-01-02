@@ -42,6 +42,10 @@ Sirve más con fusileros adentro. Sola no para a nadie.
 
 En los duelos y en la práctica no hay zanja.
 
+## Palabras
+
+- **Palo a pique:** una pared de troncos clavados uno al lado del otro.
+
 ## De dónde sale
 
 Las guardias de la frontera se cerraban así. Félix de Azara, que las recorrió en 1796, describe fuertes con «estacada y foso», y cuenta que alcanzaba porque el enemigo venía a caballo. Que cualquier pueblo se la pueda hacer, y los portones, los decidió el juego.

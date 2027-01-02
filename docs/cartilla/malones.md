@@ -42,6 +42,10 @@ Cuántos vienen y cuánto piden para volverse depende del tamaño de tu pueblo. 
 | Vienen | Unos {regla(32, 50, lancero, 1, 0.5)} con lanza a pie y {regla(32, 50, jinete, 1, 0.5)} a caballo |
 | Piden  | {regla(35, 50, alimento)} de alimento y {regla(35, 50, oro)} de oro                               |
 
+## Palabras
+
+- **Malón:** un ataque rápido a caballo de una nación originaria.
+
 ## De dónde sale
 
 Los malones existieron, y también las entradas del ejército en tierra indígena. Detrás había hambre, venganzas, comercio de ganado y tratados que nadie cumplió. Por eso en el juego no todas las naciones los hacen, y siempre hay una salida que no es pelear.

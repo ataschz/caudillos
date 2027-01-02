@@ -38,3 +38,7 @@ Las carretas llevan recursos de un pueblo tuyo a otro. Podés mandarlas una vez 
 | Salen                            | Cada {codigo(servidor/mundo, EVERY, 0)} a {codigo(servidor/mundo, EVERY, 7)} horas |
 
 Las horas de un envío programado son las del reloj, en cualquier mundo. Los animales se mandan aparte y no ocupan carretas.
+
+## Palabras
+
+- **Carreta:** carro grande de carga, tirado por bueyes.

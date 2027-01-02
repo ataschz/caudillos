@@ -29,6 +29,12 @@ Los de la Coalición no se atacan entre sí. Los puntos siguen siendo de cada fa
 | A los demás                    | {codigo(reglas/epoca, CUSTOMS) \| %} menos |
 | Si le sacás una ciudad         | Se te suman voluntarios                    |
 
+## Palabras
+
+- **Restaurador:** el título que le dieron a Rosas. Acá, la facción que va primera sobre el final.
+- **Coalición:** la unión de caudillos de distintas facciones contra el Restaurador.
+- **Aduana:** donde se cobraba por lo que entraba y salía del puerto.
+
 ## De dónde sale
 
 En 1835, después de que mataran a Quiroga en Barranca Yaco, Rosas volvió a gobernar con todo el poder, y lo llamaban «el Restaurador de las Leyes». Buenos Aires se quedaba con lo que dejaba la aduana, y esa fue una de las peleas de la época.

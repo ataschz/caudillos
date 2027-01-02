@@ -36,6 +36,11 @@ Las postas que se ven en el mapa son otra cosa: paradas de los caminos viejos.
 | Llega hasta         | {regla(59, 5)} leguas                                 |
 | {fijo 10} leguas    | {10 * regla(12, 6) \| segundos}                       |
 
+## Palabras
+
+- **Chasqui:** mensajero a caballo. La palabra viene del quechua.
+- **Posta:** donde se cambiaba de caballo en los viajes. En tu pueblo, el edificio donde se preparan los chasquis.
+
 ## De dónde sale
 
 Chasqui es una palabra quechua: así se llamaba a los corredores que llevaban mensajes en los Andes. En el Río de la Plata quedó para los jinetes del correo, que cambiaban de caballo en cada posta.

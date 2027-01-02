@@ -38,6 +38,11 @@ Chacras, aserraderos y vaquerías no se agotan.
 
 Te avisa cuando llega a {fijo la mitad} y cuando toca el piso.
 
+## Palabras
+
+- **Veta:** la parte de la piedra donde está el mineral.
+- **Descanso:** el tiempo sin trabajar en que una mina o una cantera se recupera.
+
 ## De dónde sale
 
 En Famatina se peleaba por las minas ya en 1812, y en 1832 la plata de Chañarcillo cambió una región entera. Que una mina rinda cada vez menos es lo que pasaba. Cuánto y en qué plazo lo decidió el juego.

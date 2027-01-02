@@ -30,6 +30,10 @@ Al fundar elegís un bando y queda para toda la temporada. Te da una ventaja, de
 
 Si las provincias de tu facción se llenan, se abren las vecinas. Después podés [fundar](fundar) en cualquier lado.
 
+## Palabras
+
+- **Facción:** el bando de tu caudillo. Queda para toda la temporada.
+
 ## De dónde sale
 
 Cada facción junta gente que de verdad peleó del mismo lado: Rosas en Buenos Aires, Estanislao López en el Litoral, Quiroga en el Interior, Lavalle con los unitarios porteños y Paz con la Liga que armó en 1830. En esos años las alianzas cambiaban seguido. Que sean bandos fijos lo decidió el juego.

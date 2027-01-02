@@ -46,3 +46,9 @@ Cada nivel del cuartel acorta la espera un {(1 - regla(9, lancero, 6) / regla(9,
 | Jinete   | {regla(7, jinete)}   | {regla(87, jinete)}         | {regla(11, jinete)}   | {10 * regla(12, jinete) \| segundos}   |
 
 Un ejército va al paso del más lento. Por camino se tarda menos.
+
+## Palabras
+
+- **Lancero:** soldado de a pie con lanza.
+- **Fusilero:** soldado de a pie con fusil, que tira de lejos y tarda en cargar.
+- **Licenciar:** mandar a un soldado de vuelta a su casa. Sale de la tropa y es vecino otra vez.

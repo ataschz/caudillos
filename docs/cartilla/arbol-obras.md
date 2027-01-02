@@ -51,3 +51,7 @@ Cada obra pide que la comandancia esté en cierto nivel, y algunas abren cosas a
 :::
 
 Cada nivel de comandancia, además, acorta todas las obras: está en [Las obras](obras).
+
+## Palabras
+
+- **Comandancia:** el centro del pueblo. Su nivel abre las demás obras y es lo que hay que voltear en una batalla.

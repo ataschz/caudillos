@@ -27,6 +27,10 @@ Si no te queda ni un hombre de {fijo 18} a {fijo 49} años, podés llamar a los 
 | Trato con la Iglesia       | {codigo(reglas/iglesia, WORKS_OF, 5) * (0 - 1)} menos |
 | [Respeto](respeto)         | {regla(233, 7) * (0 - 1)} menos                       |
 
+## Palabras
+
+- **Leva:** juntar hombres a la fuerza para la guerra. Acá es llamar a los muchachos.
+
 ## De dónde sale
 
 Pasó de verdad. Durante el gobierno de Alvear se mandó reclutar a chicos que andaban por la ciudad, y un decreto de 1814 juntó muchachos para músicos de los ejércitos. Las edades y el castigo los decidió el juego.

@@ -35,3 +35,7 @@ Si cae en una batalla no se muere. Deja de pelear y se repone en tu pueblo.
 | Lo mismo, con una [capilla](iglesia) | {codigo(servidor/mundo, WOUND) * regla(150, 0) \| ms} |
 
 Lo que la gente opina de él es [el respeto](respeto).
+
+## Palabras
+
+- **Caudillo:** jefe con gente propia que lo seguía por confianza. Acá sos vos.

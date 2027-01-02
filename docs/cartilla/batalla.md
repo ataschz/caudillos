@@ -48,3 +48,8 @@ Para probar sin arriesgar nada: menú, **Practicar una batalla**.
 | Cerrada, solo a pie | Jinetes          | {codigo(reglas/formaciones, CLOSED_LANCER) \| %} del daño a los lanceros | Los fusiles, y marcha lento |
 
 La formación equivocada suma un {codigo(reglas/formaciones, AMISS) | %} de daño. Con un enemigo a menos de {codigo(reglas/filas, PRESSED)} pasos, cada uno va a lo suyo.
+
+## Palabras
+
+- **Postura:** cómo se porta la tropa cuando ve a un enemigo.
+- **Formación:** cómo se acomoda: abierta, en línea o cerrada.
