@@ -681,11 +681,12 @@ async function offering(t) {
   assert.ok(Math.abs(hours - viveres / eats(troops)) < 2, `${hours}`);
   const ms = Math.round((60 * HOUR) / 1500);
   await edit(
-    `UPDATE auxilio SET food=${eats(troops) * 70}, since=since-${ms}, fed=since-${ms}, until=${Date.now() + 14_000}, due=${Date.now()}`
+    `UPDATE auxilio SET food=${eats(troops) * 70}, since=since-${ms}, fed=since-${ms}, until=${Date.now() + HOUR}, due=${Date.now()}`
   );
   state = await look(1);
   assert.equal(state.auxilio.afuera.length, 1);
   // Once it is over they go home, and tell why.
+  await edit(`UPDATE auxilio SET until=${Date.now()}, due=${Date.now()}`);
   state = await wait(1, tale("vuelta"));
   assert.equal(tale("vuelta")(state).why, "viveres");
   assert.equal(tale("vuelta")(await look(0)).why, "viveres");
@@ -969,7 +970,7 @@ async function hungry(t) {
 
   // Farther than what they can do on an empty stomach.
   await edit(
-    `UPDATE auxilio SET food=0, fed=${Date.now()}, until=${Date.now() + 9000} WHERE id=2`,
+    `UPDATE auxilio SET food=0, fed=${Date.now()} WHERE id=2`,
     `UPDATE town SET x=${PLACES[1][0] + 60} WHERE id=2`
   );
   const { home, march } = await pays(2);
