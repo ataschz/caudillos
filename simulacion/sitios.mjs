@@ -1,6 +1,7 @@
 // What a siege asks for and how long it takes, with the real server.
 //
 //   node simulacion/sitios.mjs            towns of four sizes, under siege
+//   node simulacion/sitios.mjs --mulas    what a camp eats, and the mules for it
 //   node simulacion/sitios.mjs --ciudades the 22 old cities, as they are in the copy
 //
 // --copia F   another copy
@@ -24,9 +25,25 @@ const row = (...cells) => console.log(`| ${cells.join(" | ")} |`);
 const middle = (list) =>
   [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 const DITCH = 33;
+const STABLE = 32;
+/** With fewer than these a camp comes undone. */
+const FEWEST = 40;
+const SIZES = [
+  { level: 2, men: 5, name: "Chico", people: 80 },
+  { level: 5, men: 20, name: "Mediano", people: 230 },
+  { level: 8, men: 90, name: "Grande", people: 540 },
+  {
+    level: 10,
+    men: 90,
+    name: "Al máximo, con muralla",
+    people: 900,
+    wall: 5,
+  },
+];
 const GREAT = (city) => rule(640, city) === 1;
 
 if (args.includes("--ciudades")) await cities();
+else if (args.includes("--mulas")) await mules();
 else await towns();
 
 /** The militia of each old city that nobody rules, next to what the rules of a
@@ -163,22 +180,172 @@ async function ahead(copy, file, settled) {
   for (const end of ["", "-journal"]) rmSync(file + end, { force: true });
 }
 
+/** What a camp eats until it goes in, how many mules carry it, and how long it
+ * takes to breed them. */
+async function mules() {
+  const each = rule(7, 2);
+  if (args.includes("--copia")) await fields(each);
+  console.log(
+    "## Cuánto tarda en criarlas quien se dedica\n\nDías hasta juntarlas, con todas las crías para yeguas primero y para mulas después, en el mejor día para cambiar. El pueblo empieza con 2 mulas y las 6 yeguas que trae el Establo. Donde dice «no entran», el Establo no tiene lugar.\n",
+  );
+  const goals = [14, 30, 62, 138];
+  row(
+    "Nivel del Establo",
+    ...goals.map((n) => `${n} mulas`),
+    "Comen por hora al final",
+  );
+  row("---:", ...goals.map(() => "---:"), "---:");
+  for (const level of [1, 3, 5, 10]) {
+    const best = goals.map(() => [Infinity, 0]);
+    for (let turn = 0; turn <= 20; turn += 2) {
+      const days = await breed(level, turn, goals);
+      for (const [n, [d, eat]] of days.entries())
+        if (d < best[n][0]) best[n] = [d, eat];
+    }
+    row(
+      level,
+      ...best.map(([d]) => (d < Infinity ? show(d, 1) : "no entran")),
+      show(best.findLast(([d]) => d < Infinity)?.[1] ?? 0),
+    );
+  }
+  console.log(
+    `\nLas carretas no piden mulas. Llevan por viaje, según el nivel del Mercado: ${[1, 3, 5, 10].map((n) => `${show(rule(21, n))} con ${n}`).join(", ")}.\n`,
+  );
+  console.log(
+    `En un trato entre caudillos una mula cuenta como ${rule(331, 6)} unidades de cualquier recurso.`,
+  );
+}
+
+/** Whether the fields of the towns of the copy would feed those who besiege
+ * them, by how many neighbours they have. */
+async function fields(each) {
+  const { lastCopy, readCopy, settle } = await import("./copia.mjs");
+  const copy = readCopy(lastCopy(value("copia"))),
+    file = join(WORLDS, `sitios-${process.pid}.sqlite`);
+  mkdirSync(WORLDS, { recursive: true, mode: 0o700 });
+  clock.now = copy.at;
+  settle(copy, file, value("antes", "origin/main"));
+  const w = world({
+    env: { DOMINIOS_REVISION: new Date(copy.at - 4 * DAY).toISOString() },
+    file,
+  });
+  await w.ask("caudillos");
+  const last = new Map(copy.visits.map((v) => [v.id, v.last]));
+  const all = w
+    .all("SELECT id, owner FROM town WHERE city=0 AND owner IS NOT NULL")
+    .map(({ id, owner }) => {
+      const town = w.mundo.town(id);
+      w.mundo.settle(town, clock.now);
+      const inside = sum(town.troops.slice(0, 3));
+      const men = Math.max(
+        FEWEST,
+        Math.ceil(rule(551, town.people, inside, 0, 0) * 1.2),
+      );
+      return {
+        eat: men * each,
+        gives: w.mundo.sieges.forage(town, 1),
+        men,
+        mules: town.herd.mules,
+        people: town.people,
+        plays: (last.get(owner) ?? 0) > copy.at - 2 * DAY,
+      };
+    });
+  console.log(
+    "## Qué come un sitio a los pueblos de la copia\n\nEl del medio de cada grupo, sitiado con lanceros a pie y un quinto más de los que pide. Lo que no da el campo hay que llevarlo: en mulas o en carretas. Las horas son las que tarda en caer con la lealtad en 60 y en 100, y no se cuenta el viaje.\n",
+  );
+  row(
+    "Pueblos",
+    "Cuántos",
+    "Soldados para sitiarlo",
+    "Comen por hora",
+    "Del campo por hora",
+    "El campo alcanza para todos",
+    "Falta en 73 h: comida · mulas",
+    "Falta en 105 h: comida · mulas",
+    "Mulas que tiene cada pueblo",
+  );
+  row("---", ...Array.from({ length: 8 }, () => "---:"));
+  for (const [what, of] of [
+    ["Hasta 150 vecinos", (t) => t.people <= 150],
+    ["De 151 a 400", (t) => t.people > 150 && t.people <= 400],
+    ["Más de 400", (t) => t.people > 400],
+    ["De quien juega", (t) => t.plays],
+    ["De quien dejó de jugar", (t) => !t.plays],
+  ]) {
+    const l = all.filter(of);
+    if (!l.length) continue;
+    const mid = (k) => show(middle(l.map((t) => t[k])));
+    const enough = l.filter((t) => t.gives >= t.eat).length;
+    row(
+      what,
+      l.length,
+      mid("men"),
+      mid("eat"),
+      mid("gives"),
+      `${show((100 * enough) / l.length)} %`,
+      ...[73, 105].map((h) => {
+        const food = middle(l.map((t) => Math.max(0, t.eat - t.gives) * h));
+        return `${show(food)} · ${show(Math.ceil(food / rule(295)))}`;
+      }),
+      mid("mules"),
+    );
+  }
+  w.close();
+  for (const end of ["", "-journal"]) rmSync(file + end, { force: true });
+}
+
+/** A town that breeds mares until some day and mules from then on: the day in
+ * which it has so many mules, and the food that the herd eats then. */
+async function breed(level, turn, goals) {
+  clock.now = Date.UTC(2027, 1, 1, 12);
+  const w = world({ env: { DOMINIOS_SUERTE: "calma" }, random: 7 });
+  const go = w.seat("sim-1", {
+    emblem: 0,
+    faction: 1,
+    first: "Sim",
+    last: "Uno",
+    portrait: 0,
+    skill: 1,
+  });
+  const { data } = await go("estado", { mapa: true });
+  await go("fundacion", { name: "Pueblo", province: data.map.lands[1][0] });
+  const [{ id }] = w.all("SELECT id FROM town WHERE owner IS NOT NULL");
+  const { mundo } = w;
+  const found = goals.map(() => [Infinity, 0]);
+  const herd = (more) => {
+    const town = mundo.town(id);
+    Object.assign(town.herd, more);
+    town.res = town.res.map(() => 1e5);
+    mundo.store(town);
+  };
+  const town = mundo.town(id);
+  town.levels = town.levels.map((n, k) =>
+    k === STABLE ? level : PLACES[k] && k !== DITCH ? Math.max(n, 5) : n,
+  );
+  mundo.store(town);
+  herd({
+    mares: town.herd.mares + rule(276),
+    plan: turn ? [4, 0, 0] : [0, 0, 4],
+  });
+  for (let h = 6; h <= 24 * 40 && found.at(-1)[0] === Infinity; h += 6) {
+    clock.now += 6 * HOUR;
+    const now = mundo.town(id);
+    mundo.settle(now, clock.now);
+    mundo.store(now);
+    const all = now.herd.mares + now.herd.horses + now.herd.mules;
+    for (const [n, goal] of goals.entries())
+      if (now.herd.mules >= goal && found[n][0] === Infinity)
+        found[n] = [h / 24, all * rule(272)];
+    herd(h >= turn * 24 ? { plan: [0, 0, 4] } : {});
+  }
+  w.close();
+  return found;
+}
+
 /** Towns of each size, with the neighbours and the soldiers that the ones of the
  * copy have, and what may change how long they hold out. */
 async function towns() {
   const only = value("pueblo");
-  const SIZES = [
-    { level: 2, men: 5, name: "Chico", people: 80 },
-    { level: 5, men: 20, name: "Mediano", people: 230 },
-    { level: 8, men: 90, name: "Grande", people: 540 },
-    {
-      level: 10,
-      men: 90,
-      name: "Al máximo, con muralla",
-      people: 900,
-      wall: 5,
-    },
-  ];
   const HELD = {
     "Con comida": {},
     "Sin comida": { food: 0 },
@@ -380,7 +547,9 @@ async function besiege(how) {
     }
     if (since === undefined) continue;
     const now = (clock.now - since) / HOUR;
-    if (siege && JSON.parse(siege.state).closed) out.shut ??= now;
+    const state = siege && JSON.parse(siege.state);
+    if (state?.closed) out.shut ??= now;
+    out.forage = Math.max(out.forage ?? 0, state?.forage ?? 0);
     if (siege?.stage === "alzado") out.rose ??= now;
     if (!siege) {
       if (w.mundo.town(prey.id)?.owner === "sim-1") out.taken = now;
