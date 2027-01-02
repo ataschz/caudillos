@@ -23,7 +23,7 @@ En lugar de alimento podés mandar [tasajo](generos): pesa menos y pide menos mu
 
 ### Cómo alcanzar a tu tropa
 
-1. En **En camino**, tocá **Mandar víveres** debajo de tu columna. Elegí el pueblo de salida. Tiene que estar sobre el camino o al lado.
+1. En **En camino**, tocá **Mandar víveres** debajo de tu columna. Elegí el pueblo de salida. Tiene que estar sobre el camino o al lado. Si está sublevado o tiene el cerco cerrado, elegí otro.
 2. Fijate cuánto le va a caber al llegar, a ojo. Elegí cuánta comida cargar. Si la tropa lleva tasajo, mandale tasajo.
 3. Podés [sumar escolta](cruce). Las carretas pagan peaje y pueden sufrir asaltos.
 

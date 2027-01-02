@@ -68,14 +68,20 @@ export function supplies(on, m) {
     room(rule, t),
     Math.floor(on.has(t, dried ? FIRST_WARE + JERKY : 0)),
   );
+  const siege = state.cercos?.find((s) => s.town === t.id);
   const spot = estimate(on, m, t, on.now);
-  const stop = !spot
-    ? "No la alcanzás por camino desde acá."
-    : !spot.fits
-      ? "No le van a caber más víveres."
-      : !max
-        ? `Necesitás ${kind} y carretas libres en el mercado.`
-        : "";
+  const stop =
+    siege?.etapa === "alzado"
+      ? "Ese pueblo se sublevó. Elegí otro."
+      : siege?.cerrado
+        ? "No salen víveres con el cerco cerrado. Elegí otro pueblo."
+        : !spot
+          ? "No la alcanzás por camino desde acá."
+          : !spot.fits
+            ? "No le van a caber más víveres."
+            : !max
+              ? `Necesitás ${kind} y carretas libres en el mercado.`
+              : "";
   const select = `<label><span>Desde</span><select name="desde" class="wide">${state.towns.map((o) => `<option value="${o.id}" ${o.id === t.id ? "selected" : ""}>${safe(o.name)}</option>`).join("")}</select></label>`;
   return `${toggle}<form class="army" data-form="viveres" data-march="${m.id}">${select}
   ${

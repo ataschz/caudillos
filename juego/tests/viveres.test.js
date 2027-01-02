@@ -55,3 +55,15 @@ test("La escolta sale del pueblo elegido aunque estés mirando otro", () => {
   });
   assert.deepEqual(cross.chosen("viveres", from), { escolta: [0, 3, 0] });
 });
+
+test("Podés cambiar de pueblo si el cerco está cerrado o el pueblo se sublevó", () => {
+  for (const siege of [{ cerrado: true }, { etapa: "alzado" }]) {
+    const state = { ...on.state, cercos: [{ town: town.id, ...siege }] };
+    const html = supplies({ ...on, state }, m);
+    assert.match(html, /name="desde"/);
+    assert.match(html, /cerco cerrado|se sublevó/);
+    assert.doesNotMatch(html, /name="carga"|Sumar escolta/);
+  }
+  const state = { ...on.state, cercos: [{ town: town.id, cerrado: false }] };
+  assert.match(supplies({ ...on, state }, m), /name="carga"/);
+});

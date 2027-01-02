@@ -15,19 +15,19 @@ Si al encontrarse ya no están ahí, hay pacto, protección o terminó la guerra
 
 La demora baja en proporción a la fuerza del atacante. Si tiene la mitad de la fuerza de la columna, la demora se reduce a la mitad. Con fuerzas parejas o si el atacante es más fuerte, llega al máximo. Se cuentan los combatientes y los cañones según su valor en tropa (317). Entre todos los cruces nunca suman más de 60 minutos por viaje (591).
 
-Si le salís al cruce al que vuelve con el botín y ganás, recuperás los géneros que puedas cargar y el 50 % de los fusiles que trae (590). Las fracciones se redondean para abajo. Si la columna que se defendió gana y termina en un puesto o en un pueblo ajeno, el botín va al pueblo de donde salió. Abrirte paso por un puesto conserva la orden y los fusiles recuperados.
+Si le salís al cruce al que vuelve con el botín y ganás, recuperás los géneros que puedas cargar y el 50 % de los fusiles que trae (590). Las fracciones se redondean para abajo. Si la columna que se defendió gana y termina en un puesto o en un pueblo ajeno, el botín va al pueblo de donde salió. Si está sitiado, vuelve en carreta y queda a merced del cerco. Abrirte paso por un puesto conserva la orden y los fusiles recuperados.
 
 ## Carretas
 
 Sumá escolta al mandar carga, víveres o al ofrecer o aceptar un trato. En una oferta, la tropa se queda en el pueblo hasta que acepten. Si entonces falta tropa o comida, se anula la oferta y recuperás la carga. El comprador solo sabe que el trato se cayó. Cada lado manda lo suyo. La escolta sale con raciones para ir y volver (290).
 
-También podés escoltar el socorro, las carretas a la feria y las que comercian con ciudades. La escolta acompaña la carga de vuelta. En envíos programados, acopios y víveres automáticos al puesto, queda fija la tropa que elegís. La escolta respeta la reserva de comida de 12 horas del pueblo. Si al salir falta tropa o comida, la carreta sale sola. Te avisan la primera vez y no insisten hasta que salga con escolta de nuevo.
+También podés escoltar el socorro, las carretas a la feria y las que comercian con ciudades. La escolta acompaña la carga de vuelta. Si la ciudad tiene el cerco cerrado, la escolta vuelve sola y el sitiador se queda con la carga. En envíos programados, acopios y víveres automáticos al puesto, queda fija la tropa que elegís. La escolta respeta la reserva de comida de 12 horas del pueblo. Si al salir falta tropa o comida, la carreta sale sola. Te avisan la primera vez y no insisten hasta que salga con escolta de nuevo.
 
 Sin escolta o si pierde, los carreteros entregan hasta lo que carga la tropa (11) y siguen con el resto. No mueren carreteros. El dueño sabe quién lo asaltó. El asaltante pierde 2 de respeto (588) y 5 de reputación con la ciudad más cercana de esa provincia (589), aun si pierde. Las familias que van a fundar y la tropa prestada cuentan como columna.
 
 ### Mandar víveres a una columna
 
-Desde el día del cambio, sin esperar la apertura del cruce, podés mandar víveres desde un mercado propio en **En camino**. Elegí una columna tuya que todavía vaya de ida. La carreta puede entrar al camino por la celda vecina del pueblo. Desde ahí y hasta el encuentro, tanto la columna como la carreta tienen que seguir por camino. Si no la alcanza antes de que llegue, no sale.
+Desde el día del cambio, sin esperar la apertura del cruce, podés mandar víveres desde un mercado propio en **En camino**. Si el pueblo está sublevado o tiene el cerco cerrado, elegí otro. Elegí una columna tuya que todavía vaya de ida. La carreta puede entrar al camino por la celda vecina del pueblo. Desde ahí y hasta el encuentro, tanto la columna como la carreta tienen que seguir por camino. Si no la alcanza antes de que llegue, no sale.
 
 La cantidad que ves antes de mandar es una estimación. Al encontrarse se descuenta lo comido y se vuelve a contar el lugar que queda, entre lo que carga la tropa encima (292) y las mulas de carga (295). Las que tiran de cañones no cuentan. Si salieron con tasajo, reciben tasajo, con su peso y rendimiento de siempre (639).
 

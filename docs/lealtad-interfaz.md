@@ -82,4 +82,4 @@ Y después del cambio, `this.holdings.clear()`: el servidor recuerda qué pueblo
 
 ## Las ciudades históricas
 
-Hoy no cuentan: `grow` las saltea con `|| town.city`. Para sumarlas alcanza con sacar eso ahí, en `unchanged`, en `takeHeart`, en `lookAfter` y en `feel`. Su base de 80 ya sale de `seatOf(town.city)`.
+Cuentan desde que se abren los sitios, salvo las 14 metrópolis: lo decide `isFickle(town)` en `mundo.ts`. Su base de 80 sale de `seatOf(town.city)`. Cómo se toman está en [sitio.md](sitio.md).

@@ -3,6 +3,7 @@ titulo: Los pactos
 grupo: guerra
 resumen: Un acuerdo secreto con otro caudillo para no atacarse y ayudarse.
 buscar: pacto, alianza, aliado, tributo, protección, traición, traicionar, denunciar, paz, clan, gremio, aliarse, unirse con otro
+rige: revision
 ---
 
 ## Qué es
