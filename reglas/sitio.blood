@@ -1,0 +1,159 @@
+/// Sieges: how many soldiers it takes to close one, what it does to those inside
+/// and to those who camp around, and what whoever takes the town leaves in it.
+/// How low loyalty may be by now is told by `holdout`, in lealtad.blood. What
+/// each number means to a player is told in docs/sitio.md.
+namespace dominios
+
+/// Soldiers without whom nobody camps, and for how many of them a cannon counts.
+const PARTY: f64 = 30.0
+const SIEGE_GUN: f64 = 6.0
+/// Neighbours for each soldier that the circle needs, in a town and in one of
+/// the old cities, and soldiers for each one inside.
+const AROUND: f64 = 3.0
+const CITY_AROUND: f64 = 2.0
+const OUTNUMBER: f64 = 1.5
+/// Points of loyalty in a real hour, with the circle closed and open, and how
+/// low an open one can take it.
+const TIGHT: f64 = 1.5
+const OPENED: f64 = 0.5
+const OPENED_BOTTOM: f64 = 30.0
+/// What friends inside leave of that, what each vice takes off, and how many
+/// times more it is when there is nothing to eat.
+const CHEER: f64 = 0.75
+const COMFORT: f64 = 0.1
+const DESPAIR: f64 = 2.0
+/// What a camp gets of the food that the fields lose.
+const FORAGE: f64 = 0.5
+/// Tiredness of a camp: each so many real hours, and the most.
+const WEARY: f64 = 0.02
+const WEARY_EVERY: f64 = 12.0
+const WORN: f64 = 0.2
+/// Under this loyalty soldiers leave the town, and how many in a real hour.
+const SHAKY: f64 = 25.0
+const DESERT: f64 = 0.04
+/// And those of a camp that has nothing to eat.
+const STARVED: f64 = 0.1
+/// Neighbours for each soldier of the garrison, and the fewest.
+const KEEPERS: f64 = 6.0
+const FEWEST: f64 = 15.0
+/// Neighbours for each one with a lance in a town that nobody rules, the fewest
+/// and the most.
+const FREEMEN: f64 = 8.0
+const FREE_FEW: f64 = 10.0
+const FREE_MANY: f64 = 60.0
+/// What a town holds out as if its loyalty were this much higher, when it has a
+/// port and food comes in by the water.
+const BY_WATER: f64 = 1.5
+
+/// Historic cities with a port. The others, and the capitals of regions, where
+/// nobody can camp, by their number.
+const PORTS: [f64; 8] = [2.0,3.0,21.0,23.0,24.0,30.0,32.0,36.0]
+const CAPITALS: [f64; 14] = [1.0,4.0,5.0,7.0,8.0,12.0,14.0,15.0,16.0,17.0,18.0,19.0,22.0,31.0]
+fn has_port(city: f64) -> f64 {
+    for n in 0..8u64 { if PORTS[n] == city { return 1.0 } }
+    0.0
+}
+fn is_capital(city: f64) -> f64 {
+    for n in 0..14u64 { if CAPITALS[n] == city { return 1.0 } }
+    0.0
+}
+
+fn siege_force(men: f64, guns: f64) -> f64 { std.num.max(0.0,men)+SIEGE_GUN*std.num.max(0.0,guns) }
+/// Soldiers that close the circle. `more` is how many times more a town asks
+/// for, by its works, or 0 if nothing changes it.
+fn circle(people: f64, inside: f64, old: f64, more: f64) -> f64 {
+    let each = if old > 0.0 { CITY_AROUND } else { AROUND }
+    let most = std.num.max(PARTY,std.num.max(people/each,inside*OUTNUMBER))
+    std.f64.ceil(most*(1.0+std.num.max(0.0,more))-DUST)
+}
+fn covered(force: f64, need: f64) -> f64 { std.num.max(0.0,std.num.min(1.0,force/std.num.max(1.0,need))) }
+/// Points that a town loses in a real hour.
+fn siege_grip(cover: f64, closed: f64, friends: f64, vices: f64, hungry: f64) -> f64 {
+    let base = if closed > 0.0 { TIGHT } else { OPENED*cover }
+    let calm = if friends > 0.0 { CHEER } else { 1.0 }
+    let comfort = 1.0-COMFORT*std.num.max(0.0,std.num.min(VICES,vices))
+    base*calm*comfort*(if hungry > 0.0 { DESPAIR } else { 1.0 })
+}
+fn weariness(hours: f64, vices: f64) -> f64 {
+    let all = std.num.min(WORN,WEARY*std.f64.floor(std.num.max(0.0,hours)/WEARY_EVERY+DUST))
+    if vices > 0.0 { all/2.0 } else { all }
+}
+fn garrison_for(people: f64) -> f64 { std.num.max(FEWEST,std.f64.ceil(people/KEEPERS-DUST)) }
+fn freemen(people: f64) -> f64 { std.num.max(FREE_FEW,std.num.min(FREE_MANY,std.f64.floor(people/FREEMEN))) }
+
+/// Numbers that stand on their own: 0 soldiers to camp, 1 what a cannon counts
+/// for, 2 cannons that wear the ditch down, 3 real hours for each level of it,
+/// 4 hours between two offers of a side, 5 days that a deal lasts at most, 6
+/// hours that an army waits for a pact, 7 hours that a town is risen, 8 hours to
+/// agree on who goes in, 9 days until a town that nobody rules is a ruin, 10
+/// days between two changes of capital, 11 hours of its work that a town is
+/// given, 12 how likely a chasqui is to get through, 13 loyalty that comes back
+/// once a camp is beaten, 14 what a won assault takes, 15 the loyalty of a town
+/// that changes hands or comes back, 16 the one it holds out as if it had, 17
+/// for how many days, 18 people who stay in it, 19 hours of food that an army is
+/// told to take, 20 cells away from whoever took their last town, 21 loyalty at
+/// which soldiers begin to leave.
+const SIEGE_NUMBERS: [f64; 22] = [PARTY,SIEGE_GUN,2.0,24.0,3.0,14.0,2.0,24.0,12.0,14.0,7.0,4.0,0.5,10.0,25.0,30.0,60.0,3.0,0.5,48.0,30.0,SHAKY]
+fn sieges(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
+    if op == 550 { return if a >= 0.0 && a < 22.0 { SIEGE_NUMBERS[a.to_u64()] } else { 0.0 } }
+    if op == 551 { return circle(a,b,c,d) }
+    if op == 552 { return siege_force(a,b) }
+    if op == 553 { return covered(a,b) }
+    if op == 554 { return siege_grip(a,b,c,d,e) }
+    if op == 555 { return if a > 0.0 { 0.0 } else { OPENED_BOTTOM } }
+    if op == 556 { return weariness(a,b) }
+    if op == 557 { return std.num.max(0.0,a)*FORAGE }
+    if op == 558 { return if a < SHAKY { DESERT } else { 0.0 } }
+    if op == 559 { return STARVED }
+    if op == 560 { return garrison_for(a) }
+    if op == 561 { return freemen(a) }
+    if op == 562 { return is_capital(a) }
+    if op == 563 { return has_port(a) }
+    if op == 564 { return if has_port(a) > 0.0 { b*BY_WATER } else { b } }
+    // Numbers to tell: soldiers for each neighbour and each one inside, points in
+    // an hour, and what each thing changes.
+    if op == 565 {
+        let told: [f64; 15] = [AROUND,CITY_AROUND,OUTNUMBER,TIGHT,OPENED,OPENED_BOTTOM,CHEER,COMFORT,DESPAIR,FORAGE,WEARY,WEARY_EVERY,WORN,KEEPERS,FEWEST]
+        return if a >= 0.0 && a < 15.0 { told[a.to_u64()] } else { 0.0 }
+    }
+    0.0
+}
+
+test "A circle needs the most of three numbers" {
+    assert circle(40.0,0.0,0.0,0.0) == 30.0
+    assert circle(300.0,20.0,0.0,0.0) == 100.0 && circle(300.0,20.0,1.0,0.0) == 150.0
+    assert circle(300.0,120.0,0.0,0.0) == 180.0
+    // A town may ask for more, if its works say so.
+    assert circle(300.0,0.0,0.0,0.25) == 125.0
+    assert siege_force(60.0,5.0) == 90.0 && covered(90.0,180.0) == 0.5 && covered(200.0,180.0) == 1.0
+}
+test "Only a closed circle takes a town, and friends and food hold it back" {
+    assert siege_grip(1.0,1.0,0.0,0.0,0.0) == TIGHT && siege_grip(0.5,0.0,0.0,0.0,0.0) == 0.25
+    assert siege_grip(1.0,1.0,1.0,0.0,0.0) == 1.125 && siege_grip(1.0,1.0,0.0,0.0,1.0) == 3.0
+    assert siege_grip(1.0,1.0,0.0,3.0,0.0) < siege_grip(1.0,1.0,0.0,1.0,0.0)
+    // An open one never does more than half a point, even with no food inside.
+    for n in 0..11u64 { assert siege_grip(n.to_f64()/10.0,0.0,0.0,0.0,0.0) <= OPENED }
+    assert sieges(555,0.0,0.0,0.0,0.0,0.0) == 30.0 && sieges(555,1.0,0.0,0.0,0.0,0.0) == 0.0
+}
+test "A camp gets tired little by little, and never more than a fifth" {
+    assert weariness(11.9,0.0) == 0.0 && weariness(12.0,0.0) == WEARY && std.f64.abs(weariness(60.0,0.0)-0.1) < DUST
+    assert weariness(9999.0,0.0) == WORN && weariness(9999.0,1.0) == WORN/2.0
+}
+test "A town that was taken asks for its soldiers" {
+    assert garrison_for(40.0) == 15.0 && garrison_for(300.0) == 50.0 && garrison_for(301.0) == 51.0
+    // As many as loyalty asks for, so that nobody loses it for having left them.
+    for n in 0..120u64 { assert cause(14.0,garrison_for(n.to_f64()*10.0),n.to_f64()*10.0) == 0.0 }
+    assert freemen(40.0) == 10.0 && freemen(240.0) == 30.0 && freemen(9000.0) == 60.0
+}
+test "Twenty two cities can be taken, and those with a port hold out longer" {
+    let historic: u64 = 0
+    for n in 1..37u64 {
+        if is_capital(n.to_f64()) == 0.0 { historic += 1 } else { assert has_port(n.to_f64()) == 0.0 }
+    }
+    assert historic == 22
+    // Real hours: a city, one with a port, a town and one that has just fallen.
+    assert holdout(PROUD,63.9) > 0.0 && holdout(PROUD,64.0) == 0.0
+    assert holdout(sieges(564,2.0,PROUD,0.0,0.0,0.0),95.9) > 0.0 && holdout(sieges(564,2.0,PROUD,0.0,0.0,0.0),96.0) == 0.0
+    assert sieges(564,9.0,PROUD,0.0,0.0,0.0) == PROUD
+    assert holdout(SIEGE_NUMBERS[16],47.9) > 0.0 && holdout(SIEGE_NUMBERS[16],48.0) == 0.0
+}

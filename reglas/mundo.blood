@@ -615,6 +615,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 480 && op < 490 { return skies(op,a,b,c,d) }
     // Pacts between caudillos and what some pay for them: see pactos.blood.
     if op >= 530 && op < 550 { return bonds(op,a,b,c) }
+    // Sieges, and what comes of them: see sitio.blood.
+    if op >= 550 && op < 580 { return sieges(op,a,b,c,d,e) }
     // Works that wait for their turn: see obras.blood.
     if op >= 470 && op < 475 { return works_queue(op,a,b) }
     // How loyal each town is.
