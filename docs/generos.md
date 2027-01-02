@@ -43,7 +43,7 @@ Es una obra como las demás, en el lugar 34. Da 24 por hora por nivel hasta el 5
 
 Un pueblo de 150 vecinos gasta 6 por hora de cada vicio. Con el oficio en nivel 5 le sobran más de cien para vender. Un soldado gasta un tejido cada cinco días: 100 soldados, 20 por día. Un telar en nivel 5 viste a 1.440.
 
-El tasajo no tiene obra propia: en las tierras de ganado, el saladero elige entre vender la carne, como hoy, o guardarla. Tres de alimento dan uno de tasajo, que alimenta como tres: no se gana comida, se gana peso. Una marcha lleva la tercera parte de mulas.
+En las tierras de ganado, que son la pampa y el Litoral, el oficio es el saladero. Va en este mismo lugar 34, así que los lugares de negocios quedan todos para otros. Trabaja y rinde igual que cuando era un negocio: compra el alimento que sobra y elige entre vender la carne o guardarla. El que tenía uno en un lugar de negocios lo conserva, corrido a este lugar con su nivel, y el otro queda libre. Lo mismo si estaba en obra, cerrado o en espera. En las demás tierras sigue siendo un negocio más. Tres de alimento dan uno de tasajo, que alimenta como tres: no se gana comida, se gana peso. Una marcha lleva la tercera parte de mulas.
 
 Todo se cuenta dentro de `live`, hora por hora, junto con la comida y los sueldos. No hay relojes nuevos ni nada que despierte al mundo.
 
@@ -62,7 +62,7 @@ El recargo solo sería un castigo. Del otro lado está esto:
 
 - **Lo que se hace lejos vale más.** Una metrópoli paga hasta dos veces y media lo que vale un género, según cuán lejos esté la provincia más cercana que lo hace.
 - **En la tierra de los oficios hay algo para vender.** En la del puerto solo hay tasajo, que ahí vale lo mínimo.
-- **Las metrópolis del interior ayudan con cosas que el puerto no da:** mulas, jinetes, fusileros, carretas, Cabildo.
+- **Las metrópolis del interior ayudan con cosas que el puerto no da:** mulas, jinetes, armas de fuego, carretas, Cabildo.
 - **Buenos Aires tiene 333 pueblos con dueño y cinco capítulos de bloqueo.** Lejos hay lugar.
 
 ## Las catorce metrópolis
@@ -88,7 +88,7 @@ Un vicio cuenta como 5, aunque en las cuentas de las metrópolis valga 2, y rige
 
 ### Las épocas
 
-Empiezan con un capítulo de la crónica y son las mismas para todos. Ningún capítulo cambia más de dos ciudades a la vez, salvo el de abril de 1825, cuando nace Bolivia, que cambia tres. Por eso alguna fecha corre un capítulo de la real. En el juego se ve solo la de hoy.
+Empiezan con un capítulo de la crónica y son las mismas para todos. Ningún capítulo cambia más de dos ciudades a la vez, salvo dos, que cambian tres: el de abril de 1825, cuando nace Bolivia, y el de febrero de 1827, cuando la escuadra del Brasil bloquea el río y lo sienten juntas Buenos Aires, Montevideo y Corrientes. Por eso alguna fecha corre un capítulo de la real. En el juego se ve solo la de hoy.
 
 | Ciudad       | Desde             | Época                          | Por qué                                                                                   |
 | ------------ | ----------------- | ------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -121,7 +121,9 @@ Empiezan con un capítulo de la crónica y son las mismas para todos. Ningún ca
 |              | Octubre de 1841   | El engorde                     | Ganado en los alfalfares, para Chile [14]                                                 |
 | Corrientes   | El comienzo       | Puerto del alto Paraná         | Cueros, suelas, maderas y tabaco [7] [T]                                                  |
 |              | Julio de 1821     | La puerta de la yerba          | La revende, sobre todo entre 1822 y 1833 [7] [T]                                          |
-|              | Febrero de 1835   | Guerra en el río               | Las guerras contra Rosas                                                                  |
+|              | Febrero de 1827   | El río bloqueado               | Se cierran los ríos [7] [T]. Vende y compra la mitad                                      |
+|              | Febrero de 1830   | La puerta de la yerba          | Vuelve como antes, un capítulo después que los puertos                                    |
+|              | Febrero de 1835   | Guerra en el río               | Las guerras contra Rosas. La yerba también se paga con caballos y mulas                   |
 | Asunción     | El comienzo       | Yerba y tabaco                 | [8] [T]                                                                                   |
 |              | Agosto de 1812    | El Paraguay de Francia         | Comercio solo por trueque [8] [T]                                                         |
 |              | Octubre de 1840   | El país se abre                | [8] [T]                                                                                   |
@@ -152,15 +154,17 @@ Donde el plan y la historia no alcanzaban, se decidió esto:
 
 - Montevideo sigue vendiendo algunos efectos mientras está sitiada en 1811, porque vivía del mar.
 - La yerba se puede comprar en los puertos todo el tiempo. Cuánta entraba del Brasil **no se sabe**.
-- El norte queda flojo media temporada, que es lo que pasó. Por eso Salta y Tucumán ayudan con jinetes y fusileros en esos años.
+- El norte queda flojo media temporada, que es lo que pasó. Por eso Salta y Tucumán ayudan con jinetes y armas de fuego en esos años. La fábrica de Tucumán abarata todo lo que paga el recargo por arma de fuego: fusileros y cañones. Las mejoras de la herrería no.
 
 ## Las misiones
 
-La gente de una misión amiga a menos de diez leguas se muda a los pueblos de alrededor: llega un 10 % más rápido. Sin los jesuitas desde 1767, mucha gente de las misiones guaraníes se fue yendo a otras provincias [2] [T]. La lealtad que da una capilla está en [lealtad.md](lealtad.md).
+A diez leguas o menos de un pueblo guaraní de misión llega gente un 10 % más rápido: se muda a los pueblos de alrededor. Son Itatí y Yaguarón, los dos del mapa donde todavía vivían guaraníes. No cuentan los conventos, los santuarios ni las ruinas. Tampoco Salinas de Tarija, porque no hay certeza de que la misión siguiera en pie. En el pueblo se ve en su propio renglón, «Misión cercana», aparte del trato con la Iglesia. Sin los jesuitas desde 1767, mucha gente de las misiones guaraníes se fue yendo a otras provincias [2] [T]. La lealtad que da una capilla está en [lealtad.md](lealtad.md).
 
 ## Qué se midió
 
 Con una copia del mundo del 2 de enero de 2027: 831 pueblos con dueño. Son totales, sin nombres.
+
+En la copia del 1 de enero, de 866 pueblos con dueño, 497 están en tierra de ganado y 30 de ellos tienen saladero. Son los que se corren al lugar del oficio, 2 de ellos cerrados. De esos 30, 25 tenían todos sus lugares de negocios ocupados. Otros 21 están en otras tierras, y ahí quedan como negocio.
 
 | Oficio que les toca | Pueblos |
 | ------------------- | ------- |

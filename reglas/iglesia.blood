@@ -9,7 +9,7 @@
 ///
 /// It takes no side. It has no soldiers, nobody can attack it, and no rule in
 /// here gives goods or points. A chapel and its favour bring people a little
-/// sooner, as reglas/poblacion.blood tells.
+/// sooner, as reglas/poblacion.blood tells, and so does living by a Guaraní town.
 namespace dominios
 
 const MISSIONS: f64 = 15.0
@@ -32,11 +32,15 @@ const MISSION: [f64; 45] = [
     -55.53,-27.255,2.0,
     -54.55,-28.55,2.0
 ]
+/// Those where the Guaraní still lived: Itatí and Yaguarón. Of the towns of the
+/// Jesuits nobody was left to come.
+fn guarani(n: f64) -> bool { n == 6.0 || n == 7.0 }
 fn mission(n: f64, what: f64) -> f64 {
     if !(n >= 1.0 && n <= MISSIONS) { return -1.0 }
     let at = (n.to_u64()-1)*3
     if what == 0.0 { std.f64.floor(column(MISSION[at])) }
     else if what == 1.0 { std.f64.floor(line(MISSION[at+1])) }
+    else if what == 3.0 { if guarani(n) { 1.0 } else { 0.0 } }
     else { MISSION[at+2] }
 }
 

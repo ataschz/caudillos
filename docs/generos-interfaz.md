@@ -23,10 +23,10 @@ En la columna `town.wares`, un texto JSON que `mundo.ts` ya trae abierto (tipo `
 | Campo   | Qué es                                                                             |
 | ------- | ---------------------------------------------------------------------------------- |
 | `stock` | Siete cantidades, en el orden de la tabla. Pueden tener fracción, como `town.res`. |
-| `shut`  | 1 si el oficio de la tierra está cerrado.                                          |
+| `shut`  | 1 si el oficio de la tierra está cerrado. En tierra de ganado, el saladero.        |
 | `dry`   | 1 si el saladero guarda tasajo en vez de vender.                                   |
 
-El nivel del oficio de la tierra va con los demás, en `town.levels[CRAFT_PLACE]` (lugar 34, obra 22).
+El nivel del oficio de la tierra va con los demás, en `town.levels[CRAFT_PLACE]` (lugar 34, obra 22). En tierra de ganado es el del saladero: `saltingAt` dice en qué nivel trabaja y `street` lo cuenta como lo que era, un negocio.
 
 Lo que viaja va en `march.trip.wares`, con las mismas siete cantidades. No está cuando no lleva ninguno.
 
@@ -82,6 +82,8 @@ const kit = outfitting(
 ```
 
 `price` es todo lo que ya cuestan, sumando los cinco recursos. `gold` es lo que se paga de más. Si al lado del puerto no hay recargo, no se gastan efectos. En la primera semana no pide nada.
+
+**¿Es un arma de fuego?** Lo contesta una sola función, `isFirearm(rule, tropa)` de `reglas/generos.js`: lo es todo lo que lleva efectos de ultramar según la regla 636. Con esa respuesta, `cheaperWith(rule, tropa, arma)` de `reglas/metropolis.js` dice qué ayudas de una metrópoli la abaratan. `arma` es como qué pelea, si no es lo mismo que la tropa.
 
 La pieza de unidades dice cuánta ropa y cuántos efectos lleva cada una. La milicia, que casi no se viste, pasa `cloth: 0`. Los que gastan ropa por día se cuentan en `dependents().clad`.
 

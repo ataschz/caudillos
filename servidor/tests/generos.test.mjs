@@ -139,8 +139,8 @@ describe("What each region makes", { concurrency: 2 }, () => {
       row(2, 1, lots(BUENOS_AIRES, 1)[0]),
       row(3, 0, lots(CORDOBA, 1)[0]),
     ]);
-    // On the plains there is nothing to build there.
-    await ask(1, { op: "construir", town: 2, what: CRAFT_PLACE }, "tierra");
+    // On the plains it is the Saladero.
+    await ask(1, { op: "construir", town: 2, what: CRAFT_PLACE });
     await ask(0, { op: "construir", town: 1, what: CRAFT_PLACE });
     await edit(
       "DELETE FROM job",

@@ -5,6 +5,7 @@ import { LOTS, PLACES } from "../../reglas/lugares.js";
 import { Game } from "../src/game.js";
 import {
   COUNTRY,
+  CRAFT,
   EAST,
   FIELDS,
   moved,
@@ -333,6 +334,26 @@ test("Con todas las obras al máximo, lo nuevo no se encima con nada", () => {
                 `${a.name} y ${b.name}, mapa ${map}, tierra ${lots?.[0]}`,
               );
     }
+});
+
+test("El oficio de la tierra se ve en todos los niveles y no pisa nada", () => {
+  const [x, z] = SITES[CRAFT];
+  for (const map of [0, 1, 2, 3])
+    for (const craft of [0, 4])
+      for (let level = 1; level <= 10; level++) {
+        const all = pieces(
+            ...[map, everywhere(level), undefined, 2, [1, 2, 3, 5, 6, 7, 0]],
+            ...[undefined, craft],
+          ).filter((p) => p.wild === null && p.r > 0),
+          [own, twin] = all.filter((p) => p.x === x && p.z === z);
+        assert(own && !twin, `mapa ${map}, nivel ${level}`);
+        assert.equal(own.name === "saladero", craft > 0);
+        for (const b of all)
+          assert(
+            b === own || Math.hypot(x - b.x, z - b.z) > own.r + b.r,
+            `${own.name} y ${b.name}, mapa ${map}, nivel ${level}`,
+          );
+      }
 });
 
 test("El horno, el lavadero y las barras no pisan nada de los vecinos", () => {
