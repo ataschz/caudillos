@@ -90,7 +90,7 @@ test("A whole siege goes by the roads and the passes", async (t) => {
   const sent = await ask(0, { ...besiege(2, [170, 0, 0]), ...at(target) });
   const [army] = sent.marches;
   assert.ok(isByPass(army.route), JSON.stringify(army.route));
-  const { cost } = way(home, target);
+  const { cost } = way(home, target, [], 1);
   const least = (cost * rule(12, 2, 2, 0) * 1000) / RUSH;
   assert.ok(army.arrive - army.depart >= least - 5, `${army.arrive} ${least}`);
   await ask(

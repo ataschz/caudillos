@@ -46,7 +46,9 @@ test("Whoever lives next to a closed pass is not shut in", async (t) => {
   await edit([
     "INSERT INTO post (owner,kind,x,y,name,town,troops,food,at,due,warned,refill) SELECT 'persona-0',1,?,?,'Mangrullo',1,'[5,0,0]',200,at,due,0,0 FROM post",
     ring(place.pass, 2).find(
-      (c) => String(c) !== String(place.far) && !river(way(place.from, c).cells)
+      (c) =>
+        String(c) !== String(place.far) &&
+        !river(way(place.from, c, [], 1).cells)
     ),
   ]);
   const [own] = (await ask(0, { op: "estado" })).posts;

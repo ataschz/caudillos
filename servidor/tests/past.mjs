@@ -46,14 +46,15 @@ export const dry = (rule, x, y, far) =>
     (at) => !rule(601, at, y, at + 1, y)
   );
 
-/** What it costs to go from one cell to another, and through where. */
+/** What it costs to go from one cell to another, and through where: as everybody
+ * goes until the revision, or as `who` does from that day on. */
 export const ways = async () => {
   const { exports: blood } = new WebAssembly.Instance(
     new WebAssembly.Module(await readFile("../reglas/engine.wasm"))
   );
   const size = 348_000;
   const page = blood.memory.grow(Math.ceil((size * 8) / 65_536)) * 65_536;
-  return (from, to, around = [], who = 1, shy = []) => {
+  return (from, to, around = [], who = 3, shy = []) => {
     const buffer = new Float64Array(blood.memory.buffer, page, size);
     buffer.set([around.length, ...around.flat()], 339_264);
     buffer.set([shy.length, ...shy.flat()], 340_000);

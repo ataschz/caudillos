@@ -7,8 +7,6 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rule = await rules();
 const way = await ways();
 const OUTPOST = 2;
-/** Everybody until the revision, as they have always been. */
-const OLD = 3;
 /** What the list of an outpost never says, and signs of it anywhere else. */
 const TOO_MUCH = /4321|persona-|"at"|route/;
 const THE_LIST = /pasaron|passed|noted|"why":"vuelve"/;
@@ -23,7 +21,7 @@ const cities = Array.from({ length: 36 }, (_, n) => [
 /** Two places with a road between them, and a spot in the middle of it. */
 function crossing() {
   // The Camino Real, between Buenos Aires and Córdoba.
-  const { cells } = way(cities[0], cities[4], [], OLD);
+  const { cells } = way(cities[0], cities[4]);
   for (let n = 12; n < cells.length - 24; n++) {
     const middle = cells[n + 9];
     const ends = [cells[n], cells[n + 18]].map(([x, y]) =>
@@ -38,7 +36,7 @@ function crossing() {
     ) {
       continue;
     }
-    const direct = way(from, to, [], OLD).cells;
+    const direct = way(from, to).cells;
     if (direct.some((cell) => apart(cell, middle) === 0)) {
       return { from, middle, to };
     }
@@ -303,7 +301,7 @@ test("Whoever will not pay goes around", async (t) => {
   assert.equal(
     state.marches[0].arrive - state.marches[0].depart,
     Math.round(
-      (way(from, to, [middle], OLD).cost * rule(12, 0, 2, 0) * 1000) / HASTE
+      (way(from, to, [middle]).cost * rule(12, 0, 2, 0) * 1000) / HASTE
     )
   );
   // And so does everybody when it is closed.

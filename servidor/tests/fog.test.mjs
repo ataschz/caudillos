@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { at, midway, open, row, town } from "./niebla.mjs";
+import { at, open, oldRow as row, town } from "./niebla.mjs";
 import { rules, seat, ways } from "./past.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rule = await rules();
 const way = await ways();
 const SIGHT = rule(53, 0, 0);
+const CLOSE = rule(53, 3);
 const MANGRULLO = 1;
 const PUESTO = 2;
 
@@ -234,8 +235,8 @@ test("Places are remembered as they were when somebody went by", async (t) => {
 });
 
 test("News of an army come with a chasqui or with the army", async (t) => {
-  const [a, c] = row(0, 50);
-  const lone = midway(a, c);
+  const [a, b, c] = row(0, 25, 50);
+  const lone = [b[0], b[1] + 1];
   const { ask, edit, look, wait } = await open(t, {
     factions: [2, 3, 2],
     haste: 1500,
@@ -243,6 +244,7 @@ test("News of an army come with a chasqui or with the army", async (t) => {
     rows: [town(1, 0, a), town(2, 0, c), town(3, 1, lone)],
   });
   await edit(["DELETE FROM known"]);
+  assert.ok(Math.hypot(lone[0] - b[0], lone[1] - b[1]) <= CLOSE);
   const march = {
     hero: false,
     kind: "refuerzo",
