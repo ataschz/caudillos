@@ -125,7 +125,8 @@ test("Nobody storms a city with what is left if it is only cavalry", async (t) =
     pact(0, 2),
     besieged(place, city),
     pitched(place, 0, [0, 0, 60, 0, 0]),
-    pitched(place, 2, [30, 0, 0, 0, 0], lent)
+    // Lancers ride, so only those with a rifle hold a street.
+    pitched(place, 2, [0, 30, 0, 0, 0], lent)
   );
   const { camps } = (await ask(0)).cercos[0];
   const [mine, guest] = [true, false].map((is) =>

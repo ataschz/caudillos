@@ -200,6 +200,13 @@ test("There is a way back: nobody is lost, and the code from before can read it"
     "INSERT INTO auxilio (town,owner,origin,troops,since,until,due) VALUES (1,'persona-1',2,?,?,0,?)",
     [army([6, 0, 0], { [MILITIA]: 6 }), Date.now(), Date.now() + HOUR],
   ]);
+  // And what others keep inside of something else: who starved on the way, and
+  // who was lent to a camp that is going to storm a town.
+  const few = army([3, 2, 0], { [MILITIA]: 2, [CAZADOR]: 1 });
+  await edit([
+    `UPDATE march SET trip=json_set(trip,'$.starved',json(?1),'$.campo',json_object('band',json_array(json_object('id',1,'owner','persona-1','troops',json(?1))),'sent',json(?1))) WHERE kind='ataque'`,
+    [few],
+  ]);
   const tables = async () => (await raw("respaldo")).data.tables;
   const ARMIES = ["town", "march", "battle", "post", "auxilio", "herido"];
   const count = (all) =>

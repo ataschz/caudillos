@@ -139,3 +139,65 @@ test("Two who besiege share the cost of a way out", async (t) => {
   settled(before, campOf(now), all(beds), told);
   assert.ok(sum(inBed(now)) >= sum(all(beds)));
 });
+
+test("Soldiers lent to a camp storm with it, and each gets their own back", async (t) => {
+  const camps = [
+    host([90, 70, 10], { [GAUCHO]: 12 }),
+    host([20, 40, 30], { [CAZADOR]: 25, [GRANADERO]: 20, [MILITIA]: 35 }),
+  ];
+  const [one, two] = [near(CORDOBA), near(CORDOBA, 9)];
+  const there = near(CORDOBA, 6);
+  const world = await open(t, {
+    days: 9,
+    factions: [2, 4, 1],
+    rows: [
+      town(1, 0, one, camps[0]),
+      town(2, 1, there, host([40, 30, 10], { [GAUCHO]: 20 })),
+      town(3, 2, two, camps[1]),
+    ],
+  });
+  await world.edit(...ROWS);
+  const errands = [{ hace: "sitiar" }, { a: "Persona0", hace: "reforzar" }];
+  for (const [n, troops] of camps.entries()) {
+    await world.ask(
+      {
+        ...{ hero: false, kind: "ataque", op: "marchar", play: false },
+        ...{ sitio: errands[n], town: n * 2 + 1, viveres: 6 },
+        ...{ troops: troops.slice(0, 3), unidades: troops.slice(5) },
+        ...{ x: there[0], y: there[1] },
+      },
+      "",
+      n * 2
+    );
+    await world.hurry();
+    await world.wait((s) => s.cercos?.[0]?.camps.length === n + 1, n * 2);
+  }
+  const tables = async () => (await world.raw("respaldo")).data.tables;
+  const campsOf = (db) =>
+    [1, 3].map((town_) =>
+      all(db.campamento.filter((c) => c.origin === town_).map((c) => c.troops))
+    );
+  const before = campsOf(await tables());
+  assert.deepEqual(before, camps.map(groups));
+  const [{ id }] = (await world.look()).cercos[0].camps.filter((c) => c.mio);
+  await world.ask({ camp: id, op: "cerco", que: "asaltar" });
+  const { told, world: now } = await settle(world, 0);
+  // What both were told is of all of them.
+  const fell = minus(groups(told.sent), groups(told.left));
+  assert.deepEqual(groups(told.sent), plus(...before));
+  const after = campsOf(now);
+  assert.deepEqual(plus(...after, fell), plus(...before));
+  for (const [n, home] of [1, 3].entries()) {
+    const lost = minus(before[n], after[n]);
+    const beds = all(
+      now.herido.filter((h) => h.town === home).map((h) => h.troops)
+    );
+    assert.ok(sum(lost) > 3, JSON.stringify(lost));
+    assert.ok(sum(beds) > 0, "some of them are in bed in their own town");
+    assert.ok(
+      minus(lost, beds).every((k) => k >= 0),
+      JSON.stringify([lost, beds])
+    );
+  }
+  assert.ok((await world.look(2)).reports.some((r) => r.sent && r.side === 0));
+});

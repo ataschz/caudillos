@@ -12,7 +12,7 @@ Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Ha
 
 {rige revision} Además de estos, que son la línea, hay [milicia y unidades de cada tierra](unidades).
 
-{rige revision} Cada soldado de línea se lleva un [tejido](generos), y los fusiles vienen de lejos: sin tejidos, cada uno suma {regla(635, 0) | parte} de todo su precio, en oro. Un lancero pasa de {regla(8, lancero, 2)} a {regla(8, lancero, 2) + regla(635, 0) * (regla(8, lancero, 0) + regla(8, lancero, 1) + regla(8, lancero, 2) + regla(8, lancero, 3) + regla(8, lancero, 4))} de oro, y si tu puerto está bloqueado, a {regla(8, lancero, 2) + regla(635, 1) * (regla(8, lancero, 0) + regla(8, lancero, 1) + regla(8, lancero, 2) + regla(8, lancero, 3) + regla(8, lancero, 4))}. Los fusileros, además, cuestan más lejos de un puerto.
+{rige revision} Cada soldado de línea se lleva un [tejido](generos), y los fusiles vienen de lejos: sin tejidos, cada uno suma {regla(635, 0) | parte} de todo su precio, en oro. Un lancero pasa de {regla(8, lancero, 2)} a {regla(8, lancero, 2) + regla(635, 0) * (regla(8, lancero, 0) + regla(8, lancero, 1) + regla(8, lancero, 2) + regla(8, lancero, 3) + regla(8, lancero, 4))} de oro. Los fusileros, además, cuestan más lejos de un puerto.
 
 ## Cómo hago
 
@@ -34,8 +34,6 @@ Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Ha
 2. Vuelven a ser vecinos. Dejan de cobrar y el caballo queda en el pueblo.
 
 ## Números
-
-{rige revision} Lejos de un puerto, los fusiles salen [más caros](armas).
 
 | Soldado  | Cuesta                         | Pide                               | Tarda                               |
 | -------- | ------------------------------ | ---------------------------------- | ----------------------------------- |
@@ -60,7 +58,7 @@ Un ejército va al paso del más lento. Por camino se tarda menos.
 
 {rige revision} El lancero trae su caballo.
 
-{rige revision} **El cuartel.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Entrena {regla(724, cuartel, 1, 0) + 1 | letras} tandas a la vez y tarda menos. Vale para toda la tropa:
+{rige revision} **El cuartel.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Entrena {regla(724, cuartel, 1, 0) + 1 | letras} tandas a la vez y tarda menos, para toda la tropa:
 
 ::: niveles 1 5
 

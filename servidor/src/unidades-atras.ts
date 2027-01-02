@@ -12,7 +12,9 @@ import { rule } from "./motor";
 const WORD = "unidades";
 /** What those of an army are called, wherever one is written. */
 const LISTS = new Set(
-  "apart away back crowd foe foeLeft gone left party sent troops".split(" ")
+  "apart away back crowd foe foeLeft gone left party sent starved troops".split(
+    " "
+  )
 );
 /** Soldiers, and no carts nor guns. That code puts some of these lists one after
  * another, as they are, so they must not be any longer. */

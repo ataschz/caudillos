@@ -10,7 +10,7 @@ buscar: soldados, ejército, lancero, fusilero, jinete, cañón, triángulo, req
 
 Hay {fijo tres} familias y ninguna le gana a todas: el **lancero** frena al jinete, el **jinete** alcanza al fusilero y el **fusilero** voltea al lancero de lejos. Lo demás sale de ahí.
 
-{rige revision} También hay [milicia](unidades), más barata, y cada tierra tiene su [unidad](unidades): dónde va cada una está en [la tabla](unidades-tabla).
+{rige revision} También hay [milicia](unidades) y una unidad por tierra: están en [la tabla](unidades-tabla).
 
 ## Cómo hago
 

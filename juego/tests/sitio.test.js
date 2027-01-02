@@ -661,7 +661,7 @@ test("Un trato con uno avisa si otro se queda, antes y después", () => {
 
 test("Los que te prestan cuentan para asaltar una ciudad y para acampar", () => {
   const riders = mine({ troops: [0, 0, 60, 0, 0] }),
-    infantry = camp({ con: "Ata", id: 8, troops: [30, 0, 0, 0, 0] });
+    infantry = camp({ con: "Ata", id: 8, troops: [0, 30, 0, 0, 0] });
   const storm = (camps) =>
     ok(
       board({
@@ -673,9 +673,10 @@ test("Los que te prestan cuentan para asaltar una ciudad y para acampar", () => 
   // Nor those who ride, nor those who are with somebody else.
   for (const other of [
     { ...infantry, troops: [0, 0, 30, 0, 0] },
+    { ...infantry, troops: [30, 0, 0, 0, 0] },
     { ...infantry, con: "Ciro" },
   ])
-    assert.match(storm([riders, other]), /solo con caballería/);
+    assert.match(storm([riders, other]), /caballería sola no asalta/);
   // Whoever has some with a friend and sends more camps on their own account.
   const guest = mine({ con: "Beto", id: 8, troops: [20, 0, 0, 0, 0] });
   const going = (men) =>

@@ -25,7 +25,7 @@ Lo que pide cada clase de [milicia y cada unidad de una tierra](unidades).
 
 ## Números
 
-Lo que cuesta cada uno cerca del puerto, sin contar la facción:
+Lo que cuesta cada uno cerca del puerto, con tejidos y sin contar la facción:
 
 | Unidad               | Dónde                                   | Alimento                                    | Madera                                    | Oro                                    | Cueros                                    | Cuartel          |
 | -------------------- | --------------------------------------- | ------------------------------------------- | ----------------------------------------- | -------------------------------------- | ----------------------------------------- | ---------------- |
@@ -41,17 +41,15 @@ Lo que cuesta cada uno cerca del puerto, sin contar la facción:
 | Granaderos a caballo | Mendoza y San Juan                      | {regla(673, 29, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 29, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 29, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 29)} |
 | Gauchos              | Salta y Tucumán                         | {regla(673, 30, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 30, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 30, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 30)} |
 
-**El precio cambia según dónde estás.** Los de la tabla son cerca de un puerto y con tejidos en el galpón. Lejos, blandengues, infantes montados, cazadores y granaderos cuestan más o piden [efectos de ultramar](armas), porque llevan arma de fuego. Ellos y los correntinos gastan además un [tejido](generos) cada uno, y los granaderos {regla(682, 29)}. Los demás traen lo suyo.
+**Lejos de un puerto**, blandengues, infantes montados, cazadores y granaderos cuestan más o piden [efectos de ultramar](armas), porque llevan arma de fuego. Ellos y los correntinos gastan además un [tejido](generos) cada uno, y los granaderos {regla(682, 29)}. Los demás traen lo suyo.
 
-La tropa a caballo pide un {1 - regla(678, 129, 185) | %} menos de madera, oro y cueros en la pampa, el Litoral y la Banda Oriental, y un {regla(678, 73, 96) - 1 | %} más en el norte y la cordillera. El alimento no cambia. La lanza sale lo mismo en todos lados.
+La tropa a caballo pide un {1 - regla(678, 129, 185) | %} menos de madera, oro y cueros en la pampa, el Litoral y la Banda Oriental, y un {regla(678, 73, 96) - 1 | %} más en el norte y la cordillera. El alimento no cambia.
 
 ## Palabras
 
 - **Línea:** la tropa que sirve todo el año, cobra y pelea formada.
 - **Milicia:** los que se juntan para pelear y después se vuelven a su casa.
-- **Fila cerrada:** la tropa formada hombro con hombro. Aguanta mejor la carga de la caballería.
-- **Montonera:** gente a caballo que ataca, se dispersa y se vuelve a juntar.
 
 ## De dónde sale
 
-La diferencia entre milicia y línea es de las más firmes de la época: en 1817 Mendoza tenía unos pocos cientos de hombres de línea y miles de milicianos. También que el lancero iba a caballo, y que las armas de fuego eran más caras lejos del puerto. Las unidades de cada tierra existieron. A cuánto le gana cada una, cuánto cuesta y cuántos se vuelven a juntar lo decidió el juego, probando miles de batallas para que ninguna les gane a todas.
+En 1817 Mendoza tenía unos pocos cientos de hombres de línea y miles de milicianos. Las unidades de cada tierra existieron. Cuánto cuesta cada una lo decidió el juego.
