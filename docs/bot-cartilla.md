@@ -32,7 +32,7 @@ De `discord/bot/guia.md` se mandan solo tres partes: «Qué es Caudillos», «Lo
 
 - Lo que escribe la gente viaja aparte, como datos entre comillas. Las instrucciones y las páginas van en otros mensajes, y las pruebas controlan que no cambien ni una letra con mensajes tramposos.
 - Los signos `<` y `>` de la charla se cambian por `‹` y `›`: nadie puede escribir algo que parezca una página.
-- El bot no tiene cómo ver cuentas, pueblos ni jugadores. Del juego solo pide `/cartilla`, sus páginas, sus archivos y `/api/dominios/cartilla`, que da lo que ya empezó. Lo que alguien escribe nunca forma parte de una dirección.
+- El bot no tiene cómo ver cuentas, pueblos ni jugadores. Del juego solo pide `/cartilla`, sus páginas, sus archivos y `/api/dominios/cartilla`, que da lo que ya empezó y si rigen las reglas nuevas. Lo que alguien escribe nunca forma parte de una dirección.
 - Los enlaces a otros sitios se borran de la respuesta. Uno a la cartilla en medio de una frase queda como «la cartilla», y el enlace va al final.
 
 Eso limita lo que puede pasar. Que el modelo no se deje convencer se mira leyendo el ensayo.
@@ -43,9 +43,9 @@ Medido sin llamar al modelo: la guía con las 27 preguntas que tenía `preguntas
 
 | Por pregunta                        | Con la guía  | Con la cartilla |
 | ----------------------------------- | ------------ | --------------- |
-| Letras que lee el modelo            | 32.254       | 9.731           |
-| Lo más que puede costar             | 407 neuronas | 161 neuronas    |
-| De eso, letras que cambian cada vez | unas 250     | unas 6.000      |
+| Letras que lee el modelo            | 32.254       | 10.352          |
+| Lo más que puede costar             | 407 neuronas | 168 neuronas    |
+| De eso, letras que cambian cada vez | unas 250     | unas 6.400      |
 
 La última fila importa: el modelo cobra 50 veces menos por lo que se repite, si se lo preguntaron hace poco. Con una letra cada 3 y respuestas de unas 100 palabras, la cuenta en neuronas da así:
 
@@ -56,7 +56,7 @@ La última fila importa: el modelo cobra 50 veces menos por lo que se repite, si
 
 Entonces gasta menos de un tercio cuando las preguntas llegan salteadas, y más cuando llegan pegadas. El gasto real hay que verlo en el ensayo.
 
-La charla tiene un tope. Diez mensajes larguísimos llenos de comillas sumaban 53.142 letras y unas 635 neuronas. Ahora el pedido entero queda en 15.557 letras y 225 neuronas como mucho, con las páginas también al máximo. Si no entra todo, se guardan los mensajes más nuevos. Una charla común va entera.
+La charla tiene un tope. Diez mensajes larguísimos llenos de comillas sumaban 53.142 letras y unas 635 neuronas. Ahora el pedido entero queda en 15.716 letras y 226 neuronas como mucho, con las páginas también al máximo. Si no entra todo, se guardan los mensajes más nuevos. Una charla común va entera.
 
 ## Probarlo
 
@@ -70,36 +70,37 @@ Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `disc
 
 ## Números
 
-| Qué                                      | Cuánto                 | Dónde      |
-| ---------------------------------------- | ---------------------- | ---------- |
-| Páginas por pregunta                     | Hasta 4                | `MOST`     |
-| Letras de páginas por pregunta           | Hasta 7.500            | `ROOM`     |
-| Parecido que tiene que tener la segunda  | 40 % del de la primera | `CLOSE`    |
-| Parecido mínimo para leer algo           | 7                      | `LEAST`    |
-| Lo que pesa la charla anterior           | 30 % de la pregunta    | `BEFORE`   |
-| Por cuánto tiempo guarda lo que leyó     | 10 minutos             | `KEEP`     |
-| Lugar mínimo para sumar otra página      | 900 letras             | `SCRAP`    |
-| Lo que ocupa una parte si hay que cortar | Hasta el 60 %          | `fit`      |
-| Letras del último mensaje                | Hasta 1.500            | `LAST`     |
-| Letras del mensaje al que responde       | Hasta 800              | `ANSWERED` |
-| Letras de cada mensaje anterior          | Hasta 600              | `EARLIER`  |
-| Letras de toda la charla                 | Hasta 4.500            | `TALK`     |
+| Qué                                       | Cuánto                 | Dónde      |
+| ----------------------------------------- | ---------------------- | ---------- |
+| Páginas por pregunta                      | Hasta 4                | `MOST`     |
+| Letras de páginas por pregunta            | Hasta 7.500            | `ROOM`     |
+| Parecido que tiene que tener la segunda   | 40 % del de la primera | `CLOSE`    |
+| Parecido mínimo para leer algo            | 7                      | `LEAST`    |
+| Lo que pesa la charla anterior            | 30 % de la pregunta    | `BEFORE`   |
+| Por cuánto tiempo guarda qué reglas rigen | 1 minuto               | `FRESH`    |
+| Por cuánto tiempo guarda lo que leyó      | 10 minutos             | `KEEP`     |
+| Lugar mínimo para sumar otra página       | 900 letras             | `SCRAP`    |
+| Lo que ocupa una parte si hay que cortar  | Hasta el 60 %          | `fit`      |
+| Letras del último mensaje                 | Hasta 1.500            | `LAST`     |
+| Letras del mensaje al que responde        | Hasta 800              | `ANSWERED` |
+| Letras de cada mensaje anterior           | Hasta 600              | `EARLIER`  |
+| Letras de toda la charla                  | Hasta 4.500            | `TALK`     |
 
-## Cuando llegue el sitio
+## Cómo sabe si las reglas nuevas ya rigen
 
-Sitiar un pueblo todavía no tiene página. Al sumarla hay que poner estas palabras en su `buscar`, y las preguntas en `paginas.json`: sitio, sitiar, sitiado, cerco, cercar, asedio, asediar, rodear, rendir, rendición, tomar un pueblo, socorrer, levantar el sitio. Preguntas: «¿cómo sitio un pueblo?» y «me están sitiando, ¿qué hago?».
+Se lo pregunta al servidor, en `/api/dominios/cartilla?ver=rige`. Lo decide `stageOf`, en `servidor/src/revision.ts`, con la misma fecha que usa todo el juego (`DOMINIOS_REVISION`). Contesta una sola palabra, igual para todos: nada de ningún jugador ni del mapa, y tampoco cuándo empieza.
 
-Hay que mirar que «sitio» no traiga esa página cuando alguien habla del sitio web.
+| Responde  | Cuándo                           | Qué hace el bot                                                             |
+| --------- | -------------------------------- | --------------------------------------------------------------------------- |
+| `no`      | No hay fecha, o todavía no llegó | No lee las páginas nuevas. Si le preguntan, dice que hoy no está, sin fecha |
+| `rige`    | Desde esa fecha                  | Lee las que dicen `rige: revision`. Las de `rige: pelea` todavía no         |
+| `abierta` | 72 horas después                 | Lee todas, y sabe que dentro de una misma facción ya se pueden atacar       |
 
-## Cómo sabría si las reglas nuevas ya rigen
+Cada página dice en su encabezado a qué espera: está en [LEEME.md](cartilla/LEEME.md). Hoy esperan los pactos, los géneros, las metrópolis, las dos de obras mayores (piden géneros) y salir al cruce. Cuando llegue la del sitio hay que ponerle `rige: pelea`.
 
-Hoy no lo sabe. Las reglas de la revisión empiezan en la fecha de `DOMINIOS_REVISION`, que está vacía, y las páginas las explican como si ya rigieran.
+Como otras páginas también nombran esas cosas, el modelo recibe además la lista de lo que ya vale y de lo que todavía no. El estado se guarda un minuto. Si el servidor no responde, el bot no contesta: es mejor que dar reglas equivocadas.
 
-Lo más seguro es preguntárselo al servidor, que es el que decide. `/api/dominios/cartilla`, la dirección que ya da lo que empieza durante la temporada, puede sumar una respuesta con esa fecha y con la de 72 horas después, cuando la facción deja de proteger. El bot agrega un renglón con lo que corresponda: «las reglas nuevas todavía no rigen» o «rigen desde tal día». Así vale también si la fecha se cambia solo en el panel de Cloudflare.
-
-La otra forma es que el sitio lea la fecha de `servidor/wrangler.jsonc` al armarse, como hace con `DOMINIOS_DOBLE`. Es menos trabajo, pero si se cambia solo en Cloudflare nadie se entera.
-
-En las dos hay que pensar también qué dice la cartilla a quien la lee sin el bot. Se decide al final, antes de publicar la revisión.
+**La página pública no avisa.** Quien lee la cartilla sin el bot ve las reglas nuevas como si ya rigieran. Hay que decidirlo antes de publicar la revisión.
 
 ## Para reescribir la guía
 

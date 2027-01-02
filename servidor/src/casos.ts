@@ -4,8 +4,9 @@ import { clean } from "./charla";
 import { type Shared, together } from "./conjuntos";
 import type { Bindings } from "./cuentas";
 import { agreed, alerts, CROWD } from "./lazos";
-import { Refusal } from "./mundo";
+import { Refusal, world } from "./mundo";
 import { forgive, sanctions } from "./sanciones";
+import { opened } from "./temporadas";
 import { startOver, watching } from "./vigia";
 
 // What the watch of programs found, for a person of the team to look at. To
@@ -31,6 +32,15 @@ const grouped = <T extends { user_id: string }>(rows: T[], id: string) =>
     .filter((row) => row.user_id === id)
     .map(({ user_id: _, ...rest }) => rest);
 
+/** Towns that the same two people took from each other, in every world. */
+async function traded(env: Bindings) {
+  const all = await Promise.all(
+    (await opened(env)).map((realm) =>
+      world<{ swaps: object[] }>(env, "traspasos", {}, realm)
+    )
+  );
+  return all.flatMap(({ swaps }) => swaps);
+}
 /** The cases, those waiting first, each with all there is to judge it. */
 export async function cases(env: Bindings) {
   const db = env.DOMINIOS_DB;
@@ -96,6 +106,7 @@ export async function cases(env: Bindings) {
       sharing,
       await agreed(env, [...new Set(sharing.map(({ id }) => id))])
     ),
+    traded: await traded(env),
   };
 }
 

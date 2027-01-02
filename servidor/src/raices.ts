@@ -130,6 +130,18 @@ export class Roots {
     this.keep({ ...root, rank });
   }
 
+  /** A town that somebody took. It needs no care, but gives what one more does. */
+  settle(town: number, origin: number, rank: number) {
+    const step = rule(282, rank);
+    this.keep({ at: 0, hungry: 0, origin, rank, step, town });
+  }
+
+  /** It gives everything from now on, as a first one does. */
+  pull(town: number) {
+    this.host.write("DELETE FROM raiz WHERE town=?", town);
+    this.drop();
+  }
+
   /** What whoever lives there may know. */
   view(town: number) {
     const root = this.of(town);

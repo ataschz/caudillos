@@ -4,6 +4,7 @@ grupo: pueblo
 orden: 14
 resumen: Edificio por edificio, qué géneros pide y qué da en cada uno de sus últimos niveles.
 buscar: qué pide, qué da, nivel 11, nivel 12, nivel 13, nivel 14, nivel 15, qué géneros pide, cuántos géneros, obra mayor, muralla de adobe, iglesia, últimos niveles
+rige: revision
 ---
 
 ## Qué es

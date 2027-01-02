@@ -73,7 +73,7 @@ Entre llaves va una cuenta y, después de una barra, cómo se dice. Dentro de un
 - Se puede sumar, restar, multiplicar, dividir y usar paréntesis, `min`, `max`, `redondo` y `entero` (sin los decimales).
 - **Los nombres ya valen su número:** `comandancia`, `chacra`, `aserradero`, `mina`, `cantera`, `galpon`, `casas`, `cuartel`, `mangrullo`, `mercado`, `vaqueria`, `posta`, `herreria`, `hospital`, `parque`, `establo`, `zanja` y `oficio` (el de la tierra); `lancero`, `fusilero`, `jinete` y `canon`; `alimento`, `madera`, `oro`, `piedra` y `cueros`; y los [géneros](generos.md), `tabaco`, `aguardiente`, `yerba`, `coca`, `tejidos`, `tasajo` y `efectos`.
 - **Los tiempos** (`segundos`, `minutos`, `horas`, `dias`) se acortan solos en un mundo más rápido. Si el tuyo no cambia con el mundo, agregale `fijos`: `{regla(441, 1) | horas fijos}`.
-- **Lo que se da, se come o se paga por hora o por día** va con `| por hora` o `| por día`: `{regla(3, 0, 1) | por hora} por hora`. En un mundo al doble de velocidad se lee el doble, que es lo que entra de verdad. El filtro cambia el número y no escribe las palabras: esas van aparte. Con otra forma de decirlo se juntan: `{regla(7) | % por hora}`. Si falta, la prueba avisa. No va en lo que es una proporción, como «10 % más».
+- **Lo que se da, se come o se paga por hora o por día** va con `| por hora` o `| por día`: `{regla(3, 0, 1) | por hora} por hora`. En un mundo al doble de velocidad se lee el doble, que es lo que entra de verdad. El filtro cambia el número y no escribe las palabras: esas van aparte. Con otra forma de decirlo se juntan: `{regla(7) | % por hora}`. Lo que va por el reloj de verdad en todos los mundos, como un sitio, lleva `| por hora fija`. Si falta, la prueba avisa. No va en lo que es una proporción, como «10 % más».
 - **Un número que `regla` no da** se lee del código: `{codigo(servidor/apoyo, MOST)}` busca `const MOST = ...` en `servidor/src/apoyo.ts`. Con `juego/` busca en `juego/src`, y con `reglas/` en los archivos de Blood: `codigo(reglas/lomas, PLUNGE)`. Si es una lista, se agrega el lugar: `codigo(servidor/apoyo, LIST, 2)`. Los tiempos del servidor están en milisegundos y se dicen con `ms`.
 - **Un número que no es una regla** se marca: «los `{fijo dos}` bandos». Las palabras como «dos», «mitad», «docena» o «media hora» también cuentan como números. Adentro de las llaves tampoco vale una cuenta que no le pregunte nada a nadie, como `{min(50)}`.
 
@@ -134,6 +134,13 @@ Desde hoy, tal cosa.
 Si la página entera tiene que esperar, va arriba: `desde: regla(72, 12)`.
 
 Hasta ese día no viaja en el juego ni en las páginas públicas: lo tiene solo el servidor, que responde como si no existiera. Otra página no la puede enlazar si no es adentro de un `desde`, porque el enlace ya la nombra. Ojo con lo que no se puede tapar: esta carpeta está en un repositorio público.
+
+**Lo que espera a la revisión general** se marca arriba, y se puede leer igual:
+
+- `rige: revision` si vale desde la fecha de `DOMINIOS_REVISION`, como los pactos o los géneros.
+- `rige: pelea` si vale desde las 72 horas siguientes, cuando se abre la pelea dentro de la facción, como salir al cruce.
+
+Hasta entonces el bot de Discord no lee esa página, y si le preguntan dice que hoy no está. Lo que no espera a esa fecha no lleva nada.
 
 **Tampoco se adelanta la Crónica.** «De dónde sale» no nombra un hecho que es el título de un capítulo, ni su fecha: se cuenta en general. Hay una prueba que mira los títulos.
 
