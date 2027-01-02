@@ -7410,6 +7410,61 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   margin-top: auto;
 }
 
+/* A siege: what each side can do about it */
+.siege {
+  padding: 10px 0 14px;
+  border-top: 1px solid var(--linea);
+}
+.siege .go,
+.doings > .write {
+  margin-top: 10px;
+}
+.camp + .camp {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--linea);
+}
+.doings {
+  display: grid;
+  gap: 2px;
+}
+#board :is(.doings, .camp, .siege, section) > .write[data-cerco] {
+  min-height: 42px;
+}
+#board :is(.doings, .deal-form, .recall, .camp) .quiet[data-cerco] {
+  min-height: 40px;
+}
+.doings .counter > form {
+  margin-top: 0;
+}
+.siege + .siege {
+  border-top: 0;
+}
+.pay {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.pay label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pay .tile {
+  flex: none;
+  width: 28px;
+}
+.pay input {
+  min-width: 0;
+  width: 100%;
+}
+.stance label small {
+  display: block;
+  color: var(--apagado);
+}
+.army > label > select.wide {
+  grid-column: 3/-1;
+}
 .escolta,
 .guardia-cruce {
   grid-column: 1 / -1;

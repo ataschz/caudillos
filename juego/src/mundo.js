@@ -216,6 +216,7 @@ import { crossroads } from "./cruce.js";
 import { encounters, strength } from "./encuentro.js";
 import { support } from "./apoyo.js";
 import { diplomacy } from "./pactos.js";
+import { sieges, unmet } from "./sitio.js";
 import { alone, auxiliaries, camped } from "./auxiliares.js";
 import { crowd, guests, sendBack, turnBack } from "./auxilio.js";
 import { agenda, isWork, running } from "./enmarcha.js";
@@ -973,6 +974,7 @@ export function realm({
       ...parish.dates(),
       ...turmoil.dates(),
       ...trades.dates(),
+      ...siege.dates(),
       ...offers().map((o) => o.until),
       ...(state.convoys ?? []).map((c) => c.at),
       ...(state.incoming ?? []).map((m) => m.arrive),
@@ -1067,8 +1069,75 @@ export function realm({
     traitors: () => country.traidores,
     travel: (kinds, x, y, t) => travel(kinds, x, y, false, t),
   });
-  // Chasquis and mangrullos: their panels know the board through this.
   const usual = habits();
+  // Whoever camps around a town, and where the capital is.
+  const siege = sieges({
+    get draft() {
+      return draft;
+    },
+    get rule() {
+      return rule;
+    },
+    get state() {
+      return state;
+    },
+    clockTag,
+    commander: (t) => commander(t),
+    fmt,
+    going,
+    guns: (t) => guns.hitch(t),
+    has,
+    horses: (t) => cavalry.row(t, going(t)),
+    icon: icon(Swords, 18),
+    leads: () => usual.play(draft),
+    loot: (goods) => loot(goods),
+    marks: () => country?.sitios ?? [],
+    muster: (t) => muster(t),
+    now,
+    pace,
+    party: (troops) => party(troops),
+    /** What keeps me from fighting somebody, and whether it still does. */
+    peace: (user) => {
+      const faction = known().find((t) => t.user === user)?.faction;
+      return pacts.bond(user, faction)
+        ? {
+            html: pacts.gate(user, faction, () => ""),
+            stop: draft.traicion !== user,
+          }
+        : null;
+    },
+    people: (place) => neighbours(place),
+    plural,
+    rush: () => state.revision?.prisa ?? 1,
+    safe,
+    side: (faction) => civs[faction]?.[0] ?? "Sin facción",
+    slow: () => heading?.slow ?? 1,
+    span,
+    stance: () => stance("play", usual.play(draft)),
+    tile,
+    town,
+    when: (at) => onDay(at),
+  });
+  /** Caudillos whose towns are known, those who would help first. */
+  function neighbours(place) {
+    const mates = pacts.mates(),
+      near = new Map();
+    for (const { faction, user, x, y } of known()) {
+      if (!user || user === accounts.player.user) continue;
+      const far = distance(place, { x, y });
+      if (!(near.get(user)?.far <= far)) near.set(user, { faction, far, user });
+    }
+    const rank = ({ faction, user }) =>
+      mates.has(user) ? 0 : faction === me().faction ? 1 : 2;
+    return [...near.values()]
+      .sort((a, b) => rank(a) - rank(b) || a.far - b.far)
+      .slice(0, 40)
+      .map((who) => ({
+        note: ["pacto", "tu facción", civs[who.faction]?.[0]][rank(who)],
+        user: who.user,
+      }));
+  }
+  // Chasquis and mangrullos: their panels know the board through this.
   const sly = glances({
     get rule() {
       return rule;
@@ -1843,6 +1912,7 @@ export function realm({
       trades,
       election,
       pacts,
+      siege,
     ],
   });
 
@@ -3274,6 +3344,17 @@ export function realm({
       )
       .join("")}</div>${at[2]()}</section>`;
   }
+  /** What is sent to a town of their own side. With somebody camping around it,
+   * it may go for them instead. */
+  function relieved(id, way, label, send) {
+    if (!siege.held(id)) return send();
+    const [, x, y] = country.towns.find((t) => t[0] === id) ?? [];
+    const { x: a = x, y: b = y } = state.towns.find((t) => t.id === id) ?? {};
+    return choices([
+      [way, label, send],
+      ["cerco", "Atacar el cerco", () => army(a, b, "ataque")],
+    ]);
+  }
   const lookout = (x, y) => [
     "mangrullo",
     "Mangrullo",
@@ -3336,7 +3417,8 @@ export function realm({
               ? "Del Imperio del Brasil."
               : great
                 ? "Es una metrópoli."
-                : "Sin caudillo que la gobierne. Para tomarla tenés que vencer a su guarnición. Podés mandar la tropa sin tu caudillo.";
+                : siege.orphan(id, city) ||
+                  "Sin caudillo que la gobierne. Para tomarla tenés que vencer a su guarnición. Podés mandar la tropa sin tu caudillo.";
       const info =
         (mine ? `<p>Tierra: ${describe(mine.land)}.</p>` : "") +
         (at < 0
@@ -3350,12 +3432,13 @@ export function realm({
             trades.card(city) +
             (great
               ? `<div class="step"><span>Fundada en</span><b>${FOUNDED[city]}</b></div>`
-              : cityInfo(city, user || mine)) +
+              : cityInfo(city, user || mine) + (mine ? "" : siege.how(city))) +
             parish.influence(city)
           : "") +
         (mine || at < 0
           ? ""
-          : parish.sacred(id, user && !pacts.bond(user, faction)));
+          : parish.sacred(id, user && !pacts.bond(user, faction))) +
+        siege.card(id);
       const title = mine?.name ?? name;
       const top =
         head(
@@ -3387,17 +3470,19 @@ export function realm({
         ? `<button class="write" data-barter="${dealer.id}" data-to="${id}" ${herd ? "data-herd" : ""}>${herd ? "Comerciar caballos o mulas" : "Proponerle un trato"}</button>`
         : "";
       if (mine)
-        return `${top}${info}${id === town().id ? '<button class="go" data-tab="pueblo">Ver el pueblo</button>' : `<button class="go" data-visit="${id}">Ir a ${safe(title)}</button>${road(x, y)}${army(x, y, "refuerzo")}${carts(x, y)}`}`;
+        return `${top}${info}${id === town().id ? '<button class="go" data-tab="pueblo">Ver el pueblo</button>' : `<button class="go" data-visit="${id}">Ir a ${safe(title)}</button>${road(x, y)}${relieved(id, "refuerzo", "Mandar tropa", () => army(x, y, "refuerzo"))}${carts(x, y)}`}`;
       // Whoever rules a place may be somebody that nobody here may attack.
       const bond = pacts.bond(user, faction),
         ally = !!bond,
-        mate = pacts.helps(user, faction);
+        mate = pacts.helps(user, faction),
+        succour = () =>
+          relieved(id, "defender", "Mandar a defender", () => defend(x, y));
       const news = camp.scout(x, y, { ally, near: !at, sheltered, user });
       if (great) return `${top}${road(x, y)}${info}${news}${note}`;
       const treaty = pacts.card(user),
         attack = () => army(x, y, "ataque");
       if (bond)
-        return `${top}${info}${treaty}${pacts.gate(user, faction, () => road(x, y) + attack())}${mate && !draft.traicion ? defend(x, y) : ""}${barter}${note}${news}`;
+        return `${top}${info}${treaty}${pacts.gate(user, faction, () => road(x, y) + attack())}${mate && !draft.traicion ? succour() : ""}${barter}${note}${news}`;
       if (sheltered && !city && !at)
         return `${top}${road(x, y)}<p>Está bajo protección de recién llegado. Todavía no se puede atacar.</p>${treaty}${mate ? defend(x, y) : ""}${barter}${note}${news}`;
       return (
@@ -3518,7 +3603,7 @@ export function realm({
                 city,
                 [2, 3, 4].map((k) => rule(25, city, k)),
               ),
-            )}<p>Si la reclamás se te suman ${joins[0]} lanceros y ${joins[1]} fusileros, y te quedás con su galpón.</p>${reason(VOLUNTEERS)}`
+            )}<p>Si la ${siege.open() ? "tomás" : "reclamás"} se te suman ${joins[0]} lanceros y ${joins[1]} fusileros, y te quedás con su galpón.</p>${reason(VOLUNTEERS)}`
       }`;
   }
   /** A row for each kind of soldier in a town, to say how many go. */
@@ -3536,6 +3621,8 @@ export function realm({
     ready(t)
       ? `<label class="check"><input type="checkbox" name="hero" ${draft.hero ? "checked" : ""}><span>Va ${safe(me().first + " " + me().last)}</span></label>${fame.along(t)}`
       : fame.bound(t);
+  /** What the attack on screen is for, when it is about a siege. */
+  let mission = "";
   /** The form that sends an army somewhere. */
   function army(x, y, kind) {
     const t = town(),
@@ -3553,23 +3640,46 @@ export function realm({
       own = sum(all.slice(0, 3));
     const seconds = kinds.length ? march(kinds, x, y, hero) : 0;
     if (heading) heading.hostile = attack;
-    // Only those who go to fight take anything with them.
-    const { html, stop } = attack
-      ? larder.pack(t, { all, allied, mounts, troops }, seconds)
-      : { html: "", stop: guns.stuck(t, all) };
-    return `${attack ? camp.redirect(x, y) : ""}<form data-form="${kind}" class="army"><h3>${attack ? "Atacar" : "Mandar tropa"} desde ${safe(t.name)}${bookLink(attack ? "provisiones" : "atacar")}</h3>
+    const theirs = country.towns.find((o) => o[1] === x && o[2] === y);
+    const task =
+      attack &&
+      (to || theirs) &&
+      siege.errand({
+        city: to?.city ?? theirs?.[3],
+        id: to?.id ?? theirs?.[0],
+        own: !!to,
+        party: { allied, hero, mounts, troops: all },
+        seconds,
+        side:
+          !!to ||
+          (draft.traicion !== theirs?.[6] &&
+            !!pacts.bond(theirs?.[6], theirs?.[4])),
+        t,
+      });
+    // Only those who go to fight take anything with them, and whoever camps says
+    // for how long.
+    const { html, stop } =
+      task?.hace === "sitiar"
+        ? { html: "", stop: false }
+        : attack
+          ? larder.pack(t, { all, allied, mounts, troops }, seconds)
+          : { html: "", stop: guns.stuck(t, all) };
+    mission = task ? task.hace : "";
+    return `${attack ? camp.redirect(x, y) : ""}<form data-form="${kind}" class="army"><h3>${attack ? "Atacar" : "Mandar tropa"} desde ${safe(t.name)}${bookLink(task && task.hace !== "atacar" ? "sitio" : attack ? "provisiones" : "atacar")}</h3>
+      ${task ? task.html : ""}
       ${muster(t)}${rides ? cavalry.row(t, chosen, attack) : ""}
       ${rule(15, x, y) && !rule(14, x, y) ? "" : guns.hitch(t)}
       ${commander(t)}${rides ? mounted.along(t, own, attack) : ""}
       ${kinds.length ? camp.passage(false) : ""}
       ${state.cruce ? `<label class="check"><input type="checkbox" name="volver" ${draft.volver ? "checked" : ""}><span>Volver si les salen al cruce</span></label>` : ""}
-      ${attack ? stance("play", usual.play(draft)) + grove(x, y) : ""}
+      ${attack && task?.fights !== false ? stance("play", usual.play(draft)) + grove(x, y) : ""}
+      ${task ? task.supplies : ""}
       ${attack && state.shield > now() && !rule(15, x, y) ? '<p class="why">Si atacás a otra persona se termina tu protección de recién llegado.</p>' : ""}
-      ${to ? burden(to, t) : ""}
+      ${to && !attack ? burden(to, t) : ""}
       ${attack ? trades.warning(x, y) : ""}
       ${html}
       ${usual.note(draft, { play: attack, pass: kinds.length })}
-      ${leave(attack ? "Marchar" : "Mandar", seconds, stop || (attack && alone(rule, allied, own)))}</form>`;
+      ${leave(attack ? task?.label || "Marchar" : "Mandar", seconds, stop || !!(task && task.stop) || (attack && alone(rule, allied, own)))}</form>`;
   }
   /** Whoever was chosen to defend a town of the faction, and what they take. */
   function volunteers(x, y) {
@@ -3877,6 +3987,7 @@ export function realm({
     add(() => cross.letters());
     add(election.card);
     add(truce.card);
+    for (const alarm of siege.alarms()) add(alarm);
     for (const alarm of pacts.alarms()) add(alarm);
     for (const d of state.deals) add(() => bargain(d));
     for (const o of proposals(offers(), state.towns)) add(() => proposed(o));
@@ -3950,9 +4061,9 @@ export function realm({
       mangrullo: "A levantar " + m.name,
       puesto: "A levantar " + m.name,
       guardia: "A cuidar un paso: " + m.name,
-      abasto: carting(m) || "Víveres a " + m.name,
+      abasto: carting(m) || (siege.road(m.cerco) ?? "Víveres a ") + m.name,
       ataque:
-        "Ataque a " +
+        (siege.road(m.cerco) ?? "Ataque a ") +
         (m.to ||
           (state.deals.some((d) => d.x === m.x && d.y === m.y)
             ? "contrabandistas"
@@ -4085,7 +4196,8 @@ export function realm({
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${part(() => care.beds(t))}${part(() => arrivals(t))}${part(transfer)}</section>
       ${part(() => mounted.list(t))}${part(() => allies.list(t))}
       ${part(() => depot.brief())}${part(() => region.brief(t))}
-      ${part(pacts.brief)}
+      ${part(() => siege.capital(t))}
+      ${part(pacts.brief)}${part(siege.deals)}
       ${part(() => lodes.list())}${part(() => camp.list())}${part(() => folk.list())}${part(() => parish.list())}
       <section><h3>Tierra de ${safe(t.name)}</h3><div class="ground">${KINDS.map(
         ({ face, many }, kind) => {
@@ -4253,11 +4365,11 @@ export function realm({
   function arrival() {
     const p = chosen(),
       left = allowed().length > 0;
-    return `<h2>Llegaste con un puñado de soldados</h2>
+    return `${siege.farewell()}<h2>Llegaste con un puñado de soldados</h2>
       <p>Tu caudillo trae seis lanceros y dos fusileros. ${beside() || amongKin() ? "Ponele nombre a tu pueblo." : "Elegí dónde plantarte: tocá en el mapa una de las provincias claras."}</p>
       ${age()?.reign === OVER && state.era.next ? `<p class="why"><b>La temporada terminó.</b> ${nextSeason(state.era.next)}</p>` : ""}
       ${friend()}
-      ${elective(accounts.realm) ? banners() : ""}
+      ${elective(accounts.realm) || state.fuera ? banners() : ""}
       ${beside() ? "" : soil()}
       ${kinship()}
       <form data-form="fundacion"><label${beside() || amongKin() ? " hidden" : ""}>Provincia<select name="province">${[
@@ -4316,20 +4428,22 @@ export function realm({
               ? depot.everything()
               : focus?.chief
                 ? fame.card()
-                : focus?.pacts && pacts.started()
-                  ? pacts.panel()
-                  : focus?.nation
-                    ? folk.card(focus.nation)
-                    : focus?.church
-                      ? parish.home()
-                      : focus?.mission
-                        ? parish.card(focus.mission)
-                        : focus?.rider
-                          ? meetings.card(focus.rider)
-                          : focus?.cell
-                            ? cell(focus.cell) +
-                              meetings.crossing(...focus.cell)
-                            : overview();
+                : focus?.cerco !== undefined
+                  ? siege.panel(focus.cerco)
+                  : focus?.pacts && pacts.started()
+                    ? pacts.panel()
+                    : focus?.nation
+                      ? folk.card(focus.nation)
+                      : focus?.church
+                        ? parish.home()
+                        : focus?.mission
+                          ? parish.card(focus.mission)
+                          : focus?.rider
+                            ? meetings.card(focus.rider)
+                            : focus?.cell
+                              ? cell(focus.cell) +
+                                meetings.crossing(...focus.cell)
+                              : overview();
   }
   /** The whole board, as text. */
   function whole() {
@@ -4431,7 +4545,9 @@ export function realm({
       draft[name] = value;
       return show();
     } else if (
-      /^(hero|partida|auxiliares|demas|tasajo|mail|refill|volver)$/.test(name)
+      /^(hero|partida|auxiliares|demas|tasajo|mail|refill|entra|volver)$/.test(
+        name,
+      )
     )
       draft[name] = checked;
     else if (name === "junto") {
@@ -4473,7 +4589,7 @@ export function realm({
     }
     // Travel time depends on who goes and where.
     if (
-      /^(t\d|guns|hero|horses|partida|auxiliares|demas|tasajo|food|racion|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take|trato|cuanto|paga|parte)$/.test(
+      /^(t\d|guns|hero|horses|partida|auxiliares|demas|tasajo|food|racion|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take|trato|cuanto|paga|parte|sitio|dura|vecino|entra)$/.test(
         name,
       )
     )
@@ -4699,6 +4815,15 @@ export function realm({
         });
       return;
     }
+    if (kind === "cerco") {
+      const [order, said] = siege.submit(e.target.dataset);
+      return send(order, () => {
+        if (order.play !== undefined) usual.sent(draft, true);
+        draft = nothing();
+        show();
+        notice(said);
+      });
+    }
     if (kind === "lonja") {
       const [order, said] = lonja.order(rule(14, x, y));
       send(order, () => {
@@ -4769,6 +4894,7 @@ export function realm({
         },
       );
     }
+    const what = kind === "ataque" ? mission : "";
     send(
       {
         op: "marchar",
@@ -4790,7 +4916,7 @@ export function realm({
         paso: kind === "fundar" ? draft.pass : usual.pass(draft),
         demas: !!draft.demas,
         ...(kind === "ataque" && larder.dries(t) && { tasajo: true }),
-        ...(kind === "ataque" && pacts.betrayal()),
+        ...(kind === "ataque" && { ...pacts.betrayal(), ...siege.order(what) }),
       },
       () => {
         if (kind !== "fundar") usual.sent(draft, kind === "ataque");
@@ -4798,7 +4924,7 @@ export function realm({
         notice(
           kind === "fundar"
             ? "Las familias salieron a fundar."
-            : "La tropa salió.",
+            : siege.sent(what) || "La tropa salió.",
         );
       },
     );
@@ -4960,6 +5086,20 @@ export function realm({
       }
       send(order[0], () => {
         for (const key of ["pactar", "denuncia", "parte"]) delete draft[key];
+        show();
+        notice(order[1]);
+      });
+    } else if (d.cerco) {
+      if (d.cerco === "panel") {
+        const id = Number(d.town);
+        // Its soldiers are the ones who may go out.
+        if (state.towns.some((o) => o.id === id)) here = id;
+        return look({ cerco: id });
+      }
+      const order = siege.press(d);
+      if (!order) return show();
+      send(order[0], () => {
+        draft = nothing();
         show();
         notice(order[1]);
       });
@@ -5383,6 +5523,7 @@ export function realm({
         trades.detail(r) ||
         election.detail(r) ||
         pacts.detail(r) ||
+        siege.detail(r) ||
         `${r.troops && sum(r.troops) ? party(r.troops) : ""}${loot(r.loot)}`
       );
     const row = (name, before, after, hero, fell) =>
@@ -5396,7 +5537,7 @@ export function realm({
         ? state.reports
             .map((r) => {
               // One that cannot be told does not hide the others.
-              const body = attempt(() => detail(r), "");
+              const body = attempt(() => detail(r) + unmet(r), "");
               const tone = r.kind === "batalla" ? (r.won ? "won" : "lost") : "";
               return `<details class="${tone} ${r.seen ? "" : "fresh"}" ${r.id === draft.open ? "open" : ""}><summary><span>${attempt(() => headline(r), "Parte")}</span><small>${day(r.at)}</small></summary>${body}</details>`;
             })
@@ -5455,6 +5596,7 @@ export function realm({
       missions: state.towns.length ? parish.marks() : [],
       ruins: country.ruinas ?? [],
       troubles: turmoil.marks(),
+      sieges: country.sitios ?? [],
       sight: state.towns.length ? country.sight : null,
       veins: state.towns.length ? lodes.marks() : [],
       posts: [
@@ -5938,6 +6080,9 @@ export function realm({
     /** Whether caudillos may already sign pacts here. */
     get pacts() {
       return pacts.started();
+    },
+    get sieges() {
+      return siege.open();
     },
     /** Which part of the world is on screen. */
     get tab() {

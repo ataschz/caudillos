@@ -47,6 +47,15 @@ async function signed(env: Bindings, rows: Shared[]) {
   );
   return all.flatMap(({ pacts }) => pacts);
 }
+/** Towns that the same two people took from each other, in every world. */
+async function traded(env: Bindings) {
+  const all = await Promise.all(
+    (await opened(env)).map((realm) =>
+      world<{ swaps: object[] }>(env, "traspasos", {}, realm)
+    )
+  );
+  return all.flatMap(({ swaps }) => swaps);
+}
 /** The cases, those waiting first, each with all there is to judge it. */
 export async function cases(env: Bindings) {
   const db = env.DOMINIOS_DB;
@@ -107,6 +116,7 @@ export async function cases(env: Bindings) {
     on: watching(env),
     ...(await given),
     together: together(sharing, await signed(env, sharing)),
+    traded: await traded(env),
   };
 }
 

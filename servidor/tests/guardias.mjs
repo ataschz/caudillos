@@ -180,3 +180,41 @@ export const reinforce = (more = {}) => ({
 });
 export const through = { por: [ford.pass] };
 export const only = (s, kind) => s.reports.filter((r) => r.kind === kind);
+
+export const river = (cells) =>
+  cells.some((c, n) => n > 0 && rule(601, ...cells[n - 1], ...c));
+export const ring = ([x, y], far) =>
+  Array.from({ length: (2 * far + 1) ** 2 }, (_, i) => [
+    x + (i % (2 * far + 1)) - far,
+    y + Math.floor(i / (2 * far + 1)) - far,
+  ]).filter((cell) => reach(cell, [x, y]) === far);
+export const passes = Array.from(
+  { length: rule(23, 0) * rule(23, 1) },
+  (_, n) => [n % rule(23, 0), Math.floor(n / rule(23, 0))]
+).filter((cell) => rule(600, ...cell) && !rule(611, ...cell));
+
+/** Homes on the same bank of a pass, from where nobody crosses it, and another
+ * for whoever holds it. */
+export function bank(pass, goals) {
+  const wet = (from, to) => river(way(from, to, [], 1).cells);
+  for (const from of [6, 7, 8].flatMap((far) => ring(pass, far))) {
+    const isNear = free(from) && goals.every((to) => !wet(from, to));
+    const lair =
+      isNear &&
+      ring(pass, 5).find((c) => free(c) && reach(c, from) > 3 && !wet(c, pass));
+    if (lair) {
+      return { from, lair, pass };
+    }
+  }
+}
+export function hamlet() {
+  for (const pass of passes) {
+    const [to, far] = [1, 2].map((n) => ring(pass, n).find(free));
+    const found =
+      to && far && !rule(15, ...pass) ? bank(pass, [to, far]) : undefined;
+    if (found) {
+      return { ...found, far, to };
+    }
+  }
+  return assert.fail("Nobody lives next to a pass");
+}
