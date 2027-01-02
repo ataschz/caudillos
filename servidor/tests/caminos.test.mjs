@@ -247,7 +247,7 @@ test("Nobody is told to go by where they have already been", async (t) => {
   });
 
   // Asking again and again costs the world too much. Nothing else has to wait.
-  for (let n = 0; n < 16; n++) {
+  for (let n = 0; n < 17; n++) {
     await ask({ ...order, ruta: { por: [behind] } }, "ya lo dejaron atrás");
   }
   await ask({ ...order, ruta: { por: [behind] } }, "muchas órdenes");
