@@ -255,6 +255,86 @@ if (loyal.some((l) => l.length)) {
   }
 } else section("Lealtad", "Este servidor todavía no la tiene.");
 
+/** What another town gives, and what it takes to keep it. */
+function second(name, seeds) {
+  const extras = seeds.flatMap((s) => s.dias.at(-1).guerra?.extras ?? []);
+  const groups = ["liviano", "medio", "fuerte"]
+    .flatMap((k) =>
+      ["uno", "dos", "no quiere", "quiere"].map((side) => [k, side]),
+    )
+    .map(([kind, side]) => {
+      // The last week, which is when what they have has had time to matter.
+      const all = seeds.flatMap((s) =>
+        s.dias.slice(-7).flatMap((d) => d.guerra?.[`${kind}|${side}`] ?? []),
+      );
+      const book = {};
+      for (const { cuentas } of all)
+        for (const [what, n] of Object.entries(cuentas))
+          book[what] = (book[what] ?? 0) + n;
+      const of = (k) => sum(all.map((d) => d[k] ?? 0));
+      const n = of("n");
+      return {
+        book,
+        loyal: all.flatMap((d) => d.leales ?? []).filter((v) => v >= 0),
+        n,
+        days: all.length,
+        per: (k) => of(k) / n,
+        title: `${KINDS[kind]}, ${{ uno: "un pueblo", dos: "dos o más", quiere: "sale a fundar", "no quiere": "no sale a fundar" }[side]}`,
+      };
+    })
+    .filter((g) => g.n && g.book.produce);
+  if (!groups.length) return;
+  const part =
+    (...whats) =>
+    (g) =>
+      show((100 * sum(whats.map((k) => g.book[k] ?? 0))) / g.book.produce);
+  const count = (of) => `${show(extras.filter(of).length)}`;
+  section(
+    many ? `El segundo pueblo: ${name}` : "El segundo pueblo",
+    "La última semana. Quién sale a fundar se sortea: esas dos columnas comparan gente igual, lo logren o no.",
+    table(
+      ["", ...groups.map((g) => g.title)],
+      [
+        ["Caudillos por día", (g) => show(g.n / g.days)],
+        ["Pueblos de cada uno", (g) => show(g.per("pueblos"))],
+        ["Produce cada uno por día", (g) => show(g.book.produce / g.n)],
+        ["Puntos desde que empezó", (g) => show(g.per("puntos"))],
+        ["Soldados de cada uno", (g) => show(g.per("tropa"))],
+        ["De ellos, en los otros pueblos", (g) => show(g.per("guardia"))],
+        [
+          "De cada 100 que produce, comida y sueldos de la tropa",
+          part("comida de la tropa", "sueldos de la tropa"),
+        ],
+        ["De cada 100 que produce, fundar", part("fundar")],
+        ["De cada 100 que produce, se pierde", part("se pierde")],
+        [
+          "Otros pueblos con la lealtad bajo 60",
+          (g) =>
+            g.loyal.length
+              ? `${show((100 * g.loyal.filter((v) => v < 60).length) / g.loyal.length)} %`
+              : "–",
+        ],
+      ].map(([what, of]) => [what, ...groups.map(of)]),
+    ),
+    table(
+      [
+        "Pueblos que se suman al primero",
+        "Cuántos",
+        "Los pierden",
+        "Día en que los pierden, el del medio",
+      ],
+      ["ya lo tenía", "lo fundó", "lo tomó"].map((how) => {
+        const lost = extras.filter((e) => e.origen === how && !e.sigue);
+        return [
+          how,
+          count((e) => e.origen === how),
+          `${lost.length}: ${lost.filter((e) => e.como === "se lo toman").length} tomados y ${lost.filter((e) => e.como !== "se lo toman").length} que dejan`,
+          lost.length ? show(middle(lost.map((e) => e.pierde))) : "–",
+        ];
+      }),
+    ),
+  );
+}
 /** What those who besiege spend, next to others who play as much. */
 function war(name, seeds) {
   // Only since towns may be besieged.
@@ -397,6 +477,7 @@ for (const { name, seeds } of runs) {
     )} horas.`,
   );
   war(name, seeds);
+  second(name, seeds);
   const outs = last.flatMap((s) => s.afuera);
   const until = Math.max(
     ...last.flatMap((s) => s.sitios.map((c) => c.empieza)),

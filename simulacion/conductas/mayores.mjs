@@ -96,7 +96,7 @@ export default {
       );
       return Math.max(sum(sold) - (ware < CLOTH ? mouths : 0), 5);
     };
-    const mine = PROFILES[profileOf(p)];
+    const mine = p.raises ?? PROFILES[profileOf(p)];
     // What is being raised counts as done: meanwhile they look for the next.
     const after = { ...t, grand: { ...t.grand } };
     for (const { what } of going)

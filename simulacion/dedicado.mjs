@@ -14,6 +14,7 @@
 // --por-hora K     they end up costing K times more, paid hour by hour
 // --apuro S        with --por-hora: that is only to go S times faster
 // --cortas K       K times shorter and K times dearer
+// --primero a,b  the buildings whose great works they all want the most, by number
 // --salidas a,b  only what changes from one to another, see obras.mjs
 // --tipos a,b  only some of them: mucho, bastante, poco
 // --sin-lealtad, --sin-sequias  as if that did not exist, to see what it weighs
@@ -270,7 +271,8 @@ const dedicated = some.flatMap(([kind, times]) =>
       // Who plays for that raises it as soon as they can.
       p.profile = Object.keys(PROFILES)[n % 3];
       p.supplied = args.includes("--abasto");
-      const [first] = PROFILES[p.profile];
+      p.raises = value("primero")?.split(",").map(Number);
+      const [first] = p.raises ?? PROFILES[p.profile];
       PLACES.forEach((place, k) => {
         const work = place && !STALLS.includes(k) ? workAt(k, [1]) : -1;
         if (work === 0 || work === first) p.wants[k] *= 2.5;
