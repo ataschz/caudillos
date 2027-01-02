@@ -10,6 +10,16 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2027-01-02-2",
+    title: "Si quien ataca se va, tu tropa vuelve",
+    items: [
+      {
+        title: "Nadie se pierde en una batalla que se corta",
+        text: "Arreglamos una falla que podía dejar a un pueblo, una ciudad o un puesto sin los soldados y cañones que habían salido a defender, y sin ningún parte. Ahora, si quien ataca ya no está, todos vuelven a su puesto y te llega un parte que lo cuenta. Lo avisaron jugadores en el Discord.",
+      },
+    ],
+  },
+  {
     id: "2027-01-02",
     title: "Un correo por cuenta",
     items: [
