@@ -259,7 +259,9 @@ const dedicated = some.flatMap(([kind, times]) =>
     if (ways.short > 1) {
       const { build } = p;
       p.build = async (id) => {
-        if (p.memo.why?.kind !== "recurso") await build.call(p, id);
+        // With a smaller store it does not fit, however long they wait.
+        const fits = p.town(id).levels[5] >= 10;
+        if (!(fits && p.memo.why?.kind === "recurso")) await build.call(p, id);
       };
     }
     Object.assign(p, { busy: 0, gold: 0, idle: {}, waits: {} });
