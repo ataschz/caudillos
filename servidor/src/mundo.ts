@@ -1423,6 +1423,8 @@ export class Mundo {
   /** Test worlds may know what comes next. */
   private readonly omens: number[];
   private readonly calm: boolean;
+  /** Lots are only drawn where there is luck: see strays(). */
+  private readonly lot: () => number;
   private readonly env: Bindings;
   private readonly peoples: Peoples;
   private readonly church: Church;
@@ -1462,6 +1464,7 @@ export class Mundo {
     this.rush = Number(env.DOMINIOS_PRISA) || 1;
     this.haste = this.rush * (this.realm?.haste ?? 1);
     this.calm = env.DOMINIOS_SUERTE === "calma";
+    this.lot = env.DOMINIOS_SUERTE ? () => 1 : Math.random;
     this.omens = [...(env.DOMINIOS_SUERTE ?? "")].map(Number).filter(Boolean);
     this.sql.exec(SCHEMA);
     const host: Host = {
@@ -10848,7 +10851,7 @@ export class Mundo {
     const gone =
       march.trip.tread === undefined || FREE.has(march.kind)
         ? undefined
-        : strays(march, this.haste);
+        : strays(march, this.haste, this.lot);
     if (!gone) {
       return;
     }

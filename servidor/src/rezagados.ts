@@ -2,6 +2,7 @@ import { type Army, army } from "./artilleria";
 import { type Moving, routeOf, wild } from "./camino";
 import { rule, type Troops } from "./motor";
 import { rescued } from "./salud";
+import { drawn } from "./suerte";
 
 // Those an army leaves behind when it goes off the road: some fall ill and are
 // taken to the hospital of their town, and the others get lost and go home on
@@ -9,11 +10,6 @@ import { rescued } from "./salud";
 
 const HOUR = 3_600_000;
 const total = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
-
-/** What there is of something that is not a whole number: the part that is over
- * is drawn by lot. */
-export const drawn = (n: number, luck = Math.random) =>
-  Math.floor(n + 1e-9) + Number(luck() < (n + 1e-9) % 1);
 
 /** Time that somebody spent off the roads until a moment, in milliseconds. */
 export const astray = (

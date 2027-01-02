@@ -6,6 +6,7 @@ const NEW = "virreinato-2";
 const HASTE = 700;
 const HOUR = 3_600_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const { drawn } = await import("../src/suerte.ts");
 const rule = await rules();
 const way = await ways();
 const city = (n) => [rule(22, n, 0), rule(22, n, 1)];
@@ -296,7 +297,7 @@ test("Off the road some stay behind, and nobody on the way home", async (t) => {
   assert.ok(likely >= 2, `${hours} horas`);
   state = await wait((s) => s.reports.some((r) => r.kind === "rezagados"));
   const told = state.reports.find((r) => r.kind === "rezagados");
-  // What is over is drawn by lot.
+  // Nothing is drawn here, so what is over does not count.
   const n = told.ill + told.lost;
   assert.ok(Math.abs(n - likely) < 1, `${n}, ${likely}`);
   assert.ok(Math.abs(told.ill - told.lost) <= 1);
@@ -319,4 +320,18 @@ test("Off the road some stay behind, and nobody on the way home", async (t) => {
   ]);
   state = await wait((s) => !s.marches.length);
   assert.equal(sum(state.towns.find((o) => o.id === 2).troops), before + 200);
+});
+
+test("What does not reach a whole soldier is drawn by lot", () => {
+  const lots = (n) =>
+    Array.from({ length: 1000 }, (_, k) => drawn(n, () => k / 1000));
+  const all = (n) => lots(n).reduce((a, b) => a + b, 0) / 1000;
+  for (const n of [0, 0.06, 0.5, 2, 2.25]) {
+    assert.ok(Math.abs(all(n) - n) < 0.002, `${n}, ${all(n)}`);
+    assert.ok(lots(n).every((k) => k === Math.floor(n) || k === Math.ceil(n)));
+  }
+  assert.equal(
+    drawn(0.99, () => 1),
+    0
+  );
 });
