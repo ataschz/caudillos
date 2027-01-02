@@ -74,6 +74,9 @@ fn bareback(blocked: f64) -> f64 { if blocked > 0.0 { 2.0*SHAMED } else { SHAMED
 /// part of those of the beaten that the winner takes.
 const MENDED: f64 = 0.04
 const SEIZED_ARMS: f64 = 0.3
+/// How many times what a vice is worth somebody may ask for it in a deal, or the
+/// other way round. Big towns pay a lot for what they do not have.
+const COVETED: f64 = 5.0
 /// Firearms that go with a rifleman and with a gun, in units from overseas.
 fn firearms(k: f64) -> f64 { if k == 3.0 { 1.0 } else if k == CANNON { 10.0 } else { 0.0 } }
 /// And what each level of an improvement of the smithy takes.
@@ -176,8 +179,8 @@ fn wares(op: u32, a: f64, b: f64) -> f64 {
     if op == 637 { return if a >= 1.0 && a <= GRADES { REFIT[a.to_u64()-1] } else { 0.0 } }
     if op == 638 { return MENDED*std.num.max(0.0,std.num.min(TOP,a)) }
     if op == 639 {
-        let told: [f64; 7] = [SMOKERS,CLOTH_LASTS,SHAMED,DRIED,FILLING,UNASKED,SEIZED_ARMS]
-        return if a >= 0.0 && a < 7.0 { told[a.to_u64()] } else { 0.0 }
+        let told: [f64; 8] = [SMOKERS,CLOTH_LASTS,SHAMED,DRIED,FILLING,UNASKED,SEIZED_ARMS,COVETED]
+        return if a >= 0.0 && a < 8.0 { told[a.to_u64()] } else { 0.0 }
     }
     0.0
 }

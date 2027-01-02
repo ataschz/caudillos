@@ -1,3 +1,4 @@
+import { KEPT, waresFrom } from "../../reglas/generos.js";
 import { type Herd, herdFrom, herdOf } from "./establo";
 import { live, rule } from "./motor";
 
@@ -71,6 +72,9 @@ export interface Household extends Dependents, Land {
   stock: Five;
   /** The shops, as reglas/negocios.js tells them. */
   street: number[];
+  /** What the region makes and what is spent of it: see waresSlots, in
+   * reglas/generos.js. */
+  wares: number[];
   /** Levels of all the places, which only the herd asks for. */
   works: number[];
 }
@@ -195,6 +199,9 @@ export function dwell(h: Household) {
     // Shop accounts occupy slots 137 through 141. Decline starts at 142.
     ...new Array(142 - STREET - h.street.length).fill(0),
     ...(h.decline ?? [0, 0]),
+    // Those in the middle are for how loyal the town is.
+    ...new Array(KEPT - 144).fill(0),
+    ...h.wares,
   ]);
   return {
     gives: a.slice(0, 5) as Five,
@@ -209,5 +216,6 @@ export function dwell(h: Household) {
     people: a[24],
     rates: a.slice(45, 50) as Five,
     stock: a.slice(15, 20) as Five,
+    wares: waresFrom(a),
   };
 }

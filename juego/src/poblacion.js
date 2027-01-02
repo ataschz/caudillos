@@ -23,7 +23,7 @@ const HOUSES = 6,
   CART = 5,
   LANCER = 2;
 /** Numbers that a settlement takes in the memory of the rules. */
-const LIFE = 144;
+const LIFE = 200;
 const FIVE = [0, 1, 2, 3, 4];
 /** The groups of age and sex, as the rules count them: the women first in each
  * pair. After them comes the part of a person each is owed. */

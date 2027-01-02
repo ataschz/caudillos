@@ -31,6 +31,13 @@ El nivel del oficio de la tierra va con los demás, en `town.levels[CRAFT_PLACE]
 
 Lo que viaja va en `march.trip.wares`, con las mismas siete cantidades. No está cuando no lleva ninguno.
 
+**Cómo se acreditan al llegar.** `bringHerd(town, march.trip)` pone en el pueblo los caballos, las mulas y los géneros de un viaje, y ya se llama en `receive`, en `deliver` y cuando vuelve un trato que nadie tomó. `goHome` y `depart` conservan el campo. Quien asalta una carreta (salir al cruce) puede:
+
+- poner lo robado en `trip.wares` de su vuelta, y no hace falta nada más; o
+- guardarlo en un campo propio, como `trip.spoils`, y acreditarlo él en `receive` con `credit(town, spoils.wares)`. Nunca en los dos. Es lo que hace salir al cruce (`revision/cruce`): descuenta de `trip.wares` del viaje asaltado y acredita `trip.spoils` él mismo al regreso. Acá nadie toca `trip.spoils`.
+
+Para dejar sin carga a la carreta asaltada hay que vaciarle `loot` y también `trip.wares`, `trip.horses` y `trip.mules`. `priceOf(trip)` dice cuánto vale todo lo que lleva además de los recursos, y `some(trip.wares)`, si lleva géneros.
+
 No hay relojes: lo que se produce y se gasta se calcula dentro de `live`, junto con la producción, cuando alguien pone el pueblo al día. Por eso, antes de leer o cambiar algo: `this.settle(town, now)`.
 
 ## Leer, cobrar y acreditar

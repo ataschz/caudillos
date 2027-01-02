@@ -158,12 +158,12 @@ fn asks_for(n: f64, g: u64, now: f64, name: f64) -> f64 {
     WORTH[g]*(if g == IMPORTS { 1.0 } else { MARGIN*said(row,10) })/deal_of(name)
 }
 /// What each unit counts as when somebody pays with it: 2 gold, 4 hides, or dried
-/// meat as 10. Hides are only worth more where nothing can be sold again.
+/// meat as 12. Hides are only worth more where nothing can be sold again.
 fn coin(n: f64, g: u64, now: f64, with: f64) -> f64 {
     let row = era(n,now)
     if with == 2.0 { return if n == 15.0 && said(row,5) == 0.0 { 0.0 } else { 1.0 } }
     if with == 4.0 { return if g == IMPORTS { said(row,9) } else { 1.0 } }
-    if with == 10.0 { return WORTH[JERKY] }
+    if with == 12.0 { return WORTH[JERKY] }
     0.0
 }
 /// Units that a city sells to the same person in a day, and buys from them.
@@ -180,6 +180,10 @@ fn change_of(n: f64, now: f64, name: f64) -> f64 {
     std.num.max(0.2,std.num.min(FAIR,deal_of(name)+said(era(n,now),8)))
 }
 
+/// People from the missions go to live in the towns around them.
+const CALLING: f64 = 0.1
+const CALLING_FAR: f64 = 10.0
+
 /// Caudillos of each faction whose name counts for whom a city favours.
 const FRIENDS_OF: f64 = 10.0
 
@@ -189,7 +193,10 @@ const FRIENDS_OF: f64 = 10.0
 /// name d, with e more; 646 what it asks for it; 647 what each unit of d counts
 /// as to pay for it; 648 units a day, d 1 if it buys them; 649 what is left of
 /// them, of a after b hours up to c; 650 the change of plain goods; 651 how many
-/// names count, and 652 the cell columns where the help ends.
+/// names count; 652 cells where the help ends, with 1 those up to which it is all
+/// there, and with 2 the best change that there can be; 653 how many times there
+/// are, and 654 the help of a mission: what it adds to the pace of whoever comes,
+/// or with 1 up to how many cells.
 fn great_cities(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 640 { return if great(a) { 1.0 } else { 0.0 } }
     if op == 641 { return if great(a) { era(a,b).to_f64() } else { -1.0 } }
@@ -199,8 +206,9 @@ fn great_cities(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 649 { return refill(a,b,c) }
     if op == 650 { return if great(a) { change_of(a,b,c) } else { deal_of(c) } }
     if op == 651 { return FRIENDS_OF }
-    if op == 652 { return if a > 0.0 { BESIDE } else { BEYOND_REACH } }
+    if op == 652 { return if a == 2.0 { FAIR } else if a > 0.0 { BESIDE } else { BEYOND_REACH } }
     if op == 653 { return TIMES.to_f64() }
+    if op == 654 { return if a > 0.0 { CALLING_FAR } else { CALLING } }
     if !great(a) || !(b >= 0.0 && b < WARES.to_f64()) { return 0.0 }
     let g = b.to_u64()
     if op == 645 { return offers_for(a,g,c,d,e) }
