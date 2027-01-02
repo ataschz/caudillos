@@ -2,7 +2,7 @@
 titulo: La sequía
 grupo: mapa
 orden: 90
-resumen: Deja de llover en una provincia entera. Se ve venir, y con pozos salvás casi toda la cosecha.
+resumen: Deja de llover en una provincia entera. Con pozos salvás casi toda la cosecha.
 buscar: pozos, seca, lluvia, clima, cosecha, chacra, hambre
 ---
 
@@ -10,22 +10,26 @@ buscar: pozos, seca, lluvia, clima, cosecha, chacra, hambre
 
 Cada tanto deja de llover en una provincia entera. Mientras dura, tus chacras rinden menos y tus vaquerías dan menos carne. También crece menos pasto para los animales.
 
-Les toca a todos los pueblos de la provincia por igual, y no depende de cuántos sean. Es más común en verano y en las tierras secas. Cuando termina, la provincia descansa varios días.
+Les toca a todos los pueblos de la provincia por igual.
 
-Se anuncia antes de empezar. Te llega un parte, aparece una tarjeta en tu pueblo y la provincia se marca en el mapa.
+{hasta revision} Empieza sin avisar.
+
+{rige revision} No depende de cuántos pueblos haya. Es más común en verano y en las tierras secas. Cuando termina, la provincia descansa varios días.
+
+{rige revision} Se anuncia antes de empezar. Te llega un parte, aparece una tarjeta en tu pueblo y la provincia se marca en el mapa.
 
 ## Cómo hago
 
-### Cómo prepararme para una sequía
+### {rige revision} Cómo prepararme para una sequía
 
 1. Abrí el panel del pueblo cuando te llegue el aviso. {ir pueblo}
 2. Juntá la madera y la piedra que piden los pozos.
 3. Tocá «Cavar pozos». Sirven desde que empieza hasta que vuelve a llover.
 4. Si tenés otro pueblo en esa provincia, cavá también ahí: los pozos son de cada pueblo.
 
-### Cómo pasar una sequía si no llegué a cavar
+### Cómo pasar una sequía que ya empezó
 
-1. Cavá igual: los pozos sirven desde ese momento.
+1. En el panel del pueblo, tocá «Cavar pozos». Aunque ya haya empezado, sirven desde ese momento. {ir pueblo}
 2. Mirá cuánto alimento gastás por hora y cuánto te queda.
 3. Si no te alcanza, traé alimento de otro pueblo o cambialo en el mercado. {ir mercado}
 
@@ -33,13 +37,14 @@ Se anuncia antes de empezar. Te llega un parte, aparece una tarjeta en tu pueblo
 
 | Qué                                        | Cuánto                       |
 | ------------------------------------------ | ---------------------------- |
-| Cuánto dura                                | {regla(520, 0) \| horas}     |
-| Con cuánto se avisa                        | {regla(520, 1) \| horas}     |
+| {hasta revision} Cuánto dura | {regla(40, 2) \| horas} |
+| {rige revision} Cuánto dura                                | {regla(520, 0) \| horas}     |
+| {rige revision} Con cuánto se avisa                        | {regla(520, 1) \| horas}     |
 | Lo que rinde la chacra                     | {regla(37, 0) \| %}          |
 | Lo que rinde con pozos                     | {regla(37, 1) \| %}          |
-| Descanso de la provincia, como mínimo      | {regla(520, 2) / 24 \| dias} |
-| Provincias con sequía a la vez, como mucho | {regla(521, 0)}              |
-| Por provincia en una temporada, como mucho | {regla(521, 1)}              |
+| {rige revision} Descanso de la provincia, como mínimo      | {regla(520, 2) / 24 \| dias} |
+| {rige revision} Provincias con sequía a la vez, como mucho | {regla(521, 0)}              |
+| {rige revision} Por provincia en una temporada, como mucho | {regla(521, 1)}              |
 
 Los pozos cuestan más cuanto más alta es la chacra del centro, la que está al lado del pueblo. Las demás no cuentan:
 

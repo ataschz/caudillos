@@ -52,7 +52,7 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 | A una carreta le cobran                                 | Hasta {regla(60, 0)} % de la carga                  |
 | A un ejército le cobran                                 | Hasta {regla(60, 1)} de oro por soldado             |
 | Lo que pierde de fuerza quien ataca, si nadie lo dirige | {1 - regla(612) \| %}                               |
-| {rige revision} Pasos de una metrópolis                                 | Los que están a {regla(613)} leguas o menos de ella |
+| Pasos que nunca se cierran | Los que están a {regla(613)} leguas o menos de una de las ciudades más grandes |
 
 **Una guardia cuenta como un puesto:** juntos no pueden pasar los que te deja tener tu comandancia. Las de un pueblo pegado al paso no cuentan.
 
@@ -60,7 +60,9 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 
 **Siempre cruzan gratis** los recién llegados, quien vuelve a su casa, las carretas vacías y los chasquis.
 
-**Los pasos de las ciudades más grandes nunca se cierran.** Cobrar, sí. Son los de [las metrópolis](arbol-metropolis).
+**Los pasos de las ciudades más grandes nunca se cierran.** Cobrar, sí.
+
+{rige revision} Esas ciudades son [las metrópolis](metropolis).
 
 ## Palabras
 

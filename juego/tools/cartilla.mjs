@@ -12,7 +12,7 @@ import { rulebook } from "../src/game.js";
 import { begun, parse, RATE, reader, waits } from "../src/hojas.js";
 import { COME, marked } from "../src/rige.js";
 import { OWN } from "../src/situacion.js";
-import { cityCards, regionMap, regionTable } from "./laminas.mjs";
+import { cityCards, madeIn, regionMap, regionTable } from "./laminas.mjs";
 
 const ROOT = new URL("../../", import.meta.url),
   FOLDER = new URL("docs/cartilla/", ROOT);
@@ -104,35 +104,40 @@ const rule = (...asked) =>
   (engine ??= rulebook(
     new WebAssembly.Module(readFileSync(new URL("reglas/engine.wasm", ROOT))),
   ))(...asked);
+const citiesOf = () => wordsOf("servidor/src/mundo.ts", "CITY_NAMES");
+function landsOf() {
+  const lands = wordsOf("juego/src/mapa.js", "provinces");
+  lands[30] = "Gran Chaco";
+  lands[31] = "Tierra Adentro";
+  return lands;
+}
 /** What is drawn out of the rules. Each piece may have when it begins and when
  * it ends. */
 const DRAWN = {
-  metropolis: () =>
-    cityCards(rule, wordsOf("servidor/src/mundo.ts", "CITY_NAMES")),
-  regiones() {
-    const lands = wordsOf("juego/src/mapa.js", "provinces");
-    lands[30] = "Gran Chaco";
-    lands[31] = "Tierra Adentro";
-    const cities = wordsOf("servidor/src/mundo.ts", "CITY_NAMES");
-    return [
-      {
-        html: regionMap(rule, lands) + regionTable(rule, lands, cities),
-      },
-    ];
-  },
+  metropolis: () => cityCards(rule, citiesOf()),
+  regiones: () => [
+    {
+      html:
+        regionMap(rule, landsOf()) + regionTable(rule, landsOf(), citiesOf()),
+    },
+  ],
 };
 const drawn = new Map();
 
 const CODE = /\bcodigo\(\s*([\w/-]+)\s*,\s*(\w+)\s*(?:,\s*(\d+)\s*)?\)/g;
+/** Where a ware is made: `{tierras tabaco}`. */
+const MADE = /\{tierras (\w+)\}/g;
 /** One that is not there stays as it was written, and compile() tells. */
 const resolved = (text) =>
-  text.replace(CODE, (all, file, name, place) => {
-    try {
-      return String(constant(file, name, place && Number(place)));
-    } catch {
-      return all;
-    }
-  });
+  text
+    .replace(CODE, (all, file, name, place) => {
+      try {
+        return String(constant(file, name, place && Number(place)));
+      } catch {
+        return all;
+      }
+    })
+    .replace(MADE, (all, ware) => madeIn(rule, landsOf(), ware) || all);
 
 // Words -------------------------------------------------------------------------
 const safe = (text) =>
@@ -368,7 +373,7 @@ const tokens = (text) =>
     .map(([, inside]) => inside.trim())
     .filter(
       (inside) =>
-        !/^(?:fijo|ir|[Pp]ide|rige|hasta)\s|^precio\(|^n$/.test(inside) &&
+        !/^(?:fijo|ir|[Pp]ide|rige|hasta|tierras)\s|^precio\(|^n$/.test(inside) &&
         !TIMED.test(inside),
     );
 const paced = (inside) => RATE.test(inside);
@@ -430,6 +435,78 @@ function unpaced(lines) {
     before = text.trim();
     if (text.split(/(?<=[.;])\s/).some((one) => hourlike(one) && still(one)))
       say("esto va por hora o por día");
+  }
+  return wrong;
+}
+
+// What the revision brings ----------------------------------------------------------
+/** The rules that only count since it begins, or since its fights do, and the
+ * words that are only said of them. Whatever asks for one or says the other
+ * tells so, or people would read it as something that is already there. */
+const NEWS = {
+  revision: {
+    rules: [
+      [500, 511],
+      [520, 524],
+      [530, 537],
+      [630, 657],
+      [720, 725],
+    ],
+    words:
+      /metr[óo]polis?|(?<!\p{L})(?:pactos?|tributos?|lealtad|obras? mayor(?:es)?|g[ée]neros?|efectos de ultramar|tasajo|oficio de la tierra)(?!\p{L})/iu,
+  },
+  pelea: {
+    rules: [
+      [550, 569],
+      [580, 599],
+    ],
+    words:
+      /(?<!\p{L})(?:hostig\p{L}+|(?:salir|sal[íe]s?|salen|salga) al cruce|escoltas?|sitia\p{L}*)(?!\p{L})/iu,
+  },
+};
+/** What a line says of them, and there is nothing that tells when it counts.
+ * `waited` is what the page waits for, or nothing. */
+function unsaid(lines, waited) {
+  const wrong = [];
+  let recipe, // what the recipe waits for, or the table, or the item above
+    table,
+    items = [];
+  for (const { n, text } of lines) {
+    const title = /^(#{2,3})\s+/.exec(text)?.[1],
+      row = text.startsWith("|"),
+      [, pad, item] = /^(\s*)(-|\d+\.)\s/.exec(text) ?? [],
+      [, , mark, what] = waiting(
+        text.replace(/^[\s|]*(?:(?:-|\d+\.|###)\s+)?/, ""),
+      ),
+      own = mark && { mark, what };
+    if (title) {
+      recipe = own;
+      items = [];
+    }
+    if (!row) table = undefined;
+    else if (table === undefined) table = own ?? null;
+    if (item) {
+      items = items.filter(({ depth }) => depth < pad.length);
+      if (own) items.push({ ...own, depth: pad.length });
+    } else if (text.trim()) items = [];
+    const marks = [own, recipe, table, ...items].filter(Boolean);
+    if (own && waited === own.what)
+      wrong.push(
+        `${n}: la página entera ya dice «rige: ${waited}»: sin esta marca se lee antes, con su cartel`,
+      );
+    for (const [stage, { rules, words }] of Object.entries(NEWS)) {
+      // The fights open after the revision has begun.
+      const covers = (on) => on === "pelea" || on === stage;
+      if (covers(waited) || marks.some((m) => covers(m.what))) continue;
+      const asked = [...text.matchAll(/\bregla\(\s*(\d+)/g)].find(([, r]) =>
+          rules.some(([from, to]) => r >= from && r <= to),
+        )?.[0],
+        said = words.exec(text.replace(/\{[^{}]*\}/g, " "))?.[0];
+      if (asked || said)
+        wrong.push(
+          `${n}: «${asked ? `${asked})` : said}» es de la revisión: la página lleva «rige: ${stage}», o este renglón empieza con {rige ${stage}}`,
+        );
+    }
   }
   return wrong;
 }
@@ -546,7 +623,7 @@ export function compile(id, written) {
       );
     for (const [token, inside] of text.matchAll(/\{([^{}]+)\}/g))
       if (
-        !/^\s*(?:fijo|ir|[Pp]ide|rige|hasta)\s/.test(inside) &&
+        !/^\s*(?:fijo|ir|[Pp]ide|rige|hasta|tierras)\s/.test(inside) &&
         !ASKS.test(inside) &&
         !(block?.kind === "niveles" && /\bn\b/.test(inside))
       )
@@ -569,7 +646,10 @@ export function compile(id, written) {
   }
   flush();
   if (block) wrong(block.n, "falta cerrar el bloque con :::");
-  page.wrong.push(...unpaced(lines.slice(at + 1)));
+  page.wrong.push(
+    ...unpaced(lines.slice(at + 1)),
+    ...unsaid(lines.slice(at + 1), page.rige),
+  );
   for (const s of page.sections) s.parts = joined(s.parts);
   const empty = (name) =>
     !page.sections.find((s) => s.name === name)?.parts.length;
@@ -623,7 +703,8 @@ export function faults(all, rule) {
             const said = book.say(inside);
             if (on) continue;
             if (/undefined|NaN|Infinity/.test(said) || said === "")
-              if (!/^\s*ir\s/.test(inside)) say(`${token} no dice nada`);
+              if (!/^\s*ir\s/.test(inside) && !OWN.includes(inside))
+                say(`${token} no dice nada`);
             if (
               /^(0(?![\d,])|-)/.test(said) &&
               !/(?:nivel|centro)\(|^\s*fijo/.test(inside)

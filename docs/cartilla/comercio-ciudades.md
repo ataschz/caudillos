@@ -32,7 +32,7 @@ Cuando te tienen confianza, podés abrir una **casa de comercio**, que junta sol
 
 1. Caballos, en Corrientes. {ir mapa}
 2. {hasta revision} Mulas, en Salta. Potosí compra los que te sobren.
-3. {rige revision} Mulas, en Salta, pero solo en los años en que hay feria. Potosí compra los que te sobren mientras no esté cerrada. Cómo están hoy lo dicen [sus fichas](arbol-metropolis).
+3. {rige revision} Mulas, en Salta, pero solo en los años en que hay feria. Potosí compra los que te sobren mientras no esté cerrada. Cómo están hoy lo dicen [sus fichas](metropolis-hoy).
 
 ## Números
 

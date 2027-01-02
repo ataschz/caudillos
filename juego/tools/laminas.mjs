@@ -165,13 +165,23 @@ export function regionMap(rule, names) {
   return `<svg class="regiones" viewBox="${left} ${top} ${right - left} ${bottom - top}" role="img" aria-label="Mapa de lo que se hace en cada tierra. Es lo mismo que dice la lista.">${shapes.join("")}${words.join("")}</svg>`;
 }
 
+const landsWith = (rule, ware) =>
+  Array.from({ length: LANDS }, (_, i) => i + 1).filter(
+    (land) => knownFor(rule, land) === ware,
+  );
+/** The lands that make a ware, by its name, or nothing if none does. */
+export function madeIn(rule, names, called) {
+  const ware = WARES.findIndex(({ name }) => name === called);
+  return ware < 0
+    ? ""
+    : list.format(landsWith(rule, ware).map((land) => names[land]));
+}
+
 /** The same in words: each ware, where it is made and in what. `cities` are the
  * names of the cities, for the ports. */
 export function regionTable(rule, names, cities) {
   const rows = WARES.flatMap(({ craft, name }, g) => {
-    const lands = [];
-    for (let land = 1; land <= LANDS; land++)
-      if (knownFor(rule, land) === g) lands.push(land);
+    const lands = landsWith(rule, g);
     if (!lands.length) return [];
     const how = craftOf(rule, lands[0]) < 0 ? `${craft}, un negocio` : craft;
     return [
@@ -182,9 +192,7 @@ export function regionTable(rule, names, cities) {
   rows.push(
     `<tr><td>${upper(WARES[IMPORTS].name)}</td><td>En ninguna: entran por ${list.format(ports.map((n) => cities[n - 1]))}</td><td>Llegan en barco</td></tr>`,
   );
-  const none = [];
-  for (let land = 1; land <= LANDS; land++)
-    if (knownFor(rule, land) < 0) none.push(names[land]);
+  const none = landsWith(rule, -1).map((land) => names[land]);
   return `<div class="tabla"><table><thead><tr><th>Género</th><th>Dónde se hace</th><th>En qué</th></tr></thead><tbody>${rows.join("")}</tbody></table></div><p>No tienen ninguno: ${list.format(none)}.</p>`;
 }
 
@@ -212,8 +220,8 @@ export function cityCard(rule, city, chapter, name) {
     line(what, all.length ? `${list.format(all)}.` : "ningún género.");
   const trade = shut
     ? "<li><span>Está cerrada: no compra ni vende.</span></li>"
-    : says("Vende", [...each(sells, 0), ...(fair ? [fair] : [])]) +
-      says("Compra", [
+    : says("Vende por día", [...each(sells, 0), ...(fair ? [fair] : [])]) +
+      says("Compra por día", [
         ...each(buys, 1),
         ...plain.map((r) => GOODS[r]),
         ...(rule(334, city) ? Object.values(BEASTS) : []),
