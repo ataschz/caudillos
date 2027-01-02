@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { past, seat as person, revised, rules } from "./past.mjs";
+import { past, seat as person, revised, rules, settled } from "./past.mjs";
 
 // A world for what each region makes and for the great cities, which may wake up
 // before the day when all of it begins, after it, and before it again.
@@ -56,8 +56,9 @@ export const stock = (id, load) => [
 ];
 export const arrive = () =>
   `UPDATE march SET depart=${Date.now() - HOUR}, arrive=${Date.now() - 500}`;
+/** What a city thinks of somebody, which does not fade while a test looks. */
 export const fame = (n, city, value) =>
-  `INSERT OR REPLACE INTO fama (owner,city,value,peak,at,room,aid) VALUES ('persona-${n}',${city},${value},${value},${Date.now()},6,0)`;
+  `INSERT OR REPLACE INTO fama (owner,city,value,peak,at,room,aid) VALUES ('persona-${n}',${city},${value},${value},${settled()},6,0)`;
 /** Days into the season when a chapter begins, as the great cities count them. */
 export const dayOf = (chapter) => rule(72, chapter);
 

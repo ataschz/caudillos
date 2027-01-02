@@ -19,7 +19,7 @@ import {
   TIMES,
   timeOf,
 } from "../../reglas/metropolis.js";
-import { past, revised, rules, still } from "./past.mjs";
+import { past, revised, rules, settled, still } from "./past.mjs";
 
 // The fourteen great cities, on the compiled worker: what they buy and sell,
 // how their times change, whom they favour, and that nobody rules them.
@@ -106,8 +106,9 @@ const stock = (id, load) => [
 ];
 const arrive = () =>
   `UPDATE march SET depart=${Date.now() - HOUR}, arrive=${Date.now() - 500}`;
+/** What a city thinks of somebody, which does not fade while a test looks. */
 const fame = (n, city, value) =>
-  `INSERT OR REPLACE INTO fama (owner,city,value,peak,at,room,aid) VALUES ('persona-${n}',${city},${value},${value},${Date.now()},6,0)`;
+  `INSERT OR REPLACE INTO fama (owner,city,value,peak,at,room,aid) VALUES ('persona-${n}',${city},${value},${value},${settled()},6,0)`;
 const at = ({ towns }, id) => towns.find((o) => o.id === id);
 
 describe("In the rules", () => {
