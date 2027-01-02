@@ -40,6 +40,7 @@ import {
 import { type Pass, Refusal, world } from "./mundo";
 import { elective, MAIN, type Realm, roomsOf } from "./mundos";
 import { isCarrier, leaveNote, type Note, notes } from "./recados";
+import { cases, decide } from "./revision";
 import { everywhere, keepsakesOf, opened, realmOf, signs } from "./temporadas";
 import { forgetWatched, observe, tie } from "./vigia";
 
@@ -105,6 +106,8 @@ const PRIVATE = new Set([
   "invitar",
   "recado",
   "recados",
+  "sospechas",
+  "fallar",
 ]);
 /** The version of the game that is published: the name of its main file. */
 const PAGE = typeof __PAGE__ === "string" ? __PAGE__ : "";
@@ -120,6 +123,8 @@ const STAFF = new Set([
   "recados",
   "resolver",
   "respaldo",
+  "sospechas",
+  "fallar",
 ]);
 const digest = (text: string) =>
   createHash("sha256").update(text).digest("hex");
@@ -162,6 +167,8 @@ interface Command {
   merit?: unknown;
   message?: number;
   name: string;
+  /** Why somebody of the team decided what they did. */
+  nota?: unknown;
   /** What they tell the team. */
   note?: Note;
   order?: Record<string, unknown>;
@@ -931,6 +938,7 @@ async function forStaff(
     admin: () => setAdmin(env, who, act === "dar"),
     apartar: () => setApart(env.DOMINIOS_DB, who, act === "apartar"),
     denuncias: () => chat<object>(env, action, {}),
+    fallar: () => decide(env, user.name, who, act, input.nota),
     enlinea: () => present(env, fresh, realm),
     jugador: () => player(env, who, realm),
     jugadores: () => players(env, fresh, realm),
@@ -940,12 +948,13 @@ async function forStaff(
     recados: () => notes(db, input.seenNotes),
     resolver: () => chat<object>(env, action, { act, days, message }),
     respaldo: () => world<object>(env, action, {}, realm),
+    sospechas: () => cases(env),
   };
   try {
     const data = await answers[action]();
     return reply({ ...data, user: user.name });
   } catch (cause) {
-    if (cause instanceof NoSuchMedal) {
+    if (cause instanceof NoSuchMedal || cause instanceof Refusal) {
       return error(cause.message);
     }
     throw cause;
