@@ -97,7 +97,8 @@ test("The militia of a city comes back, unless its circle is closed", async (t) 
   assert.deepEqual([l, f, j], [3, 0, 0]);
   assert.ok(back > Date.now());
   // It does not wait for anybody to fight: a camp is enough.
-  await ask(0, { ...besiege(2, [0, 0, 60]), ...goal });
+  // They take enough to eat however long it takes to look.
+  await ask(0, { ...besiege(2, [0, 0, 60]), ...goal, viveres: 200 });
   await edit(spent(1));
   const open_ = await until(0, (s) => s.cercos.length, 40);
   assert.equal(open_.cercos[0].cerrado, false);
