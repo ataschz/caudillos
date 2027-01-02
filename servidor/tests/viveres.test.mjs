@@ -139,15 +139,18 @@ test("Las mulas de los cañones no cargan víveres y el tasajo se cuenta por su 
     Math.floor((rule(295) * rule(639, 3)) / rule(639, 4))
   );
   assert.equal(roomFor(rule, troops, { each, mules }, 10_000), 0);
-  // The dried half of a load weighs less than the other, on the same mule.
+  // Half a mule of fresh food and a quarter of dried meat, which weighs less.
   const half = rule(295) / 2;
   const meat = half * rule(639, 3);
-  const both = { each, mules, dried: meat };
+  const both = { each, mules, dried: meat / 2 };
   assert.equal(
-    roomFor(rule, troops, both, left + half),
-    Math.floor(meat / rule(639, 4))
+    roomFor(rule, troops, both, left + half + meat / 2),
+    Math.floor(meat / 2 / rule(639, 4))
   );
-  assert.equal(roomFor(rule, troops, both, left + half + meat), 0);
+  assert.equal(
+    roomFor(rule, troops, { ...both, dried: meat }, left + half + meat),
+    0
+  );
 });
 
 test("Desde el día del cambio la carreta alcanza solo a la tropa propia y vuelve con lo que sobra", async (t) => {

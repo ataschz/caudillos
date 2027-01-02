@@ -123,7 +123,7 @@ test("Nobody agrees to an offer that they did not see", async (t) => {
   const late = { camp: id, oferta: first.id, op: "cerco" };
   await ask(1, { ...late, que: "aceptar" }, "La oferta cambió");
   await ask(1, { ...late, que: "rechazar" }, "La oferta cambió");
-  await ask(1, { camp: id, op: "cerco", que: "aceptar" }, "La oferta cambió");
+  await ask(1, { camp: id, op: "cerco", que: "aceptar" }, "Recargá el juego");
   const last = await seen();
   assert.deepEqual([last.parte, last.dias], [0.5, 14]);
   const { acuerdos } = await reply(ask, 1, id);

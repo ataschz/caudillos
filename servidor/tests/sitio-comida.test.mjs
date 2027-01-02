@@ -7,6 +7,7 @@ import {
   march,
   open,
   RICH,
+  RUSH,
   rule,
   sleep,
   still,
@@ -89,24 +90,25 @@ test("A camp keeps them apart too, and eats the dried meat last", async (t) => {
 });
 
 test("A camp eats the dried meat that it took before anybody leaves", async (t) => {
-  const { ask, camp, edit, until } = await open(t, {
+  const { ask, camp, jump } = await open(t, {
     rows: [town(1, 0, [200, 0, 0, 0], RICH), town(2, 1, [30, 0, 0, 0], BARE)],
   });
-  const load = (many) => [
+  // So many hours ago they had only this.
+  const load = (many, hours) => [
     "UPDATE campamento SET food=0, at=?, trip=json_set(trip,'$.wares',json(?))",
-    [Date.now(), JSON.stringify(bale(JERKY, many))],
+    [Date.now() - hours * HOUR * RUSH, JSON.stringify(bale(JERKY, many))],
   ];
   await camp(0, besiege(2, [180, 0, 0]), still(2, 90));
-  await edit(load(5000), still(2, 90));
-  await sleep(6 * HOUR);
+  await jump(6, load(5000, 6), still(2, 90));
   const fed = mine(await ask(0));
   const eaten = 5000 - fed.loot[5 + 2 + JERKY];
   assert.equal(fed.troops[0], 180);
   assert.ok(fed.viveres.food > 0 && fed.viveres.food < 5000 * FILLING);
   assert.ok(eaten > 0, JSON.stringify(fed.loot));
   // Only once there is none of it do they begin to leave.
-  await edit(load(1), still(2, 90));
-  const hungry = await until(0, (s) => told(s, "hambre"));
+  await jump(6, load(1, 6), still(2, 90));
+  const hungry = await ask(0);
+  assert.ok(told(hungry, "hambre"));
   assert.ok(!hungry.cercos.length || mine(hungry).viveres.food === 0);
 });
 

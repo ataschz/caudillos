@@ -1226,6 +1226,9 @@ const taskOf = ({ kind, trip }: { kind: Errand; trip?: March["trip"] }) =>
  * food to those outside or to stay in one that nobody rules. */
 const strikes = ({ kind, trip }: Pick<March, "kind" | "trip">) =>
   kind === "ataque" && (!trip.cerco || trip.cerco.hace === "sitiar");
+/** Help is only for who asked for it, and paid goods for whoever rules. */
+const isFor = ({ trip: { gift } }: March, { owner }: Town) =>
+  !gift || owner === gift;
 /** By where somebody was told to go, without what is already behind. */
 const guidance = (march: March, now: number) => {
   const { mode, shut, via } = march.trip.way ?? {};
@@ -5814,6 +5817,7 @@ export class Mundo {
       home: (a, m, t) => this.goHome(a, m, m.troops, m.loot, t),
       back: (a, m, t) => {
         this.untrack(m.id, t);
+        this.missed(m, t);
         const here = position(m, t);
         const next =
           sum(m.troops) + m.hero || m.trip.camp || m.trip.crew
@@ -9890,8 +9894,27 @@ export class Mundo {
     this.track(march.id);
   }
 
+  /** Everybody that somebody had on the roads is gone, but for what they had
+   * sold or sent to a friend, which still gets there. */
+  private disband(id: string, now: number) {
+    for (const march of this.marchesOf(id)) {
+      if (march.kind !== "venta") {
+        this.missed(march, now);
+      }
+    }
+    this.sql.exec("DELETE FROM march WHERE owner=?", id);
+  }
+
+  /** Some carts for a friend do not get there, or not with all they had. */
+  private missed(march: March, now: number, got = 0) {
+    if (this.reformed(now) !== undefined) {
+      this.support.missed(march, got);
+    }
+  }
+
   /** Back the way they came. */
   private giveUp(player: Player, march: March, now: number) {
+    this.missed(march, now);
     const { x, y } = whereabouts(march, now);
     const back = backwards(march, now);
     if (march.trip.follow) {
@@ -11864,9 +11887,11 @@ export class Mundo {
     }
     const seller = this.player(march.owner);
     const { gift, horses, mules, wares } = march.trip;
+    const isThere = target && isFor(march, target);
+    this.missed(march, now, isThere ? sum(march.loot) : 0);
     // The goods tell by themselves what was left on the way.
     this.account(march, now, priceOf(march.trip) > 0);
-    if (target && (!gift || target.owner === gift)) {
+    if (isThere) {
       this.settle(target, now);
       target.res = add(target.res, march.loot);
       bringHerd(target, { horses, mules, wares });
@@ -12459,17 +12484,13 @@ export class Mundo {
       refuse("Ya están volviendo.");
     }
     if (isCart) {
-      this.sieges.parley.turnBack(march);
       if (!march.origin) {
         refuse("Esa carga no salió de un pueblo: tiene que llegar.");
       }
       if (origin?.owner !== player.id) {
         refuse("El pueblo de donde salieron ya no es tuyo.");
       }
-      if (gift && plea) {
-        this.support.undo(player.id, gift, plea, march.depart);
-        march.trip = { ...march.trip, gift: undefined, plea: undefined };
-      }
+      this.support.missed(march);
       this.recount(march, now);
       this.untrack(march.id, now);
       const next = this.giveUp(player, march, now);
@@ -15450,7 +15471,7 @@ export class Mundo {
       user ?? "",
       id
     );
-    this.sql.exec("DELETE FROM march WHERE owner=?", id);
+    this.disband(id, now);
     this.roster = undefined;
     for (const post of this.postsOf(id)) {
       this.dropPost(post, now);

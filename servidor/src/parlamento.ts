@@ -4,7 +4,7 @@ import type { Asedio } from "./asedio";
 import { wholeLoad } from "./establo";
 import { larder } from "./generos";
 import { rule } from "./motor";
-import type { Goods, March, Mundo, Player, Town } from "./mundo";
+import type { Goods, Mundo, Player, Town } from "./mundo";
 import { type Eye, sees } from "./niebla";
 import type { Letter } from "./pactos";
 import {
@@ -401,6 +401,10 @@ export class Parley {
     if (!deal || deal.inside === sides.isInside) {
       return this.m.refuse("Esa oferta ya no está.");
     }
+    if (oferta === undefined) {
+      // A page from before the offers had a number.
+      this.m.refuse("Recargá el juego para contestar esta oferta.");
+    }
     return deal.at === oferta
       ? { ...sides, deal }
       : this.m.refuse("La oferta cambió. Mirá la nueva antes de contestar.");
@@ -733,7 +737,7 @@ export class Parley {
         trip: {
           cerco: {
             hace: "vianda",
-            of: camp.owner === player.id ? undefined : camp.owner,
+            ...(camp.owner === player.id ? {} : { n: food, of: camp.owner }),
           },
         },
         troops: army([]),
@@ -743,13 +747,6 @@ export class Parley {
       rule(12, 0, player.leader.faction, 0),
       now
     );
-  }
-
-  /** Food that will not get to the camp of a friend does not count as help. */
-  turnBack({ depart, loot, trip: { cerco } }: March) {
-    if (cerco?.hace === "vianda" && cerco.of) {
-      this.m["support"].ungrant(cerco.of, loot[FOOD], depart);
-    }
   }
 
   // What is seen ------------------------------------------------------------------------

@@ -103,7 +103,8 @@ test("The militia of a city comes back, unless its circle is closed", async (t) 
   // Half a day goes by in two seconds, so they fell later than that.
   await edit(
     spent(Date.now() + 9e6),
-    "UPDATE town SET herd=json_set(herd,'$.mules',2000) WHERE id=1"
+    // And nobody eats at home what they are to take.
+    `UPDATE town SET herd=json_set(herd,'$.mules',2000), at=${Date.now() + 9e6} WHERE id=1`
   );
   // Whoever sees it knows who is left, and when the others are back.
   const [, l, f, j, back] = await known(ask);

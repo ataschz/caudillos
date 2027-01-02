@@ -2,7 +2,7 @@
 
 import type { Report } from "../../reglas/partes.js";
 import { type Army, army, barrage, kept } from "./artilleria";
-import type { Asedio, Task } from "./asedio";
+import { type Asedio, bears, type Task } from "./asedio";
 import { portions } from "./auxilio";
 import { loaded, vicesOf } from "./generos";
 import { shaken } from "./lealtad";
@@ -1203,10 +1203,29 @@ export class Assaults {
       return;
     }
     const { hero, trip, troops } = march;
-    const { horses = 0, mounts = 0, mules = 0 } = trip;
+    const { horses = 0, mounts = 0, mules = 0, spoils, wares } = trip;
     let stay = troops;
     let food = trip.food;
-    if (horses + mounts + mules + hero + troops[4] && soldiers(troops) > 1) {
+    const leaves = horses + mounts + mules + hero + troops[4] > 0;
+    if (leaves && soldiers(troops) <= 1) {
+      this.siege.back(player, march, now);
+      return;
+    }
+    if (bears(march) && !leaves) {
+      // What they took from those who camped goes to their own town by cart.
+      m["turnBack"](
+        player,
+        {
+          ...march,
+          hero: 0,
+          kind: "comercio",
+          trip: { wares: loaded(wares, spoils) },
+          troops: army([]),
+        },
+        now
+      );
+    }
+    if (leaves) {
       // Somebody has to take the animals and the guns home.
       const k = [0, 1, 2].find((n) => troops[n]) ?? 0;
       const one = army(

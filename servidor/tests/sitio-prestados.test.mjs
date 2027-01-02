@@ -189,3 +189,32 @@ test("Whoever breaks the circle of their own town brings their load", async (t) 
   assert.equal(state.battles.length, 0);
   assert.equal(state.towns[0].res[4], 877);
 });
+
+test("Whoever breaks a circle and stays there sends home what they took", async (t) => {
+  const { ask, edit } = await slowly(t);
+  await edit(
+    pact(1, 2),
+    besieged(2, { x, y }, { closed: true }),
+    pitched(2, 0, [150, 0, 0, 0, 0]),
+    "UPDATE campamento SET loot='[0,500,0,0,700]'",
+    still(2, 90),
+    arriving("ataque", 3, 2, [500, 200, 0, 0, 0], {
+      owner: 2,
+      trip: { cerco: { enters: true, hace: "romper", of: "persona-1" } },
+    })
+  );
+  await ask(2);
+  const [{ res }] = (await ask(1)).towns;
+  await edit(`UPDATE battle SET until=${Date.now()}`);
+  const state = await ask(2);
+  assert.ok(state.reports.find((r) => r.won));
+  // They stay there, and a cart is on its way with all of it.
+  const [cart, ...others] = state.marches;
+  assert.deepEqual([cart.kind, others.length], ["comercio", 0]);
+  assert.deepEqual(cart.loot, [0, 500, 0, 0, 700]);
+  assert.ok((await ask(1)).towns[0].res[4] < res[4] + 100);
+  await edit(`UPDATE march SET arrive=${Date.now()}`);
+  const home = await ask(2);
+  assert.deepEqual(home.marches, []);
+  assert.equal(home.reports[0].loot[4], 700);
+});

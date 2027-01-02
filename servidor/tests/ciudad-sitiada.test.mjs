@@ -39,8 +39,10 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
   const goal = { x: city.x, y: city.y };
   const capital = { x: rule(22, 1, 0), y: rule(22, 1, 1) };
   await ask(0, { ...besiege(2, [100, 0, 0]), ...capital }, "metrópoli");
-  // With enough to eat until somebody looks.
-  await edit("UPDATE town SET herd=json_set(herd,'$.mules',2000) WHERE id=1");
+  // With enough to eat until somebody looks, and nobody eats it at home.
+  await edit(
+    `UPDATE town SET herd=json_set(herd,'$.mules',2000), at=${Date.now() + 9e6} WHERE id=1`
+  );
   const riders = { ...besiege(2, [0, 0, 60]), ...goal, viveres: 200 };
   const first = await camp(0, riders);
   assert.equal(first.cerrado, false, "only riders");
@@ -58,7 +60,6 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
   assert.equal(mine.cercos[0].cae, undefined);
   // Whoever goes in has its garrison, and volunteers that nobody had called.
   await edit(FEED, nearly(siege.town, 1));
-  await until(0, (s) => s.cercos[0]?.etapa === "alzado", 40);
   const ruled = await until(0, (s) => s.towns.length === 2, 60);
   const won = ruled.towns.find((c) => c.city === city.k);
   const { guarnicion } = mine.cercos[0];

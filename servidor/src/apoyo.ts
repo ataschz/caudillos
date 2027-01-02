@@ -40,6 +40,17 @@ export interface Plea {
   id: string;
   n: number;
 }
+/** Carts for a friend, or for their camp outside a town. */
+interface Carts {
+  depart: number;
+  kind: string;
+  owner: string;
+  trip: {
+    cerco?: { n?: number; of?: string };
+    gift?: string;
+    plea?: Plea;
+  };
+}
 interface Person {
   id: string;
   leader: { faction: number };
@@ -281,8 +292,26 @@ export class Support<T extends Place> {
     );
   }
 
-  /** The carts turned round before they got there, so it is missing again. */
-  undo(from: string, to: string, { id, n }: Plea, at: number) {
+  /** Carts for a friend that do not get there, or only with a part of what they
+   * had: what is missing does not count as help. If nothing gets there, what
+   * was asked for is missing again. The carts forget who they were for, so this
+   * never counts twice. */
+  missed(march: Carts, got = 0) {
+    const { depart, kind, owner, trip } = march;
+    const { cerco, gift, plea } = trip;
+    if (kind === "venta" && gift && plea && got < plea.n) {
+      if (got < 1) {
+        this.reopen(owner, plea);
+      }
+      this.ungrant(gift, plea.n, depart, got);
+      march.trip = { ...trip, gift: undefined, plea: undefined };
+    } else if (kind === "abasto" && cerco?.of && got < (cerco.n ?? 0)) {
+      this.ungrant(cerco.of, cerco.n ?? 0, depart, got);
+      march.trip = { ...trip, cerco: undefined };
+    }
+  }
+
+  private reopen(from: string, { id, n }: Plea) {
     const [request] = this.read("id=?", id);
     if (request) {
       const gave = new Map(request.gave);
@@ -294,7 +323,6 @@ export class Support<T extends Place> {
         id
       );
     }
-    this.ungrant(to, n, at);
   }
 
   /** Something that nobody asked for, and counts for that day like the rest.
@@ -319,14 +347,23 @@ export class Support<T extends Place> {
     );
   }
 
-  /** And it did not get there. */
-  ungrant(owner: string, n: number, at: number) {
-    this.host.write(
-      "DELETE FROM apoyo WHERE rowid=(SELECT rowid FROM apoyo WHERE owner=? AND at=? AND n=? LIMIT 1)",
+  /** Only so much of it got there. */
+  private ungrant(owner: string, n: number, at: number, got: number) {
+    const [row] = this.host.rows<{ rowid: number }>(
+      "SELECT rowid FROM apoyo WHERE owner=? AND at=? AND n=? LIMIT 1",
       owner,
       at,
       n
     );
+    if (row && got >= 1) {
+      this.host.write(
+        "UPDATE apoyo SET n=? WHERE rowid=?",
+        Math.floor(got),
+        row.rowid
+      );
+    } else if (row) {
+      this.host.write("DELETE FROM apoyo WHERE rowid=?", row.rowid);
+    }
   }
 
   /** What is on its way still gets there. */

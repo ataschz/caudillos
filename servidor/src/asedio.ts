@@ -56,12 +56,14 @@ export interface Task {
   enters?: boolean;
   fights?: boolean;
   hace: "reforzar" | "romper" | "sitiar" | "tomar" | "vianda";
+  /** How much food a friend was sent, which counts as help for that day. */
+  n?: number;
   /** Who ruled the town that they went to help, or whose camp they feed or
    * join. */
   of?: string;
 }
 /** Whether some carts, or an army, carry anything that can be taken from them. */
-const bears = ({ loot, trip }: March) =>
+export const bears = ({ loot, trip }: March) =>
   loot.some((n) => n >= 1) ||
   (trip.horses ?? 0) + (trip.mules ?? 0) > 0 ||
   some(trip.wares) ||
@@ -506,6 +508,12 @@ export class Asedio {
   /** Somebody who besieges a town on their own account. */
   hostOf = (town: number, owner: string | undefined) =>
     this.leaders(town).find((c) => c.owner === owner);
+  /** The camp of somebody who feeds their own people there, also while they
+   * wait for an answer from the others. */
+  private readonly tableOf = (town: number, owner: string) =>
+    this.book
+      .around(town)
+      .find((c) => c.owner === owner && leads(c) && !c.trip.thrown);
   /** Those lent to a camp. */
   band = (camp: Camp) =>
     leads(camp)
@@ -762,6 +770,7 @@ export class Asedio {
       return false;
     }
     this.seize(march, town, now);
+    this.m["missed"](march, now);
     return true;
   }
 
@@ -810,6 +819,18 @@ export class Asedio {
     this.m["note"]("sitio:captura", now);
   }
 
+  /** There is no town any more where they went. */
+  private nowhere(player: Player, march: March, now: number) {
+    const { x, y } = march;
+    this.m["report"](player.id, now, { kind: "vacio", x, y });
+    if (march.kind === "abasto") {
+      this.m["missed"](march, now);
+      this.m["turnBack"](player, { ...march, kind: "comercio" }, now);
+    } else {
+      this.back(player, march, now);
+    }
+  }
+
   private fulfil(
     player: Player,
     march: March,
@@ -819,12 +840,7 @@ export class Asedio {
   ) {
     const siege = town && this.book.of(town.id);
     if (!town) {
-      this.m["report"](player.id, now, {
-        kind: "vacio",
-        x: march.x,
-        y: march.y,
-      });
-      this.back(player, march, now);
+      this.nowhere(player, march, now);
       return;
     }
     if (errand.hace === "vianda") {
@@ -864,11 +880,10 @@ export class Asedio {
       of !== undefined &&
       this.m["embassy"].pacts.have(of, player.id) &&
       !this.book.truceOf(player.id, town.owner ?? "", now);
-    const host = isFriend ? this.hostOf(town.id, of) : undefined;
-    const camp = host ?? this.hostOf(town.id, player.id);
-    if (!host) {
-      this.parley.turnBack(march);
-    }
+    const host = isFriend ? this.tableOf(town.id, of) : undefined;
+    const camp = host ?? this.tableOf(town.id, player.id);
+    // What does not get to them does not count.
+    this.m["missed"](march, now, host ? march.loot[FOOD] : 0);
     if (!camp) {
       this.tell(player.id, now, "nadie", town, { loot: march.loot });
       this.m["turnBack"](player, { ...march, kind: "comercio" }, now);
