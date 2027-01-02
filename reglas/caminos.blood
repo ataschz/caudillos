@@ -417,6 +417,12 @@ test "Big rivers are crossed by a pass and streams anywhere" {
         }
     }
     let found: u64 = 0
-    for n in 0..LANDS { if RIVERS[n].to_u64() >= 32 { found += 1 } }
+    for n in 0..LANDS {
+        if RIVERS[n].to_u64() >= 32 {
+            found += 1
+            // People settle beside them, and not on them.
+            assert !clearing((n%COLS).to_f64(),(n/COLS).to_f64())
+        }
+    }
     assert found == PASSES
 }

@@ -8587,6 +8587,9 @@ export class Mundo {
     if (this.veins.at(x, y)) {
       refuse("Ahí hay un lugar rico: se manda gente a trabajarlo.");
     }
+    if (rule(600, x, y)) {
+      refuse("Encima de un paso no se puede fundar. Al lado, sí.");
+    }
     // Neighbours that nobody has seen are a surprise for later.
     if (!rule(24, x, y) || this.neighbours(player, x, y, now)) {
       refuse("Ahí no se puede fundar. Buscá un lugar libre, sin vecinos.");
