@@ -49,7 +49,7 @@ Cualquiera puede perder cualquier pueblo, también el último.
 | Si sitiaron varios, se arreglan | En {regla(550, 8) \| horas fijos}, o queda libre                                                  |
 | Un pueblo libre queda en ruinas | A los {regla(550, 9) \| dias fijos}                                                               |
 
-**Te quedan** los edificios, los negocios, las afueras y lo que haya en el galpón. **Se pierden** las obras a medio hacer, las mejoras de la herrería y los heridos.
+**Te quedan** los edificios, los negocios, las afueras y lo que haya en el galpón, también los [géneros](generos). **Se pierden** las obras a medio hacer, las mejoras de la herrería, los heridos y la capilla.
 
 Rinde como un pueblo de más, igual que uno [fundado](fundar). Quedarte con uno no pide comandancia.
 

@@ -10,9 +10,9 @@ buscar: sitio, asedio, cerco, sitiar, campamento, capitular, rendición, rendirs
 
 Un ejército acampa alrededor de un pueblo y no deja pasar nada. La [lealtad](lealtad) de adentro baja y, si llega a {fijo 0}, el pueblo **se subleva** y puede [cambiar de dueño](conquista).
 
-Solo un **cerco cerrado**, con soldados para rodear todo, o los asaltos tumban un pueblo. Nadie lo pierde por no entrar al juego: hay que sitiarlo.
+Solo un **cerco cerrado** por {regla(550, 24) | horas fijos}, con soldados para rodear todo, o un asalto ganado tumban un pueblo. Nadie lo pierde por no entrar al juego: hay que sitiarlo.
 
-Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [pactos](pactos). No se sitia a quien recién empieza, a quien tiene un pacto con vos ni a las capitales de región. Cuando termina la guerra se levantan todos los sitios.
+Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [pactos](pactos). No se sitia a quien recién empieza, a quien tiene un pacto con vos ni a las [metrópolis](metropolis). Cuando termina la guerra se levantan todos los sitios.
 
 ## Cómo hago
 
@@ -36,8 +36,9 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 
 1. Tocá el pueblo en el mapa y elegí **Atacar el cerco**. {ir mapa}
 2. Marcá si tu tropa entra después a defender o se vuelve.
-3. Si el cerco está abierto, también podés [mandarle](ayuda) tropa y carretas.
-4. También podés [salir al cruce](cruce) de las carretas y los refuerzos que van al campamento.
+3. Es atacar a los que acampan: si tenés un pacto con alguno no podés, y si recién empezás perdés la protección.
+4. Si el cerco está abierto, también podés [mandarle](ayuda) tropa y carretas.
+5. También podés [salir al cruce](cruce) de las carretas y los refuerzos que van al campamento.
 
 ## Números
 
@@ -59,15 +60,17 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 | --------------------------- | ---------------------------------------------- | ---------------------------------------------- | ----------------------------------------------- |
 | Aunque lo asalten           | {30 / (60 - regla(506, 60, 1)) \| horas fijos} | {60 / (60 - regla(506, 60, 1)) \| horas fijos} | {100 / (60 - regla(506, 60, 1)) \| horas fijos} |
 
-| Adentro                                         | Cuánto                                                                                  |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Sin comida, la lealtad cae                      | {regla(565, 8)} veces más rápido                                                        |
-| Con tropa prestada adentro, cae                 | {1 - regla(565, 6) \| %} más lento                                                      |
-| Con menos de {regla(550, 21)} de lealtad se van | {regla(558, 0) \| % por hora fija} de los soldados por hora                             |
-| Si pierden contra un asalto                     | −{regla(550, 14)} de lealtad                                                            |
-| Si vencen a los que sitian                      | +{regla(550, 13)} de lealtad                                                            |
-| La zanja, contra {regla(550, 2)} cañones o más  | Pierde {fijo 1} nivel cada {regla(550, 3) \| horas fijos}                               |
-| Un chasqui que sale con el cerco cerrado        | Pasa {regla(550, 12) \| %} de las veces. Si no, esperás {regla(550, 22) \| horas fijos} |
+| Adentro                                            | Cuánto                                                                                  |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Sin comida, la lealtad cae                         | {regla(565, 8)} veces más rápido                                                        |
+| Con tropa prestada adentro, cae                    | {1 - regla(565, 6) \| %} más lento                                                      |
+| Con menos de {regla(550, 21)} de lealtad se van    | {regla(558, 0) \| % por hora fija} de los soldados por hora                             |
+| Si pierden contra un asalto                        | −{regla(550, 14)} de lealtad                                                            |
+| Cada [vicio](generos) que no falta la frena        | {regla(565, 7) \| %}, hasta {fijo tres} vicios                                          |
+| Con [muralla](obras-mayores), para cerrar el cerco | Hasta {regla(724, 21, 5, 0) \| %} más soldados                                          |
+| Si vencen a los que sitian                         | +{regla(550, 13)} de lealtad                                                            |
+| La zanja, contra {regla(550, 2)} cañones o más     | Pierde {fijo 1} nivel cada {regla(550, 3) \| horas fijos}                               |
+| Un chasqui que sale con el cerco cerrado           | Pasa {regla(550, 12) \| %} de las veces. Si no, esperás {regla(550, 22) \| horas fijos} |
 
 | Afuera                        | Cuánto                                                                                                  |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -75,10 +78,11 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 | Se cansan                     | {regla(565, 10) \| %} menos de fuerza cada {regla(565, 11) \| horas fijos}, hasta {regla(565, 12) \| %} |
 | Sin comida se van             | {regla(559) \| % por hora fija} por hora                                                                |
 | Un trato dura                 | Hasta {regla(550, 5) \| dias fijos}                                                                     |
+| Un pago de una vez            | Hasta lo que quien cobra produce en {fijo un día}, y uno cada {regla(550, 23) \| dias fijos}            |
 | Entre una oferta y otra       | {regla(550, 4) \| horas fijos}                                                                          |
 | Otro ejército espera un pacto | Hasta {regla(550, 6) \| horas fijos}                                                                    |
 
-Con un trato se levanta el sitio, y no se pueden atacar mientras dure. Con ejércitos de varios, sitian juntos solo los que tienen un pacto.
+Con un trato esa tropa se va, y no se pueden atacar mientras dure. Si hay otros acampados, se quedan y el sitio sigue. Con ejércitos de varios, sitian juntos solo los que tienen un pacto.
 
 ## Palabras
 

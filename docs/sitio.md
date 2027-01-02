@@ -14,11 +14,11 @@ Las horas de este documento son reales en cualquier mundo, porque son el tiempo 
 
 ## A quién se puede sitiar
 
-A cualquier pueblo de otro caudillo y a 22 ciudades históricas. No a quien tiene la protección de bienvenida, ni a quien tiene un pacto o una tregua con quien manda el ejército, ni a las 14 capitales de región (regla 562).
+A cualquier pueblo de otro caudillo y a 22 ciudades históricas. No a quien tiene la protección de bienvenida, ni a quien tiene un pacto o una tregua con quien manda el ejército, ni a las 14 [metrópolis](generos.md) (regla 640): ahí la orden se niega, y el ejército que ya iba en camino se vuelve.
 
 ## El cerco
 
-Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres números (regla 551): 30, un soldado cada 3 vecinos (cada 2 en una ciudad) o una vez y media los que hay adentro. Un cañón cuenta por 6. Los campamentos con pacto suman. Otra pieza puede pedir más soldados para un pueblo con `Conquest.moreFor(town)`.
+Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres números (regla 551): 30, un soldado cada 3 vecinos (cada 2 en una ciudad) o una vez y media los que hay adentro. Un cañón cuenta por 6. Los campamentos con pacto suman. La muralla de adobe, que es la [obra mayor](obras-mayores.md) de la zanja, pide del 20 al 60 % más, y deja de contar si los cañones bajan la zanja del nivel 10.
 
 |                        | Cerco abierto                             | Cerco cerrado                                    |
 | ---------------------- | ----------------------------------------- | ------------------------------------------------ |
@@ -30,15 +30,20 @@ Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres nú
 | Chasquis               | Pasan                                     | El que pide ayuda pasa la mitad de las veces     |
 
 - **El campamento junta** la mitad del alimento que pierde el campo, y nunca más de lo que come.
-- **Las carretas de otro** que llegan a un pueblo cerrado quedan para el campamento: la comida a la comida, y el resto al botín.
+- **Las carretas de otro** que llegan a un pueblo cerrado quedan para el campamento: la comida a la comida, y el resto, con los animales y los [géneros](generos.md), al botín.
 - **El chasqui atrapado** le muestra al que sitia lo que llevaba, y hay que esperar una hora para mandar otro.
-- **Mientras se pelea** afuera, el cerco queda abierto.
+- **El cerco queda abierto** solo cuando pelean entre ellos los que sitian. Una salida del pueblo o alguien que llega de afuera no lo abren hasta que ganan.
+- **Cada orden del juego** dice en la lista `ORDERS` de `asedio.ts` si se puede dar con el cerco cerrado. Una prueba falla si aparece una que no está.
 
 ### Cuánto aguanta
 
-La lealtad nunca baja más rápido que 1,25 puntos por hora desde que empezó el sitio, pase lo que pase. Con 60 son 48 horas; con 100, 80; con 30, 24. Un pueblo tomado hace menos de 3 días aguanta 48. Una ciudad arranca en 80 y aguanta 64, o 96 si tiene puerto (regla 563). Si el sitio se levanta, el próximo empieza la cuenta de nuevo.
+La lealtad nunca baja más rápido que 1,25 puntos por hora desde que empezó el sitio, pase lo que pase. Con 60 son 48 horas; con 100, 80; con 30, 24. Un pueblo tomado hace menos de 3 días aguanta 48. Una ciudad arranca en 80 y aguanta 64, o 96 si tiene puerto (regla 563). Si el sitio se levanta, el próximo empieza la cuenta de nuevo. La iglesia suma de 4 a 12 de lealtad, así que el sitio arranca de más arriba.
 
-Con tropa prestada adentro la lealtad cae un 25 % más lento, con cada vicio guardado un 10 % más lento, y sin comida, el doble de rápido. Por debajo de 25 se va el 4 % de los soldados por hora.
+Además de llegar a 0, hace falta que el cerco lleve 12 horas cerrado, seguidas o no. O que hayan vencido a los defensores en un asalto y el sitio haya empezado hace 12 horas. Un pueblo que ya estaba en 0 tampoco cae antes.
+
+Con tropa prestada adentro la lealtad cae un 25 % más lento, con cada vicio que no falta (tabaco, aguardiente, yerba o coca) un 10 % más lento, hasta tres, y sin comida, el doble de rápido. Por debajo de 25 se va el 4 % de los soldados por hora.
+
+Los vicios no cuentan dos veces: durante el sitio la lealtad va a donde la lleva el cerco, y las causas de siempre, también la de los vicios, no la mueven. Solo frenan la caída.
 
 ### Adentro
 
@@ -48,11 +53,13 @@ El dueño deja dicho qué hace su guarnición cuando no está (aguantar, o salir
 
 ### Afuera
 
-El campamento come de lo que llevó y de lo que le manden su dueño o quienes tienen pacto con él. Sin comida se va el 10 % por hora. Se cansa: 2 % menos de fuerza cada 12 horas, hasta 20 %, y la mitad si hay vicios.
+El campamento come de lo que llevó y de lo que le manden su dueño o quienes tienen pacto con él. Sin comida se va el 10 % por hora. Se cansa: 2 % menos de fuerza cada 12 horas, hasta 20 %, y la mitad si no faltan vicios en su pueblo o si los capturó.
 
-Puede asaltar cuando quiera, con todas las defensas del pueblo de siempre. Si los vence, la lealtad baja 25, sin pasar del mínimo de horas. Si pierde, los que quedan vuelven al campamento. A una ciudad no la asalta la caballería sola.
+Puede asaltar cuando quiera, con todas las defensas del pueblo de siempre. Si los vence, la lealtad baja 25, sin pasar del mínimo de horas. Si pierde, los que quedan vuelven al campamento. Un asalto o una salida se anuncian y esperan a que alguien los dirija: hasta que empiezan, la tropa sigue en su lugar y pelea ahí si llega alguien. Cada campamento tiene una pelea por vez, y cada lado, una sola en espera. Lo que se anuncia después de que se cumplió el plazo de una sublevación no lo posterga. A una ciudad no la asalta la caballería sola.
 
 Si el sitiado o un tercero vencen al campamento, el sitio termina y la lealtad sube 10.
+
+**Atacar el cerco es atacar a los que acampan.** No se puede si hay un pacto o una tregua con alguno, o si son de la misma coalición. Con pacto se puede traicionar, igual que con cualquier ataque. Quien tenía la protección de bienvenida la pierde, salvo que el pueblo sea suyo. Si el pacto llega con la tropa en camino, se vuelve sin pelear.
 
 ## Varios ejércitos
 
@@ -64,7 +71,14 @@ Lo que arreglen entre ellos es de palabra. El juego solo hace cumplir quién ent
 
 Cada lado puede hacer una oferta cada 3 horas: una parte de la producción (hasta la mitad), un pago de una vez, o las dos cosas, por hasta 14 días. El que sitia también puede empezar, intimando la rendición.
 
-La oferta llega en el momento, porque el campamento está en la puerta del pueblo. Si el otro acepta, se levanta el sitio, la parte se descuenta sola cada hora con las mismas cuentas del [tributo](pactos.md) y ninguno puede atacar al otro mientras dure.
+La oferta llega en el momento, porque el campamento está en la puerta del pueblo. Si el otro acepta, su campamento se va, la parte se descuenta sola cada hora con las mismas cuentas del [tributo](pactos.md) y ninguno puede atacar al otro mientras dure, ni mandarle comida a los que lo sitian.
+
+- **Si hay otros acampados, se quedan** y el sitio sigue. Se avisa antes de aceptar y en el parte.
+- **Si los mismos dos tenían otro sitio,** termina también. Un acuerdo nuevo no acorta uno más largo.
+- **El pago de una vez tiene tope:** lo que carga esa tropa, y nunca más que lo que los pueblos de quien cobra producen en 24 horas (la regla 537, la misma de los tributos). No toca lo que guarda el depósito real.
+- **Entre las mismas dos cuentas** hay un pago cada 7 días, en cualquiera de los dos sentidos. Quien tiene la protección de bienvenida no paga.
+- **Son recursos.** Ni el pago ni la parte incluyen géneros.
+- **Nadie da más de la mitad** de su producción entre todos sus tributos, sean de un pacto o de una rendición.
 
 ## Cuando se subleva
 
@@ -77,9 +91,9 @@ Con la lealtad en 0 el pueblo deja de obedecer por 24 horas. Sus soldados y el c
 
 ### Qué pasa de una mano a la otra
 
-| Queda en el pueblo                                                  | Se pierde                                                                               | Se va con el que perdió                |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------- |
-| Edificios, negocios, afueras, lo que hay en el galpón y los cañones | Obras a medio hacer, mejoras de la herrería, heridos, la capilla y la mitad de la gente | Los soldados, el caudillo y su partida |
+| Queda en el pueblo                                                                                       | Se pierde                                                                                              | Se va con el que perdió                |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| Edificios, obras mayores, negocios, afueras, lo que hay en el galpón, también los géneros, y los cañones | Obras a medio hacer, mejoras de la herrería, heridos, la capilla con su iglesia y la mitad de la gente | Los soldados, el caudillo y su partida |
 
 El pueblo tomado arranca con lealtad 30 y rinde como un pueblo de más, igual que uno fundado. Sin su guarnición pierde 20 de lealtad. Tomarlo no pide comandancia, pero después cuenta para el límite de fundar.
 
@@ -95,13 +109,26 @@ Es el pueblo que rinde entero, y ahí se reúne el Cabildo. Al principio es el p
 
 ## Las ciudades históricas
 
-Siguen estas mismas reglas. Son más difíciles: lealtad de base 80, un soldado cada 2 vecinos, milicia que no deserta y no se asaltan solo con caballería. Las 8 con puerto aguantan la mitad más: Montevideo y las demás de la lista `PORTS`. A quien toma una que nadie gobernaba se le suman voluntarios, como antes. No cuenta como pueblo de más para la lealtad de los otros.
+Siguen estas mismas reglas. Son más difíciles: lealtad de base 80, un soldado cada 2 vecinos, milicia que no deserta y no se asaltan solo con caballería. Las 8 con puerto aguantan la mitad más.
+
+La lista `PORTS` de `reglas/sitio.blood` es la única de puertos (regla 563). Marca con 2 los tres por donde llegan los efectos de ultramar, que son metrópolis, y con 1 los otros ocho. Un puerto de ultramar está «bloqueado» cuando el capítulo de la temporada lo dice, y entonces las armas salen más caras: ver [generos.md](generos.md). Ningún sitio lo bloquea, porque las metrópolis no se sitian.
+
+A quien toma una que nadie gobernaba se le suman voluntarios, como antes. No cuenta como pueblo de más para la lealtad de los otros.
 
 ## Avisos
 
 En partes, y al celular si los tiene prendidos: cuando empieza un sitio, cuando se cierra el cerco, con la lealtad en 50 y en 25, cuando llega una oferta, en la sublevación y en la toma. A quien tiene pacto con el sitiado le llega el primero.
 
-La visión del mapa nunca se comparte: el que ayuda sabe lo que dice el parte y nada más.
+La visión del mapa nunca se comparte. Cada uno sabe esto de un sitio:
+
+| Quién                                                 | Qué ve                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| El dueño del pueblo                                   | La lealtad justa, la hora más temprana en que puede caer y cada campamento                             |
+| El que sitia                                          | Si la lealtad es alta, media o baja, y si el pueblo aguanta menos de un día, de uno a dos o más de dos |
+| El que tiene pacto con el sitiado, o tropa adentro    | Que hay un sitio, quién sitia, cuántos son en total y si el cerco está cerrado                         |
+| El que tiene pacto con el que sitia, y cualquier otro | Lo que ve en su mapa, y nada más                                                                       |
+
+Una orden que se niega tampoco cuenta lo que no se ve: contra un pueblo del que solo hay memoria, la respuesta es la misma esté sitiado o no.
 
 ## Salir al cruce
 
@@ -146,4 +173,6 @@ Eso es un techo y no un pronóstico: la cuenta no tiene ayudas, salidas, tratos 
 - [servidor/tests/pueblo-libre.test.mjs](../servidor/tests/pueblo-libre.test.mjs): el saqueo, la ruina y las cuentas que se borran.
 - [servidor/tests/sitio-caminos.test.mjs](../servidor/tests/sitio-caminos.test.mjs): un sitio entero con un río en el medio.
 - [servidor/tests/sitio-cruce.test.mjs](../servidor/tests/sitio-cruce.test.mjs): la tropa que pelea en el camino, la guardia de un pueblo que cae y el fin de la temporada.
+- [servidor/tests/sitio-tratos.test.mjs](../servidor/tests/sitio-tratos.test.mjs): pagos con tope, pactos, treguas, protección y lo que ve cada uno.
+- [servidor/tests/sitio-firme.test.mjs](../servidor/tests/sitio-firme.test.mjs): las órdenes, las peleas en espera, el plazo, las metrópolis, los géneros y las obras mayores.
 - [juego/tests/sitio.test.js](../juego/tests/sitio.test.js): las pantallas.

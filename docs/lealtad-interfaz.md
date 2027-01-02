@@ -82,4 +82,4 @@ Y después del cambio, `this.holdings.clear()`: el servidor recuerda qué pueblo
 
 ## Las ciudades históricas
 
-Cuentan desde que se abren los sitios, salvo las 14 capitales de región: lo decide `isFickle(town)` en `mundo.ts`. Su base de 80 sale de `seatOf(town.city)`. Cómo se toman está en [sitio.md](sitio.md).
+Cuentan desde que se abren los sitios, salvo las 14 metrópolis: lo decide `isFickle(town)` en `mundo.ts`. Su base de 80 sale de `seatOf(town.city)`. Cómo se toman está en [sitio.md](sitio.md).

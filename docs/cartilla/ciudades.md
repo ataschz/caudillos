@@ -14,8 +14,6 @@ Las demás se toman igual que un pueblo: con un [sitio](sitio). Al principio se 
 
 Por dentro es un pueblo más, pero sus obras no cuentan para tu límite de pueblos ni bajan la [lealtad](lealtad) de los otros.
 
-Se toman igual que un pueblo: con un [sitio](sitio). Las capitales de región no se sitian. Su ficha lo dice.
-
 ## Cómo hago
 
 ### Cómo tomar una ciudad

@@ -13,7 +13,6 @@ const REFUSALS = {
   faccion: ": su dueño es de tu facción",
   pacto: ": tenés un pacto con su dueño",
   nuevo: ": su dueño tiene la protección de los recién llegados",
-  capital: ": las capitales de región no se sitian",
   libre: ": no tiene dueño, así que no se sitia",
   paz: ": la guerra terminó",
   propia: ": ya está en tus manos",

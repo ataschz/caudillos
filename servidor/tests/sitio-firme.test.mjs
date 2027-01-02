@@ -246,6 +246,7 @@ test("Walls ask for more people, a vault stays shut and a church goes with its c
   assert.ok(Math.abs(held.hace / hace - 1.6) < 0.05, `${held.hace} ${hace}`);
   const offer = { camp: camps[0].id, dias: 7, op: "cerco", parte: 0 };
   const pago = [0, 500, 0, 0, 0];
+  await edit("UPDATE town SET res='[150000,9000,9000,9000,9000]'");
   await ask(1, { ...offer, pago, que: "ofrecer" }, "depósito real");
   // It changes hands with all its works but that one.
   await edit(nearly(2, 1), "UPDATE campamento SET food=1000000");
