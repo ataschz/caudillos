@@ -139,8 +139,11 @@ const fold = (id, name, list, write) =>
     ? `<details data-fold="${id}"><summary>${name}: ${list.length}</summary>${list.map(write).join("")}</details>`
     : "";
 
-export function suspectsPage(all) {
-  const { alerts, bans, cases, lengths, on, together = [] } = all;
+const NONE = { alerts: [], bans: [], lengths: [], limit: 0, together: [] };
+export function suspectsPage(data) {
+  // The page may be newer than the server.
+  const all = { ...NONE, ...data };
+  const { alerts, bans, cases, lengths, on, together } = all;
   const write = (c) => one(c, all),
     asks = alerts.filter((a) => a.state === "disputa"),
     others = alerts.filter((a) => a.state !== "disputa"),
