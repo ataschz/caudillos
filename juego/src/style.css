@@ -3797,6 +3797,9 @@ button.chief:hover {
   flex-shrink: 1;
   max-width: none;
 }
+.loyal > .step > b {
+  font-size: 20px;
+}
 .loyal .step > b small {
   display: block;
   text-align: right;
