@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { Miniflare } from "miniflare";
 
@@ -21,6 +21,37 @@ export const version = createHash("sha256")
   .digest("hex")
   .slice(0, 16);
 
+/** Everybody in the tests has an address of their own, and its code without
+ * asking for it. Whoever says one goes through the whole way: correo.test.mjs. */
+function addressed(mf, db, secret) {
+  const fetch = mf.dispatchFetch.bind(mf);
+  mf.dispatchFetch = async (url, init) => {
+    if (!String(url).endsWith("/api/dominios/register")) {
+      return await fetch(url, init);
+    }
+    const body = JSON.parse(init.body);
+    if (body.mail !== undefined || typeof body.name !== "string") {
+      return await fetch(url, init);
+    }
+    const box = body.name.toLowerCase();
+    const mailCode = "123456";
+    const hash = createHmac("sha256", secret)
+      .update(`correo|nueva|${box}@gmail.com|${mailCode}`)
+      .digest("hex");
+    await db
+      .prepare(
+        "INSERT OR REPLACE INTO correo_codigo (canon,who,hash,until) VALUES (?,'nueva',?,?)"
+      )
+      .bind(`${box}@gmail.com`, hash, Date.now() + 60_000)
+      .run();
+    const mail = `${box}@gmail.com`;
+    return await fetch(url, {
+      ...init,
+      body: JSON.stringify({ ...body, mail, mailCode }),
+    });
+  };
+}
+
 /** The compiled worker, with everything production gives it. The first world
  * begins now, unless told otherwise. `more` is for whoever also needs the pages,
  * a port or a world that is kept, and `empty` is false when the tables are
@@ -34,6 +65,8 @@ export async function site(
   empty = true
 ) {
   const assets = await readdir("dist/ssr/assets");
+  const secret =
+    bindings.DOMINIOS_AUTH_SECRET ?? randomBytes(32).toString("base64");
   const mf = new Miniflare({
     modules: [
       { type: "ESModule", path: "dist/ssr/index.js" },
@@ -63,9 +96,9 @@ export async function site(
       DOMINIOS_JUEGO: { simple: { limit: turns, period: 60 } },
     },
     bindings: {
-      DOMINIOS_AUTH_SECRET: randomBytes(32).toString("base64"),
       DOMINIOS_MAYO: String(Date.now()),
       ...bindings,
+      DOMINIOS_AUTH_SECRET: secret,
     },
     ...more,
   });
@@ -75,6 +108,7 @@ export async function site(
     const sql = await readFile(`migrations/${file}`, "utf8");
     await db.exec(sql.replaceAll("\n", " ").replaceAll(";", ";\n").trim());
   }
+  addressed(mf, db, secret);
   return { db, mf };
 }
 
