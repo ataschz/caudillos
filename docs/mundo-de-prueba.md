@@ -98,8 +98,8 @@ en la copia se les da la clase según los minutos que jugaron.
 
 Todos construyen, mejoran, entrenan, conchaban y cuidan la comida. Encima, cada uno
 saca por sorteo sus **conductas**, que están en `simulacion/conductas/`: saquea,
-ataca ciudades, comercia, funda, cobra peaje, socorre a un amigo, espía, pacta y vive de los
-géneros.
+ataca ciudades, comercia, funda, cobra peaje, socorre a un amigo, espía, pacta, vive de los
+géneros, hace obras mayores, sitia pueblos ajenos y se defiende de los sitios.
 
 Una conducta que usa una orden que el servidor todavía no tiene queda afuera sola, y
 el informe lo dice. Cuando esa pieza se una, entra sola.
@@ -110,17 +110,17 @@ Un archivo nuevo en `simulacion/conductas/`. No hay que anotarlo en ningún lado
 
 ```js
 export default {
-  id: "sitia",
-  what: "Sitia al vecino que ya saqueó",
+  id: "asalta",
+  what: "Asalta las carretas que pasan cerca",
   // Las órdenes que usa. Si el servidor no conoce alguna, queda afuera.
-  ops: ["sitiar"],
+  ops: ["asaltar"],
   // Qué parte de cada clase la tiene.
   chance: { medio: 0.15, fuerte: 0.35 },
   // Lo que hace en cada visita.
   async visit(p) {
     const [t] = p.towns;
-    const near = p.map().find((o) => o.owner && !o.mine);
-    if (near) await p.order("sitiar", { town: t.id, x: near.x, y: near.y });
+    const [cart] = (await p.map()).armies;
+    if (cart) await p.order("asaltar", { town: t.id, march: cart[0] });
   },
 };
 ```
@@ -129,10 +129,9 @@ export default {
 mandaría ella. `p.memo` es un lugar para acordarse de algo entre visitas y `p.rnd`
 el azar de ese jugador: nunca `Math.random`, o la corrida deja de repetirse. Si el
 servidor dice que no, la conducta sigue y el motivo se cuenta en el informe. Para
-probar una sola: `--con sitia`, o `--conducta archivo` sin ponerla en la carpeta.
+probar una sola: `--con asalta`, o `--conducta archivo` sin ponerla en la carpeta.
 
-El ejemplo usa una orden inventada. Las de **sitiar** y **asaltar carretas** no
-están escritas: se escriben cuando sus órdenes existan.
+El ejemplo usa una orden inventada. La de **asaltar carretas** no está escrita.
 
 ### Sumar una medida
 
@@ -169,6 +168,8 @@ no un cero.
   clase. Es lo que más importa. Con `--papel` va al lado de lo que dio `sitios.py`.
 - **Pueblos que cambian de mano**, y cuánta tropa libre tienen los más grandes.
 - **Lealtad** por clase de pueblo.
+- **Sitios**: cuántos empiezan, cómo terminan y cuánto tardan, según los vecinos del pueblo,
+  y quién queda sin nada en cada semana desde que se puede sitiar.
 - **Comercio**: precios y volumen, en las ciudades y entre caudillos, y peajes.
 - **Sequías**: cuánto tiempo estuvo seca la tierra de los pueblos.
 - **El servidor**: errores, las órdenes que se mandaron y por qué dijo que no.
@@ -186,17 +187,20 @@ node simulacion/dedicado.mjs --ver hoy,revision
 ```
 
 Mide la economía sola: si un cambio hace el juego más fácil o más difícil. Pone a unos
-caudillos nuevos que entran 12 o 5 veces por día, no faltan nunca y construyen todo lo que
+caudillos nuevos que entran 12, 5 o 1 vez por día, no faltan nunca y construyen todo lo que
 se puede, en las mismas provincias que la gente de la copia. Dice qué día se quedan sin nada
 para hacer, cuándo llegan a la mitad, cuánto da su pueblo por hora y cuántas obras mayores
-llevan hechas. «Todo» son los diez niveles de siempre: las mayores no entran en la temporada.
+llevan hechas. «Todo lo que llega a 10» son los niveles de siempre; aparte dice si alguno
+termina también las mayores y cuánto tiempo tuvo algo en obra. `--tipos mucho,poco` deja solo
+a algunos.
 
 La gente de la copia que sigue jugando está, porque lo que le toca a una provincia puede
 depender de cuántos viven ahí, pero no hace nada y nadie ataca a nadie. Por eso terminan
 antes que una persona: sirve la diferencia entre dos códigos, no el día exacto. `--codigo`
 corre con el código de cualquier commit, `--revision` arranca la revisión con la copia y
-`--solos` les quita los géneros de otras regiones y las obras mayores; la misma copia, los mismos caudillos y las mismas
-horas.
+`--solos` les quita los géneros de otras regiones y las obras mayores. `--sin-lealtad` y
+`--sin-sequias` son la misma temporada como si eso no existiera, para saber cuánto pesa. Todo
+con la misma copia, los mismos caudillos y las mismas horas.
 
 Para las obras mayores, `--perfiles` reparte a esos caudillos en tres: economía empieza por
 el mercado, guerra por el cuartel y defensa por la zanja. Dice qué día empieza cada uno la
@@ -210,6 +214,65 @@ node simulacion/dedicado.mjs --revision --perfiles --parte 4 --abasto --nombre a
 node simulacion/dedicado.mjs --revision --perfiles --parte 4 --sin-mayores --nombre sin
 node simulacion/dedicado.mjs --ver perfiles,abasto,sin
 ```
+
+También lleva las cuentas de cada uno (`simulacion/cuentas.mjs`): de cada 100 que produce,
+cuánto se va en comida, sueldos, leña, obras, tropa y géneros, y cuánto se pierde porque el
+galpón está lleno. Al final dice cuánto más produciría su pueblo con cada obra mayor
+terminada. `--dos` les hace fundar un segundo pueblo apenas pueden, para saber si conviene.
+`--gasta` les hace gastar todo lo que sobra en tropa, cañones y géneros: separa lo que se
+pierde por no comprar de lo que se pierde porque no hay qué comprar.
+
+### Otras formas de pagar las obras mayores
+
+`simulacion/obras.mjs` cambia los números de las obras mayores en el camino, solo adentro de la
+simulación. Sirve para saber qué pasaría antes de tocar una regla:
+
+| Opción | Qué prueba |
+| --- | --- |
+| `--dos-mayores K` | Dos a la vez; la segunda cuesta K veces más recursos |
+| `--por-hora K` | Se paga lo de siempre al empezar y el resto por hora, hasta K veces. Si falta, se detiene |
+| `--por-hora K --apuro S` | Lo que se paga por hora es solo para que vaya S veces más rápido. Si falta, sigue a su ritmo |
+| `--cortas K` | K veces más cortas y K veces más caras, hasta casi un galpón lleno de cada recurso |
+
+```sh
+node simulacion/dedicado.mjs --revision --perfiles --parte 8 --por-hora 6 --nombre hora6
+node simulacion/dedicado.mjs --salidas revision,hora6
+```
+
+`--salidas` muestra solo lo que cambia de una a otra entre los días 41 y 85.
+
+## Cuánto aguanta un pueblo sitiado
+
+```sh
+node simulacion/sitios.mjs
+node simulacion/sitios.mjs --ciudades
+```
+
+La primera arma un país chico: un caudillo acampa con la tropa que hace falta alrededor del
+pueblo de otro y nadie interviene. Dice en qué hora se subleva y cambia de dueño un pueblo
+chico, uno mediano, uno grande y uno al máximo con muralla, con la lealtad en 100 y en 60, en
+cuatro casos: con comida, sin comida, con tropa amiga adentro y con los tres vicios. Con
+`--pueblo Chico` corre solo ese.
+
+Con `--ciudades` cuenta, en la copia, cuánta tropa tienen las ciudades históricas que se pueden
+sitiar al lado de la que les toca, y cómo queda su lealtad en las dos semanas que siguen a la
+fecha si quien las tiene entra dos veces por día y no mueve tropa.
+
+Lo que pasa cuando hay gente que sitia, se defiende, negocia y ayuda sale de una temporada:
+
+```sh
+node simulacion/temporada.mjs --copia --parte 3 --dias 24 --revision copia --nombre sitios
+node simulacion/informe.mjs sitios
+```
+
+Ahí está también si los campamentos pasan hambre y cuándo les llega la primera carreta, y «La
+guerra como gasto»: las mismas cuentas, de los que sitian al lado de los que no.
+
+Con `--mulas`, `sitios.mjs` dice cuántas mulas pide un sitio según la distancia y el pueblo, y
+cuánto se tarda en criarlas. Con `--copia` cuenta además cuántas tienen hoy los pueblos.
+
+El informe dice cuántos pueblos cambian de dueño, cuántos sitios se levantan, cuánta tropa
+pierde quien sitia, quiénes quedan sin nada cada semana y qué tiene el que más juntó.
 
 ## El ensayo del día del cambio
 
@@ -264,10 +327,23 @@ encuentra lo que tiene que encontrar.
 El mismo código contra sí mismo tiene que dar cero siempre, con cualquier `--semilla`. Si no,
 la falla es de la comparación y no del juego.
 
-Al final dice qué queda afuera y por qué: las batallas en vivo, que van con el reloj de la
-máquina; el número de cada fila; y la página, porque si `juego/src` muestra otra cosa con los
-mismos datos no se entera. También lista los sorteos que no tienen par en el otro código.
-Solo ve lo que hacen los simulados, que no usan todas las órdenes.
+El informe lista las órdenes que se compararon y los sorteos que no tienen par en el otro
+código.
+
+### Lo que no compara, para mirar a mano el día del ensayo
+
+- **Las batallas y los duelos en vivo.** Van turno a turno con el reloj de la máquina. Sí se
+  compara cómo se resuelven solos. A mano: pelear una batalla de cada modo, entrar y salir, y
+  dejar una por la mitad.
+- **La página.** Acá solo contesta el servidor: si `juego/src` muestra otra cosa con los mismos
+  datos, no se entera. A mano: las pantallas del pueblo, el mapa, la tropa, el mercado y las
+  charlas, sin fecha, en una computadora y en un teléfono.
+- **Las reglas que calcula la página sola**, como los bandoleros del mapa: usa el mismo
+  `engine.wasm`, pero nadie mira acá con qué datos lo llama.
+- **Las órdenes que los simulados no dan.** La lista está en el informe; las que no figuran ahí
+  hay que probarlas a mano o con las pruebas del servidor.
+- **El número de cada fila**, que cambia sin que cambie nada más.
+- **El correo, los avisos al celular y Google**, que en el mundo de prueba no salen.
 
 ## Lo que le cuesta al servidor
 
@@ -299,9 +375,10 @@ node simulacion/conjunto.mjs --solo igual,generos,fecha,cambio,filas
 
 Corre, de a una, todas las mediciones de la revisión contra lo que está publicado: la
 igualdad sin fecha, los géneros, el ensayo sin fecha y con 76 horas, las filas, la lealtad a
-cuatro semanas con el ritmo real, la temporada de los dedicados con el código de hoy, con la
-revisión y con la revisión sin géneros ni obras mayores, y las obras mayores por perfil. Tarda
-unas tres horas y deja todo en `conjunto.md`, en la carpeta de los resultados. Las cinco
+cuatro semanas con el ritmo real, los sitios y la temporada entera de quien juega mucho,
+bastante y poco: con el código de hoy, con la revisión, y con la revisión sin lealtad, sin
+sequías, sin obras mayores y con géneros de sobra. Tarda
+unas cuatro horas y deja todo en `conjunto.md`, en la carpeta de los resultados. Las cinco
 primeras tardan pocos minutos.
 
 ## Abrirlo en el navegador
