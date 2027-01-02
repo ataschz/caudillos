@@ -3,7 +3,7 @@ titulo: Jugar con amigos
 grupo: otros
 orden: 30
 resumen: Invitalos con tu enlace para que funden cerca de vos.
-buscar: invitar, link, enlace, amigos, cerca, referidos, título, juntos
+buscar: invitar, link, enlace, amigos, cerca, referidos, título, juntos, dos cuentas, multicuenta, hermano
 ---
 
 ## Qué es

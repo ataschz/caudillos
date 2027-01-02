@@ -38,7 +38,7 @@ Por dentro es un pueblo más, pero sus obras no cuentan para tu límite de puebl
 | Lo más que se puede sumar de cada cosa                  | {regla(29, 99) \| %}                         |
 | En la provincia que encabeza, quien la gobierna produce | {regla(30) \| %} más                         |
 
-Unas dan alimento, madera, oro o piedra; otras, entrenar o marchar más rápido. Si tu facción ya la ganó cuando llega tu ejército, vuelve entero.
+Unas dan alimento, madera, oro o piedra; otras, entrenar o marchar más rápido. Si cuando llega tu ejército ya la ganó alguien con quien tenés un [pacto](pactos), vuelve entero. Si la ganó otro de tu facción, pelea igual.
 
 ## Palabras
 

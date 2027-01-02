@@ -6,9 +6,9 @@ Explica cada mecánica: qué es, cómo se hace y con qué números. Está en el 
 
 | Parte             | Qué es                                                                                                                                       |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Páginas           | 61, en 12 grupos, una por archivo en `docs/cartilla`                                                                                         |
+| Páginas           | 63, en 12 grupos, una por archivo en `docs/cartilla`                                                                                         |
 | Árboles           | Obras, tropas y gente. En la compu se dibujan hacia la derecha, y en el teléfono son una lista con sangría                                   |
-| Cómo hago…        | 99 recetas con pasos. Dentro del juego, un botón lleva a la pantalla donde se hace                                                           |
+| Cómo hago…        | 108 recetas con pasos. Dentro del juego, un botón lleva a la pantalla donde se hace                                                           |
 | Palabras          | El glosario, que se arma solo con las de cada página                                                                                         |
 | De dónde sale     | La base histórica, plegada                                                                                                                   |
 | Búsqueda          | Sin acentos ni palabras justas. Mira el título, otras palabras con las que se buscaría, las recetas y el texto                               |
@@ -54,14 +54,15 @@ Cada página tiene el suyo: `https://caudillos.xyz/cartilla/fundar`. Pegado en l
 
 ## Dónde está cada cosa
 
-| Archivo                     | Qué hace                                                                |
-| --------------------------- | ----------------------------------------------------------------------- |
-| `docs/cartilla/*.md`        | Las páginas                                                             |
-| `juego/tools/cartilla.mjs`  | Las lee, avisa qué está mal y las suma al juego                         |
-| `juego/src/hojas.js`        | Le pregunta los números a las reglas y busca                            |
-| `juego/src/cartilla.js`     | Abre los enlaces dentro del juego. Es lo único que se baja siempre      |
-| `juego/src/estante.js`      | La pantalla del juego                                                   |
-| `juego/portada/cartilla.js` | Arma las páginas públicas; `lector.js` es lo que hacen además de leerse |
-| `juego/portada/imprenta.js` | Cómo se escribe una página pública, para el sitio y para el servidor    |
-| `servidor/src/cartilla.ts`  | Da lo que empieza durante la temporada, recién ese día                  |
-| `juego/public/avisos.js`    | Guarda lo leído para cuando no hay conexión                             |
+| Archivo                     | Qué hace                                                                    |
+| --------------------------- | --------------------------------------------------------------------------- |
+| `docs/cartilla/*.md`        | Las páginas                                                                 |
+| `juego/tools/cartilla.mjs`  | Las lee, avisa qué está mal y las suma al juego                             |
+| `juego/src/hojas.js`        | Le pregunta los números a las reglas y busca                                |
+| `juego/src/cartilla.js`     | Abre los enlaces dentro del juego. Es lo único que se baja siempre          |
+| `juego/src/estante.js`      | La pantalla del juego                                                       |
+| `juego/portada/cartilla.js` | Arma las páginas públicas; `lector.js` es lo que hacen además de leerse     |
+| `juego/portada/imprenta.js` | Cómo se escribe una página pública, para el sitio y para el servidor        |
+| `servidor/src/cartilla.ts`  | Da lo que empieza durante la temporada, recién ese día                      |
+| `juego/public/avisos.js`    | Guarda lo leído para cuando no hay conexión                                 |
+| `discord/bot/cartilla.js`   | Elige qué páginas lee el bot de Discord: [bot-cartilla.md](bot-cartilla.md) |

@@ -3,7 +3,7 @@ titulo: Fundar otro pueblo
 grupo: mapa
 orden: 70
 resumen: Es caro, se va gente de verdad y hay que mantenerlo hasta que eche raíces.
-buscar: segundo pueblo, colonos, expedición, raíces, expandir, nueva ciudad, tercer pueblo
+buscar: segundo pueblo, colonos, expedición, raíces, expandir, nueva ciudad, tercer pueblo, cuántos pueblos, varios pueblos, otra ciudad
 ---
 
 ## Qué es

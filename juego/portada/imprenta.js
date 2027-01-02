@@ -54,12 +54,7 @@ export function dressed(template, leaf, { file, more, places }) {
   const data = {
     ...(leaf.page ? {} : { buscar: file }),
     mas: more,
-    mundos: places.map(({ id, name, pace, since }) => ({
-      id,
-      name,
-      pace,
-      since,
-    })),
+    mundos: places,
   };
   const nav = leaf.page
     ? `<nav aria-label="Cartilla"><a href="/cartilla">Índice</a><button type="button" data-copia hidden>Copiar enlace</button><a href="/login?cartilla=${leaf.page}">Abrir en el juego</a></nav>`

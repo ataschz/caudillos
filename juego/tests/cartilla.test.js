@@ -7,6 +7,7 @@ import { LANDS, PLACES } from "../../reglas/lugares.js";
 import { counters } from "../../reglas/negocios.js";
 import { site, worlds } from "../portada/cartilla.js";
 import { latePage, news } from "../portada/imprenta.js";
+import { dayIn } from "../portada/dias.js";
 import { bookLink, PAGE_OF } from "../src/ayuda.js";
 import { CAPITULOS } from "../src/capitulos.js";
 import { addressOf, pageIn } from "../src/cartilla.js";
@@ -561,6 +562,12 @@ test("El Mundo 2 aparece cuando tiene fecha, con sus tiempos", () => {
   assert.deepEqual([two[1].id, two[1].pace], ["doble", 2]);
   const { files } = built(all, two);
   assert.match(files.get("cartilla/campo.html"), /data-x2=/);
+  // The same calendar that the server keeps.
+  const w = { ...two[1], long: rule(73) },
+    DAY = 86_400_000;
+  assert.equal(dayIn(w, w.since - 1), 0);
+  assert.equal(dayIn(w, w.since + 3 * DAY), 6);
+  assert.equal(dayIn(w, w.since + (rule(73) / 2 + 7 + 1) * DAY), 2);
 });
 test("La guía para escribir páginas está, y con su ejemplo", () => {
   const folder = new URL("../../docs/cartilla/", import.meta.url);

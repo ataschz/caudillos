@@ -21,6 +21,8 @@ export function worlds(
   const double = Date.parse(
     /"DOMINIOS_DOBLE":\s*"([^"]*)"/.exec(settings)?.[1] ?? "",
   );
+  const DAY = constant("servidor/mundos", "DAY"),
+    rest = constant("servidor/mundos", "REST") / DAY;
   return [
     {
       id: "uno",
@@ -31,7 +33,7 @@ export function worlds(
     ...(double
       ? [{ id: "doble", name: "Mundo 2", pace: 2, since: double }]
       : []),
-  ];
+  ].map((w) => ({ ...w, rest }));
 }
 
 /** Everything to publish, by the name of its file. `keep` puts one in the site
@@ -53,7 +55,12 @@ export function site(
       places,
       rule,
     }),
-    on = { file: keep(search), more: sealed(all), places };
+    on = {
+      file: keep(search),
+      more: sealed(all),
+      // How long a season is, for whoever counts its days.
+      places: places.map((w) => ({ ...w, long: rule(73) })),
+    };
   return leaves.map((leaf) => [
     `${leaf.path.slice(1)}.html`,
     dressed(template, leaf, on),
