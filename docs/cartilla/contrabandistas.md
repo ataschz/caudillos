@@ -27,7 +27,7 @@ La [sequía](sequias) es otra cosa: les toca a todos los pueblos de una provinci
 | ---------------------- | ---------------------------------------------------------------------- |
 | Se quedan              | {regla(40, 1) \| horas}                                                |
 | Te dan                 | {redondo(100 * regla(34, 5, 1) / regla(34, 5, 0))} por cada {fijo 100} |
-| Entre un suceso y otro | {regla(40, 3) \| horas} a {regla(40, 3) + regla(40, 4) \| horas}       |
+| Entre un suceso y otro | {regla(40, 3) \| horas} a {regla(40, 3, 1) + regla(40, 4, 1) \| horas} |
 
 ## Palabras
 

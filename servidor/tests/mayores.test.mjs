@@ -9,7 +9,7 @@ import {
   patchOf,
 } from "../../reglas/mayores.js";
 import { PUB, STALLS } from "../../reglas/negocios.js";
-import { past, revised, rules } from "./past.mjs";
+import { past, revised, rules, settled } from "./past.mjs";
 import "./workers.mjs";
 
 // The great works, levels 11 to 15, on the compiled worker: what they ask for,
@@ -232,6 +232,15 @@ test("Before the revision nobody hears about great works", async (t) => {
     assert.ok(!("grand" in town), "It does not travel");
     assert.deepEqual(town.jobs, []);
     near(town.res, RICH, "Nothing was paid", 400);
+    // Nobody is loyal yet, so a church would add nothing to its chapel.
+    const chapel = "INSERT INTO chapel VALUES (1,'persona-0',1,0,1)";
+    await later(chapel, put({ at: settled() }));
+    const plain = await look();
+    assert.ok(plain.draw[1] > 0, "It has a chapel");
+    await later(put({ grand: { [CHAPEL]: 5 } }));
+    const church = await look();
+    assert.deepEqual([plain.loyalty, church.loyalty], [undefined, undefined]);
+    assert.deepEqual(church.rates, plain.rates);
     // A fifth shop is as far as it always was.
     await later(
       put({

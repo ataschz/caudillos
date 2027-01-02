@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";
-import { past, rules } from "./past.mjs";
+import { past, rules, settled } from "./past.mjs";
 import "./workers.mjs";
 
 // How many soldiers fit among all the towns of somebody, on the compiled worker:
@@ -150,7 +150,9 @@ describe("The limit of the troops", { concurrency: 4 }, () => {
 
 async function alone(t) {
   const { ask, edit } = await open(t, [town(1, 0)]);
-  let state = await edit("UPDATE town SET people=400, folk='[]'");
+  let state = await edit(
+    `UPDATE town SET people=400, folk='[]', at=${settled()}`
+  );
   assert.deepEqual([state.tropa.most, state.tropa.left], [null, null]);
   const men = state.towns[0].folk[7];
   assert.ok(men > 60);

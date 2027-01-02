@@ -15,6 +15,8 @@ const [LASTS, LEAST, WHIM] = [0, 1, 2];
 const RIVER = 1;
 const RIDDEN = 4;
 const CARTS = 0;
+/** All the provinces, whoever lives there. */
+const LANDS = Array.from({ length: 26 }, (_, n) => n + 1);
 export const LUSH = () => rule(486);
 
 export interface Storm {
@@ -62,12 +64,13 @@ export class Storms {
   }
 
   /** Where the next one falls: where it rains and somebody lives, and never
-   * where there is a drought or there is about to be one. */
-  land(day: number, spared: (province: number) => boolean) {
+   * where there is a drought or there is about to be one. Until the revision it
+   * may fall anywhere, and then nothing is `spared`. */
+  land(day: number, spared?: (province: number) => boolean) {
     return pick(
-      [...peopled(this.host)].map((p) => [
+      (spared ? [...peopled(this.host)] : LANDS).map((p) => [
         p,
-        spared(p) ? 0 : rule(484, p, day),
+        spared?.(p) ? 0 : rule(484, p, day),
       ]),
       Math.random()
     );
