@@ -135,7 +135,7 @@ async function open(t, happenings, bindings) {
   return { ask, wait };
 }
 const reaped = (town) =>
-  harvest(rule, town) + sum(town.troops.map((n, i) => n * rule(7, i + 2)));
+  harvest(rule, town, sum(town.troops.map((n, i) => n * rule(7, i + 2))));
 
 test("It is announced, whoever digs in time is ready, and it ends", async (t) => {
   const { ask, wait } = await open(t, [["amago", land(HOMES[0]), 24]]);
