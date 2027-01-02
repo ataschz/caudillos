@@ -35,3 +35,13 @@ export function opensAt(env: Dates, now: number) {
 /** Whether those hours went by. From then on a faction is not a shield. */
 export const isOpen = (env: Dates, now: number) =>
   (opensAt(env, now) ?? Number.POSITIVE_INFINITY) <= now;
+
+/** How far it got, for whoever explains the game: "no" before it begins,
+ * "rige" from then on, and "abierta" once those hours went by, when caudillos
+ * of the same faction may fight. */
+export function stageOf(env: Dates, now: number) {
+  if (begunAt(env, now) === undefined) {
+    return "no";
+  }
+  return isOpen(env, now) ? "abierta" : "rige";
+}
