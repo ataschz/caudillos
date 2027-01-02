@@ -600,9 +600,9 @@ export function outposts(on) {
     const row = (name, key, fee, drop = "") =>
       `<tr><th>${name}${drop}</th><td>${pick(`${key}.0`, fee[0], true)}</td><td>${pick(`${key}.1`, fee[1], false)}</td></tr>`;
     const { aliados, faccion, resto, salvo } = draft.rules;
-    return `<h3>Lo cobrado</h3>${
-      total(p.chest)
-        ? `${on.loot(p.chest)}<button class="go" data-pack="collect">Llevarlo a ${safe(t.name)}</button>`
+    return `<h3>En el cofre</h3>${
+      p.chest.some((n) => n >= 1) || p.fusiles
+        ? `${on.loot(p.chest.map(Math.floor))}${p.fusiles ? `<p>Fusiles recuperados: ${p.fusiles}</p>` : ""}<button class="go" data-pack="collect">Llevarlo a ${safe(t.name)}</button>`
         : "<p>Todavía no pasó nadie que pague.</p>"
     }
       <h3>Los últimos que pasaron</h3>${passers(p.pasaron, on)}
@@ -649,7 +649,7 @@ export function outposts(on) {
       `Tu ${CALLED[p.kind]}${p.kind === GUARDIA ? " en el paso" : ""}. ${on.where(p.x, p.y)}`,
     );
     if (!total(p.troops))
-      return `${head}<p>${p.busy ? "La guardia está peleando." : `Está vacío y se viene abajo en ${on.clockTag(p.until)}`}</p>
+      return `${head}${on.state.cruce?.places.includes(-p.id) ? (on.cross?.guard(-p.id) ?? "") : ""}<p>${p.busy ? "La guardia está peleando." : `Está vacío y se viene abajo en ${on.clockTag(p.until)}`}</p>
         ${p.busy ? "" : raise(p.kind, p.x, p.y, true) + '<button class="quiet" data-pack="1">Desarmarlo</button>'}`;
     const coming = on.state.marches.filter(
       (m) => m.kind === "abasto" && m.x === p.x && m.y === p.y,

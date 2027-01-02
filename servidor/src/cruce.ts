@@ -125,6 +125,12 @@ export class Crossings {
     this.w = world;
     this.guards = new Guards(world);
   }
+  herd(trip?: Orders & { horses?: number; mules?: number }) {
+    return {
+      horses: (trip?.horses ?? 0) + (trip?.seized?.horses ?? 0),
+      mules: (trip?.mules ?? 0) + (trip?.seized?.mules ?? 0),
+    };
+  }
   carried(trip?: Orders) {
     if (!trip) {
       return;
@@ -312,13 +318,16 @@ export class Crossings {
     ) {
       return this.w.refuse("Elegí tropa de esa guardia.");
     }
+    if (sum(list) >= sum(post.troops)) {
+      return this.w.refuse("Dejá al menos un soldado de guardia.");
+    }
     return { troops: army(list), party: false };
   }
   restore(player: Player, m: March, now: number) {
     const p = this.w.station(m.trip.fromPost ?? 0, player.id, now);
     m.trip.fromPost = undefined;
     if (
-      !p ||
+      !(p && sum(p.troops)) ||
       m.x !== p.x ||
       m.y !== p.y ||
       sum(p.troops) + sum(m.troops) > rule(55, p.kind, 1)
@@ -331,8 +340,19 @@ export class Crossings {
     const stock = Math.min(leftover, Math.max(0, rule(55, p.kind, 3) - p.food));
     p.food += stock;
     m.loot[0] += leftover - stock;
-    m.trip.bounty = this.goods(m);
-    this.unload(player, m, now);
+    p.chest = p.chest.map((n, i) => n + m.loot[i]) as Post["chest"];
+    const { horses = 0, mules = 0, spoils = [], rifles = 0 } = m.trip;
+    if (horses || mules || sum(spoils) || rifles) {
+      const stock = p.botin;
+      p.botin = {
+        horses: (stock?.horses ?? 0) + horses,
+        mules: (stock?.mules ?? 0) + mules,
+        rifles: (stock?.rifles ?? 0) + rifles,
+        wares: spoils.length
+          ? spoils.map((n, i) => n + (stock?.wares?.[i] ?? 0))
+          : stock?.wares,
+      };
+    }
     this.w.ration(p);
   }
   private launch(
@@ -444,7 +464,7 @@ export class Crossings {
         );
       }
       load.food = rule(290, appetite(troops), hours);
-      if (post.food < load.food) {
+      if (post.food <= load.food) {
         return this.w.refuse("Faltan víveres en el puesto.");
       }
       post.food -= load.food;
@@ -513,7 +533,7 @@ export class Crossings {
     const previous = this.plan(town.owner, run);
     if (sum(troops)) {
       this.w.write(
-        "INSERT OR REPLACE INTO guardia_fija VALUES (?,?,?)",
+        "INSERT OR REPLACE INTO guardia_fija (run,owner,troops) VALUES (?,?,?)",
         run,
         town.owner,
         JSON.stringify(troops)
@@ -537,13 +557,20 @@ export class Crossings {
     }
     const party = this.w.camped(town);
     if (troops.some((n, i) => n > town.troops[i] - (party[i] ?? 0))) {
-      this.notice(town, now, "tropa");
+      this.notice(town, run, now, "tropa");
       return;
     }
     return troops;
   }
-  private notice(town: Town, now: number, what: string) {
-    if (town.owner) {
+  private notice(town: Town, run: string, now: number, what: string) {
+    if (
+      town.owner &&
+      this.w.rows(
+        "UPDATE guardia_fija SET warned=1 WHERE run=? AND owner=? AND warned=0 RETURNING run",
+        run,
+        town.owner
+      ).length
+    ) {
       this.w.report(
         town.owner,
         now,
@@ -566,20 +593,26 @@ export class Crossings {
     this.w.spare(town, troops);
     return troops;
   }
-  provision(town: Town, m: March) {
+  provision(town: Town, m: March, reserve = 0) {
     const food = rule(
       290,
       appetite(m.troops),
       (2 * (m.arrive - m.depart) * this.w.haste) / HOUR
     );
-    if (food > town.res[0]) {
-      if (m.trip.auto) {
+    if (food + reserve > town.res[0]) {
+      if (m.trip.run) {
         m.troops = army([]);
         this.w.save(m);
-        this.notice(town, m.depart, "alimento");
+        this.notice(town, m.trip.run, m.depart, "alimento");
         return;
       }
       return this.w.refuse("Falta alimento para la escolta.");
+    }
+    if (m.trip.run) {
+      this.w.write(
+        "UPDATE guardia_fija SET warned=0 WHERE run=? AND warned=1",
+        m.trip.run
+      );
     }
     town.res[0] -= food;
     town.troops = town.troops.map((n, k) => n - m.troops[k]) as Army;

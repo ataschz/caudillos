@@ -334,13 +334,16 @@ export function commerce(on) {
       : "";
   }
   function fetching(h) {
+    h.escolta?.forEach((n, i) => {
+      on.draft["acopiar_" + i] ??= n;
+    });
     const t = on.town(),
       stop = unfetched(h.city),
       far = span(seconds(h.city)),
       every = EVERY.includes(on.draft.every) ? on.draft.every : 0;
     const from = on.state.towns.find((o) => o.id === h.town);
     const plan = h.every
-      ? `<div class="line pledge"><span>${from ? `Van desde ${safe(from.name)} cada` : "Cada"} ${h.every} horas<small>${h.next ? `Salen en ${clockTag(h.next)}` : ""}</small>${h.why ? `<small class="why">${WHY[h.why]}</small>` : ""}</span><button class="quiet" data-comercio="parar" data-city="${h.city}">Cancelar</button></div>`
+      ? `<div class="line pledge"><span>${from ? `Van desde ${safe(from.name)} cada` : "Cada"} ${h.every} horas${h.escolta ? `<small>Escolta programada de ${h.escolta.reduce((a, b) => a + b, 0)}</small>` : ""}<small>${h.next ? `Salen en ${clockTag(h.next)}` : ""}</small>${h.why ? `<small class="why">${WHY[h.why]}</small>` : ""}</span><button class="quiet" data-comercio="parar" data-city="${h.city}">Cancelar</button></div>`
       : "";
     if (isShut(h.city))
       return `${plan}<p>${SHUT} Tu casa sigue juntando, y lo guardado te espera.</p>`;

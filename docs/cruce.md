@@ -6,7 +6,7 @@ Se abre 72 horas después del arranque de la revisión (regla 530). No hay asalt
 
 Tocá una columna que veas desde un pueblo, mangrullo, puesto o chasqui tuyo. Nadie comparte la vista de sus aliados. El juego busca el primer lugar donde tu tropa llega a tiempo por el camino elegido, con sus pasos, barro y clima. Si no alcanza, no sale. Al salir perdés la bienvenida. Quien ve venir a la tropa recibe aviso. Podés salir hasta 2 veces contra el mismo viaje (592). Cada salida cuenta aunque después pierdas el rastro.
 
-Podés salir desde tu pueblo, un puesto de avanzada o la guardia de un paso. Desde un puesto salen los soldados que elijas de la guardia, sin mulas y con víveres del puesto. Al volver dejan el botín en el pueblo. Si el puesto ya no es tuyo, está en pelea o no hay lugar, vuelven al pueblo.
+Podés salir desde tu pueblo, un puesto de avanzada o la guardia de un paso. Desde un puesto salen los soldados que elijas de la guardia, sin mulas y con víveres del puesto. Dejá al menos un soldado con comida de guardia. Al volver dejan el botín y la comida que sobra en el cofre. Tocá «Llevarlo a…» para traerlo en carreta. Si el puesto quedó vacío, ya no es tuyo, está en pelea o no hay lugar, vuelven al pueblo con la carga.
 
 Si al encontrarse ya no están ahí, hay pacto, protección o terminó la guerra, la tropa vuelve. La columna pelea salvo que hayas elegido volver. Podés cambiarlo en marcha. Los malones conservan la persecución que ya tenían.
 
@@ -15,13 +15,13 @@ Si al encontrarse ya no están ahí, hay pacto, protección o terminó la guerra
 
 La demora baja en proporción a la fuerza del atacante. Si tiene la mitad de la fuerza de la columna, la demora se reduce a la mitad. Con fuerzas parejas o si el atacante es más fuerte, llega al máximo. Se cuentan los combatientes y los cañones según su valor en tropa (317). Entre todos los cruces nunca suman más de 60 minutos por viaje (591).
 
-Si le salís al cruce al que vuelve con el botín y ganás, recuperás los géneros que puedas cargar y el 50 % de los fusiles que trae (590). Las fracciones se redondean para abajo. Si la columna vencedora termina en un puesto o en un pueblo ajeno, el botín va al pueblo de donde salió. Abrirte paso por un puesto conserva la orden y los fusiles recuperados.
+Si le salís al cruce al que vuelve con el botín y ganás, recuperás los géneros que puedas cargar y el 50 % de los fusiles que trae (590). Las fracciones se redondean para abajo. Si la columna que se defendió gana y termina en un puesto o en un pueblo ajeno, el botín va al pueblo de donde salió. Abrirte paso por un puesto conserva la orden y los fusiles recuperados.
 
 ## Carretas
 
 Sumá escolta al mandar carga, víveres o al ofrecer o aceptar un trato. En una oferta, la tropa se queda en el pueblo hasta que acepten. Si entonces falta tropa o comida, se anula la oferta y recuperás la carga. El comprador solo sabe que el trato se cayó. Cada lado manda lo suyo. La escolta sale con raciones para ir y volver (290).
 
-También podés escoltar el socorro, las carretas a la feria y las que comercian con ciudades. La escolta acompaña la carga de vuelta. En envíos programados, acopios y víveres automáticos al puesto, queda fija la tropa que elegís. Si al salir falta tropa o comida para la escolta, la carreta sale sola y te avisan.
+También podés escoltar el socorro, las carretas a la feria y las que comercian con ciudades. La escolta acompaña la carga de vuelta. En envíos programados, acopios y víveres automáticos al puesto, queda fija la tropa que elegís. La escolta respeta la reserva de comida de 12 horas del pueblo. Si al salir falta tropa o comida, la carreta sale sola. Te avisan la primera vez y no insisten hasta que salga con escolta de nuevo.
 
 Sin escolta o si pierde, los carreteros entregan hasta lo que carga la tropa (11) y siguen con el resto. No mueren carreteros. El dueño sabe quién lo asaltó. El asaltante pierde 2 de respeto (588) y 5 de reputación con la ciudad más cercana de esa provincia (589), aun si pierde. Las familias que van a fundar y la tropa prestada cuentan como columna.
 
