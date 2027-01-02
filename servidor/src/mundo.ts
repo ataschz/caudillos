@@ -392,7 +392,7 @@ import {
   Veins,
   reach as wayTo,
 } from "./vetas";
-import { spareFood, storeFood } from "./viveres";
+import { spareFood, storeFood, supplyTrip } from "./viveres";
 
 // The shared world. One object keeps every settlement, march and battle, and
 // wakes up only when something is due. All amounts come from the Blood rules.
@@ -5485,7 +5485,7 @@ export class Mundo {
         // They get there halfway, and the other half is to come back.
         aim: halfway(back?.aim, now + lasts / 2),
         ...this.crossing.carried(march.trip),
-        follow: march.kind === "abasto" ? load.follow : undefined,
+        ...supplyTrip(march.kind, load),
         intercepted: march.trip?.intercepted,
         allied: allied || undefined,
         astray: off,
@@ -6867,13 +6867,11 @@ export class Mundo {
     if (origin) {
       this.tend(origin.id, now);
     }
-    const spare = spareFood(march.trip);
+    const spare = this.reformed(now) !== undefined && spareFood(march.trip);
     if (origin && spare) {
-      this.sell(
+      this.turnBack(
         player,
-        { id: 0, x: target.x, y: target.y },
-        origin,
-        spare,
+        { ...march, ...spare, hero: 0, troops: army([]), origin: origin.id },
         now
       );
     }
@@ -8051,7 +8049,12 @@ export class Mundo {
       goal.x,
       goal.y,
       next.arrive,
-      JSON.stringify({ ...trip, route: next.route, told, changedRoad: now }),
+      JSON.stringify({
+        ...trip,
+        route: next.route,
+        told,
+        changedRoad: this.reformed(now) === undefined ? undefined : now,
+      }),
       id
     );
     this.track(id);
@@ -9687,7 +9690,7 @@ export class Mundo {
       JSON.stringify({
         ...march.trip,
         route: whole,
-        changedRoad: now,
+        changedRoad: this.reformed(now) === undefined ? undefined : now,
         shun,
         told,
         wait: undefined,
@@ -12018,7 +12021,9 @@ export class Mundo {
     }
     this.tend(post.town, now);
     kept.troops = add(kept.troops, march.troops);
-    storeFood(kept, march.trip.food);
+    if (this.reformed(now) !== undefined) {
+      storeFood(kept, march.trip.food);
+    }
     this.ration(kept);
     this.report(player.id, now, {
       kind: "refuerzo",
@@ -12040,9 +12045,11 @@ export class Mundo {
     }
     bringHerd(town, march.trip);
     const back = march.trip.camp?.folk ?? march.trip.crew;
-    if (back) {
+    if (back || march.trip.surplus) {
       // They come back with everything, even if it does not fit.
-      this.gather(town, back);
+      if (back) {
+        this.gather(town, back);
+      }
       town.res = add(town.res, march.loot);
       this.store(town);
     } else {

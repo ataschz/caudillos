@@ -18,6 +18,19 @@ import { appetite, leftover } from "./provisiones";
 export interface Supplies {
   changedRoad?: number;
   follow?: { id: number; dried: boolean };
+  surplus?: boolean;
+}
+
+export function supplyTrip(
+  kind: March["kind"],
+  load: Supplies
+): Supplies | undefined {
+  if (kind === "abasto" && load.follow) {
+    return { follow: load.follow };
+  }
+  if (kind === "comercio" && (load.surplus || load.follow)) {
+    return { surplus: true };
+  }
 }
 
 export interface Market {
@@ -207,7 +220,7 @@ export function spareFood({ food = 0, dried, offered }: March["trip"]) {
   if (!offered && count > 0) {
     return {
       loot: [dried ? 0 : count, 0, 0, 0, 0] as March["loot"],
-      trip: { wares: dried ? bale(JERKY, count) : undefined },
+      trip: { surplus: true, wares: dried ? bale(JERKY, count) : undefined },
     };
   }
 }

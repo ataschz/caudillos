@@ -38,7 +38,7 @@ const send = {
   food: 100,
   escolta: [1, 0, 0],
 };
-async function prepare(t, days = 1) {
+async function prepare(t, days = 1, extra = []) {
   const { alive, write } = await past(t, {
     world: "virreinato-2",
     factions: [2, 3],
@@ -73,10 +73,13 @@ async function prepare(t, days = 1) {
   }
   await ask();
   await ask(send, "Todavía");
-  await edit([
-    "UPDATE march SET trip=? WHERE id=1",
-    [JSON.stringify({ mules: 1, food: 10 })],
-  ]);
+  await edit(
+    [
+      "UPDATE march SET trip=? WHERE id=1",
+      [JSON.stringify({ mules: 1, food: 10 })],
+    ],
+    ...extra
+  );
   return {
     ask,
     edit,
@@ -236,3 +239,210 @@ test("Después de un asalto entregan solo el tasajo que quedó, sin mezclar la c
   assert.equal(cart.trip.wares[5], 0);
   assert.equal(cart.trip.food, 12);
 });
+
+test("Mandar un solo alimento a cuatrocientos lanceros no cambia lo que come el pueblo", async (t) => {
+  const { ask, saved } = await prepare(t, 4, [
+    ["UPDATE march SET troops='[400,0,0,0,0]',x=122,y=23,fy=22 WHERE id=4", []],
+    ["UPDATE march SET kind='ataque',trip='{\"light\":true}' WHERE id=5", []],
+  ]);
+  const before = (await ask()).towns[0].rates[0];
+  for (const march of [4, 5]) {
+    await ask(
+      { ...send, march, food: 1, escolta: undefined },
+      "come de tu pueblo"
+    );
+  }
+  const after = await ask();
+  assert.equal(after.towns[0].rates[0], before);
+  assert.ok(before < -700);
+  assert.ok(!after.marches.some((m) => m.kind === "abasto"));
+  const tables = await saved();
+  assert.ok(
+    tables.march
+      .filter((m) => [4, 5].includes(m.id))
+      .every((m) => JSON.parse(m.trip).food === undefined)
+  );
+});
+
+test("Al entregar comida a la guardia del puesto se levanta el límite de viaje corto", async (t) => {
+  const { ask, saved } = await prepare(t, 4, [
+    [
+      'UPDATE march SET kind=\'cruce\',trip=\'{"food":1,"light":true,"fromPost":9}\' WHERE id=1',
+      [],
+    ],
+  ]);
+  await ask({ ...send, food: 3 });
+  await wait(1300);
+  await ask();
+  const trip = JSON.parse((await saved()).march.find((m) => m.id === 1).trip);
+  assert.ok(trip.food > 3 && trip.food <= 4);
+  assert.equal(trip.light, undefined);
+});
+
+test("La entrega no crea provisiones si al llegar la tropa come del pueblo", () => {
+  const now = Date.now();
+  const m = ride(1, "refuerzo", { trip: {} })[1];
+  const cart = ride(2, "abasto", {
+    x: 122,
+    trip: { follow: { id: 1 } },
+    loot: [100, 0, 0, 0, 0],
+  })[1];
+  let reason;
+  deliverFood(
+    {
+      marches: () => new Map([[1, m]]),
+      report: (_, __, text) => {
+        reason = text;
+      },
+    },
+    cart,
+    now
+  );
+  assert.equal(m.trip.food, undefined);
+  assert.equal(cart.loot[0], 100);
+  assert.ok(reason.includes("come de su pueblo"), reason);
+});
+
+test("Si hacés volver la carreta a mitad de camino vuelve toda la carga con su escolta", async (t) => {
+  const { ask, edit } = await prepare(t, 4);
+  const sent = await ask({ ...send, town: 3 });
+  const cart = sent.marches.find((m) => m.kind === "abasto");
+  await edit([
+    "UPDATE march SET depart=?,arrive=? WHERE id=?",
+    [Date.now() - hour, Date.now() + hour, cart.id],
+  ]);
+  const back = await ask({ op: "volver", march: cart.id });
+  const home = back.marches.find((m) => m.kind === "comercio" && m.escolta);
+  assert.equal(home.loot[0], 100);
+  assert.equal(home.paraColumna, undefined);
+  assert.equal(home.troops[0], 1);
+  assert.equal(home.y, 23);
+  assert.equal(back.marches.find((m) => m.id === 1).viveres.food, 10);
+});
+
+test("Si la columna pega la vuelta y la carreta pierde el pueblo de salida, la escolta lleva la comida a otro pueblo propio", async (t) => {
+  const { ask, edit } = await prepare(t, 4);
+  const sent = await ask({ ...send, town: 3 });
+  const cart = sent.marches.find((m) => m.kind === "abasto");
+  await ask({ op: "volver", march: 1 });
+  await edit(
+    ["UPDATE town SET owner='persona-1' WHERE id=3", []],
+    ["UPDATE march SET x=124,arrive=? WHERE id=?", [Date.now() - 1, cart.id]]
+  );
+  const back = await ask();
+  const home = back.marches.find((m) => m.kind === "comercio" && m.escolta);
+  assert.equal(home.loot[0], 100);
+  assert.equal(home.troops[0], 1);
+  assert.equal(home.y, 22);
+  assert.ok(back.reports.some((r) => r.text?.includes("dejó de marchar")));
+});
+
+for (const escorts of [true, false]) {
+  test(
+    escorts
+      ? "Un asalto vence a la escolta de víveres y la carreta sigue sin carga"
+      : "La carreta vuelve con todo si derrotan a la columna en camino",
+    async (t) => {
+      const { ask, edit, other } = await prepare(t, 4, [
+        ["UPDATE player SET shield=0", []],
+      ]);
+      const sent = await ask({ ...send, town: 3 });
+      const cart = sent.marches.find((m) => m.kind === "abasto");
+      await edit([
+        "UPDATE march SET kind='cruce',troops='[500,0,0,0,0]',x=122,y=?,trip=?,depart=?,arrive=? WHERE id=3",
+        [
+          escorts ? 23 : 22,
+          JSON.stringify({ cut: { id: escorts ? cart.id : 1, raid: false } }),
+          cart.depart - 1000,
+          cart.depart + 1,
+        ],
+      ]);
+      const fought = await ask();
+      assert.ok(
+        fought.reports.some(
+          (r) => r.kind === "cruce" && r.text.includes("Ganó el atacante")
+        ),
+        JSON.stringify(fought.reports.slice(0, 2))
+      );
+      const journey = fought.marches.find((m) => m.id === cart.id);
+      if (escorts) {
+        assert.ok(!journey.escolta);
+        assert.equal(journey.loot[0], 0);
+        assert.ok(
+          (await other()).marches.some(
+            (m) => m.kind === "vuelta" && m.loot[0] >= 100
+          )
+        );
+      } else {
+        assert.equal(journey.loot[0], 100);
+        assert.ok(!fought.marches.some((m) => m.id === 1));
+      }
+      await edit([
+        "UPDATE march SET arrive=? WHERE id=?",
+        [Date.now() - 1, cart.id],
+      ]);
+      const home = await ask();
+      if (escorts) {
+        assert.equal(home.marches.find((m) => m.id === 1).viveres.food, 10);
+      } else {
+        assert.ok(
+          home.marches.some(
+            (m) => m.kind === "comercio" && m.loot[0] === 100 && m.escolta
+          )
+        );
+      }
+    }
+  );
+}
+
+for (const toll of [10, -1]) {
+  test(
+    toll > 0
+      ? "El puesto cobra peaje a la carreta antes de entregar los víveres"
+      : "La carreta de víveres vuelve si el paso está cerrado",
+    async (t) => {
+      const { ask, edit, other } = await prepare(t, 4, [
+        ["UPDATE player SET shield=0", []],
+        [
+          "UPDATE march SET fx=125,x=126,arrive=? WHERE id=1",
+          [Date.now() + 24 * hour],
+        ],
+        [
+          "INSERT INTO post (id,owner,kind,x,y,name,town,troops,food,at,due,warned,refill,rules) VALUES (9,'persona-1',2,125,23,'El Cerrojo',2,'[2,0,0]',2000,?,?,0,0,?)",
+          [
+            Date.now() - hour,
+            Date.now() + hour,
+            JSON.stringify({
+              faction: 3,
+              friends: [0, 0],
+              rest: [toll, toll],
+              named: {},
+              since: 0,
+            }),
+          ],
+        ],
+      ]);
+      const sent = await ask({ ...send, escolta: undefined });
+      const cart = sent.marches.find((m) => m.kind === "abasto");
+      await edit([
+        "UPDATE march SET depart=?,arrive=? WHERE id=?",
+        [Date.now() - 60_000, Date.now() - 1, cart.id],
+      ]);
+      const after = await ask();
+      const back = after.marches.find(
+        (m) => m.kind === "comercio" && m.id !== 5
+      );
+      assert.ok(
+        after.reports.some((r) => r.kind === (toll > 0 ? "peaje" : "cerrado")),
+        JSON.stringify(after.reports.slice(0, 3))
+      );
+      if (toll > 0) {
+        assert.equal((await other()).posts[0].chest[0], 10);
+        assert.equal(back.loot[0], 36);
+      } else {
+        assert.equal(after.marches.find((m) => m.id === 1).viveres.food, 10);
+        assert.equal(back.loot[0], 100);
+      }
+    }
+  );
+}
