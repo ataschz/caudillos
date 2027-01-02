@@ -125,6 +125,22 @@ export class Assaults {
   private readonly joined = (troops: Army, band: Lent[] = []) =>
     band.reduce((n, c) => add(n, c.troops), troops);
 
+  /** The soldiers of whoever leads a battle. Those who were lent to them go too,
+   * but are still counted in their own camps. */
+  own({ trip: { campo }, troops }: Pick<Battle, "trip" | "troops">) {
+    if (campo?.sent || !campo?.band) {
+      return troops;
+    }
+    return tidy(less(troops, this.joined(army([]), campo.band)));
+  }
+
+  /** Those of a camp who are out fighting, and eat there all the same. */
+  outOf({ id, town }: Camp) {
+    return this.of(town)
+      .filter((b) => b.since > 0 && b.trip.campo?.camp === id)
+      .map((b) => ({ trip: b.trip, troops: this.own(b) }));
+  }
+
   /** Those lent to a camp who can go with it. */
   private follows(camp: Camp, now: number): Lent[] {
     return this.siege
@@ -414,8 +430,8 @@ export class Assaults {
       JSON.stringify({
         ...trip,
         campo,
-        // They eat from the camp, and not from the town they left.
-        food: trip.food ?? 0.5,
+        // Those of a camp eat there, and not from the town they left.
+        food: trip.food ?? (campo.camp ? 0.5 : undefined),
         hold: m["allies"].ready(owner, trip.allied)?.hold,
       })
     );
@@ -807,15 +823,14 @@ export class Assaults {
   /** There will be no battle, and everybody goes back to where they were. */
   callOff(battle: Battle, now: number) {
     const { m } = this;
-    const { band, camp: id, march, sent } = battle.trip.campo as Campo;
+    const { camp: id, march, sent } = battle.trip.campo as Campo;
     const { allied, horses, loot = nothing(), mounts, party } = battle.trip;
     const player = m["player"](battle.owner);
     m["sql"].exec("DELETE FROM battle WHERE id=?", battle.id);
     if (!player || sent) {
       return;
     }
-    // Those who were lent are still counted in their own camps.
-    const own = tidy(less(battle.troops, this.joined(army([]), band)));
+    const own = this.own(battle);
     const camp = this.siege.book.camp(id);
     if (camp) {
       this.siege.book.store(
@@ -984,7 +999,9 @@ export class Assaults {
         now
       );
       // Those who hold the field have all the guns that are left.
-      const next = this.thinned(camp, fell, n || won ? 0 : told.guns);
+      // And nobody takes those that got there in the meantime.
+      const late = Math.max(0, camp.troops[4] - camps[n].troops[4]);
+      const next = this.thinned(camp, fell, (n || won ? 0 : told.guns) + late);
       if (camp.trip.party) {
         m["renown"].cut(owner, camp.troops, next.troops);
       }
@@ -1016,7 +1033,7 @@ export class Assaults {
   private led(
     camp: Camp,
     chief: Player,
-    { foehero }: Battle,
+    { foehero, trip: { foeallied } }: Battle,
     { foeHero }: Outcome,
     { allied }: Told,
     now: number
@@ -1025,8 +1042,9 @@ export class Assaults {
       camp.hero = 0;
       this.toBed(chief, camp.origin, now);
     }
-    if (camp.trip.allied) {
-      const riders = allied?.away ? undefined : allied?.left;
+    if (camp.trip.allied && foeallied) {
+      const late = Math.max(0, camp.trip.allied - foeallied.n);
+      const riders = allied?.away ? 0 : (allied?.left ?? 0) + late;
       camp.trip = { ...camp.trip, allied: riders || undefined };
     }
   }
@@ -1168,19 +1186,22 @@ export class Assaults {
     load: March["trip"],
     loot: Goods
   ): Camp {
-    const { allied, horses = 0, mounts, mules = 0, party, wares } = load;
+    const { party, wares } = load;
     const { trip } = camp;
+    // Others may have got there while they fought.
+    const both = (k: "allied" | "horses" | "mounts" | "mules") =>
+      (trip[k] ?? 0) + (load[k] ?? 0) || undefined;
     return {
       ...camp,
       hero: camp.hero + hero,
       loot: camp.loot.map((n, r) => n + loot[r]),
       trip: {
         ...trip,
-        allied,
-        horses: (trip.horses ?? 0) + horses || undefined,
-        mounts,
-        mules: (trip.mules ?? 0) + mules || undefined,
-        party,
+        allied: both("allied"),
+        horses: both("horses"),
+        mounts: both("mounts"),
+        mules: both("mules"),
+        party: trip.party || party,
         wares: loaded(trip.wares, wares),
       },
       troops: add(camp.troops, left),

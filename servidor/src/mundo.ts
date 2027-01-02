@@ -2847,11 +2847,11 @@ export class Mundo {
     Partial<Pick<March, "kind" | "trip" | "x" | "y">>)[] {
     return [
       ...this.departed(town.id).filter((m) => m.owner === town.owner),
-      ...this.rows<{ trip?: March["trip"]; troops: Army }>(
+      ...this.rows<Battle>(
         "SELECT troops, trip FROM battle WHERE origin=? AND owner=?",
         town.id,
         town.owner
-      ),
+      ).map((b) => ({ trip: b.trip, troops: this.sieges.fights.own(b) })),
       ...this.rows<Battle>(
         "SELECT * FROM battle WHERE town=? AND since>0 AND foeowner IS ?",
         town.id,
@@ -5335,10 +5335,9 @@ export class Mundo {
             ...this.marchesOf(owner).filter((m) => homeless(m.origin)),
             ...this.postsOf(owner).filter((p) => homeless(p.town)),
             ...this.lent.of(owner).filter((g) => homeless(g.origin)),
-            ...this.rows<Battle>(
-              "SELECT origin, troops FROM battle WHERE owner=?",
-              owner
-            ).filter((b) => homeless(b.origin)),
+            ...this.battlesOf(owner)
+              .filter((b) => homeless(b.origin))
+              .map((b) => ({ troops: this.sieges.fights.own(b) })),
           ]);
     return muster(
       towns.map((t) => ({
@@ -16580,21 +16579,16 @@ export class Mundo {
       // Those who defended go back to their post.
       this.standBack(battle, now);
       const chief = this.player(battle.owner);
+      const troops = this.sieges.fights.own(battle);
       if (chief) {
         this.report(chief.id, now, {
           kind: "protegido",
           place: town.name,
           reason: "metropoli",
           taken: "espera",
-          troops: battle.troops,
+          troops,
         });
-        this.goHome(
-          chief,
-          battle,
-          battle.troops,
-          battle.trip.loot ?? nothing(),
-          now
-        );
+        this.goHome(chief, battle, troops, battle.trip.loot ?? nothing(), now);
       }
     }
   }
