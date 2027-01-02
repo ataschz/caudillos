@@ -6,14 +6,14 @@
 /// Buffer b holds blocks of LANDS numbers: 0 cost so far, 1 cost plus the least
 /// that is left, 2 where it came from, 3 the open cells as a heap, 4 the place of
 /// each cell in it and 5 what it is worth to keep off a cell. After them, at
-/// ZONES, how many outposts to go around and their columns and rows, and at SHY_ZONES
+/// ZONES, how many outposts to go around and their columns and rows, and at WARY
 /// the same for the places that are better not to go by. At TRAIL, how many cells
 /// the way has and, for each one, its number and the cost to get there.
 namespace dominios
 
 const LANDS: u64 = 56544
 const ZONES: u64 = 339264
-const SHY_ZONES: u64 = 340000
+const WARY: u64 = 340000
 const TRAIL: u64 = 340800
 /// An outpost watches the cells up to this far on every side.
 const WATCH: f64 = 2.0
@@ -179,7 +179,7 @@ pub fn way(mut b: [f64], ax: f64, ay: f64, bx: f64, by: f64, who: f64) -> f64 {
     if !(ax >= 0.0 && ay >= 0.0 && bx >= 0.0 && by >= 0.0 && ax < wide && bx < wide && ay < tall && by < tall) { return -1.0 }
     for n in 0..LANDS { b[n] = 1.0e9; b[LANDS*4+n] = 0.0; b[LANDS*5+n] = 0.0 }
     fence(mut b,ZONES,DODGE,ax,ay,bx,by)
-    fence(mut b,SHY_ZONES,SHUN,ax,ay,bx,by)
+    fence(mut b,WARY,SHUN,ax,ay,bx,by)
     let first = ay.to_u64()*COLS+ax.to_u64()
     let goal = by.to_u64()*COLS+bx.to_u64()
     b[first] = 0.0
