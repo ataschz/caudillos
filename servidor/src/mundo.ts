@@ -2258,7 +2258,7 @@ export class Mundo {
   private dependents(town: Town): Dependents {
     const away = this.away(town);
     // Neither carts nor guns ever leave on their own, so they go with the rest.
-    const parked = [0, 0, 0, ...town.troops.slice(3)] as Army;
+    const parked = [0, 0, 0, ...town.troops.slice(3, FIRST_UNIT)] as Army;
     const all = away.reduce((n, { troops }) => add(n, troops), parked);
     // Whoever took their own food was already given it.
     const fed = away
@@ -2486,7 +2486,7 @@ export class Mundo {
       fire: this.fire(town, town.at),
       folk: town.folk,
       freely: forNothing(town.troops),
-      guard: fighters(town.troops),
+      guard: town.troops.slice(0, 3) as Troops,
       hands: town.hands,
       herd: town.herd,
       hours: Math.max(0, at - town.at) / beat,
