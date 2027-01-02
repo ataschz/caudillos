@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules } from "./past.mjs";
+import { past, rules, sameHour } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const rule = await rules();
@@ -228,7 +228,7 @@ test("If the place was taken they come back with everything", async (t) => {
 });
 
 test("Carts from before found as they used to", async (t) => {
-  const { ask, edit } = await open(t, [
+  const rows = () => [
     town(1, 0, {
       levels: [10, 3, 3, 3, 3, 8, 6, 1, 0, 4],
       troops: [0, 0, 0, 1],
@@ -252,13 +252,19 @@ test("Carts from before found as they used to", async (t) => {
         y: cells[6][1],
       },
     ],
-  ]);
-  const { towns } = await ask({ op: "estado" });
-  let state = await ask(found());
+  ];
+  // Nobody has had an hour to come and live there.
+  const [{ towns }, sent, state] = await sameHour(async () => {
+    const { ask, edit } = await open(t, rows());
+    return [
+      await ask({ op: "estado" }),
+      await ask(found()),
+      await edit(ARRIVED),
+    ];
+  });
   // The one that was ready leaves, and nobody else.
-  assert.equal(state.towns[0].troops[3], 0);
-  near(state.towns[0].res[1], towns[0].res[1]);
-  state = await edit(ARRIVED);
+  assert.equal(sent.towns[0].troops[3], 0);
+  near(sent.towns[0].res[1], towns[0].res[1]);
   assert.equal(state.towns.length, 3);
   for (const place of state.towns.slice(1)) {
     assert.equal(place.raiz, undefined);
