@@ -56,7 +56,7 @@ Que la lealtad llegue a 0 no avisa a nadie: la hora se saca de `value` y `grip`,
 
 **Una causa que solo cambia con una orden** no necesita lugar en `live`: va en `lasting` y alcanza con su número en `cause()`. Así está la iglesia, la 15, sin tocar `CAUSES` ni correr las salidas. La próxima libre es la 16.
 
-**Vicios:** la causa 11 vale 5 por cada uno, hasta 3. No pasa por `causes()`: un vicio se puede acabar a cualquier hora, así que la cuenta `ponder` con lo que `live` sabe en ese momento (`SUPPLIED`, en `reglas/generos.blood`). Si fuera un dato fijo, mirar el pueblo seguido daría otra lealtad que no mirarlo.
+**Vicios:** la causa 11 vale 5 por cada uno, hasta 3. No pasa por `causes()`: un vicio se puede acabar a cualquier hora, así que la cuenta `ponder` con lo que `live` sabe en ese momento (`SUPPLIED`, en `reglas/generos.blood`). Si fuera un dato fijo, mirar el pueblo seguido daría otra lealtad que no mirarlo. No se pisa con `unchanged()`: ese corte parte el tramo por la capilla y el respeto, y cada pedazo sigue con lo que quedó en el galpón.
 
 ## Enganches en `mundo.ts`
 

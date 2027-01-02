@@ -52,6 +52,10 @@ export const some = (wares: Wares | undefined): wares is Wares =>
 export const unlessNone = (wares: Wares | undefined) =>
   some(wares) ? wares : undefined;
 
+/** Two loads that travel in the same carts, or nothing. */
+export const loaded = (a: Wares = noWares(), b: Wares = noWares()) =>
+  unlessNone(plus(a, b));
+
 /** Whole units of one of them. */
 export const wareOf = ({ wares }: Keeper, which: number) =>
   Math.floor(wares.stock[which] ?? 0);
@@ -107,7 +111,7 @@ export const slotsOf = (town: Parameters<typeof waresSlots>[1]) =>
 /** What it takes to dress and arm somebody in a town today. */
 export const outfitting = (
   { wares }: Keeper,
-  needs: { cloth?: number; imports?: number; price: number },
+  needs: { cloth?: number; imports?: number; owned?: number; price: number },
   armoury: Armoury
 ) => outfit(rule, wares, needs, armoury);
 

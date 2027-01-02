@@ -14,26 +14,26 @@ Cada pueblo de un caudillo tiene una lealtad de 0 a 100. Si lo cuidás, trabaja 
 
 ## Las causas
 
-| Causa                                                                    | Cambia                                   |
-| ------------------------------------------------------------------------ | ---------------------------------------- |
-| Hay comida, o entra más de la que se come                                | +10                                      |
-| Hambre: no queda comida y se gasta más de la que entra                   | −30                                      |
-| Cobran todos, la tropa y los peones                                      | +10                                      |
-| Hay sueldos sin pagar                                                    | −20                                      |
-| Falta leña                                                               | −5                                       |
-| Capilla terminada                                                        | +5                                       |
-| Esa capilla ya es una iglesia, por sus [obras mayores](obras-mayores.md) | De +4 a +12, además de lo anterior       |
-| El caudillo vive ahí                                                     | +5, y +1 cada 10 de respeto              |
-| Un soldado propio cada 20 vecinos, en el pueblo                          | +5                                       |
-| Tropa prestada por otro caudillo, en el pueblo                           | +5                                       |
-| Rechazó un ataque serio en las últimas 24 horas, o un malón              | +5                                       |
-| Perdió una defensa en las últimas 24 horas                               | −10                                      |
-| Leva de muchachos, mientras no viene gente por ella                      | −10                                      |
-| Sequía en la provincia                                                   | −5                                       |
-| Es el segundo, tercero, cuarto o quinto pueblo de su caudillo, o más     | −10, −20, −30, −40                       |
-| Nadie hace nada en él                                                    | −3 por cada 24 horas reales, hasta −30   |
-| Cada vicio que no falta                                                  | +5, hasta +15                            |
-| Fue tomado y tiene menos de un soldado cada 6 vecinos                    | −20. Todavía no se puede tomar un pueblo |
+| Causa                                                                    | Cambia                                      |
+| ------------------------------------------------------------------------ | ------------------------------------------- |
+| Hay comida, o entra más de la que se come                                | +10                                         |
+| Hambre: no queda comida y se gasta más de la que entra                   | −30                                         |
+| Cobran todos, la tropa y los peones                                      | +10                                         |
+| Hay sueldos sin pagar                                                    | −20                                         |
+| Falta leña                                                               | −5                                          |
+| Capilla terminada                                                        | +5                                          |
+| Esa capilla ya es una iglesia, por sus [obras mayores](obras-mayores.md) | De +4 a +12, además de lo anterior          |
+| El caudillo vive ahí                                                     | +5, y +1 cada 10 de respeto                 |
+| Un soldado propio cada 20 vecinos, en el pueblo                          | +5                                          |
+| Tropa prestada por otro caudillo, en el pueblo                           | +5                                          |
+| Rechazó un ataque serio en las últimas 24 horas, o un malón              | +5                                          |
+| Perdió una defensa en las últimas 24 horas                               | −10                                         |
+| Leva de muchachos, mientras no viene gente por ella                      | −10                                         |
+| Sequía en la provincia                                                   | −5                                          |
+| Es el segundo, tercero, cuarto o quinto pueblo de su caudillo, o más     | −10, −20, −30, −40                          |
+| Nadie hace nada en él                                                    | −3 por cada 24 horas reales, hasta −30      |
+| Cada vicio que no falta                                                  | +5, hasta +15. Ver [generos.md](generos.md) |
+| Fue tomado y tiene menos de un soldado cada 6 vecinos                    | −20. Todavía no se puede tomar un pueblo    |
 
 El orden de los pueblos es el de sus expediciones, y si empatan, el más viejo va primero. Las ciudades históricas no tienen lealtad todavía ni cuentan como pueblo de más.
 

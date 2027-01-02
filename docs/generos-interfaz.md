@@ -30,10 +30,11 @@ El nivel del oficio de la tierra va con los demás, en `town.levels[CRAFT_PLACE]
 
 Lo que viaja va en `march.trip.wares`, con las mismas siete cantidades. No está cuando no lleva ninguno.
 
-**Cómo se acreditan al llegar.** `bringHerd(town, march.trip)` pone en el pueblo los caballos, las mulas y los géneros de un viaje, y ya se llama en `receive`, en `deliver` y cuando vuelve un trato que nadie tomó. `goHome` y `depart` conservan el campo. Quien asalta una carreta (salir al cruce) puede:
+**Cómo se acreditan al llegar.** `bringHerd(town, march.trip)` pone en el pueblo los caballos, las mulas y los géneros de un viaje, y ya se llama en `receive`, en `deliver` y cuando vuelve un trato que nadie tomó. `goHome` y `depart` conservan el campo. Lo robado en el camino va aparte, en `trip.spoils`: [salir al cruce](cruce.md) lo descuenta de `trip.wares` del viaje asaltado y se acredita con `credit(town, trip.spoils)` en `receive`, o en `crossing.unload` si el viaje termina en un lugar ajeno. Nunca está en los dos campos, así que nunca entra dos veces. El estado de un viaje propio (`generos`) muestra la suma de los dos.
 
-- poner lo robado en `trip.wares` de su vuelta, y no hace falta nada más; o
-- guardarlo en un campo propio, como `trip.spoils`, y acreditarlo él en `receive` con `credit(town, spoils.wares)`. Nunca en los dos. Es lo que hace salir al cruce (`revision/cruce`): descuenta de `trip.wares` del viaje asaltado y acredita `trip.spoils` él mismo al regreso. Acá nadie toca `trip.spoils`.
+**El tributo no lleva géneros.** Se cobra sobre los cinco recursos: ver [pactos.md](pactos.md).
+
+**Los fusiles recuperados en un cruce** se cuentan por caudillo, en la tabla `fusiles`. `recruits` los recibe como `rifles`: cada uno ahorra el oro de un fusilero, el recargo por la distancia al puerto y los efectos que llevaría. El tejido se paga igual.
 
 Para dejar sin carga a la carreta asaltada hay que vaciarle `loot` y también `trip.wares`, `trip.horses` y `trip.mules`. `priceOf(trip)` dice cuánto vale todo lo que lleva además de los recursos, y `some(trip.wares)`, si lleva géneros.
 
@@ -99,7 +100,7 @@ Hay un solo lugar: `haulage(desde, hasta)` en `mundo.ts`. Es `travel(desde, hast
 
 ## La fecha de arranque
 
-Hay un solo lugar: `reformed(now)` en `mundo.ts`. Hoy devuelve el comienzo del mundo. Al unir pactos tiene que ser `return begunAt(this.env, now);`. Mientras devuelve `undefined`, nadie pide ropa ni efectos y las catorce ciudades son como las demás.
+Hay un solo lugar: `reformed(now)` en `mundo.ts`, que devuelve `begunAt(this.env, now)` de `revision.ts`. En las pruebas se pone con `revised(días)` de `past.mjs`. Mientras devuelve `undefined`, nadie pide ropa ni efectos y las catorce ciudades son como las demás.
 
 ## Los números de cada cosa
 

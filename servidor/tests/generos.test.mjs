@@ -11,7 +11,7 @@ import {
   TOBACCO,
   YERBA,
 } from "../../reglas/generos.js";
-import { past, rules } from "./past.mjs";
+import { past, revised, rules } from "./past.mjs";
 
 // What each region makes, on the compiled worker: who was here before, the craft
 // of the land, what arms and clothes cost, and how all of it travels.
@@ -70,8 +70,9 @@ const row = (id, owner, [x, y], more = {}) => [
 async function open(
   t,
   rows,
-  { bindings = {}, days = 20, factions = [2, 2] } = {}
+  { bindings: more = {}, days = 20, factions = [2, 2] } = {}
 ) {
+  const bindings = { ...revised(days), ...more };
   const { alive, write } = await past(t, {
     factions,
     rows,
@@ -221,6 +222,11 @@ describe("Arms and clothes", { concurrency: 2 }, () => {
     const close = await spends(1, 2);
     assert.equal(close.region.far, 0);
     near(close.gold, price[GOLD] + sum(price) * 0.5, 2);
+    // A rifle that was brought back from the road has nothing to pay.
+    await edit("INSERT INTO fusiles VALUES ('persona-0',1)");
+    const mine = await spends(0, 1);
+    near(mine.gold, sum(price) * mine.region.shame, 2);
+    assert.equal((await ask(0)).cruce.rifles, 0);
     // With both in the store there is nothing to add.
     await edit(
       stock(1, [0, 0, 0, 0, 50, 0, 50]),
@@ -381,5 +387,81 @@ describe("How it travels", { concurrency: 2 }, () => {
     assert.equal(fight.generos, undefined);
     assert.equal(fight.arms, undefined);
     near(at(state, 1).wares.stock[TOBACCO], 400, 2);
+  });
+
+  test("What is stolen on the road changes hands a single time", async (t) => {
+    const [x, y] = lots(SANTA_FE, 1)[0];
+    const none = { troops: [0, 0, 0, 0] };
+    const { ask, edit } = await open(
+      t,
+      [
+        row(1, 0, [x, y], { troops: [3, 0, 0, 0] }),
+        row(2, 1, [x, y - 4], none),
+        row(3, 1, [x, y + 4], none),
+      ],
+      // Ten days at that pace.
+      { bindings: { DOMINIOS_PRISA: "200" }, days: 0.05, factions: [2, 3] }
+    );
+    const sent = bale(IMPORTS, 200);
+    await edit(stock(2, sent), stock(1, noWares()), stock(3, noWares()));
+    await ask(1, {
+      generos: sent,
+      goods: [0, 0, 0, 0, 0],
+      op: "enviar",
+      to: 3,
+      town: 2,
+    });
+    const held = async (n, id) => at(await ask(n), id).wares.stock[IMPORTS];
+    assert.equal(await held(1, 2), 0);
+
+    const [[cart]] = (await ask(0, { mapa: true, op: "estado" })).map.armies;
+    await ask(0, {
+      march: cart,
+      op: "cruce",
+      orden: "pelear",
+      town: 1,
+      troops: [3, 0, 0],
+    });
+    // Nobody defends the carts, so they give what three lancers can carry.
+    const taken = 3 * rule(11, 2);
+    assert.ok(taken < 200);
+    const until = async (n) => {
+      for (const end = Date.now() + 60_000; Date.now() < end; ) {
+        const { marches } = await ask(n);
+        if (!marches.length) {
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+      assert.fail("They never got there");
+    };
+    await Promise.all([until(0), until(1)]);
+    // Also for whoever looks again, and once the world wakes up.
+    for (const _ of [1, 2]) {
+      assert.equal(await held(0, 1), taken);
+      assert.equal(await held(1, 3), 200 - taken);
+      assert.equal(await held(1, 2), 0);
+      await edit("UPDATE town SET name=name");
+    }
+  });
+
+  test("A tribute is paid in goods, and never in any of these", async (t) => {
+    const [a, b] = lots(SANTA_FE, 2);
+    const { ask, edit } = await open(t, [row(1, 0, a), row(2, 1, b)], {
+      factions: [2, 3],
+    });
+    const ago = Date.now() - 2 * HOUR;
+    await edit(
+      stock(1, bale(IMPORTS, 300), { hours: 2 }),
+      stock(2, noWares()),
+      "UPDATE town SET res='[500,500,500,500,500]', troops='[0,0,0,0]'",
+      `INSERT INTO tributo VALUES ('persona-0','persona-1','prueba',0.3,${ago},${ago},NULL,'[0,0,0,0,0]')`
+    );
+    const payer = at(await ask(0), 1);
+    const payee = at(await ask(1), 2);
+    // They do not keep all the wood that they made.
+    assert.ok(payer.res[1] < 500 + 2 * payer.rates[1] - 20, `${payer.res}`);
+    assert.equal(payer.wares.stock[IMPORTS], 300);
+    assert.deepEqual(payee.wares.stock, noWares());
   });
 });

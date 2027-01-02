@@ -115,24 +115,18 @@ test("Una orden gasta tejidos y efectos si los hay, y si no cobra de más", () =
   // At 40 of gold for each, what comes from overseas is worth spending.
   assert.equal(good.price[2], 1000);
   assert.deepEqual(good.wares, stocked({ [CLOTH]: 10, [IMPORTS]: 10 }));
+  // Of ten, four have a rifle that somebody brought back from the road: neither
+  // its gold nor what it costs to bring it.
+  const own = { ...needs, rifles: 4 };
+  const some = kit(rule, bare, price, own, { ...at, stock: stocked() });
+  assert.equal(some.price[2], 600 + 500 + 240);
+  const both = kit(rule, bare, price, own, { ...at, stock: all });
+  assert.deepEqual(both.wares, stocked({ [CLOTH]: 10, [IMPORTS]: 6 }));
   // Nobody asks for any of it in the first days.
   const fresh = town(SANTA_FE, { region: { free: now + HOUR } });
   const free = kit(rule, fresh, price, needs, { ...at, stock: stocked() });
   assert.equal(free.price[2], 1000);
   assert.deepEqual(free.wares, stocked());
-});
-
-test("Un fusil recuperado ahorra su oro y nadie tiene que traerlo", () => {
-  const price = [10, 0, 100, 0, 0],
-    at = { now, stock: stocked({ [CLOTH]: 50, [IMPORTS]: 50 }) },
-    needs = { cloth: 1, count: 10, imports: 1 };
-  const some = kit(rule, town(SANTA_FE), price, { ...needs, armed: 4 }, at);
-  assert.deepEqual(some.price.map(Math.abs), [100, 0, 600, 0, 0]);
-  assert.deepEqual(some.wares, stocked({ [CLOTH]: 10, [IMPORTS]: 6 }));
-  // There may be more than are needed.
-  const all = kit(rule, town(SANTA_FE), price, { ...needs, armed: 30 }, at);
-  assert.deepEqual(all.price.map(Math.abs), [100, 0, 0, 0, 0]);
-  assert.deepEqual(all.wares, stocked({ [CLOTH]: 10 }));
 });
 
 test("Antes de reclutar dice qué falta y por qué cuesta más", () => {

@@ -2717,9 +2717,9 @@ export function realm({
       label = unitName(k, me().faction);
     if (level < need)
       return `<section class="recruit off">${tile(FACES[k], me().faction)}<div><h3>${label}</h3><small>Con el cuartel en nivel ${need}</small></div>${matchup(k)}</section>`;
-    const rifles = k === 3 ? (state.cruce?.rifles ?? 0) : 0;
     const whole = each((r) => rule(8, k, r, me().faction)),
       price = cheaper(t, k, whole),
+      rifles = k === 3 ? (state.cruce?.rifles ?? 0) : 0,
       seconds =
         (rule(9, k, t.levels[BARRACKS]) *
           (1 - state.boosts[4]) *
@@ -2754,10 +2754,11 @@ export function realm({
     price.map((v) => Math.ceil(v * (1 - discount(t, k)) - 1e-6));
   /** What the rules ask for to dress and arm one of them. */
   const needsOf = (t, k, dressed) => ({
-    armed: k === 3 && !dressed ? (state.cruce?.rifles ?? 0) : 0,
     cloth: dressed ? 0 : 1,
     imports: rule(636, k),
     less: discount(t, k),
+    // Those brought back from the road are for new ones.
+    rifles: (!dressed && k === 3 && state.cruce?.rifles) || 0,
   });
   const outfitted = (t, k, count, dressed) =>
     region.terms(

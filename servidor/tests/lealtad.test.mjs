@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";
 import { STALLS } from "../../reglas/negocios.js";
-import { past, rules } from "./past.mjs";
+import { past, revised, rules } from "./past.mjs";
 import "./workers.mjs";
 
 // How loyal each town is, on the compiled worker: where it begins, what moves
@@ -67,13 +67,13 @@ const row = (id, owner, more = {}) => [
     ...more,
   },
 ];
-async function open(t, rows, haste = 1) {
+async function open(t, rows, haste = 1, more = {}) {
   const world = await past(t, {
     factions: [2, 3],
     rows,
     world: "virreinato-2",
   });
-  const bindings = { DOMINIOS_PRISA: String(haste) };
+  const bindings = { DOMINIOS_PRISA: String(haste), ...more };
   let now = await world.alive(bindings);
   const edit = async (...queries) => {
     await now.close();
@@ -381,7 +381,7 @@ describe("In the world", { concurrency: 3 }, () => {
   });
 
   test("Each vice in the store is worth five points, up to three", async (t) => {
-    const { edit, first, look } = await open(t, [row(1, 0)]);
+    const { edit, first, look } = await open(t, [row(1, 0)], 1, revised(2));
     const aim = first.towns[0].loyalty.aim;
     const keep = (...stock) => [
       "UPDATE town SET wares=? WHERE id=1",
@@ -400,6 +400,59 @@ describe("In the world", { concurrency: 3 }, () => {
       assert.equal(town.region.vices * 5, points);
     }
   });
+  test("Vices run out, a chapel ends and respect fades the same however often somebody looks", async (t) => {
+    // An hour goes by in a second and a half.
+    const HASTE = 2400;
+    const beat = HOUR / HASTE;
+    const { edit, look } = await open(
+      t,
+      [row(1, 0), row(2, 1)],
+      HASTE,
+      revised(0.01)
+    );
+    const now = Date.now();
+    const alike = (id) => [
+      [
+        "UPDATE town SET at=?, mood=?, wares=?, people=200, folk='[]' WHERE id=?",
+        [
+          now,
+          JSON.stringify({ tended: now, value: 80 }),
+          // For some nine hours, the chapel for three and the respect for less.
+          JSON.stringify({ stock: [70, 70, 0, 0, 0, 0, 0] }),
+          id,
+        ],
+      ],
+      [
+        "INSERT OR REPLACE INTO chapel VALUES (?,?,1,0,?)",
+        [id, `persona-${id - 1}`, now + 3 * beat],
+      ],
+      `UPDATE player SET home=${id} WHERE id='persona-${id - 1}'`,
+      `INSERT OR REPLACE INTO respeto VALUES ('persona-${id - 1}',50.02,50.02,${now},0,0,'[]',0,0,0,'[]')`,
+    ];
+    await edit(...alike(1), ...alike(2));
+    let looks = 0;
+    let vices = 0;
+    while (Date.now() < now + 14 * beat) {
+      const [town] = (await look()).towns;
+      vices = Math.max(vices, worth(town, CAUSE.vices));
+      looks++;
+      await sleep(200);
+    }
+    assert.ok(looks > 5 && vices === 10, `${looks} looks, ${vices}`);
+    const [often, once] = (await Promise.all([look(), look(1)])).map(
+      ({ towns }) => towns[0]
+    );
+    for (const cause of [CAUSE.vices, CAUSE.chapel, CAUSE.leader]) {
+      assert.equal(worth(often, cause), worth(once, cause));
+    }
+    assert.equal(worth(once, CAUSE.vices), 0);
+    assert.equal(worth(once, CAUSE.chapel), 5);
+    assert.equal(often.loyalty.aim, once.loyalty.aim);
+    // No more than the hour that may strike between one and the other.
+    near(often.loyalty.value, once.loyalty.value, 1);
+    assert.deepEqual(often.wares.stock, once.wares.stock);
+  });
+
   test("The boys, the chapel, a friend, the caudillo and the drought", async (t) => {
     const { ask, edit, look } = await open(t, [row(1, 0), row(2, 1)]);
     const [x, y] = cells[0];

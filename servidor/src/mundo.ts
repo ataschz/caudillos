@@ -123,12 +123,7 @@ import {
 import { Commerce, TRADING, type Errand as Trading } from "./comercio";
 import { Crossings, type Orders } from "./cruce";
 import { WATCH } from "./cruce-chasquis";
-import {
-  borders as limitsOf,
-  position,
-  siegeMessage,
-  unloadSpoils,
-} from "./cruce-enganches";
+import { borders as limitsOf, position, siegeMessage } from "./cruce-enganches";
 import type { Bindings } from "./cuentas";
 import {
   both,
@@ -179,6 +174,7 @@ import {
   driedFrom,
   exposed,
   jerkyBack,
+  loaded,
   mended,
   seized,
   unlessNone,
@@ -343,7 +339,7 @@ import {
   Roots,
   travellers,
 } from "./raices";
-import { type Many, Regions } from "./regiones";
+import { Regions } from "./regiones";
 import { Log, NO_LOG } from "./registro";
 import { RENOWN, Renown } from "./respeto";
 import { PACT, Reign } from "./restaurador";
@@ -2913,11 +2909,9 @@ export class Mundo {
   }
 
   /** Since when the wares of the regions, the great cities and their times count,
-   * or nothing until then. This is the only place that knows the date. Once the
-   * revision has its own, this is `return begunAt(this.env, now);`, from
-   * servidor/src/revision.ts. */
-  private reformed(now: number): number | undefined {
-    return this.began <= now ? this.began : undefined;
+   * or nothing until then. */
+  private reformed(now: number) {
+    return begunAt(this.env, now);
   }
 
   /** What the way from a town to a port costs, in cells of open ground, by the
@@ -4519,7 +4513,7 @@ export class Mundo {
   /** Opens or closes the craft of the land, or says what the Saladero does with
    * the meat: it is sold as always, or dried. */
   private keepCraft(town: Town, { que }: Record<string, unknown>) {
-    const { dry, shut } = town.wares;
+    const before = town.wares;
     const isPlains = knownFor(rule, province(town.x, town.y)) === JERKY;
     if (que === "abrir" || que === "cerrar") {
       if (!town.levels[CRAFT_PLACE]) {
@@ -4541,7 +4535,7 @@ export class Mundo {
       return outdated();
     }
     this.store(town);
-    return town.wares.dry !== dry || town.wares.shut !== shut;
+    return before.dry !== town.wares.dry || before.shut !== town.wares.shut;
   }
 
   /** Settlements a caudillo may hold, cities aside. */
@@ -4611,7 +4605,7 @@ export class Mundo {
       town,
       what,
       goods((r) => rule(8, what, r, faction)),
-      { armed: rifles, count },
+      { count, rifles },
       now
     );
     if (order.leva !== undefined) {
@@ -4638,7 +4632,7 @@ export class Mundo {
     town: Town,
     what: number,
     each: number[],
-    many: Many,
+    many: { count: number; dressed?: boolean; rifles?: number },
     now: number
   ) {
     const { price, wares } = this.regions.recruits(town, what, each, many, now);
@@ -11046,7 +11040,7 @@ export class Mundo {
 
   private receive(player: Player, march: March, town: Town, now: number) {
     this.settle(town, now);
-    unloadSpoils(town, march.trip.spoils);
+    credit(town, march.trip.spoils);
     town.troops = add(town.troops, march.troops);
     if (march.trip.party) {
       this.encamp(player.id, town);
@@ -11201,9 +11195,9 @@ export class Mundo {
           mules,
           offered: isOffered,
           party,
+          wares,
           rifles: from.trip?.rifles,
           spoils: from.trip?.spoils,
-          wares,
         },
         troops,
         x: own.x,
@@ -15069,7 +15063,8 @@ export class Mundo {
         ...this.crossing.guards.sender(trip, label),
         // Animals that somebody sends or sells.
         animales: laden({ ...m, trip }) ? beasts(trip) : undefined,
-        generos: trip.wares,
+        // What they left with, and what they took on the road.
+        generos: loaded(trip.wares, trip.spoils),
         // What they carry to eat, how much of it an hour, and who with.
         viveres:
           trip.food === undefined && !trip.guests
