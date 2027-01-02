@@ -377,6 +377,30 @@ export class Embassy<T extends Town> {
     this.tributes.forget(id);
   }
 
+  /** The pacts that some accounts have with each other, with what was paid, for
+   * the team to see who signs with themselves. */
+  among(ids: string[]) {
+    const some = new Set(ids);
+    return ids.flatMap((a) =>
+      this.pacts
+        .of(a)
+        .filter(({ who }) => a < who && some.has(who))
+        .map(({ since, who }) => {
+          const paid = this.tributes.between(a, who);
+          return {
+            a,
+            b: who,
+            since,
+            tribute: paid && {
+              payer: paid.payer,
+              share: paid.share,
+              took: Math.floor(sum(paid.took)),
+            },
+          };
+        })
+    );
+  }
+
   /** Whether somebody took on to protect somebody else for a tribute. Nothing
    * makes them keep their word. */
   protects(protector: string, whom: string) {

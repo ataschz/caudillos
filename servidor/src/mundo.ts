@@ -1597,6 +1597,8 @@ export class Mundo {
         return sheet(this.reader, body.id, (town) =>
           this.grow(town as Town, now)
         );
+      case "pactos":
+        return { pacts: this.embassy.among(body.ids) };
       case "galpones":
         return this.storesOf(body.ids, now);
       case "cierre":

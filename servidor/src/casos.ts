@@ -1,9 +1,11 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { Audit } from "./auditoria";
 import { clean } from "./charla";
+import { type Shared, type Signed, together } from "./conjuntos";
 import type { Bindings } from "./cuentas";
-import { Refusal } from "./mundo";
+import { Refusal, world } from "./mundo";
 import { forgive, sanctions } from "./sanciones";
+import { opened } from "./temporadas";
 import { startOver, watching } from "./vigia";
 
 // What the watch of programs found, for a person of the team to look at. To
@@ -31,28 +33,20 @@ const grouped = <T extends { user_id: string }>(rows: T[], id: string) =>
     .filter((row) => row.user_id === id)
     .map(({ user_id: _, ...rest }) => rest);
 
-interface Shared {
-  caudillo: string | null;
-  faction: number | null;
-  joined: number;
-  kind: string;
-  mark: string;
-  minutes: number;
-  name: string;
-  orders: number;
-}
-/** Each device or network with its accounts. What marks it stays here. */
-function together(rows: Shared[]) {
-  const groups = new Map<string, { kind: string; people: object[] }>();
-  for (const { kind, mark, ...one } of rows) {
-    const key = `${kind}:${mark}`;
-    const group = groups.get(key) ?? { kind, people: [] };
-    group.people.push(one);
-    groups.set(key, group);
+/** The pacts that these accounts have with each other, in every world that is
+ * being played. */
+async function signed(env: Bindings, rows: Shared[]) {
+  const ids = [...new Set(rows.map((row) => row.id))];
+  if (!ids.length) {
+    return [];
   }
-  return [...groups.values()];
+  const all = await Promise.all(
+    (await opened(env)).map((realm) =>
+      world<{ pacts: Signed[] }>(env, "pactos", { ids }, realm)
+    )
+  );
+  return all.flatMap(({ pacts }) => pacts);
 }
-
 /** The cases, those waiting first, each with all there is to judge it. */
 export async function cases(env: Bindings) {
   const db = env.DOMINIOS_DB;
@@ -84,7 +78,7 @@ export async function cases(env: Bindings) {
     ),
     db
       .prepare(
-        `SELECT l.kind, l.mark, u.name, CAST(unixepoch(u.createdAt)*1000 AS INTEGER) AS joined,
+        `SELECT l.kind, l.mark, l.user_id AS id, u.name, CAST(unixepoch(u.createdAt)*1000 AS INTEGER) AS joined,
            json_extract(p.caudillo,'$.first')||' '||json_extract(p.caudillo,'$.last') AS caudillo,
            json_extract(p.caudillo,'$.faction') AS faction,
            (SELECT COALESCE(SUM(minutes),0) FROM visit WHERE user_id=l.user_id AND day>=date(?1/1000,'unixepoch')) AS minutes,
@@ -97,6 +91,7 @@ export async function cases(env: Bindings) {
       )
       .bind(Date.now() - WEEK),
   ]);
+  const sharing = shared.results as unknown as Shared[];
   const of = <T>(answer: { results: unknown[] }) =>
     answer.results as (Row & T)[];
   return {
@@ -111,7 +106,7 @@ export async function cases(env: Bindings) {
     })),
     on: watching(env),
     ...(await given),
-    together: together(shared.results as unknown as Shared[]),
+    together: together(sharing, await signed(env, sharing)),
   };
 }
 
