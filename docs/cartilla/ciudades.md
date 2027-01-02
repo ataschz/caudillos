@@ -20,7 +20,7 @@ Por dentro es un pueblo más, pero sus obras no cuentan para tu límite de puebl
 
 1. Tocala en el mapa: dice si se puede conquistar, cuántos puntos vale y qué da. {ir mapa}
 2. Empezá por una chica, de las que valen menos.
-3. [Sitiala](sitio) con más gente que a un pueblo. Mejor con [cañones](canones): solo con caballería no se puede asaltar.
+3. [Sitiala](sitio) con más gente que a un pueblo. Mejor con [cañones](canones): la caballería sola no cierra el cerco ni asalta, y los [lanceros](unidades) van a caballo.
 4. Cuando se subleve, pagá el obsequio y dejá la [guarnición](conquista).
 
 ## Números

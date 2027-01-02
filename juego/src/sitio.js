@@ -130,6 +130,12 @@ export function sieges(on) {
         ${radio("vecino", "pelea", on.draft.vecino ?? "pacto", "Pelearle el lugar")}</fieldset>${few}`;
     return { html, stop: !!few || lacks };
   }
+  /** Cavalry does not hold the streets of an old city. The infantry that goes on
+   * horseback gets off for it, and lancers do not. */
+  const onlyRiders = (city, ...armies) =>
+    !!city &&
+    sum(armies.map((a) => sum(a.slice(0, 3)))) > 0 &&
+    !armies.some((a) => a[1] || a[CANNONS]);
   const PLAIN = {
     /** Whether they may have to fight on getting there. */
     fights: true,
@@ -175,7 +181,11 @@ export function sieges(on) {
     const out = { ...PLAIN, hace: what, html: pick };
     if (what === "sitiar") {
       const more = stay(t, party, seconds, here);
-      out.supplies = more.html;
+      out.supplies = `${
+        onlyRiders(city, party.troops, ...(here ? [here.troops] : []))
+          ? '<p class="why">La caballería sola no cierra el cerco de una ciudad ni la asalta, y los lanceros van a caballo. Sumá fusileros, infantes montados o cañones.</p>'
+          : ""
+      }${more.html}`;
       out.fights = (on.draft.vecino ?? "pacto") !== "pacto";
       out.stop = more.stop;
       out.label = here ? "Mandar refuerzos" : "Salir a sitiar";
@@ -442,11 +452,10 @@ export function sieges(on) {
     if (s.etapa !== "cerco" || s.peleando) return "";
     if (s.asalto)
       return '<p class="why">Ya hay un asalto en marcha: esperá a que se decida.</p>';
-    // The infantry, the one that goes on horseback too. Lancers are cavalry.
-    const riders = s.city && !(mine.troops[1] + (mine.troops[CANNONS] ?? 0));
+    const riders = onlyRiders(s.city, mine.troops);
     return tuck("asaltar", "Asaltar el pueblo", () =>
       riders
-        ? `<p>Una ciudad no se asalta solo con caballería.</p>${button("ver", "Cerrar")}`
+        ? `<p>La caballería sola no asalta una ciudad, y los lanceros van a caballo. Mandales fusileros, infantes montados o cañones.</p>${button("ver", "Cerrar")}`
         : `<form data-form="cerco" data-que="asaltar" data-camp="${mine.id}" class="army"><h3>Asaltar el pueblo</h3><p>Pelean contra todos los que están adentro y sus defensas. Si los vencen, la lealtad baja ${n(14)}. Si pierden, los que queden vuelven al campamento.</p>${mine.hero ? `<label class="check"><input type="checkbox" name="hero" ${on.draft.hero ? "checked" : ""}><span>Va tu caudillo</span></label>` : ""}${on.stance()}<button class="go">Asaltar</button>${button("ver", "Ahora no")}</form>`,
     );
   }

@@ -8,7 +8,7 @@ rige: revision
 
 ## Qué es
 
-El triángulo manda: el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. El lancero pelea a caballo. El que pelea a pie con una lanza es el vecino que defiende su pueblo.
+El triángulo manda: el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. El lancero pelea a caballo, y por eso los lanceros solos no cierran el cerco de una [ciudad](ciudades) ni la asaltan. Los infantes montados sí: se bajan para pelear. El que pelea a pie con una lanza es el vecino que defiende su pueblo.
 
 Hay {fijo dos} calidades de tropa:
 

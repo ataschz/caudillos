@@ -33,7 +33,7 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
   const [x, y] = around.find((c) => rule(24, ...c));
   const { ask, camp, edit, until } = await open(t, {
     rows: [
-      town(1, 0, [900, 0, 60, 0], { ...RICH, x, y }),
+      town(1, 0, [900, 900, 60, 0], { ...RICH, x, y }),
       town(2, 1, [30, 0, 0, 0], RICH),
     ],
   });
@@ -49,7 +49,19 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
     { camp: id, op: "cerco", que: "asaltar" },
     "solo con caballería"
   );
-  const siege = await camp(0, { ...besiege(2, [850, 0, 0]), ...goal });
+  // Lancers go on horseback: as many as it takes do not close it either.
+  const held = await camp(0, { ...besiege(2, [850, 0, 0]), ...goal });
+  mine = await until(0, (s) => s.cercos[0].camps[0].troops[0] >= 850, 30);
+  const { fuerza, hace } = mine.cercos[0];
+  assert.ok(fuerza >= hace, JSON.stringify([fuerza, hace]));
+  assert.equal(mine.cercos[0].cerrado, false, "only lancers");
+  await ask(
+    0,
+    { camp: held.camps[0].id, op: "cerco", que: "asaltar" },
+    "los lanceros van a caballo"
+  );
+  await ask(0, { ...besiege(2, [0, 850, 0]), ...goal });
+  const [siege] = (await until(0, (s) => s.cercos[0].cerrado, 30)).cercos;
   assert.equal(siege.city, city.k);
   mine = await until(0, (s) => s.cercos[0].cerrado, 3);
   // From eighty, and half more if food comes by water.

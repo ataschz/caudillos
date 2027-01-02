@@ -2797,7 +2797,7 @@ export function realm({
       ${later}
       ${recruits.length ? reason(TRAINING, t) : ""}
       ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${home.serving(t)}.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>${force.panel(t)}${ranksOf.doctrine()}${ranksOf.haul(t)}` : ""}
-      ${n === BARRACKS && level && hasBegun() ? "<h3>De línea</h3>" : ""}
+      ${n === BARRACKS && level && hasBegun() ? "<h3>De línea</h3><p>Los lanceros van a caballo. Solos, igual que los jinetes, no cierran el cerco de una ciudad histórica ni la asaltan.</p>" : ""}
       ${recruits.map((k) => recruit(t, k)).join("")}
       ${n === BARRACKS && level ? levies(t) : ""}
       ${n === BARRACKS && level ? cavalry.school(t) : ""}

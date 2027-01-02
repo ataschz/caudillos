@@ -251,6 +251,35 @@ test("Sitiar pide treinta soldados y comida, y el botón dice qué hace", () => 
   assert.match(good.sent("sitiar"), /sitiarlo/);
 });
 
+test("La caballería sola no cierra una ciudad, y se avisa antes de mandarla", () => {
+  const says = /caballería sola no cierra el cerco.*lanceros van a caballo/;
+  const ask = (troops, city = 32, more = {}) => {
+    const task = board({ draft: { sitio: "sitiar" }, ...more }).errand({
+      city,
+      id: 9,
+      party: { allied: 0, mounts: 0, troops },
+      seconds: 3600,
+      t: town(1, { res: [1e6, 0, 0, 0, 0], herd: { horses: 0, mules: 999 } }),
+    });
+    // They may go all the same: a friend can bring the rest.
+    assert.ok(!task.stop);
+    return ok(task.supplies);
+  };
+  assert.match(ask([850, 0, 0, 0, 0]), says);
+  assert.match(ask([400, 0, 60, 0, 0]), says);
+  assert.doesNotMatch(ask([850, 1, 0, 0, 0]), says);
+  assert.doesNotMatch(ask([850, 0, 0, 0, 1]), says);
+  assert.doesNotMatch(ask([0, 0, 0, 0, 0]), says);
+  // A town is not a city.
+  assert.doesNotMatch(ask([850, 0, 0, 0, 0], 0), says);
+  // Nor is it said when those who are already there are on foot.
+  const walkers = outer({
+    camps: [mine({ troops: [0, 90, 0, 0, 0] })],
+    city: 32,
+  });
+  assert.doesNotMatch(ask([850, 0, 0, 0, 0], 32, { cercos: [walkers] }), says);
+});
+
 test("A ayudar a otro no se quedan el caudillo ni los cañones", () => {
   const go = (party, draft, own) =>
     board({ draft, marks: [seen] }).errand({
@@ -373,7 +402,7 @@ test("El que sitia ve su comida, su cansancio y qué le falta para quedárselo",
     city: 2,
   });
   const ride = board({ cercos: [riders], draft: { tienda: "asaltar" } });
-  assert.match(ok(ride.panel(9)), /no se asalta solo con caballería/);
+  assert.match(ok(ride.panel(9)), /caballería sola no asalta una ciudad/);
 });
 
 test("Varios afuera: un pacto, una pelea o ceder el pueblo", () => {

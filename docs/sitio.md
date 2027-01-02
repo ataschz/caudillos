@@ -55,7 +55,7 @@ El dueño deja dicho qué hace su guarnición cuando no está (aguantar, o salir
 
 El campamento come de lo que llevó y de lo que le manden su dueño o quienes tienen pacto con él. Sin comida se va el 10 % por hora. Se cansa: 2 % menos de fuerza cada 12 horas, hasta 20 %, y la mitad si no faltan vicios en su pueblo o si los capturó.
 
-Puede asaltar cuando quiera, con todas las defensas del pueblo de siempre. Si los vence, la lealtad baja 25, sin pasar del mínimo de horas. Si pierde, los que quedan vuelven al campamento. Un asalto o una salida se anuncian y esperan a que alguien los dirija: hasta que empiezan, la tropa sigue en su lugar y pelea ahí si llega alguien. Cada campamento tiene una pelea por vez, y cada lado, una sola en espera. Lo que se anuncia después de que se cumplió el plazo de una sublevación no lo posterga. A una ciudad no la asalta la caballería sola.
+Puede asaltar cuando quiera, con todas las defensas del pueblo de siempre. Si los vence, la lealtad baja 25, sin pasar del mínimo de horas. Si pierde, los que quedan vuelven al campamento. Un asalto o una salida se anuncian y esperan a que alguien los dirija: hasta que empiezan, la tropa sigue en su lugar y pelea ahí si llega alguien. Cada campamento tiene una pelea por vez, y cada lado, una sola en espera. Lo que se anuncia después de que se cumplió el plazo de una sublevación no lo posterga. A una ciudad no la asalta la caballería sola, ni le cierra el cerco. Los lanceros van a caballo y cuentan como caballería. Los infantes montados cuentan como infantería, porque se bajan para pelear.
 
 Si el sitiado o un tercero vencen al campamento, el sitio termina y la lealtad sube 10.
 

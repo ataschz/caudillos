@@ -144,7 +144,7 @@ export class Assaults {
       !(camp.troops[4] || hasInfantry(camp.troops, m["musters"](now)))
     ) {
       refuse(
-        "Una ciudad no se asalta solo con caballería. Llevá infantería o cañones."
+        "Una ciudad no se asalta solo con caballería, y los lanceros van a caballo. Llevá infantería o cañones."
       );
     }
     m["worthy"](camp.troops[4], town);
