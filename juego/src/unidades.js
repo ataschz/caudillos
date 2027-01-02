@@ -231,7 +231,7 @@ export const DOCTRINES = [
   {
     name: "El puerto",
     says: (r) =>
-      `Tu tropa con fusil o carabina y tus cañones piden un ${part(1 - r(686, 4))} menos de todo, salvo alimento.`,
+      `Tus cañones y tu tropa con arma de fuego, salvo la milicia, piden un ${part(1 - r(686, 4))} menos de todo, salvo alimento.`,
   },
   {
     name: "Las tres armas",

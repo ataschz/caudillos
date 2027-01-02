@@ -170,7 +170,7 @@ test("There is a way back: nobody is lost, and the code from before can read it"
       [army([8, 0, 0], { [MILITIA]: 8 }), Date.now() + HOUR],
     ],
     [
-      "INSERT INTO auxilio (town,owner,origin,troops,since,until,due) VALUES (2,'persona-0',1,?,?,0,?)",
+      "INSERT INTO auxilio (town,owner,origin,troops,since,until,due) VALUES (1,'persona-1',2,?,?,0,?)",
       [army([6, 0, 0], { [MILITIA]: 6 }), Date.now(), Date.now() + HOUR],
     ],
     [

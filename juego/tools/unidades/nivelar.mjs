@@ -42,8 +42,8 @@ function costsOf(creed) {
   if (creed !== 1) return costs;
   const less = (k) => spentBy(k, 0) / spentBy(k, 2);
   return {
-    line: costs.line.map((c, n) => c * (n === 1 ? less(3) : 1)),
-    kinds: costs.kinds.map((c, n) => c * (n === 1 ? less(21) : 1)),
+    line: costs.line.map((c, n) => c * less(n + 2)),
+    kinds: costs.kinds.map((c, n) => c * less(n + 20)),
   };
 }
 const SIZES = [2000, 3500, 5500];
@@ -120,17 +120,21 @@ const versus = (pairs, got, a, b) => {
 const WAR = { mix: [0.25, 0.25, 0.2], kinds: { 1: 0.1, 2: 0.1, 3: 0.1 } };
 /** The same when they are in their land: its units go instead of the common ones
  * of their arm, so what is measured is them and not another mix. */
-const HOMES = HOMELANDS.map((lands) => {
-  const own = [...new Set(lands.map((p) => rule(672, p)).filter(Boolean))];
+function relief(own) {
   const mix = [...WAR.mix],
     kinds = { ...WAR.kinds };
   for (const arm of [0, 1, 2]) {
-    const mine = own.filter((k) => rule(670, k) === arm + 2);
-    for (const k of mine) kinds[k - 19] = WAR.mix[arm] / mine.length;
+    const mine = own.filter((v) => rule(670, v + 19) === arm + 2);
+    for (const v of mine) kinds[v] = WAR.mix[arm] / mine.length;
     if (mine.length) mix[arm] = 0;
   }
   return { kinds, mix };
-});
+}
+const HOMES = HOMELANDS.map((lands) =>
+  relief([
+    ...new Set(lands.map((p) => rule(672, p) - 19).filter((v) => v > 0)),
+  ]),
+);
 // Large enough for what the port saves to be somebody more.
 const LOT = 8000,
   AGAIN = 3000,
@@ -459,6 +463,16 @@ const tests = {
         Math.round(table[i].reduce((x, y) => x + y) / names.length),
         names.filter((_, j) => table[i][j] < 50).join(" ") || "NADIE",
       ]),
+    );
+  },
+  /** Each unit in the army of a campaign, instead of the common ones of its arm,
+   * against the same army with nobody of any land. */
+  async relevos() {
+    const own = [4, 5, 6, 7, 8, 9, 10, 11];
+    const got = await odds(own.map((v) => [relief([v]), WAR]));
+    print(
+      ["en un ejército, en vez de la común", "gana %"],
+      own.map((v, n) => [NAMES[v - 1], got[n]]),
     );
   },
   /** The doctrines. A campaign is four battles between the same two, with what was

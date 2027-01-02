@@ -253,6 +253,8 @@ fn quarry(mut w: [f64], i: u64, target: u64, reach: f64) -> u64 {
 /// and for three more he only strikes who comes within reach.
 fn onward(mut w: [f64], i: u64, target: u64, reach: f64) -> u64 {
     let j = target
+    // Whoever had not fought for a while comes fresh to the first one he sees.
+    let clock = if reformed(w) && rested(w,i) { -BREATHER-0.01 } else { 0.0 }
     if j != 0 && w[j] < 5.0 {
         let d = distance(w,i,j)
         let away = (w[j+2]-w[i+2])*w[j+14]+(w[j+3]-w[i+3])*w[j+15]
@@ -263,7 +265,7 @@ fn onward(mut w: [f64], i: u64, target: u64, reach: f64) -> u64 {
     let blind = j == 0 && w[i+10] <= -4.0 && w[i+10] > -7.0
     let foe = closest(w,i,if blind { reach } else { SIGHT },ANYWHERE)
     if foe == 0 { return j }
-    if j == 0 && w[i+10] < 0.0 { w[i+10] = 0.0 }
+    if j == 0 && w[i+10] < 0.0 { w[i+10] = clock }
     foe
 }
 /// Changes the posture. Who is standing takes his place there.

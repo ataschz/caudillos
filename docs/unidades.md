@@ -61,7 +61,7 @@ Valen para todo el ejército de esa facción y salen de quien manda el ejército
 | Federales del Litoral  | La montonera        | Se vuelve a juntar el 65 % de la milicia y el 12 % de la línea                          |
 | Federales del Interior | Caballos de remonta | La tropa montada marcha un 10 % más rápido, y la carga descansada pega un 80 % más      |
 
-**El puerto** rebaja madera, oro, piedra y cueros de fusileros, infantes montados, cazadores, milicia con fusil, blandengues, granaderos y cañones. El alimento no cambia.
+**El puerto** rebaja madera, oro, piedra y cueros de quien lleva un arma de fuego: fusileros, infantes montados, cazadores, blandengues, granaderos y cañones. Es la misma lista que usan los [géneros](generos.md) (regla 636). El alimento no cambia, y la milicia con fusil trae armas viejas.
 
 **Los veteranos** no dan vuelta el triángulo: el aguante de más no cuenta contra la familia que le gana a cada uno, igual que la ropa de la herrería. Tampoco les toca a la tropa suelta ni a los jinetes de un aliado.
 

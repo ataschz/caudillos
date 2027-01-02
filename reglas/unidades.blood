@@ -267,8 +267,7 @@ fn outfit(k: f64, r: u64, civ: f64, x: f64, y: f64) -> f64 {
     let base = if v > 0 { OUTFIT[v*5+r] } else { recruit(k,r,civ) }
     if k == 5.0 || base == 0.0 || r == 0 { return base }
     // Whoever pays for being far from the port gains with it too.
-    let firearm = arm == 3.0 || firearms(k) > 0.0
-    if firearm && civ == 0.0 { base *= WHOLESALE }
+    if firearms(k) > 0.0 && civ == 0.0 { base *= WHOLESALE }
     if arm == 4.0 && x >= 0.0 { base *= horse_land(x,y) }
     tidy(base,1.0)
 }
