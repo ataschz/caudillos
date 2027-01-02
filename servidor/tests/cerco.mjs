@@ -105,8 +105,13 @@ const brief = (state) =>
     state.reports.slice(0, 5).map((r) => r.que ?? r.kind),
   ]);
 
-/** What a world took to wake up does not turn into days. */
-const fresh = (now) => [
+/** A place where people of a town are at work. */
+const CREW = 3;
+/** From an hour that takes an hour to one that goes by `pace` times as fast: what
+ * that took does not turn into days, and whoever is at work sends their next
+ * load when it would be at the new one. */
+const fresh = (now, pace) => [
+  `UPDATE post SET due=${now}+max(0,due-${now})/${pace}, warned=${now}+max(0,warned-${now})/${pace} WHERE kind=${CREW}`,
   `UPDATE town SET at=max(at,${now})`,
   `UPDATE campamento SET at=${now}`,
   `UPDATE sitio SET due=${now}, state=json_set(state,'$.seen',${now})`,
@@ -187,7 +192,7 @@ export async function open(
     const now = Date.now();
     await edit(
       `UPDATE march SET depart=${now}, arrive=${now}+(arrive-depart)/${rush}`,
-      ...fresh(now),
+      ...fresh(now, rush),
       ...queries
     );
   };
@@ -248,7 +253,7 @@ export async function open(
     );
     await until(n, (s) => s.cercos?.some((c) => c.camps.some((k) => k.mio)));
     bindings.DOMINIOS_PRISA = pace;
-    await edit(...fresh(Date.now()), FEED, steady(), ...queries);
+    await edit(...fresh(Date.now(), Number(pace)), FEED, steady(), ...queries);
     return (await ask(n)).cercos[0];
   };
   return {

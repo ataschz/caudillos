@@ -338,7 +338,11 @@ test("Without a date for the revision the sky sends no droughts", async (t) => {
   const { map, towns } = await ask(0, { mapa: true, op: "estado" });
   assert.ok(towns[0].dry);
   assert.deepEqual(map.drying, []);
-  await again({ DOMINIOS_PRISA: String(HASTE / 2) }, over());
+  // Both are over, however fast it got here, and some hours go by.
+  await again({ DOMINIOS_PRISA: String(HASTE / 2) }, [
+    "UPDATE happening SET until=? WHERE kind IN ('sequia','raso')",
+    [Date.now()],
+  ]);
   await wait(0, (s) => !s.towns[0].dry);
   await sleep(6 * HOUR);
   const kinds = (await going()).map(({ kind }) => kind);
