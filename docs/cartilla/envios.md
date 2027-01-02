@@ -37,7 +37,7 @@ Las carretas llevan recursos de un pueblo tuyo a otro. Podés mandarlas una vez 
 | Envíos programados por mercado   | Hasta {codigo(servidor/mundo, CONVOYS)}                                            |
 | Salen                            | Cada {codigo(servidor/mundo, EVERY, 0)} a {codigo(servidor/mundo, EVERY, 7)} horas |
 
-Las horas de un envío programado son las del reloj, en cualquier mundo. Los animales se mandan aparte y no ocupan carretas.
+Un envío programado no sale si el anterior sigue en viaje: espera a la próxima salida, y te avisa la primera vez. Las horas de un envío programado son las del reloj, en cualquier mundo. Los animales se mandan aparte y no ocupan carretas.
 
 ## Palabras
 

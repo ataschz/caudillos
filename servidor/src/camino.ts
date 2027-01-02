@@ -27,6 +27,8 @@ export interface Voyage {
 export interface Trip {
   /** What it takes, in cells of open ground. */
   cost: number;
+  /** There was no way for them, and somebody took them across the country. */
+  isLost: boolean;
   route: Route;
   steps: [x: number, y: number, cost: number][];
 }
@@ -59,11 +61,32 @@ function legs(stops: Spot[], { around = [], shy = [], who = FEET }: Voyage) {
   return steps;
 }
 
+/** The last ways that were found. They only depend on what was asked, so the
+ * same question does not cross the country twice. */
+const found = new Map<string, Trip>();
+const KEPT = 200;
+
 /** Finds a way and keeps only its turns. Everybody gets everywhere: if there is
  * no pass for them, somebody of the place takes them across. */
 export function travel(from: Spot, to: Spot, voyage: Voyage = {}): Trip {
+  const { around, shy, via, who } = voyage;
+  const key = JSON.stringify([from, to, who, via, around, shy]);
+  const trip = found.get(key) ?? search(from, to, voyage);
+  found.delete(key);
+  found.set(key, trip);
+  if (found.size > KEPT) {
+    for (const [oldest] of found) {
+      found.delete(oldest);
+      break;
+    }
+  }
+  return trip;
+}
+
+function search(from: Spot, to: Spot, voyage: Voyage): Trip {
   let steps = legs([from, ...(voyage.via ?? []), to], voyage);
-  if (!steps.length) {
+  const isLost = !steps.length;
+  if (isLost) {
     steps = legs([from, to], { who: WARRIORS });
   }
   const cost = steps.at(-1)?.[2] ?? 0;
@@ -79,7 +102,7 @@ export function travel(from: Spot, to: Spot, voyage: Voyage = {}): Trip {
       straight && Math.abs(after[2] - spent - (spent - before[2])) < 0.08;
     return even ? [] : [x, y, Math.round((spent / (cost || 1)) * WHOLE)];
   });
-  return { cost, route, steps };
+  return { cost, isLost, route, steps };
 }
 
 /** Whoever left before there were roads goes in a straight line. */
@@ -107,18 +130,32 @@ export function whereabouts(march: Moving, now: number) {
   };
 }
 
-/** The part of a route already walked, turned around. */
-export function backwards(march: Moving, now: number): Route {
+/** The part of a route already walked, turned around, and what it takes. Going
+ * back they do not stop where they had waited. */
+export function backwards(march: Moving, now: number) {
   const { passed, x, y } = whereabouts(march, now);
   const route = routeOf(march);
   const lasts = Math.max(1, march.arrive - march.depart);
-  const walked = Math.max(1, ((now - march.depart) / lasts) * WHOLE);
-  const back = [x, y, 0];
+  const gone = Math.max(0, ((now - march.depart) / lasts) * WHOLE);
+  const turns: [x: number, y: number, far: number][] = [[x, y, 0]];
+  let [a, b, until] = [x, y, gone];
+  let walked = 0;
   for (let n = passed - 3; n >= 0; n -= 3) {
-    const share = Math.round((1 - route[n + 2] / walked) * WHOLE);
-    back.push(route[n], route[n + 1], Math.min(WHOLE, Math.max(0, share)));
+    const [c, d, share] = route.slice(n, n + 3);
+    if (!(a === c && b === d)) {
+      walked += Math.max(0, until - share);
+      turns.push([c, d, walked]);
+    }
+    [a, b, until] = [c, d, share];
   }
-  return back;
+  return {
+    lasts: Math.round((walked / WHOLE) * lasts),
+    route: turns.flatMap(([c, d, far]) => [
+      c,
+      d,
+      Math.round((far / (walked || 1)) * WHOLE),
+    ]) as Route,
+  };
 }
 
 /** How close a way gets to a point, and at which share of it. */
@@ -248,15 +285,17 @@ export function crossings(route: Route): Crossing[] {
   return list;
 }
 
-/** How much of the time, from 0 to 1, a route goes off the roads. */
-export function wild(route: Route) {
+/** How much of the time, from 0 to 1, a route goes off the roads, up to some
+ * point of it. */
+export function wild(route: Route, until = WHOLE) {
   let out = 0;
-  for (const { from, lasts, to } of paces(route)) {
+  for (const { from, lasts, share, to } of paces(route)) {
     // Whoever waits at a gate does not get lost.
     if (from[0] === to[0] && from[1] === to[1]) {
       continue;
     }
-    out += (lasts * (2 - rule(58, ...from) - rule(58, ...to))) / 2;
+    const walked = Math.min(lasts, Math.max(0, until - share));
+    out += (walked * (2 - rule(58, ...from) - rule(58, ...to))) / 2;
   }
   return out / WHOLE;
 }

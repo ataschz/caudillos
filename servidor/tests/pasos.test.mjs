@@ -325,3 +325,155 @@ test("Nobody closes the passes of the great cities", async (t) => {
     0,
   ]);
 });
+
+/** A guard that closes the pass for everybody, or asks for something. */
+const block = async ({ ask, wait }, fee) => {
+  await ask(1, hold(ford.pass, 3, [10, 0, 0]));
+  const { posts } = await wait(1, (s) => s.posts.length);
+  await ask(1, decree(posts[0].id, { resto: fee }));
+  return posts[0].id;
+};
+const reinforce = (more = {}) => ({
+  hero: false,
+  kind: "refuerzo",
+  op: "marchar",
+  town: 1,
+  troops: [20, 0, 0],
+  x: ford.to[0],
+  y: ford.to[1],
+  ...more,
+});
+const through = { por: [ford.pass] };
+const only = (s, kind) => s.reports.filter((r) => r.kind === kind);
+
+test("Told to go by a closed pass, they go by another and say so", async (t) => {
+  const world = await open(t, ford);
+  const { ask, wait } = world;
+  await block(world, [-1, -1]);
+  const state = await ask(0, send({ ruta: through }));
+  const { route } = state.marches[0];
+  assert.ok(
+    route.some((v, n) => n % 3 === 0 && reach([v, route[n + 1]], ford.pass) < 1)
+  );
+  const after = await wait(0, still);
+  assert.ok(!told("cerrado")(after));
+  const [{ place, por, user, why }] = only(after, "desvio");
+  assert.deepEqual(por, [ford.pass]);
+  assert.deepEqual([place, user, why], ["Guardia 3", "Persona1", undefined]);
+  assert.equal(only(after, "comercio")[0].place, "Pueblo 2");
+});
+
+test("A pass that charges is not a closed one", async (t) => {
+  const world = await open(t, ford);
+  const { ask, edit, wait } = world;
+  await block(world, [10, 2]);
+  // Whoever would rather go around does not stand there waiting for nothing.
+  let state = await ask(
+    0,
+    send({ paso: "rodear", ruta: { ...through, cierre: "esperar" } })
+  );
+  const [first] = state.marches;
+  state = await wait(0, (s) => s.marches[0]?.arrive !== first.arrive);
+  const [later] = state.marches;
+  const waits = ({ route }) => {
+    let all = 0;
+    for (let n = 3; n < route.length; n += 3) {
+      if (route[n] === route[n - 3] && route[n + 1] === route[n - 2]) {
+        all += route[n + 2] - route[n - 1];
+      }
+    }
+    return all;
+  };
+  assert.equal(waits(later), 0);
+  state = await wait(0, still);
+  assert.ok(!(told("cerrado")(state) || told("peaje")(state)));
+  assert.equal(only(state, "desvio")[0].why, "peaje");
+  assert.equal(only(state, "comercio")[0].place, "Pueblo 2");
+
+  // Nor does an army go back because its town has no gold for it.
+  await edit("UPDATE town SET res='[8000,8000,0,8000,8000]' WHERE id=1");
+  await ask(0, reinforce({ ruta: { ...through, cierre: "volver" } }));
+  state = await wait(0, (s) => still(s) && only(s, "desvio").length === 2);
+  assert.ok(!told("cerrado")(state));
+  assert.equal(only(state, "desvio")[0].why, "oro");
+  assert.equal(only(state, "refuerzo")[0].place, "Pueblo 2");
+});
+
+/** When somebody began to stand still, from 0 to 10.000, or nothing. */
+const stop = ({ route }) => {
+  for (let n = 3; n < route.length; n += 3) {
+    if (
+      route[n] === route[n - 3] &&
+      route[n + 1] === route[n - 2] &&
+      route[n + 2] > route[n - 1]
+    ) {
+      return route[n - 1];
+    }
+  }
+};
+
+test("Going back takes what they walked, and not what they waited", async (t) => {
+  const world = await open(t, ford);
+  const { ask, wait } = world;
+  await block(world, [-1, -1]);
+  const ruta = { ...through, cierre: "esperar" };
+  let state = await ask(0, reinforce({ ruta }));
+  const [{ arrive, id }] = state.marches;
+  // Some hours in front of the guard.
+  const hour = (rule(605, 0) * 3_600_000) / HASTE;
+  state = await wait(0, (s) => s.marches[0]?.arrive > arrive + hour * 2.5);
+  const [m] = state.marches;
+  const walked = (stop(m) / 10_000) * (m.arrive - m.depart);
+  state = await ask(0, { march: id, op: "volver" });
+  const [back] = state.marches;
+  assert.equal(back.kind, "vuelta");
+  assert.ok(
+    Math.abs(back.arrive - back.depart - Math.max(1000, walked)) < 100,
+    `${back.arrive - back.depart}, ${walked}`
+  );
+  state = await wait(0, still);
+  assert.equal(state.towns[0].troops[0], 60);
+});
+
+test("After waiting as long as they can, they look for another way", async (t) => {
+  const world = await open(t, ford);
+  const { ask, edit, wait } = world;
+  await block(world, [-1, -1]);
+  const ruta = { ...through, cierre: "esperar" };
+  let state = await ask(0, send({ ruta }));
+  const { arrive } = state.marches[0];
+  await wait(0, (s) => s.marches[0]?.arrive > arrive);
+  const ago = Date.now() - (rule(605, 1) * 3_600_000) / HASTE;
+  await edit([
+    "UPDATE march SET trip=json_set(trip,'$.wait.since',?)",
+    [Math.round(ago)],
+  ]);
+  state = await wait(0, still);
+  assert.ok(!told("cerrado")(state));
+  assert.equal(only(state, "desvio").length, 1);
+  assert.equal(only(state, "comercio")[0].place, "Pueblo 2");
+});
+
+test("What they walked off the road still counts after a fight", async (t) => {
+  const world = await open(t, ford);
+  const { ask, edit, wait } = world;
+  await block(world, [-1, -1]);
+  await edit("UPDATE town SET troops='[400,0,0,0]' WHERE id=1");
+  await ask(
+    0,
+    reinforce({ paso: "fuerza", ruta: through, troops: [400, 0, 0] })
+  );
+  // As if they had come from far away, five days off any road.
+  await edit([
+    "UPDATE march SET trip=json_set(trip,'$.astray',?)",
+    [Math.round((120 * 3_600_000) / HASTE)],
+  ]);
+  const state = await wait(0, (s) => told("rezagados")(s) && still(s));
+  const fight = only(state, "batalla")[0];
+  assert.equal(fight.won, true);
+  const [{ ill, lost }] = only(state, "rezagados");
+  const left = fight.left[0];
+  const least = rule(604, left, 120);
+  assert.ok(ill + lost >= Math.floor(least), `${ill + lost}, ${least}`);
+  assert.ok(ill + lost < least * 1.3);
+});

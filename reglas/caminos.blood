@@ -317,9 +317,11 @@ fn tolls(k: f64) -> f64 {
 const LAGGARDS: f64 = 2.0
 const STRETCH: f64 = 12.0
 const ILL: f64 = 0.5
+/// It is not a whole number: what is over is drawn by lot, so that it makes no
+/// difference to go all together or in small groups.
 fn stragglers(men: f64, hours: f64) -> f64 {
     if !(men > 0.0 && hours > 0.0) { return 0.0 }
-    std.f64.floor(std.num.min(men*0.5,men*LAGGARDS/100.0*hours/STRETCH)+0.000001)
+    std.num.min(men*0.5,men*LAGGARDS/100.0*hours/STRETCH)
 }
 /// Whoever finds the way closed and was told to wait looks again every so many
 /// hours, and not for longer than so many.
@@ -392,8 +394,11 @@ test "Carts pay the most for leaving the road" {
             }
         }
     }
-    assert stragglers(100.0,12.0) == 2.0 && stragglers(100.0,11.0) == 1.0 && stragglers(40.0,12.0) == 0.0
-    assert stragglers(50.0,12.0) == 1.0 && stragglers(10.0,100000.0) == 5.0 && stragglers(0.0,50.0) == 0.0
+    assert stragglers(100.0,12.0) == 2.0 && stragglers(50.0,12.0) == 1.0 && stragglers(25.0,12.0) == 0.5
+    assert stragglers(10.0,100000.0) == 5.0 && stragglers(0.0,50.0) == 0.0
+    // Ten groups of ten lose the same as one of a hundred.
+    let apart = stragglers(10.0,7.0)*10.0-stragglers(100.0,7.0)
+    assert apart < 0.000001 && apart > -0.000001
 }
 test "Big rivers are crossed by a pass and streams anywhere" {
     let b = Vec.filled<f64>(348000,0.0)

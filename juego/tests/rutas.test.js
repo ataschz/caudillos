@@ -12,7 +12,7 @@ import {
   wild,
 } from "../src/caminos.js";
 import { rulebook } from "../src/game.js";
-import { onTheWay, routes, strayed } from "../src/rutas.js";
+import { onTheWay, rerouted, routes, strayed, through } from "../src/rutas.js";
 
 const module = await WebAssembly.compile(
   await readFile(new URL("../../reglas/engine.wasm", import.meta.url)),
@@ -161,9 +161,59 @@ test("Dice cuántos se van a quedar atrás, y el parte qué fue de ellos", () =>
   const wilds = desk({ men: 400, to: [town.x - 9, town.y + 12], trade: false });
   assert.match(wilds.lanes.chooser(), /fuera del camino/);
   assert.match(wilds.lanes.chooser(), /se quedan atrás unos \d+ soldados/);
+  const few = desk({ men: 10, to: [town.x - 9, town.y + 12], trade: false });
+  assert.match(
+    few.lanes.chooser(),
+    /puede quedar atrás 1 soldado: pasa \d+ de/,
+  );
+  const alone = desk({ men: 1, to: [town.x - 9, town.y + 12], trade: false });
+  assert.doesNotMatch(alone.lanes.chooser(), /atrás/);
   assert.match(
     strayed({ kind: "rezagados", ill: 1, lost: 2 }),
     /1 se enfermó .*2 se perdieron y vuelven/,
   );
   assert.equal(strayed({ kind: "venta" }), "");
+});
+
+test("Cuando no hay ruta se sabe, y no se cuenta como una más", () => {
+  // The corner of the map is open sea.
+  assert.equal(find(city(1), [0, 0], { who: FEET }).isLost, true);
+  assert(find(city(1), [0, 0], { who: FEET }).cost > 0);
+  for (let n = 2; n <= rule(23, 2, 0); n++)
+    if (rule(22, n, 0) > 0) assert.equal(find(city(1), city(n)).isLost, false);
+});
+test("Pasar por un lugar más no cambia los otros, y van en orden", () => {
+  const { route } = find(city(1), city(5)),
+    [a, b, c] = onTheWay(city(1), city(5), []).filter((_, n) => n % 3 === 1);
+  const por = [a, c].map((s) => s.slice(0, 2)),
+    all = through(route, por, b.slice(0, 2));
+  assert.deepEqual(
+    all,
+    [a, b, c].map((s) => s.slice(0, 2)),
+  );
+  assert.equal(por.length, 2);
+  assert.deepEqual(through(route, [], [3, 4]), [[3, 4]]);
+});
+test("Los partes dicen qué pasó con el camino", () => {
+  const say = (r) =>
+    rerouted(r, {
+      name: (x, y) => stopAt(x, y)?.[3] ?? "",
+      span: (s) => `${s} s`,
+    });
+  const [pass] = stops.filter((s) => s[2] === 1);
+  const desvio = { kind: "desvio", por: [pass.slice(0, 2)], user: "Rosa" };
+  assert(say(desvio).includes(`sin pasar por ${pass[3]}`));
+  assert.match(say(desvio), /Rosa no los dejó pasar/);
+  assert.match(say({ ...desvio, why: "oro" }), /No les alcanzó el oro/);
+  assert.match(say({ kind: "cerrado", user: "Rosa", why: "peaje" }), /peaje/);
+  assert.equal(say({ kind: "cerrado", user: "Rosa" }), "");
+  assert.match(say({ every: 4, kind: "demora" }), /las 4 horas/);
+  const lista = [
+    { every: 4, from: "A", lasts: 5000, late: true, over: [pass], to: "B" },
+    { every: 24, from: "B", lasts: 9000, late: false, over: [], to: "A" },
+  ];
+  const html = say({ kind: "envios", lista });
+  assert(html.includes(`Cruza por ${pass[3]}`));
+  assert.match(html, /5 s.*9 s/s);
+  assert.equal(html.match(/Tarda más que/g).length, 1);
 });

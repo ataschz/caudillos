@@ -217,7 +217,13 @@ test("Antes de levantar uno dice cuántos hay, cuántos puede haber y por qué",
 });
 
 /** The panels of the places that hold a pass or a road. */
-function board({ posts = [], known = [], at = [10, 10] } = {}) {
+function board({
+  posts = [],
+  known = [],
+  at = [10, 10],
+  marches = [],
+  riders = 0,
+} = {}) {
   const engine = new WebAssembly.Module(
       readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
     ),
@@ -243,14 +249,74 @@ function board({ posts = [], known = [], at = [10, 10] } = {}) {
       heading: () => null,
       known: () => known,
       me: () => ({ faction: 1 }),
+      name: (x, y) => `${x}:${y}`,
       rule,
       spare: () => [20, 0, 0],
-      state: { limits: { puesto: [0, 1] }, marches: [], posts, towns: [town] },
+      state: {
+        limits: { puesto: [0, 1] },
+        marches,
+        posts,
+        riders,
+        towns: [town],
+      },
       town: () => town,
       travel: () => 60,
     }),
   };
 }
+test("Que pasen por acá no cambia el resto de lo que eligieron", () => {
+  const go = (ruta) => {
+    const march = {
+      ...{ id: 9, kind: "comercio", x: 30, y: 10, arrive: NOW + 9e6, ruta },
+      route: [10, 10, 0, 30, 10, 10_000],
+    };
+    const { camp } = board({ marches: [march], riders: 1 });
+    return { html: camp.detour(20, 10), press: camp.press.bind(camp) };
+  };
+  const [order] = go({
+    cierre: "esperar",
+    modo: "barata",
+    por: [[25, 12]],
+  }).press({ detour: "9" }, [20, 10]);
+  assert.deepEqual(order, {
+    ...{ march: 9, op: "desviar", x: 30, y: 10 },
+    ruta: {
+      cierre: "esperar",
+      modo: "barata",
+      por: [
+        [20, 10],
+        [25, 12],
+      ],
+    },
+  });
+  const [bare] = go().press({ detour: "9" }, [20, 10]);
+  assert.deepEqual(bare.ruta, { por: [[20, 10]] });
+  assert.match(go().html, /data-detour="9"/);
+  assert.equal(go({ por: [[20, 10]] }).html, "");
+});
+test("El chasqui que lleva otro camino no dice que van a otro lado", () => {
+  const word = { x: 30, y: 10, to: "Luján" };
+  const ride = (orden) =>
+    posta({
+      marches: [
+        {
+          ...{
+            id: 4,
+            kind: "chasqui",
+            origin: 1,
+            fx: 10,
+            fy: 10,
+            x: 20,
+            y: 10,
+          },
+          ...{ depart: NOW - 1, arrive: NOW + 9e6, orden },
+        },
+      ],
+    });
+  const say = (orden) => JSON.stringify(ride(orden));
+  assert.match(say({ ...word, way: true }), /cambiar de camino/);
+  assert.match(say(word), /orden de ir a Luján/);
+});
 /** Any pass of a river that can be closed, or one that cannot. */
 const passOf = (rule, open) => {
   for (let n = 0; n < 228 * 248; n++) {

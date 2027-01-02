@@ -63,7 +63,9 @@ function weigh(title, trips) {
     if (!then.cost) {
       continue;
     }
-    if (!now.cost) {
+    // Nobody is left without a way: whoever has none is taken across, and it is
+    // that what has to be counted.
+    if (now.isLost) {
       cut += 1;
       continue;
     }
@@ -102,7 +104,7 @@ function weigh(title, trips) {
   const soldiers = sum(trips.map((t) => t.men ?? 0));
   if (soldiers) {
     console.log(
-      `  rezagados: ${lost} de ${soldiers} soldados, si salieran hoy`
+      `  rezagados: ${lost.toFixed(1)} de ${soldiers} soldados, si salieran hoy`
     );
   }
 }

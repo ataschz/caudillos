@@ -4,6 +4,7 @@ import { ask, bookLink, points } from "./ayuda.js";
 import { friendly } from "./aliados.js";
 import { entrance, whereabouts } from "./caminos.js";
 import { ago } from "./niebla.js";
+import { through } from "./rutas.js";
 import { safe } from "./game.js";
 import { rideKey } from "./encuentro.js";
 import { crammed } from "./mercado.js";
@@ -296,6 +297,7 @@ export function outposts(on) {
         !/^(chasqui|vuelta)$/.test(m.kind) &&
         !m.word &&
         !(m.x === x && m.y === y) &&
+        !m.ruta?.por?.some(([a, b]) => a === x && b === y) &&
         m.arrive > on.now(),
     );
     if (!all.length || !riders()) return "";
@@ -781,7 +783,14 @@ export function outposts(on) {
     if (detour) {
       const m = on.state.marches.find(({ id }) => id === Number(detour));
       return [
-        { op: "desviar", march: m.id, x: m.x, y: m.y, ruta: { por: [cell] } },
+        {
+          op: "desviar",
+          march: m.id,
+          x: m.x,
+          y: m.y,
+          // Whatever else they had been told still counts.
+          ruta: { ...m.ruta, por: through(m.route, m.ruta?.por ?? [], cell) },
+        },
         "Salió un chasqui con la orden.",
       ];
     }

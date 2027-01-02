@@ -20,6 +20,8 @@ export interface Way {
 }
 /** The column of those that leave again and again. */
 export const WAY = "way TEXT NOT NULL DEFAULT '{}'";
+/** And whether their owner knows that they take longer than that. */
+export const WARNED = "warned INTEGER NOT NULL DEFAULT 0";
 /** What is said of the way when something is sent. */
 export interface Choice {
   pass: Manner;

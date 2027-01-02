@@ -18,9 +18,9 @@ const { cost, route, steps } = travel([x, y], [u, v], {
 - `cost` son celdas de campo abierto. Para el tiempo: `cost * pace * mud` segundos de juego, y después se divide por `this.haste`.
 - `who` es lo que cuesta salir del camino: `WARRIORS` (0) cruza por donde quiere, como los malones; `FEET` (1) es gente de a pie, a caballo y chasquis, el doble; `WHEELS` (2) son carretas y cañones, el triple. El número sale de `treadOf(march)`, en `mundo.ts`.
 - `FEET` y `WHEELS` cruzan los ríos grandes y la cordillera solo por un paso. Los arroyos, por cualquier lado.
-- Siempre devuelve una ruta. Si no hay ninguna (una isla), la hace como los guerreros.
+- Siempre devuelve una ruta. Si no hay ninguna (una isla), la hace como los guerreros y pone `isLost`.
 
-Cada búsqueda tarda unos milisegundos: no la hagas para muchos viajes juntos, ni en cada paso. Descartá antes con la distancia en línea recta, como hace `cutOff` en `pueblos.ts`.
+Las últimas 200 quedan guardadas, así que repetir la misma pregunta no cuesta. No cambies lo que devuelve. Una nueva tarda unos milisegundos: no la hagas para muchos viajes juntos, ni en cada paso. Descartá antes con la distancia en línea recta, como hace `cutOff` en `pueblos.ts`.
 
 ### La distancia por camino entre dos puntos
 
@@ -30,14 +30,16 @@ Cada búsqueda tarda unos milisegundos: no la hagas para muchos viajes juntos, n
 
 En la columna `trip` de `march`, que es un texto JSON:
 
-| Campo   | Qué es                                                                                                                                                                                                           |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `route` | La ruta: una lista plana `[x, y, parte, x, y, parte, ...]` con cada vuelta del camino. `parte` va de 0 a 10.000 y es qué parte del tiempo del viaje pasó al llegar ahí.                                          |
-| `tread` | El `who` con el que salió. Los viajes anteriores al cambio no lo tienen: conservan su ruta y su hora, y no pierden rezagados.                                                                                    |
-| `way`   | Lo que eligió el jugador: `{ via, mode, shut }`. `mode` es `barata` o `aliada`, y `shut` es `esperar` o `volver`. Sin `way` va por la más corta y, si está cerrada, busca otra. Las vueltas a casa no lo llevan. |
-| `pass`  | Qué hace con los peajes, como antes: `pagar`, `rodear` o `fuerza`.                                                                                                                                               |
-| `shun`  | Los puestos que ya está rodeando.                                                                                                                                                                                |
-| `pace`  | Milisegundos por celda de campo abierto.                                                                                                                                                                         |
+| Campo    | Qué es                                                                                                                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `route`  | La ruta: una lista plana `[x, y, parte, x, y, parte, ...]` con cada vuelta del camino. `parte` va de 0 a 10.000 y es qué parte del tiempo del viaje pasó al llegar ahí.                                          |
+| `tread`  | El `who` con el que salió. Los viajes anteriores al cambio no lo tienen: conservan su ruta y su hora, y no pierden rezagados.                                                                                    |
+| `way`    | Lo que eligió el jugador: `{ via, mode, shut }`. `mode` es `barata` o `aliada`, y `shut` es `esperar` o `volver`. Sin `way` va por la más corta y, si está cerrada, busca otra. Las vueltas a casa no lo llevan. |
+| `pass`   | Qué hace con los peajes, como antes: `pagar`, `rodear` o `fuerza`.                                                                                                                                               |
+| `shun`   | Los puestos que ya está rodeando.                                                                                                                                                                                |
+| `run`    | De qué envío programado es: `envio:3` o `casa:5`. El próximo no sale mientras haya uno.                                                                                                                          |
+| `astray` | Milisegundos que ya anduvo fuera del camino antes de pelear por un paso.                                                                                                                                         |
+| `pace`   | Milisegundos por celda de campo abierto.                                                                                                                                                                         |
 
 Una orden trae lo mismo en `paso` y en `ruta: { por: [[x, y]], modo, cierre }`, y la lee `readWay(order)`, que devuelve `{ pass, way }` para poner en `trip`.
 
@@ -47,7 +49,7 @@ Una orden trae lo mismo en `paso` y en `ruta: { por: [[x, y]], modo, cierre }`, 
 
 - `closest(route, x, y)`: qué tan cerca pasa de un punto y en qué parte del viaje.
 - `onwards(march, now, resto, dura)`: la ruta de quien cambia de idea a mitad de camino, con lo andado adentro.
-- `backwards(march, now)`: lo ya andado, al revés, para volver.
+- `backwards(march, now)`: `{ lasts, route }`, lo ya andado, al revés, para volver, sin lo que estuvieron parados.
 - `cutOff(prey, from, pace, now)`, en `pueblos.ts`: dónde alcanza alguien a una marcha.
 
 Para cambiarle el camino a una marcha: `this.recount(march, now)` antes, guardar `x`, `y`, `arrive` y `trip`, y después `this.track(id)`. Si cambia adónde va, también `this.alert(id)`.
@@ -60,6 +62,7 @@ Para cambiarle el camino a una marcha: `this.recount(march, now)` antes, guardar
 - `rule(601, x, y, u, v)`: qué hay entre dos celdas que se tocan: 0 nada, 1 un río grande, 2 la cordillera.
 - `rule(609, x, y, u, v)`: 1 si se puede pasar a pie de una celda a la de al lado.
 - `wild(route)`: qué parte del tiempo, de 0 a 1, va fuera del camino.
+- `rule(604, soldados, horas)`: cuántos se rezagan, con decimales. Lo que sobra se sortea con `drawn(n)`, de `rezagados.ts`.
 - `juego/src/pasos.js` tiene la lista con los nombres, para el mapa: `[x, y, clase, nombre, río]`.
 
 ## Enganches en `mundo.ts`
@@ -71,6 +74,7 @@ Para cambiarle el camino a una marcha: `this.recount(march, now)` antes, guardar
 | `depart(march, ...)`            | Calcula la ruta al salir y la guarda. Una marcha nueva solo tiene que poner `...readWay(order)` en su `trip`.                                                    |
 | `divert`, `reorder`, `turn`     | El chasqui que les cambia el destino o la ruta a los que están en camino, y la marcha que dobla. Con el mismo destino y otra `ruta` sirve también para carretas. |
 | `gate`, `sidestep`              | Alguien llega a un puesto que no lo deja pasar.                                                                                                                  |
+| `SEARCHES`, `explore`           | El límite de órdenes que buscan un camino. Una orden nueva que mande a alguien va en esa lista.                                                                  |
 | `undone(trip)`                  | El mismo viaje sin la ruta elegida, para la vuelta.                                                                                                              |
 | `alliesOf(id)`, en `aliados.ts` | Con quién tiene pacto. Hoy no devuelve a nadie: la completa la pieza de pactos.                                                                                  |
 

@@ -133,7 +133,12 @@ export function reports({ provinces, safe, tellers }) {
       abandono: `Sin víveres, la guardia dejó ${place}`,
       quemado: `Quemaste ${place}, que estaba vacío`,
       peaje: `Pagaste peaje en ${r.tolls?.length === 1 ? safe(r.tolls[0].place) : "dos puestos"}`,
-      cerrado: `No te dejaron pasar por ${place}. Se vuelven.`,
+      cerrado: r.why
+        ? `No pagaron el peaje de ${place}. Se vuelven.`
+        : `No te dejaron pasar por ${place}. Se vuelven.`,
+      desvio: `No pasaron por ${place} y siguen por otro camino`,
+      demora: `El envío de ${safe(r.from ?? "")} a ${place} tarda más de lo que elegiste`,
+      envios: "Tus envíos programados tienen camino nuevo",
       protegido:
         taken(r, place) ||
         `${place} no se puede atacar${REFUSALS[r.reason] ?? ""}. Tu ejército vuelve.`,

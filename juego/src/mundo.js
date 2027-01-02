@@ -145,7 +145,7 @@ import {
   PUESTO,
   toll as fee,
 } from "./puestos.js";
-import { routes, strayed } from "./rutas.js";
+import { rerouted, routes, strayed } from "./rutas.js";
 import { glances } from "./miradas.js";
 import { findings } from "./hallazgos.js";
 import { mineral, paused, mines } from "./minas.js";
@@ -4884,6 +4884,11 @@ export function realm({
             `<p>En ${safe(t.place)}, de ${safe(t.user)}:</p>${loot(t.loot) || "<p>No tenían nada que cobrar.</p>"}`,
         )
         .join("");
+    const turned = rerouted(r, {
+      name: (x, y) => stopAt(x, y)?.[3] ?? nameOf(x, y),
+      span,
+    });
+    if (turned) return turned;
     if (r.kind === "cerrado")
       return `<p>El puesto es de ${safe(r.user)} y no había otro camino.</p>`;
     if (r.kind === "partida") {
