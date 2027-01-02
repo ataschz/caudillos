@@ -3,7 +3,7 @@ titulo: Defender tu pueblo
 grupo: guerra
 orden: 30
 resumen: Qué hace falta para que no te saqueen, también cuando no estás.
-buscar: me atacan, defensa, aviso, mangrullo, torres, saqueo, protección, ataque en camino
+buscar: me atacan, defensa, aviso, mangrullo, torres, saqueo, protección, ataque en camino, de noche, mientras duermo, me sacan el pueblo, perder el pueblo, conquistar mi pueblo, quién me ataca, cuántos soldados trae
 ---
 
 ## Qué es

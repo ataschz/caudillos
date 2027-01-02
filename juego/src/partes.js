@@ -89,6 +89,7 @@ export function reports({ provinces, safe, tellers }) {
     }
     const where = provinces[r.province];
     return {
+      cruce: safe(r.text ?? "Noticias del camino"),
       malon: `${the(r.name ?? "")} ${gang(r.name) ? "van" : "va"} hacia ${place}`,
       pacto: `${the(r.name ?? "")} ${gang(r.name) ? "cobraron y se fueron" : "aceptó tus raciones y se volvió"}`,
       trato: `Hay contrabandistas cerca de ${place}`,

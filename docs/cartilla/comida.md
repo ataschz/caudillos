@@ -3,7 +3,7 @@ titulo: La comida y la leña
 grupo: gente
 orden: 30
 resumen: Cuánto come tu pueblo, qué pasa si falta y cuánta madera se quema.
-buscar: alimento, hambre, hambruna, ración, consumo, madera, invierno, estación, leña, mueren
+buscar: alimento, hambre, hambruna, ración, consumo, madera, invierno, estación, leña, mueren, muriendo, muertos de hambre
 ---
 
 ## Qué es
