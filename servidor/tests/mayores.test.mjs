@@ -312,10 +312,7 @@ test("Nobody loots what the great store keeps", async (t) => {
 
 test("A chapel grows into a church, and both go together", async (t) => {
   const { ask, begin, later, look } = await country(t);
-  await later([
-    "INSERT INTO chapel VALUES (1,'persona-0',1,0,1)",
-    [],
-  ]);
+  await later(["INSERT INTO chapel VALUES (1,'persona-0',1,0,1)", []]);
   await begin(CHAPEL);
   await later(ready);
   assert.deepEqual((await look()).grand, { [CHAPEL]: 1 });
