@@ -1114,6 +1114,7 @@ export function realm({
     },
     clockTag,
     commander: (t) => commander(t),
+    dries: (t) => larder.dries(t),
     fmt,
     going,
     guns: (t) => guns.hitch(t),
@@ -1126,6 +1127,7 @@ export function realm({
     muster: (t) => muster(t),
     now,
     pace,
+    pact: (user) => pacts.bond(user) === "pacto",
     party: (troops) => party(troops),
     /** What keeps me from fighting somebody, and whether it still does. */
     peace: (user) => {
@@ -3560,7 +3562,7 @@ export function realm({
       // Whoever rules a place may be somebody that nobody here may attack.
       const bond = pacts.bond(user, faction),
         ally = !!bond,
-        mate = pacts.helps(user, faction),
+        mate = pacts.helps(user, faction) || siege.called(id),
         succour = () =>
           relieved(id, "defender", "Mandar a defender", () => defend(x, y));
       const news = camp.scout(x, y, { ally, near: !at, sheltered, user });
@@ -3674,6 +3676,15 @@ export function realm({
         .join("")}</ul>
       <p>Todo pueblo tiene lugar para una chacra, un aserradero, una mina y una cantera. Cuando llegan los colonos se sortean seis lugares más y las tres zonas de las afueras, con estas chances.</p>${pits.prospect(x, y)}</section>`;
   }
+  /** Who defends a city that nobody rules. Somebody may have just fought them,
+   * and then whoever sees it knows who is left. */
+  function guard(city) {
+    const [, l, f, j, back] =
+        (country?.milicias ?? []).find(([c]) => c === city) ?? [],
+      left = l === undefined ? undefined : [l, f, j],
+      troops = left ?? [2, 3, 4].map((k) => rule(25, city, k));
+    return `<h3>La defienden</h3>${sum(troops) ? party(turmoil.steady(city, troops)) : "<p>Ahora, nadie.</p>"}${left ? `<p>Perdió gente peleando. ${back ? `Si no le cierran el cerco, su milicia se completa en ${clockTag(back)}` : "Con el cerco cerrado no le llega más gente."}</p>` : ""}`;
+  }
   function cityInfo(city, ruled) {
     const weight = rule(28, city),
       gift = rule(27, city);
@@ -3685,12 +3696,7 @@ export function realm({
       ${
         ruled
           ? ""
-          : `<h3>La defienden</h3>${party(
-              turmoil.steady(
-                city,
-                [2, 3, 4].map((k) => rule(25, city, k)),
-              ),
-            )}<p>Si la ${siege.open() ? "tomás" : "reclamás"} se te suman ${joins[0]} lanceros y ${joins[1]} fusileros, y te quedás con su galpón.</p>${reason(VOLUNTEERS)}`
+          : `${guard(city)}<p>Si la ${siege.open() ? "tomás" : "reclamás"} se te suman ${joins[0]} lanceros y ${joins[1]} fusileros, y te quedás con su galpón.</p>${reason(VOLUNTEERS)}`
       }`;
   }
   /** A row for each kind of soldier in a town, to say how many go. */
@@ -3724,6 +3730,7 @@ export function realm({
       (to || theirs) &&
       siege.errand({
         city: to?.city ?? theirs?.[3],
+        helps: pacts.helps(theirs?.[6], theirs?.[4]),
         id: to?.id ?? theirs?.[0],
         own: !!to,
         party: { allied, hero, mounts, troops: all },
@@ -4680,7 +4687,7 @@ export function realm({
     }
     // Travel time depends on who goes and where.
     if (
-      /^(t\d|u\d+|guns|hero|horses|partida|auxiliares|demas|tasajo|food|racion|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take|trato|cuanto|paga|parte|sitio|dura|vecino|entra)$/.test(
+      /^(t\d|u\d+|guns|hero|horses|partida|auxiliares|demas|tasajo|food|racion|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take|trato|cuanto|paga|parte|sitio|dura|vecino|entra|aliado)$/.test(
         name,
       )
     )

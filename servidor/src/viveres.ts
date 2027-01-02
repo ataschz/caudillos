@@ -13,7 +13,7 @@ import { position, remaining } from "./cruce-enganches";
 import { jerkyBack } from "./generos";
 import { rule } from "./motor";
 import type { March, Player, Post, Town } from "./mundo";
-import { appetite, leftover } from "./provisiones";
+import { appetite, leftover, salted } from "./provisiones";
 import { add, count, spared, tidy } from "./unidades";
 
 export interface Supplies {
@@ -208,7 +208,10 @@ export function deliverFood(w: World, cart: March, now: number) {
     cart.loot[0] -= given;
   }
   fed.trip.light = undefined;
-  fed.trip.food = left + given * (dried ? rule(639, 4) : 1);
+  const meat = dried ? given * rule(639, 4) : 0;
+  // What they had left first, which may be of both kinds.
+  fed.trip.dried = salted({ ...fed.trip, food: left }) + meat || undefined;
+  fed.trip.food = left + (meat || given);
   fed.trip.fedAt = now;
   w.save(fed);
   tell(
@@ -237,12 +240,14 @@ export function storeFood(post: Post, food = 0) {
 }
 
 // A host that asked for troops feeds them. Send their supplies back separately.
-export function spareFood({ food = 0, dried, offered }: March["trip"]) {
-  const count = dried ? jerkyBack(food) : Math.floor(food);
-  if (!offered && count > 0) {
+export function spareFood(trip: March["trip"]) {
+  const meat = salted(trip);
+  const bales = jerkyBack(meat);
+  const fresh = Math.floor((trip.food ?? 0) - meat);
+  if (!trip.offered && bales + fresh > 0) {
     return {
-      loot: [dried ? 0 : count, 0, 0, 0, 0] as March["loot"],
-      trip: { surplus: true, wares: dried ? bale(JERKY, count) : undefined },
+      loot: [fresh, 0, 0, 0, 0] as March["loot"],
+      trip: { surplus: true, wares: bales ? bale(JERKY, bales) : undefined },
     };
   }
 }

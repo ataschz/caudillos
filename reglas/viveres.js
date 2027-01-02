@@ -10,17 +10,20 @@ export function column(m) {
   );
 }
 
-// Inverse of the pack rule. Gun teams are busy pulling the guns.
-export function roomFor(
-  rule,
-  troops,
-  { each, mules = 0, dried = false },
-  left,
-) {
+// Inverse of the pack rule. Gun teams are busy pulling the guns. `dried` is how
+// much of what they have is dried meat, which weighs less, and then more of it
+// is what they are sent. They keep in their hands what weighs the most.
+export function roomFor(rule, troops, { each, mules = 0, dried = 0 }, left) {
   const free = Math.max(0, mules - (troops[4] ?? 0) * rule(313));
-  const carried =
-    each * rule(292) + free * rule(295) * (dried ? rule(639, 3) : 1);
-  return Math.max(0, Math.floor((carried - left) / (dried ? rule(639, 4) : 1)));
+  const meat = Math.min(dried, left),
+    fresh = left - meat,
+    hands = each * rule(292),
+    light = dried ? rule(639, 3) : 1;
+  const loaded =
+    Math.max(0, fresh - hands) +
+    Math.max(0, meat - Math.max(0, hands - fresh)) / light;
+  const more = Math.max(0, hands - left) + (free * rule(295) - loaded) * light;
+  return Math.max(0, Math.floor(more / (dried ? rule(639, 4) : 1)));
 }
 
 // A neighbouring road has to be on the same side of the river.

@@ -13,9 +13,9 @@ export interface Load {
   /** Riders of an allied nation who go with them. They are not among the
    * troops: see auxiliares.ts. */
   allied?: number;
-  /** What they take to eat is dried meat, counted as the food that it feeds
-   * like. Whatever is left goes back to the store as dried meat. */
-  dried?: boolean;
+  /** Of that food, what is dried meat, counted as the food that it feeds like.
+   * They eat it last, and what is left goes back to the store as it was. */
+  dried?: number;
   fedAt?: number;
   /** Food when they set out, or when they got there once they are in a battle.
    * Without it, their town feeds them wherever they are. */
@@ -28,6 +28,9 @@ export interface Load {
   mounts?: number;
   mules?: number;
 }
+
+/** What is still dried meat of the food that there is. */
+export const salted = ({ dried = 0, food = 0 }: Load) => Math.min(dried, food);
 
 const FOOT = 2;
 const RIDER = 4;

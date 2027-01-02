@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   besiege,
-  HOUR,
   march,
   nearly,
   open,
@@ -10,7 +9,7 @@ import {
   RICH,
   RUSH,
   rule,
-  sleep,
+  still,
   told,
   town,
 } from "./cerco.mjs";
@@ -112,16 +111,10 @@ test("A whole siege goes by the roads and the passes", async (t) => {
   );
   assert.ok(all.cercos[0].cerrado);
   // A chasqui looks for help across the river, and carts bring food.
-  for (let n = 0; n < 8; n++) {
-    await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
-    const { marches } = await ask(1);
-    await sleep(HOUR * 1.1);
-    const rider = marches.find((m) => m.carta);
-    if (rider) {
-      assert.ok(isByPass(rider.route), JSON.stringify(rider.route));
-      break;
-    }
-  }
+  const plea = { op: "cerco", que: "pedir", town: 2, user: "Persona2" };
+  const { marches } = await ask(1, plea);
+  const rider = marches.find((m) => m.carta);
+  assert.ok(isByPass(rider.route), JSON.stringify(rider.route));
   await until(2, (s) => told(s, "auxilio"), 60);
   const [{ id }] = all.cercos[0].camps;
   await ask(0, { camp: id, food: 500, op: "cerco", que: "vianda", town: 1 });
@@ -199,13 +192,7 @@ async function across(t) {
   assert.ok(pass && !rule(611, ...pass), "a pass that can be closed");
   /** The chasqui of the besieged goes through, whatever they say at the pass. */
   const plead = async () => {
-    for (let n = 0; n < 8; n++) {
-      await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
-      if ((await ask(1)).marches.some((m) => m.carta)) {
-        break;
-      }
-      await sleep(HOUR * 1.1);
-    }
+    await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
     await world.until(2, (s) => told(s, "auxilio"), 90);
   };
   /** And nobody stops those who go home. */
@@ -224,7 +211,7 @@ async function across(t) {
       (s) => s.cercos[0]?.camps.length,
       90
     );
-    await world.edit("UPDATE campamento SET food=1000000");
+    await world.edit("UPDATE campamento SET food=1000000", still(2, 90));
     return cercos[0].camps[0].id;
   };
   /** More soldiers and food for them. */

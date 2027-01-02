@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { besiege, HOUR, march, open, RICH, told, town } from "./cerco.mjs";
+import {
+  besiege,
+  HOUR,
+  march,
+  open,
+  RICH,
+  reply,
+  told,
+  town,
+} from "./cerco.mjs";
 
 // What both sides of a siege can talk. See servidor/src/parlamento.ts.
 
@@ -40,14 +49,14 @@ test("A besieged caudillo and whoever is outside come to terms", async (t) => {
   // One every three hours, and they say no in the meantime.
   await ask(0, offer(id, 0.4, 14), "Ya hiciste una oferta");
   await ask(0, { camp: id, op: "cerco", que: "aceptar" }, "ya no está");
-  await ask(1, { camp: id, op: "cerco", que: "rechazar" });
+  await reply(ask, 1, id, "rechazar");
   assert.ok(told(await ask(0), "rechazo"));
   // The other side answers with its own.
   await ask(1, offer(id, 0.2, 7, [0, 300, 0, 0, 0]));
   const mine = await ask(0);
   const before = mine.towns[0].res[1];
   const closed = Date.now();
-  await ask(0, { camp: id, op: "cerco", que: "aceptar" });
+  await reply(ask, 0, id);
   theirs = await ask(1);
   assert.deepEqual(theirs.cercos, []);
   const deal = told(theirs, "acuerdo");
@@ -82,7 +91,7 @@ test("Words do not look after a town, and what is spent in it does", async (t) =
   await ask(1, { op: "cerco", que: "consigna", sally: true, town: 2 });
   await ask(0, offer(id, 0, 5, [0, 300, 0, 0, 0]));
   assert.equal(await tended(), before);
-  await ask(1, { camp: id, op: "cerco", que: "aceptar" });
+  await reply(ask, 1, id);
   const after = await tended();
   assert.ok(after > (before ?? 0), `${before} ${after}`);
 });

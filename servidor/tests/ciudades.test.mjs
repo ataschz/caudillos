@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it as test } from "node:test";
-import { past, rules, seat } from "./past.mjs";
+import { past, revised, rules, seat } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -296,6 +296,28 @@ describe("The cities", { concurrency: 4 }, () => {
       [winner.ciudades[0].stage, winner.ciudades[0].until],
       [ON, now + DAY]
     );
+  });
+
+  test("All the food of whoever takes a city goes in, if there is room or not", async (t) => {
+    const food = 60_000;
+    const { ask, reopen } = await open(t, {
+      bindings: revised(1),
+      ruler: 1,
+      troops: [1, 0, 0, 0],
+    });
+    const order = { hero: false, kind: "ataque", op: "marchar", play: false };
+    const troops = [60, 40, 20];
+    await ask(0, { ...order, town: 1, troops, x: X, y: Y });
+    await reopen(
+      arrive(),
+      `UPDATE march SET trip=json_set(trip,'$.food',${food},'$.light',null)`
+    );
+    const city = at(await ask(0), 4);
+    assert.ok(city, "they took it");
+    // They ate some of it on the way.
+    const room = rule(4, city.levels[5]);
+    assert.ok(room < food / 2, `${room}`);
+    assert.ok(city.res[0] > food * 0.9, `${city.res[0]}`);
   });
 
   test("Whoever gets to a city that is being lost goes back whole", async (t) => {
