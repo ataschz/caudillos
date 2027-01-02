@@ -2,20 +2,9 @@
 // words, says the times of another world and brings what has begun since.
 import { search } from "../src/hojas.js";
 import { hits } from "../src/indice.js";
+import { dayIn, due } from "./dias.js";
 
-const DAY = 86_400_000,
-  KEY = "caudillos-cartilla-mundo";
-/** The day of the season that a world goes through, as its own calendar says:
- * `long` days at its pace, and `rest` more before the next one. */
-export function dayIn({ long, pace, rest, since }, now = Date.now()) {
-  const turn = long / pace + rest,
-    gone = (now - since) / DAY;
-  return gone < 0 ? 0 : (gone % turn) * pace;
-}
-/** Of a list of [day, file], the one for today. */
-export const due = (list, day) =>
-  list.filter(([from]) => from <= day).at(-1)?.[1];
-
+const KEY = "caudillos-cartilla-mundo";
 function read() {
   const root = document.querySelector(".hojas"),
     leaf = root.querySelector(".lectura"),

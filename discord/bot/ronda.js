@@ -2,6 +2,7 @@
 // for each. It remembers what it needs in `sql`, so a round that is cut short is
 // taken up by the next one without saying anything twice.
 import { FORUMS, GUILD, KNOWN } from "../plan.js";
+import { sheets, signed } from "./cartilla.js";
 import {
   CAP,
   MODEL,
@@ -10,6 +11,7 @@ import {
   guess,
   request,
   think,
+  topic,
 } from "./pensar.js";
 
 const MINUTE = 60_000;
@@ -72,13 +74,16 @@ export const isFor = (m, me) =>
  * @param {(work: () => void) => void} with.atomic  all of it or nothing
  * @param {Function} with.ask    Discord, without waiting when it says to
  * @param {Function} with.run    the model
- * @param {string}   with.guide
+ * @param {Function} with.find   the pages of the Cartilla about a question, from
+ *   library(), which has to outlive the round so that it is not read each time
+ * @param {string}   with.guide  guia.md, for what the Cartilla does not tell
  */
 export async function round({
   sql,
   atomic,
   ask,
   run,
+  find,
   guide,
   model = MODEL,
   cap = CAP,
@@ -237,12 +242,21 @@ export async function round({
     const place = thread
       ? `#${parent}, hilo "${thread.name}"`
       : `#${names[m.canal]}`;
+    messages.reverse();
+    const tried = () =>
+      sql("UPDATE mencion SET veces=veces+1 WHERE id=?", m.id);
+    const { asked, before } = topic({ messages, me, title: thread?.name });
+    const found = await find(asked, before).catch((cause) => {
+      tried();
+      throw cause;
+    });
     const input = request(
       model,
       guide,
+      sheets(found),
       briefing({
         place,
-        messages: messages.reverse(),
+        messages,
         me,
         names,
         now: clock(),
@@ -253,7 +267,7 @@ export async function round({
     const most = guess(model, input);
     if (!reserve(day, most)) return closed(m.quien, day);
     // Counted before asking: if the round dies here, it does not ask forever.
-    sql("UPDATE mencion SET veces=veces+1 WHERE id=?", m.id);
+    tried();
     let said;
     try {
       const { neurons, read } = await think(run, model, input);
@@ -269,7 +283,8 @@ export async function round({
       throw cause;
     }
     if (!said.answers) return null;
-    const answer = clean(said.text, { names });
+    const page = said.knows ? said.page : "";
+    const answer = signed(clean(said.text, { names }), page, found.pages);
     if (!answer || said.knows) return answer;
     if (forum) return `${answer} ${SAY.stays}`;
     const noted = await note(m, said.question || said.text);
