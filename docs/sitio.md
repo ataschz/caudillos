@@ -134,6 +134,10 @@ Una orden que se niega tampoco cuenta lo que no se ve: contra un pueblo del que 
 
 La tropa que va a un sitio es una columna como cualquier otra: se le puede salir al cruce, y si gana sigue a hacer lo que le mandaron. También a las carretas con comida para un campamento. Quien pierde un pueblo pierde la guardia de chasquis que tenía ahí, y quien entra la prende de nuevo si quiere. El pedido de ayuda lo puede detener el cerco al salir y, después, la guardia de cualquiera por donde pase.
 
+## Los pasos con dueño
+
+Un [paso](pasos.md) que tiene dueño vale para el sitio como para cualquier viaje: libre, se cruza; con peaje, se paga; cerrado, los refuerzos y la comida buscan otro camino o se vuelven enteros, y el campamento sigue donde estaba. Quien lo fuerza y gana sigue a sitiar. **El chasqui que pide ayuda y los que vuelven a casa pasan siempre,** así que cerrar un paso no deja a nadie sin poder volver.
+
 ## Cuando termina la guerra
 
 Después de Caseros nadie ataca a nadie: no se empieza ningún sitio y los que había se levantan, también los de las ciudades sin dueño. La tropa vuelve con lo que llevaba.
@@ -171,7 +175,7 @@ Eso es un techo y no un pronóstico: la cuenta no tiene ayudas, salidas, tratos 
 - [servidor/tests/conquista.test.mjs](../servidor/tests/conquista.test.mjs): quedar afuera, el pueblo libre, el reparto, la capital y los pueblos que van y vienen.
 - [servidor/tests/ciudad-sitiada.test.mjs](../servidor/tests/ciudad-sitiada.test.mjs): las ciudades, los amigos, los chasquis y las carretas.
 - [servidor/tests/pueblo-libre.test.mjs](../servidor/tests/pueblo-libre.test.mjs): el saqueo, la ruina y las cuentas que se borran.
-- [servidor/tests/sitio-caminos.test.mjs](../servidor/tests/sitio-caminos.test.mjs): un sitio entero con un río en el medio.
+- [servidor/tests/sitio-caminos.test.mjs](../servidor/tests/sitio-caminos.test.mjs): un sitio entero con un río en el medio, y con el paso libre, con peaje, cerrado y a la fuerza.
 - [servidor/tests/sitio-cruce.test.mjs](../servidor/tests/sitio-cruce.test.mjs): la tropa que pelea en el camino, la guardia de un pueblo que cae y el fin de la temporada.
 - [servidor/tests/sitio-tratos.test.mjs](../servidor/tests/sitio-tratos.test.mjs): pagos con tope, pactos, treguas, protección y lo que ve cada uno.
 - [servidor/tests/sitio-firme.test.mjs](../servidor/tests/sitio-firme.test.mjs): las órdenes, las peleas en espera, el plazo, las metrópolis, los géneros y las obras mayores.
