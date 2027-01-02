@@ -14,7 +14,7 @@ const METROPOLIS: [u64; 14] = [1,4,5,7,8,12,14,15,16,17,18,19,22,31]
 const GATES: f64 = 10.0
 /// What is left of the strength of whoever forces a pass when nobody leads.
 /// Measured with the battles between lieutenants: see docs/pasos.md.
-const MIDSTREAM: f64 = 0.8
+const MIDSTREAM: f64 = 0.9
 
 /// Whether the pass on a cell is one of those that are never closed.
 fn open_gate(x: f64, y: f64) -> bool {
@@ -38,11 +38,11 @@ fn crossing(x: f64, y: f64) -> f64 {
     (if timbered(x,y) { 70.0 } else { 30.0 })+banks(0.0)+640.0
 }
 fn midstream(w: [f64]) -> bool { ground_of(w)/640%2 == 1 }
-/// The same place in the line for whoever is crossing: by turns on one bank and
-/// on the other, next to the bridge.
+/// The same place in the line for whoever is crossing: by turns next to the
+/// bridge, on the other bank, and well behind, still to cross.
 fn astream(slot: u64, a: f64, col: f64) -> (f64, f64) {
-    let x: f64 = if slot%2 == 0 { 9.0 } else { -9.0 }
-    (x+0.68*a+0.733*col*0.98,14.0-0.733*a+0.68*col*0.98)
+    let (x,z): (f64, f64) = if slot%2 == 0 { (9.0,14.0) } else { (-20.0,18.0) }
+    (x+0.68*a+0.733*col*0.98,z-0.733*a+0.68*col*0.98)
 }
 
 fn holding(op: u32, a: f64, b: f64) -> f64 {
@@ -76,4 +76,28 @@ test "For a pass they fight by the river, and the attacker is half across" {
         if kind == 4 { assert crossing(x,y) < 640.0 }
     }
     assert seen > 200
+}
+test "Half of whoever forces a pass begins on the other bank, and it costs" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    for side in 0..2u64 { aux[IDS+1+side*6] = 2.0; aux[IDS+4+side*6] = 20.0 }
+    for forced in 0..2u64 {
+        aux[IDS] = if forced == 1 { 1150.0 } else { 510.0 }
+        deploy(mut w,aux)
+        let over: [u64; 2] = [0,0]
+        let i: u64 = 32
+        while i < w[0].to_u64() {
+            if w[i] > 1.0 && w[i] <= 4.0 && w[i+2] > 3.0 { over[w[i+1].to_u64()] += 1 }
+            i += 24
+        }
+        assert over[1] == 20 && over[0] == (if forced == 1 { 10u64 } else { 0u64 })
+        // With everything equal and no luck either way, forcing it does not win.
+        for more in 0..2u64 {
+            aux[IDS+4] = if more == 1 { 30.0 } else { 20.0 }
+            let won = reckon(mut aux,0.5,0.5,0.5)
+            assert more == 0 || won == 1.0
+            assert forced == 0 || more == 1 || won == 0.0
+        }
+        aux[IDS+4] = 20.0
+    }
 }
