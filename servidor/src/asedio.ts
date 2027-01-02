@@ -256,7 +256,7 @@ export class Asedio {
     const town = m["townAt"](x, y);
     const isSeen = m["spot"](player, x, y, now) === "live";
     if (!m["isOpen"](now)) {
-      m.refuse("Todavía no se puede sitiar. Falta que abra la revisión.");
+      m.refuse("Todavía no se puede sitiar a nadie en este mundo.");
     }
     if (errand.hace === "romper") {
       if (!town || (isSeen && !this.isBesieged(town.id))) {
@@ -755,7 +755,8 @@ export class Asedio {
   feed(camp: Camp, now: number, forage = 0) {
     const world = (Math.max(0, now - camp.at) * this.haste) / HOUR;
     camp.at = Math.max(camp.at, now);
-    const each = appetite(camp.troops, camp.trip) - forage;
+    // What they gather is eaten there, and nobody takes the rest home.
+    const each = Math.max(0, appetite(camp.troops, camp.trip) - forage);
     const rest = camp.food - each * world;
     camp.food = Math.max(0, rest);
     if (rest < 0 && world > 0) {
@@ -997,8 +998,11 @@ export class Asedio {
       const least = Math.min(before, bottom);
       town.mood = { ...mood, value: Math.max(least, value) };
     }
-    if (closed !== state.closed) {
-      state.closed = closed;
+    const isNews = closed !== (state.paused ?? state.closed);
+    state.closed = closed;
+    state.paused = undefined;
+    this.m["stalls"] = undefined;
+    if (isNews) {
       this.toll(town, camps, closed, now);
     }
     this.batter(siege, town, guns, hours);
@@ -1038,7 +1042,6 @@ export class Asedio {
       this.tell(owner, now, que, town, { side: 0 });
     }
     this.tell(town.owner, now, que, town, { side: 1 });
-    this.m["stalls"] = undefined;
     if (closed) {
       this.m["note"]("sitio:cerrado", now);
       this.ring(

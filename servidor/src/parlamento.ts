@@ -4,7 +4,7 @@ import type { Asedio } from "./asedio";
 import { vicesOf } from "./lealtad";
 import { rule } from "./motor";
 import type { Goods, Mundo, Player, Town } from "./mundo";
-import { type Letter, readShare } from "./pactos";
+import type { Letter } from "./pactos";
 import { appetite } from "./provisiones";
 import {
   type Camp,
@@ -199,8 +199,9 @@ export class Parley {
 
   private readDeal({ dias, pago, parte }: Record<string, unknown>): Deal {
     const { refuse } = this.m;
-    const share = readShare(parte);
-    if (share === undefined) {
+    const share = Number(parte ?? 0);
+    // By tenths, up to the most that a tribute may take.
+    if (!natural(share * 10, rule(534) * 10)) {
       return refuse("Elegí qué parte de la producción, hasta la mitad.");
     }
     if (!(natural(dias, number(DAYS)) && dias > 0)) {
@@ -609,6 +610,31 @@ export class Parley {
       vicios: isMine && home ? vicesOf(home) : undefined,
       viveres: isMine ? { come: each, campo: forage, food } : undefined,
     };
+  }
+
+  /** What somebody agreed on to end a siege, as long as it lasts. */
+  deals(player: Player, now: number) {
+    const { tributes } = this.m["embassy"];
+    return this.siege.book
+      .trucesOf(player.id, now)
+      .flatMap(({ until, who }) => {
+        const other = this.m["player"](who);
+        const paid = tributes.between(player.id, who, YIELDED);
+        return other
+          ? [
+              {
+                faction: other.leader.faction,
+                tributo: paid && {
+                  dio: paid.took.map(Math.floor),
+                  pago: paid.payer === player.id,
+                  parte: paid.share,
+                },
+                until,
+                user: other.user,
+              },
+            ]
+          : [];
+      });
   }
 
   /** Every siege and every town on its own, for the map of whoever sees them:

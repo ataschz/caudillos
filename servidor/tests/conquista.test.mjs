@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  besiege,
+  FEED,
+  march,
+  nearly,
+  open,
+  PLACES,
+  RICH,
+  told,
+  town,
+} from "./cerco.mjs";
+import { landFor } from "./past.mjs";
+
+// Who keeps a town that rose, and what becomes of whoever lost it. See
+// servidor/src/conquista.ts.
+
+const count = (troops) => troops[0] + troops[1] + troops[2];
+const risen = (s) => s.cercos[0]?.etapa === "alzado";
+
+test("The last town is lost, and its caudillo begins again far away", async (t) => {
+  const { ask, camp, until } = await open(t, {
+    rows: [
+      town(1, 0, [300, 20, 0, 0], RICH),
+      town(2, 1, [30, 0, 0, 0], RICH),
+      town(3, 2, [30, 0, 0, 0], RICH),
+    ],
+  });
+  await camp(0, besiege(2, [200, 0, 0]), nearly(2, 30));
+  // With nowhere else to go, its soldiers wait outside.
+  let theirs = await until(1, risen, 60);
+  const out = theirs.cercos[0].camps.find((c) => c.mio);
+  assert.ok(out.afuera && count(out.troops) > 0, JSON.stringify(out));
+  theirs = await until(1, (s) => told(s, "afuera"), 40);
+  assert.deepEqual(theirs.towns, []);
+  assert.ok(theirs.fuera, "the page knows that they are out");
+  const lost = { x: PLACES[1][0], y: PLACES[1][1] };
+  // Like somebody who begins: with a place of their own, and protected.
+  await ask(1, { name: "Volver", op: "fundacion", province: landFor(3) });
+  const again = await ask(1);
+  const [home] = again.towns;
+  assert.equal(again.fuera, undefined);
+  assert.ok(Math.hypot(home.x - lost.x, home.y - lost.y) >= 30);
+  assert.ok(Math.hypot(home.x - PLACES[0][0], home.y - PLACES[0][1]) >= 30);
+  assert.ok(again.shield > Date.now(), "a shield");
+  const mine = await ask(0);
+  assert.deepEqual(
+    mine.towns.map((x) => x.id),
+    [1, 2]
+  );
+});
+
+test("Nobody can pay to go in, and the town is on its own", async (t) => {
+  const { ask, camp, until } = await open(t, {
+    rows: [
+      town(1, 0, [200, 20, 0, 0], RICH),
+      town(2, 1, [30, 0, 0, 0], RICH),
+      town(3, 1, [30, 0, 0, 0], RICH),
+      town(4, 2, [300, 300, 0, 0], RICH),
+    ],
+  });
+  await camp(
+    0,
+    besiege(2, [170, 0, 0]),
+    nearly(2, 30),
+    // They have nothing left to give to its people.
+    "UPDATE town SET res='[0,0,0,0,0]', levels=json_set(levels,'$[1]',0,'$[2]',0,'$[3]',0,'$[4]',0) WHERE id=1"
+  );
+  const mine = await until(0, (s) => told(s, "falta"), 40);
+  assert.equal(told(mine, "falta").short, "obsequio");
+  assert.equal(mine.towns.length, 1);
+  const theirs = await ask(1);
+  assert.ok(told(theirs, "suelto"));
+  assert.deepEqual(
+    theirs.towns.map((x) => x.id),
+    [3]
+  );
+  // Whoever comes with a present and a garrison keeps it.
+  await ask(
+    2,
+    { ...march(2, [12, 0, 0]), sitio: { hace: "tomar" }, town: 4 },
+    "al menos"
+  );
+  await ask(2, { ...march(2, [250, 0, 0]), sitio: { hace: "tomar" }, town: 4 });
+  const taken = await until(2, (s) => s.towns.length === 2, 40);
+  assert.ok(told(taken, "tomado"));
+});
+
+test("Two besiege together, and one lets the other have the town", async (t) => {
+  const { ask, camp, edit, until } = await open(t, {
+    rows: [
+      town(1, 0, [200, 20, 0, 0], RICH),
+      town(2, 1, [30, 0, 0, 0], RICH),
+      town(3, 1, [30, 0, 0, 0], RICH),
+      town(4, 2, [300, 300, 0, 0], RICH),
+    ],
+  });
+  await camp(0, besiege(2, [170, 0, 0]));
+  await ask(2, { ...besiege(2, [100, 0, 0]), town: 4 });
+  const waiting = await until(0, (s) => s.cercos[0].camps.length === 2, 20);
+  const other = waiting.cercos[0].camps.find((c) => !c.mio);
+  assert.ok(other.espera > Date.now());
+  assert.ok(told(waiting, "quiere"));
+  await ask(2, { camp: other.id, op: "cerco", que: "asaltar" }, "esperan");
+  await ask(0, { camp: other.id, op: "cerco", que: "aliar" });
+  assert.equal((await ask(0)).pactos.vigentes.length, 1);
+  assert.ok(!(await ask(2)).cercos[0].camps.find((c) => c.mio).espera);
+  await edit(FEED, nearly(2, 30));
+  const mine = await until(0, risen, 60);
+  assert.ok(mine);
+  await until(0, (s) => s.cercos[0]?.reparto, 40);
+  const [{ camps }] = (await ask(0)).cercos;
+  await ask(0, {
+    camp: camps.find((c) => c.mio).id,
+    op: "cerco",
+    que: "levantar",
+  });
+  const taken = await until(2, (s) => s.towns.length === 2, 10);
+  assert.ok(told(taken, "sefue") && told(taken, "tomado"));
+});
+
+test("A caudillo moves the capital to where they are, once a week", async (t) => {
+  const { ask, edit } = await open(t, {
+    rows: [
+      town(1, 0, [60, 0, 0, 0], RICH),
+      town(2, 0, [60, 0, 0, 0], RICH),
+      town(3, 0, [60, 0, 0, 0], RICH),
+    ],
+  });
+  await edit(
+    "INSERT INTO raiz (town,origin,rank,step,hungry,at) VALUES (2,1,1,99,0,0),(3,1,2,99,0,0)"
+  );
+  const before = await ask(0);
+  assert.equal(before.capital.town, 1);
+  await ask(0, { op: "capital", town: 1 }, "ya es tu capital");
+  await ask(0, { op: "capital", town: 2 }, "tiene que estar ahí");
+  await edit("UPDATE player SET home=2");
+  await ask(0, { op: "capital", town: 2 });
+  const after = await ask(0);
+  assert.equal(after.capital.town, 2);
+  assert.ok(after.capital.desde > Date.now());
+  const shares = after.towns.map((x) => x.raiz?.share ?? 1);
+  assert.equal(shares[1], 1);
+  assert.ok(shares[0] < 1 && shares[2] < 1, JSON.stringify(shares));
+  await edit("UPDATE player SET home=3");
+  await ask(0, { op: "capital", town: 3 }, "hace poco");
+});

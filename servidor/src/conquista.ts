@@ -502,14 +502,31 @@ export class Conquest {
     m["note"]("sitio:afuera", now);
   }
 
+  /** Since when somebody has no town left, and who took the last one. */
+  out(owner: string) {
+    const out = this.siege.book.exile(owner);
+    return out && { desde: out.at, user: this.siege.nameOf(out.rival) };
+  }
+
+  /** Looks for a place where somebody may begin, away from whoever threw them
+   * out, if anybody did. */
+  farOff<T>(owner: string, look: () => T): T {
+    this.m.banned = this.forbidden(owner);
+    try {
+      return look();
+    } finally {
+      this.m.banned = undefined;
+    }
+  }
+
   /** Places close to whoever threw somebody out, where they may not begin. */
-  forbidden(owner: string) {
+  private forbidden(owner: string) {
     const out = this.siege.book.exile(owner);
     if (!out) {
       return;
     }
     const far = number(EXILE);
-    const places = [out, ...this.m["townsOf"](out.foe)];
+    const places = [out, ...this.m["townsOf"](out.rival)];
     return (x: number, y: number) =>
       places.some((p) => Math.hypot(p.x - x, p.y - y) < far);
   }

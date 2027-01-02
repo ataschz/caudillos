@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS campamento (id INTEGER PRIMARY KEY AUTOINCREMENT, tow
 CREATE TABLE IF NOT EXISTS consigna (town INTEGER PRIMARY KEY, sally INTEGER NOT NULL, aside INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS tregua (a TEXT NOT NULL, b TEXT NOT NULL, until INTEGER NOT NULL, PRIMARY KEY (a, b));
 CREATE TABLE IF NOT EXISTS capital (owner TEXT PRIMARY KEY, at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS afuera (owner TEXT PRIMARY KEY, foe TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS afuera (owner TEXT PRIMARY KEY, rival TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS traspaso (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, name TEXT NOT NULL, loser TEXT, winner TEXT, at INTEGER NOT NULL);`;
 
 /** The numbers of rule 550, by their place in it. */
@@ -59,13 +59,15 @@ export interface Siege {
     /** What they count for, and what the circle needs. */
     force: number;
     need: number;
+    /** While they fight outside: whether it was closed before. */
+    paused?: boolean;
     /** When somebody last looked. */
     seen?: number;
     /** Whether several have to agree on who goes in. */
     shared?: boolean;
     /** What its people were already told: 50, 25 or that it was closed. */
     told: (number | string)[];
-    /** Milliseconds that guns have been on the ditch. */
+    /** Hours that guns have been on the ditch. */
     worn: number;
   };
   town: number;
@@ -333,6 +335,15 @@ export class Sieges {
     return until > now ? until : 0;
   }
 
+  /** With whom somebody has one, and until when. */
+  trucesOf(owner: string, now: number) {
+    return [...this.truces()].flatMap(([pair, until]) => {
+      const both = pair.split(" ");
+      const who = both.find((id) => id !== owner);
+      return until > now && who && both.includes(owner) ? [{ until, who }] : [];
+    });
+  }
+
   // Who had each town ---------------------------------------------------------------
 
   handovers() {
@@ -381,7 +392,7 @@ export class Sieges {
 
   /** Who took the last town of somebody, and where it was. */
   exile(owner: string) {
-    return this.host.rows<{ at: number; foe: string; x: number; y: number }>(
+    return this.host.rows<{ at: number; rival: string; x: number; y: number }>(
       "SELECT * FROM afuera WHERE owner=?",
       owner
     )[0];
@@ -389,7 +400,7 @@ export class Sieges {
 
   banish(owner: string, foe: string, x: number, y: number, now: number) {
     this.host.write(
-      "INSERT OR REPLACE INTO afuera (owner,foe,x,y,at) VALUES (?,?,?,?,?)",
+      "INSERT OR REPLACE INTO afuera (owner,rival,x,y,at) VALUES (?,?,?,?,?)",
       owner,
       foe,
       x,

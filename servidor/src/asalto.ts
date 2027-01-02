@@ -431,6 +431,7 @@ export class Assaults {
       closed: false,
       cover: 0,
       forage: 0,
+      paused: siege.state.paused ?? siege.state.closed,
     };
     book.keep({ ...siege, state });
     this.m["stalls"] = undefined;

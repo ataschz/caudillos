@@ -3701,9 +3701,9 @@ export class Mundo {
       refuse("Ya tenés un asentamiento.");
     }
     const name = readName(order.name);
-    this.banned = this.sieges.conquest.forbidden(player.id);
-    const [x, y] = this.firstPlace(player, order, now, host);
-    this.banned = undefined;
+    const [x, y] = this.sieges.conquest.farOff(player.id, () =>
+      this.firstPlace(player, order, now, host)
+    );
     const { id } = this.found(player.id, name, x, y, { first: true, now });
     this.sieges.book.admit(player.id);
     this.report(player.id, now, { kind: "llegada", place: name, troops: BAND });
@@ -14040,6 +14040,8 @@ export class Mundo {
             desde: this.sieges.conquest.movesAt(player.id, now) || undefined,
             town: this.sieges.conquest.capitalOf(player.id)?.id,
           },
+          fuera: this.sieges.conquest.out(player.id),
+          acuerdos: this.sieges.parley.deals(player, now),
           cercos: this.sieges.parley.view(player, now),
           pactos: this.embassy.view(player, now, all),
           revision: { abre: opensAt(this.env, now), desde: began },
