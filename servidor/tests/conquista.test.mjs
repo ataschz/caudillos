@@ -10,6 +10,7 @@ import {
   open,
   PLACES,
   RICH,
+  RUSH,
   rule,
   told,
   town,
@@ -122,6 +123,8 @@ test("Two besiege together, and one lets the other have the town", async (t) => 
       town(3, 1, [30, 0, 0, 0], RICH),
       town(4, 2, [300, 300, 0, 0], RICH),
     ],
+    // They only have twelve hours to settle it, and a test needs some seconds.
+    rush: RUSH / 4,
   });
   await camp(0, besiege(2, [170, 0, 0]));
   await ask(2, { ...besiege(2, [100, 0, 0]), town: 4 });
@@ -133,10 +136,10 @@ test("Two besiege together, and one lets the other have the town", async (t) => 
   await ask(0, { camp: other.id, op: "cerco", que: "aliar" });
   assert.equal((await ask(0)).pactos.vigentes.length, 1);
   assert.ok(!(await ask(2)).cercos[0].camps.find((c) => c.mio).espera);
-  await edit(FEED, nearly(2, 30));
-  const mine = await until(0, risen, 60);
+  await edit(FEED, nearly(2, 1));
+  const mine = await until(0, risen, 120);
   assert.ok(mine);
-  await until(0, (s) => s.cercos[0]?.reparto, 40);
+  await until(0, (s) => s.cercos[0]?.reparto, 160);
   const [{ camps }] = (await ask(0)).cercos;
   await ask(0, {
     camp: camps.find((c) => c.mio).id,

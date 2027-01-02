@@ -5,11 +5,11 @@ import {
   besiege,
   HOUR,
   march,
-  nearly,
   open,
   RICH,
   rule,
   sleep,
+  still,
   told,
   town,
 } from "./cerco.mjs";
@@ -94,8 +94,8 @@ test("A camp eats the dried meat that it took before anybody leaves", async (t) 
     "UPDATE campamento SET food=0, at=?, trip=json_set(trip,'$.wares',json(?))",
     [Date.now(), JSON.stringify(bale(JERKY, many))],
   ];
-  await camp(0, besiege(2, [180, 0, 0]), nearly(2, 90));
-  await edit(load(5000), nearly(2, 90));
+  await camp(0, besiege(2, [180, 0, 0]), still(2, 90));
+  await edit(load(5000), still(2, 90));
   await sleep(6 * HOUR);
   const fed = mine(await ask(0));
   const eaten = 5000 - fed.loot[5 + 2 + JERKY];
@@ -103,7 +103,7 @@ test("A camp eats the dried meat that it took before anybody leaves", async (t) 
   assert.ok(fed.viveres.food > 0 && fed.viveres.food < 5000 * FILLING);
   assert.ok(eaten > 0, JSON.stringify(fed.loot));
   // Only once there is none of it do they begin to leave.
-  await edit(load(1), nearly(2, 90));
+  await edit(load(1), still(2, 90));
   const hungry = await until(0, (s) => told(s, "hambre"));
   assert.ok(!hungry.cercos.length || mine(hungry).viveres.food === 0);
 });
@@ -112,7 +112,7 @@ test("A town with dried meat is not hungry", async (t) => {
   const { ask, camp, edit, peek } = await open(t, {
     rows: [town(1, 0, [300, 0, 0, 0], RICH), town(2, 1, [60, 0, 0, 0], RICH)],
   });
-  await camp(0, besiege(2, [280, 0, 0]), nearly(2, 90));
+  await camp(0, besiege(2, [280, 0, 0]), still(2, 90));
   const empty = "UPDATE town SET res=json_set(res,'$[0]',0) WHERE id=2";
   const falls = async () => {
     await ask(1);
@@ -125,9 +125,9 @@ test("A town with dried meat is not hungry", async (t) => {
     await sleep(HOUR * 1.5);
     return now();
   };
-  await edit(stock(2, bale(JERKY, 48_000)), empty, nearly(2, 90));
+  await edit(stock(2, bale(JERKY, 48_000)), empty, still(2, 90));
   const fed = await falls();
-  await edit(stock(2, noWares()), empty, nearly(2, 90));
+  await edit(stock(2, noWares()), empty, still(2, 90));
   const hungry = await falls();
   assert.ok(fed > 0);
   assert.ok(Math.abs(hungry / fed - 2) < 0.01, `${hungry} ${fed}`);
@@ -137,14 +137,14 @@ test("What a camp took is worth there what it is to any town", async (t) => {
   const { ask, camp, edit } = await open(t, {
     rows: [town(1, 0, [200, 0, 0, 0], RICH), town(2, 1, [30, 0, 0, 0], RICH)],
   });
-  await camp(0, besiege(2, [180, 0, 0]), nearly(2, 90));
+  await camp(0, besiege(2, [180, 0, 0]), still(2, 90));
   const vices = async (wares) => {
     await edit(
       [
         "UPDATE campamento SET trip=json_set(trip,'$.wares',json(?))",
         [JSON.stringify(wares)],
       ],
-      nearly(2, 90)
+      still(2, 90)
     );
     return mine(await ask(0)).vicios;
   };
@@ -161,7 +161,7 @@ test("Whoever goes for a circle turns back without enough to eat", async (t) => 
       town(5, 2, [200, 0, 0, 0], RICH),
     ],
   });
-  await camp(0, besiege(2, [180, 0, 0]), nearly(2, 90));
+  await camp(0, besiege(2, [180, 0, 0]), still(2, 90));
   const sent = await ask(2, {
     ...march(2, [150, 0, 0]),
     demas: true,
@@ -181,7 +181,7 @@ test("Whoever goes for a circle turns back without enough to eat", async (t) => 
         JSON.stringify({ at: now + 1000, x: besiege(2).x, y: besiege(2).y }),
       ],
     ],
-    nearly(2, 90)
+    still(2, 90)
   );
   const back = await until(2, (s) =>
     s.reports.some((r) => r.kind === "sinviveres")

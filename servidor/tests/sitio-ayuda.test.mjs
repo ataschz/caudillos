@@ -4,11 +4,11 @@ import {
   besiege,
   HOUR,
   march,
-  nearly,
   open,
   PLACES,
   RICH,
   sleep,
+  still,
   told,
   town,
 } from "./cerco.mjs";
@@ -80,7 +80,7 @@ test("Those inside see how many camp there, and a mangrullo what they are", asyn
 
 test("A proposal that leaves a closed town may be read by those outside", async (t) => {
   const { ask, camp, edit } = await open(t, { rows: THREE });
-  await camp(0, besiege(2, [250, 0, 0]), nearly(2, 60));
+  await camp(0, besiege(2, [250, 0, 0]), still(2, 60));
   const propose = {
     op: "pactar",
     parte: 0,
@@ -95,7 +95,7 @@ test("A proposal that leaves a closed town may be read by those outside", async 
       await edit(
         "DELETE FROM propuesta",
         "DELETE FROM march WHERE owner='persona-1'",
-        nearly(2, 60)
+        still(2, 60)
       );
     }
     state = await ask(1, propose);

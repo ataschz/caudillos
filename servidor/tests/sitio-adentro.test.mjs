@@ -4,12 +4,12 @@ import { PUB, STALLS } from "../../reglas/negocios.js";
 import {
   besiege,
   HOUR,
-  nearly,
   open,
   PLACES,
   RICH,
   rule,
   sleep,
+  still,
   told,
   town,
 } from "./cerco.mjs";
@@ -46,7 +46,7 @@ test("A closed town gathers nothing, and still has to pay for itself", async (t)
   const ours = async (n) => (await ask(n)).towns[0];
   const [before, home] = [await ours(1), await ours(0)];
   assert.ok(before.rates.every((n) => n > 0));
-  await camp(0, besiege(2, [300, 0, 0]), nearly(2, 90));
+  await camp(0, besiege(2, [300, 0, 0]), still(2, 90));
   const after = await ours(1);
   // It eats, burns wood and pays its soldiers, and nothing comes in.
   assert.deepEqual(after.gives, [0, 0, 0, 0, 0]);
@@ -68,7 +68,7 @@ test("The cabildo does not offer people to a town under siege", async (t) => {
   const roomy = `UPDATE town SET people=100, folk='[]', barred=${Date.now() + 9e9} WHERE id=2`;
   await edit(about, roomy);
   assert.equal((await ask(1)).cabildo.kind, FAMILIES);
-  await camp(0, besiege(2, [60, 0, 0]), nearly(2, 90), about, roomy);
+  await camp(0, besiege(2, [60, 0, 0]), still(2, 90), about, roomy);
   const { cabildo } = await ask(1);
   assert.notEqual(cabildo.kind, FAMILIES);
   // What it does offer may be answered.
@@ -85,7 +85,7 @@ test("What they get from a rich place is for those who wait outside", async (t) 
   const work = { hands: 10, op: "faena", town: 2, troops: [5, 0, 0], x, y };
   await ask(1, work);
   await until(1, (s) => s.posts.length, 30);
-  await camp(0, besiege(2, [250, 0, 0]), nearly(2, 90));
+  await camp(0, besiege(2, [250, 0, 0]), still(2, 90));
   const theirs = await until(1, (s) => told(s, "capturado"), 60);
   assert.equal(theirs.posts.length, 1, "they are still at work");
   const [lost, got] = [
@@ -111,7 +111,7 @@ test("Nobody raids a closed town, and an open one as always", async (t) => {
   const { camps } = await camp(
     0,
     besiege(2, [250, 0, 0]),
-    nearly(2, 90),
+    still(2, 90),
     ...fate()
   );
   await sleep(HOUR);
@@ -119,6 +119,6 @@ test("Nobody raids a closed town, and an open one as always", async (t) => {
   // Somebody who camps there and does not close it protects nobody.
   await ask(0, { camp: camps[0].id, op: "cerco", que: "levantar" });
   await until(0, (s) => !(s.marches.length || s.cercos.length));
-  await camp(0, besiege(2, [40, 0, 0]), nearly(2, 90), ...fate());
+  await camp(0, besiege(2, [40, 0, 0]), still(2, 90), ...fate());
   await until(1, raids, 5);
 });

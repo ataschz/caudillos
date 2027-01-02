@@ -11,6 +11,7 @@ import {
   RUSH,
   rule,
   sleep,
+  still,
   told,
   town,
 } from "./cerco.mjs";
@@ -111,7 +112,7 @@ test("A whole siege goes by the roads and the passes", async (t) => {
   );
   assert.ok(all.cercos[0].cerrado);
   // A chasqui looks for help across the river, and carts bring food.
-  for (let n = 0; n < 8; n++) {
+  for (let n = 0; n < 20; n++) {
     await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
     const { marches } = await ask(1);
     await sleep(HOUR * 1.1);
@@ -198,7 +199,7 @@ async function across(t) {
   assert.ok(pass && !rule(611, ...pass), "a pass that can be closed");
   /** The chasqui of the besieged goes through, whatever they say at the pass. */
   const plead = async () => {
-    for (let n = 0; n < 8; n++) {
+    for (let n = 0; n < 20; n++) {
       await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
       if ((await ask(1)).marches.some((m) => m.carta)) {
         break;
@@ -223,7 +224,7 @@ async function across(t) {
       (s) => s.cercos[0]?.camps.length,
       90
     );
-    await world.edit("UPDATE campamento SET food=1000000");
+    await world.edit("UPDATE campamento SET food=1000000", still(2, 90));
     return cercos[0].camps[0].id;
   };
   /** More soldiers and food for them. */

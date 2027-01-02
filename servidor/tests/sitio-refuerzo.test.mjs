@@ -8,6 +8,7 @@ import {
   pact,
   RICH,
   rule,
+  still,
   told,
   town,
 } from "./cerco.mjs";
@@ -35,8 +36,8 @@ const lend = (a, n, more = {}) => ({
 async function together(t, sizes, [host, guest], inside) {
   const world = await open(t, { rows: rows(sizes, inside) });
   const { ask, camp, edit, until } = world;
-  await edit(pact(0, 2), nearly(2, 90));
-  const siege = await camp(0, besiege(2, [host, 0, 0]), nearly(2, 90));
+  await edit(pact(0, 2), still(2, 90));
+  const siege = await camp(0, besiege(2, [host, 0, 0]), still(2, 90));
   const { user } = siege.camps[0];
   await ask(2, lend(user, guest));
   const mine = await until(0, (s) => both(s)[1], 40);
@@ -47,7 +48,7 @@ test("Soldiers lent to a camp count and eat there, and are still theirs", async 
   const { ask, camp, edit, peek, until } = await open(t, {
     rows: rows([100, 60]),
   });
-  const siege = await camp(0, besiege(2, [60, 0, 0]), nearly(2, 90));
+  const siege = await camp(0, besiege(2, [60, 0, 0]), still(2, 90));
   const { user } = siege.camps[0];
   await ask(2, lend(user, 20), "pactado");
   await edit(pact(0, 2));
@@ -81,7 +82,7 @@ test("Soldiers lent to a camp count and eat there, and are still theirs", async 
   await edit(
     `UPDATE campamento SET at=${since}`,
     "UPDATE sitio SET due=0",
-    nearly(2, 90)
+    still(2, 90)
   );
   await ask(0);
   const after = await foods();
@@ -103,11 +104,11 @@ test("They go home when there is no pact, or nobody to stay with", async (t) => 
     [100, 60],
     [60, 25]
   );
-  await edit("DELETE FROM alianza", nearly(2, 90));
+  await edit("DELETE FROM alianza", still(2, 90));
   const alone = await until(2, (s) => told(s, "devuelta"), 20);
   assert.equal(told(alone, "devuelta").user, user);
   await until(2, (s) => s.towns[0].troops[0] === 60, 40);
-  await edit(pact(0, 2), nearly(2, 90));
+  await edit(pact(0, 2), still(2, 90));
   await ask(2, lend(user, 25));
   await until(0, (s) => both(s)[1], 40);
   await ask(0, { camp: both(mine)[0].id, op: "cerco", que: "levantar" });

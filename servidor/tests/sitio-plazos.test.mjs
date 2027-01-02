@@ -5,11 +5,11 @@ import {
   HOUR,
   loose,
   march,
-  nearly,
   open,
   RICH,
   rule,
   sleep,
+  still,
   told,
   town,
 } from "./cerco.mjs";
@@ -73,7 +73,7 @@ test("A tribute does not get into a closed town", async (t) => {
     const { tables } = (await peek("respaldo")).data;
     return JSON.parse(tables.tributo[0].took).reduce((a, b) => a + b);
   };
-  const siege = await camp(0, besiege(2, [250, 0, 0]), nearly(2, 90), [
+  const siege = await camp(0, besiege(2, [250, 0, 0]), still(2, 90), [
     "INSERT INTO tributo VALUES ('persona-2','persona-1','pacto',0.2,?1,?1,NULL,'[0,0,0,0,0]')",
     [Date.now()],
   ]);

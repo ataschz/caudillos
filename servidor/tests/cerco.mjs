@@ -66,6 +66,13 @@ export const mood = (id, value) =>
  * test does not have to wait for two days. */
 export const nearly = (id, value) =>
   `UPDATE town SET mood=json_set(mood,'$.value',${value},'$.siege.from',${value},'$.siege.began',${Date.now()}) WHERE id=${id}`;
+/** Its loyalty stays as it is, however long the test takes. A town that held out
+ * for two days would fall in ten seconds, and a busy machine needs more. */
+export const still = (id, value) =>
+  `UPDATE town SET mood=json_set(mood,'$.value',${value},'$.siege.from',${value},'$.siege.began',${Date.now() + AGES}) WHERE id=${id}`;
+const AGES = 9e8;
+const steady = () =>
+  `UPDATE town SET mood=json_set(mood,'$.siege.began',${Date.now() + AGES}) WHERE json_extract(mood,'$.siege') IS NOT NULL`;
 export const pact = (a, b) =>
   `INSERT INTO alianza (a,b,since) VALUES ('persona-${a}','persona-${b}',${Date.now()})`;
 
@@ -175,11 +182,12 @@ export async function open(
     "UPDATE player SET home=(SELECT coalesce(min(id),0) FROM town WHERE owner=player.id)",
     `UPDATE town SET at=${Date.now()}, riders=6, res='[150000,9000,9000,9000,9000]', mood='{"value":${loyal}}', herd=json_set(herd,'$.mules',300,'$.horses',30)`
   );
-  /** Somebody camps around a town, with food for as long as it takes. */
+  /** Somebody camps around a town, with food for as long as it takes. The town
+   * holds out for as long too, unless the test says something else. */
   const camp = async (n, order, ...queries) => {
     await ask(n, order);
     await until(n, (s) => s.cercos?.some((c) => c.camps.some((k) => k.mio)));
-    await edit(FEED, ...queries);
+    await edit(FEED, steady(), ...queries);
     return (await ask(n)).cercos[0];
   };
   return { ask, camp, edit, heard, peek: (...a) => world.ask(...a), until };

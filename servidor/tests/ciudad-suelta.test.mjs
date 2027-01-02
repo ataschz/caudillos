@@ -10,6 +10,7 @@ import {
   RICH,
   rule,
   sleep,
+  still,
   told,
   town,
 } from "./cerco.mjs";
@@ -119,9 +120,9 @@ test("Nobody makes anything in a closed town", async (t) => {
       town(2, 1, [60, 0, 0, 0], { ...RICH, ...other }),
     ],
   });
-  await camp(0, { ...besiege(2, [280, 0, 0]), ...other }, nearly(2, 90));
+  await camp(0, { ...besiege(2, [280, 0, 0]), ...other }, still(2, 90));
   const craft = `UPDATE town SET at=${Date.now()}, wares='${JSON.stringify({ stock: noWares() })}', levels=json_set(levels,'$[${CRAFT_PLACE}]',10)`;
-  await edit(craft, nearly(2, 90));
+  await edit(craft, still(2, 90));
   await sleep(3 * HOUR);
   await ask(0);
   await ask(1);

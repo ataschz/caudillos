@@ -12,6 +12,7 @@ import {
   pact,
   RICH,
   rule,
+  still,
   told,
   town,
 } from "./cerco.mjs";
@@ -110,7 +111,7 @@ test("Nothing is lost by whoever goes in with just enough soldiers", async (t) =
 
 test("An assault waits for those inside, whatever is asked", async (t) => {
   const { ask, camp, until } = await open(t, { rows: PAIR });
-  const { camps } = await camp(0, besiege(2, [250, 0, 0]), nearly(2, 90));
+  const { camps } = await camp(0, besiege(2, [250, 0, 0]), still(2, 90));
   await ask(0, say("asaltar", camps[0].id));
   const [waiting] = (await ask(0)).cercos;
   assert.ok(waiting.asalto);
@@ -118,8 +119,8 @@ test("An assault waits for those inside, whatever is asked", async (t) => {
   assert.ok(fight.until > Date.now(), "there is time to get ready");
   // Nobody has to wait in any other battle that neither of the two wants.
   await ask(0, { battle: fight.id, op: "postura", play: false });
-  const still = (await ask(1)).battles.find((b) => b.id === fight.id);
-  assert.equal(still?.until, fight.until);
+  const later = (await ask(1)).battles.find((b) => b.id === fight.id);
+  assert.equal(later?.until, fight.until);
   await until(1, (s) => s.reports.some((r) => r.won !== undefined), 90);
 });
 

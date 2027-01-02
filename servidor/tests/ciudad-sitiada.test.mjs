@@ -11,6 +11,7 @@ import {
   RICH,
   rule,
   sleep,
+  still,
   told,
   town,
 } from "./cerco.mjs";
@@ -84,7 +85,7 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
     pact(1, 2),
     // There has to be room for what they ask for.
     "UPDATE town SET res=json_set(res,'$[1]',1000)",
-    nearly(2, 90),
+    still(2, 90),
     `UPDATE sitio SET state=json_set(state,'$.quiet',${Date.now() + 9e6})`
   );
   // Whoever lost a chasqui waits before they send another.
@@ -92,7 +93,7 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
   await ask(1, call, "Atraparon");
   await edit(
     "UPDATE sitio SET state=json_remove(state,'$.quiet')",
-    nearly(2, 90)
+    still(2, 90)
   );
   const plea = { n: 200, op: "pedir", town: 2, what: 1 };
   const [{ id: pedido }] = (await ask(1, plea)).apoyo.open;
