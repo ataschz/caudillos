@@ -105,7 +105,10 @@ async function tend(p, s, camp) {
   if (camp.oferta && !camp.oferta.mia) {
     // Most prefer the town, and some a fifth of what it makes.
     const good = camp.oferta.parte >= 0.2 && p.rnd() < 0.35;
-    if (await cerco(good ? "aceptar" : "rechazar")) if (good) return;
+    // They say which offer they saw, as the page does.
+    const oferta = camp.oferta.id;
+    if (await cerco(good ? "aceptar" : "rechazar", { oferta }))
+      if (good) return;
   }
   const { campo = 0, come = 0, food = 0 } = camp.viveres ?? {};
   const each = Math.max(0, come - campo);

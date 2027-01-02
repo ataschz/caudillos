@@ -2,6 +2,7 @@
 //
 //   node simulacion/sitios.mjs            towns of four sizes, under siege
 //   node simulacion/sitios.mjs --mulas    what a camp eats, and the mules for it
+//   node simulacion/sitios.mjs --trato    whether both sides come to a deal
 //   node simulacion/sitios.mjs --ciudades the 22 old cities, as they are in the copy
 //
 // --copia F   another copy
@@ -44,6 +45,7 @@ const GREAT = (city) => rule(640, city) === 1;
 
 if (args.includes("--ciudades")) await cities();
 else if (args.includes("--mulas")) await mules();
+else if (args.includes("--trato")) await deals();
 else await towns();
 
 /** The militia of each old city that nobody rules, next to what the rules of a
@@ -394,8 +396,59 @@ async function towns() {
   }
 }
 
+/** A closed town with loyalty 40 and nothing to eat, where one of the two asks
+ * for a third of what it makes in a week, and what the other one does: those who
+ * play here have to be able to answer. */
+async function deals() {
+  const { Player } = await import("./jugadores.mjs");
+  const conducts = {
+    resiste: (await import("./conductas/resiste.mjs")).default,
+    sitia: (await import("./conductas/sitia.mjs")).default,
+  };
+  const hurt = { ...SIZES[1], food: 0, loyal: 40 };
+  const terms = { dias: 7, parte: 0.3, que: "ofrecer" };
+  console.log("## Un trato para levantar el sitio\n");
+  row("Ofrece", "Contesta", "Quien contesta", "Quedó", "Hay tregua");
+  row("---", "---", "---", "---", "---");
+  for (const [who, other, conduct] of [
+    ["Quien sitia", "El sitiado", "resiste"],
+    ["El sitiado", "Quien sitia", "sitia"],
+  ])
+    for (const [how, luck] of [
+      ["de los que pactan", 0.1],
+      ["de los que no", 0.9],
+    ]) {
+      let said;
+      const deal = async ({ camp, leader, seats, world: w }) => {
+        const [from, to] = conduct === "resiste" ? [1, 2] : [2, 1];
+        const { data, status } = await seats[from - 1]("cerco", {
+          camp,
+          ...terms,
+        });
+        if (status !== 200) throw new Error(data.error);
+        const p = new Player(w, `sim-${to}`, {
+          conducts: [],
+          kind: "fuerte",
+          leader: leader(to),
+          rnd: () => luck,
+        });
+        await p.order("estado");
+        await conducts[conduct].visit(p);
+        const truce = w.all("SELECT 1 FROM tregua").length > 0;
+        const [left] = w.all("SELECT 1 FROM campamento WHERE id=?", camp);
+        said = [
+          truce ? "Se levanta" : left ? "Sigue el sitio" : "Se fueron",
+          truce ? "sí" : "no",
+        ];
+      };
+      await besiege({ ...hurt, deal });
+      row(who, other, how, ...said);
+    }
+}
+
 async function besiege(how) {
   const {
+    deal,
     food,
     friends = 0,
     level,
@@ -549,6 +602,11 @@ async function besiege(how) {
     const now = (clock.now - since) / HOUR;
     const state = siege && JSON.parse(siege.state);
     if (state?.closed) out.shut ??= now;
+    if (deal && state?.closed) {
+      const [{ id }] = w.all("SELECT id FROM campamento");
+      await deal({ camp: id, leader, seats, world: w });
+      break;
+    }
     out.forage = Math.max(out.forage ?? 0, state?.forage ?? 0);
     if (siege?.stage === "alzado") out.rose ??= now;
     if (!siege) {

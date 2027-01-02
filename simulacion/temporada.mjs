@@ -17,6 +17,7 @@
 // --nombre X      how to call it in the report
 // --ritmo         those of the copy come in as often as they really did, they do
 //                 not stop playing and nobody else arrives
+// --freno X       tries a way of making many towns cost more: see frenos.mjs
 // --guardar       keeps the world, to open it with servir.mjs
 import { spawn } from "node:child_process";
 import {
@@ -66,6 +67,7 @@ const { clock, DAY, HOUR, province, seed, stopwatch, world } =
   await import("./mundo.mjs");
 const { CLASSES, Player, sum } = await import("./jugadores.mjs");
 const { lastCopy, readCopy, settle } = await import("./copia.mjs");
+const { brake } = await import("./frenos.mjs");
 const { unnamed } = await import("./sin-nombres.mjs");
 
 const folder = async (at) =>
@@ -125,6 +127,7 @@ const w = world({
   random: number,
   start: copy ? undefined : from,
 });
+if (has("freno")) brake(w, value("freno", "nada"));
 await w.ask("caudillos");
 
 // Conducts that need orders this server does not have yet stay out, and the
@@ -311,6 +314,7 @@ function tell() {
     dias: log,
     fallas: sorted(w.faults.seen),
     faltan: Object.fromEntries(missing),
+    freno: has("freno") ? value("freno", "nada") : undefined,
     nombre: name,
     ordenes: sorted(done),
     parte: part,
