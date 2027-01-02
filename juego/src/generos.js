@@ -15,6 +15,7 @@ import {
   wareIn,
   waresSlots,
 } from "../../reglas/generos.js";
+import { giftAt } from "../../reglas/mayores.js";
 import { helpWith } from "../../reglas/metropolis.js";
 import { ask, points } from "./ayuda.js";
 
@@ -32,6 +33,8 @@ const [CLOTH_LASTS, DRIED, FILLING] = [1, 3, 4];
 const ENOUGH = 3;
 const GOLD = 2,
   HOUR = 3.6e6;
+/** Where `live` is told what the craft makes in an hour, among its slots. */
+const MADE = 7;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const AGES = 1e9;
 const NONE = { stock: noWares() };
@@ -80,7 +83,7 @@ export function kit(
 }
 /** What `live` has to know of a town: see reglas/generos.blood. */
 export function slotsOf(rule, t) {
-  return waresSlots(rule, {
+  const slots = waresSlots(rule, {
     clad: t.clad ?? 0,
     land: rule(13, t.x, t.y, 0, 0, 0) % 32,
     level: t.levels[CRAFT_PLACE] ?? 0,
@@ -88,6 +91,8 @@ export function slotsOf(rule, t) {
     spare: t.region?.spare ?? AGES,
     wares: depotOf(t),
   });
+  slots[MADE] *= 1 + giftAt(rule, t, CRAFT_PLACE);
+  return slots;
 }
 
 /** The craft of the land where a town is, or nothing. */
@@ -153,7 +158,7 @@ export function regional(on) {
   /** What the craft of a town is called. */
   const craft = (t) => craftIn(on.rule, t) ?? "Oficio de la tierra";
   const gives = (t, level) =>
-    `${hourly(on.rule(631, level, ware(t)))} de ${WARES[ware(t)].name} por hora`;
+    `${hourly(on.rule(631, level, ware(t)) * (level === t.levels[CRAFT_PLACE] ? 1 + giftAt(on.rule, t, CRAFT_PLACE) : 1))} de ${WARES[ware(t)].name} por hora`;
   const about = (t) =>
     ware(t) < 0
       ? "En esta tierra no hay uno."

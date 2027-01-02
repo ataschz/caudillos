@@ -35,18 +35,19 @@ Si ofrecés una escolta, guardá los soldados y su comida en el pueblo. Si falta
 
 ## Números
 
-| Qué                                          | Cuánto                                                              |
-| -------------------------------------------- | ------------------------------------------------------------------- |
-| Ofertas a la vez                             | {codigo(servidor/mundo, OFFERS)}                                    |
-| Lo más que podés pedir                       | {regla(50) \| veces} de lo que das                                  |
-| Para ese tope, un vicio cuenta como          | {regla(639, 7)}                                                     |
-| Un tejido, un tasajo y un efecto de ultramar | {regla(633, tejidos)}, {regla(633, tasajo)} y {regla(633, efectos)} |
-| Vence a las                                  | {codigo(servidor/mundo, OPEN) \| ms}                                |
-| Llega, con el mercado en nivel {fijo 3}      | {regla(49, 3, 0)} leguas, y {regla(49, 3, 1)} a tu facción          |
-| Con el mercado en nivel {fijo 10}            | {regla(49, 10, 0)} leguas, y {regla(49, 10, 1)}                     |
-| Una oferta de animales llega                 | {regla(332) \| letras} veces más lejos                              |
-| Para ese tope, un caballo cuenta como        | {regla(331, 5)}                                                     |
-| Y una mula                                   | {regla(331, 6)}                                                     |
+| Qué                                               | Cuánto                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------- |
+| Ofertas a la vez                                  | {codigo(servidor/mundo, OFFERS)}                                    |
+| Lo más que podés pedir                            | {regla(50) \| veces} de lo que das                                  |
+| Para ese tope, un vicio cuenta como               | {regla(639, 7)}                                                     |
+| Un tejido, un tasajo y un efecto de ultramar      | {regla(633, tejidos)}, {regla(633, tasajo)} y {regla(633, efectos)} |
+| Vence a las                                       | {codigo(servidor/mundo, OPEN) \| ms}                                |
+| Llega, con el mercado en nivel {fijo 3}           | {regla(49, 3, 0)} leguas, y {regla(49, 3, 1)} a tu facción          |
+| Con el mercado en nivel {fijo 10}                 | {regla(49, 10, 0)} leguas, y {regla(49, 10, 1)}                     |
+| Cada [obra mayor](obras-mayores) del mercado suma | {regla(724, mercado, 1, 1)} leguas                                  |
+| Una oferta de animales llega                      | {regla(332) \| letras} veces más lejos                              |
+| Para ese tope, un caballo cuenta como             | {regla(331, 5)}                                                     |
+| Y una mula                                        | {regla(331, 6)}                                                     |
 
 Para regalar hay otra manera: [pedir ayuda](ayuda) en un grupo.
 

@@ -132,6 +132,14 @@ test("Dice cada causa con su signo, a dónde va y qué falta", () => {
   assert.equal(heart().section(town()), "");
   assert.equal(heart().tip(town()), "");
 });
+test("Una iglesia suma aparte de su capilla", () => {
+  const causes = [
+    [15, rule(500, 15, 12)],
+    [3, rule(500, 3, 1)],
+  ];
+  const text = words(heart().section(town({ loyalty: loyal(70, causes) })));
+  assert.match(text, /La capilla ya es una iglesia \+12 Tienen capilla \+5/);
+});
 test("La palabra dice lo mismo que el color", () => {
   assert.deepEqual(
     [0, 29, 30, 59, 60, 100].map((n) => band(rule, n)),

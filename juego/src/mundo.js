@@ -91,7 +91,6 @@ import {
 } from "./plano.js";
 import { attempt, meter } from "./medidor.js";
 import {
-  fleetOf,
   amountOf,
   arranging,
   circles,
@@ -99,6 +98,7 @@ import {
   DAILY,
   distance,
   EVERY,
+  fleetOf,
   haggling,
   KIN,
   loading,
@@ -184,7 +184,7 @@ import {
   usable,
   working,
 } from "./negocios.js";
-import { cares, ward } from "./salud.js";
+import { cares, nursed, ward } from "./salud.js";
 import { craftName, crafts, gear, tools } from "./mejoras.js";
 import { respect } from "./respeto.js";
 import { council } from "./cabildo.js";
@@ -204,7 +204,8 @@ import { support } from "./apoyo.js";
 import { diplomacy } from "./pactos.js";
 import { alone, auxiliaries, camped } from "./auxiliares.js";
 import { crowd, guests, sendBack, turnBack } from "./auxilio.js";
-import { agenda, running } from "./enmarcha.js";
+import { agenda, isWork, running } from "./enmarcha.js";
+import { bonusAt, CHAPEL, giftOf, greatworks, levelAt } from "./mayores.js";
 import { envelope } from "./recado.js";
 import {
   CRAFT_PLACE,
@@ -630,7 +631,9 @@ export function realm({
       fmt,
       amount,
       pace(),
-      kind === HIDES ? rule(48) * harvest(t) : undefined,
+      kind === HIDES
+        ? (rule(48) + giftOf(rule, t, 10, 1)) * harvest(t)
+        : undefined,
     );
   /** By how much history multiplies a kind of thing in a town. */
   const times = (kind, t = town()) =>
@@ -653,11 +656,22 @@ export function realm({
     return country.storm?.until > now() ? country.storm : undefined;
   };
   const sworn = (user) => !!state.restaurador?.aliados?.includes(user);
+  /** What a great cuartel leaves of the time that training takes. */
+  const drilled = (t) => 1 - giftOf(rule, t, BARRACKS, 1);
+  /** Part of the road that the great works of a town spare to what leaves. */
+  const spared = (t, kind) => {
+    if (!t) return 0;
+    if (kind === 0) return giftOf(rule, t, 11);
+    if (kind === RIDER) return giftOf(rule, t, 20, 1);
+    return kind === CANNON ? giftOf(rule, t, 14, 1) : 0;
+  };
   const slowness = (kinds, hero, t = town()) => {
     // Chasquis know the way of their caudillo even when they go alone.
     const guide = hero || kinds[0] === 6 ? me().skill : 0;
     const slow = Math.max(
-      ...kinds.map((k) => rule(12, k, me().faction, guide)),
+      ...kinds.map(
+        (k) => rule(12, k, me().faction, guide) * (1 - spared(t, k)),
+      ),
     );
     // The gift of the cities is for soldiers: carts go at their own pace.
     return (
@@ -1356,6 +1370,7 @@ export function realm({
     },
     clockTag,
     fmt,
+    great: (...a) => greats.panel(...a),
     head: (...a) => head(...a),
     month: () => rule(70, age()?.day ?? 0),
     now,
@@ -1473,6 +1488,27 @@ export function realm({
     span: lasting,
     wares,
   });
+  /** Levels 11 to 15 of everything. */
+  const greats = greatworks({
+    bring: (t, price) => depot.bring(t, price),
+    clockTag: workTag,
+    get draft() {
+      return draft;
+    },
+    fmt,
+    hammer: icon(Hammer, 16),
+    loot: (goods) => loot(goods),
+    pace,
+    priceTag,
+    rule: (...a) => rule(...a),
+    safe,
+    short,
+    slow: (t) => times(BUILDING, t),
+    span: lasting,
+    get state() {
+      return state;
+    },
+  });
   const street = shops({
     ask: (...a) => works.ask(...a),
     halt: (t, j) => works.halt(t, j),
@@ -1487,6 +1523,7 @@ export function realm({
     each,
     fmt,
     glimpse: (...a) => glimpse(...a),
+    great: (...a) => greats.panel(...a),
     hammer: icon(Hammer, 16),
     pace,
     planned: (t, n) => planned(t, n),
@@ -1608,7 +1645,10 @@ export function realm({
       region.terms(t, price, { ...needsOf(t, k, true), count }),
     spare: (t) => fame.spare(t),
     takes: (t, seconds) =>
-      span((seconds * (1 - state.boosts[4]) * times(TRAINING, t)) / pace()),
+      span(
+        (seconds * (1 - state.boosts[4]) * drilled(t) * times(TRAINING, t)) /
+          pace(),
+      ),
     tile,
   });
 
@@ -2134,6 +2174,8 @@ export function realm({
     const doing = new Map();
     for (const j of jobs(t, "obra"))
       if (!doing.has(j.what)) doing.set(j.what, j);
+    const great = jobs(t, "mayor")[0];
+    if (great) doing.set(great.what, great);
     const { shut } = outskirts(rule, t.levels, claimed(t)),
       waits = held(t)?.what,
       row = pitches(rule, t);
@@ -2163,14 +2205,14 @@ export function realm({
                 : "",
         focus?.site === n ? "chosen" : "",
       ].join(" ");
-      const html = `<b>${job ? icon(Hammer, 13) : n === waits ? icon(Hourglass, 12) : closed ? icon(Lock, 11) : level || "+"}</b><span>${titleOf(t, n)}${paused(t, n) ? " en descanso" : ""}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
+      const html = `<b>${job ? icon(Hammer, 13) : n === waits ? icon(Hourglass, 12) : closed ? icon(Lock, 11) : levelAt(t, n) || "+"}</b><span>${titleOf(t, n)}${paused(t, n) ? " en descanso" : ""}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
       const said = html.replace(/>[\d: dh]+<\/time>/, "") + can;
       if (el.dataset.html !== said) {
         el.dataset.html = said;
         el.innerHTML = html;
         el.setAttribute(
           "aria-label",
-          `${titleOf(t, n)}${paused(t, n) ? " en descanso" : ""}, ${level ? "nivel " + level : closed ? "todavía cerrado" : "sin construir"}${n === waits ? ", con una obra en espera" : job ? "" : INVITES[can]}`,
+          `${titleOf(t, n)}${paused(t, n) ? " en descanso" : ""}, ${level ? "nivel " + levelAt(t, n) : closed ? "todavía cerrado" : "sin construir"}${n === waits ? ", con una obra en espera" : job ? "" : INVITES[can]}`,
         );
       }
     });
@@ -2199,14 +2241,14 @@ export function realm({
               : "",
       focus?.site === n ? "chosen" : "",
     ].join(" ");
-    const html = `<b>${job ? icon(Hammer, 13) : waits ? icon(Hourglass, 12) : closed ? icon(Lock, 11) : level || "+"}</b><span>${name}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
+    const html = `<b>${job ? icon(Hammer, 13) : waits ? icon(Hourglass, 12) : closed ? icon(Lock, 11) : levelAt(t, n) || "+"}</b><span>${name}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
     const said = html.replace(/>[\d: dh]+<\/time>/, "") + can;
     if (el.dataset.html === said) return;
     el.dataset.html = said;
     el.innerHTML = html;
     el.setAttribute(
       "aria-label",
-      `${name}, ${level ? `nivel ${level}${asleep ? ", cerrado" : ""}` : closed ? "todavía no se puede abrir" : "lugar libre"}${waits ? ", con una obra en espera" : job ? "" : INVITES[can]}`,
+      `${name}, ${level ? `nivel ${levelAt(t, n)}${asleep ? ", cerrado" : ""}` : closed ? "todavía no se puede abrir" : "lugar libre"}${waits ? ", con una obra en espera" : job ? "" : INVITES[can]}`,
     );
   }
   /** The chapel has a sign when there is one, or when they ask for a plot. */
@@ -2517,8 +2559,9 @@ export function realm({
     // With the peons there are: another level asks for more of them.
     const gives = (l) => {
       const levels = t.levels.with(n, l);
-      const base = yields(t, kind, l);
-      if (!mineral(kind)) return Math.round(base * reaped(sums, t, levels));
+      const base = yields(t, kind, l) * bonusAt(rule, t, n);
+      if (!mineral(kind))
+        return Math.round(Math.floor(base) * reaped(sums, t, levels));
       // Preview a paused pit with its crew back at work.
       const active = { ...t, levels, minas: { ...t.minas, [n]: [0, 0] } };
       const { share, hands, zeal: will } = sums(active);
@@ -2549,7 +2592,12 @@ export function realm({
       if (n === PARK)
         return `Mantiene ${plural(rule(310, l), "cañón", "cañones")}`;
       if (n === HOSPITAL)
-        return cares(rule, l, pace(), helped(rule, t, HEALING));
+        return cares(
+          rule,
+          l === level ? nursed(rule, t) : l,
+          pace(),
+          helped(rule, t, HEALING),
+        );
       if (n === MOAT) return worksAt(rule, l);
       if (n === CRAFT_PLACE) return region.gives(t, l);
       return l ? `Carretas para ${fmt(wagons(t, l))}` : "Sin carretas";
@@ -2557,7 +2605,7 @@ export function realm({
     let action,
       lacking = "";
     if (held(t)?.what === n) action = works.panel(t);
-    else if (next > 10) action = "<p>Ya está en el nivel máximo.</p>";
+    else if (next > 10) action = greats.panel(t, n);
     else if (t.levels[HOME] < need)
       action = `<p>Necesitás la comandancia en nivel ${need}.</p>${glimpse(t, n, next)}`;
     else if (edge?.shut(n))
@@ -2591,7 +2639,7 @@ export function realm({
       recruits.length && lacking
         ? `<details class="tuck upgrade" data-fold="ampliar" ${draft.ampliar ? "open" : ""}><summary>Ampliar al nivel ${next}<small>${lacking}</small></summary>${action}</details>`
         : action;
-    return `<header>${tile(face, me().faction)}<div><h2>${name}${bookLink(PAGE_OF[work])}</h2><small>${level ? "Nivel " + level + ". " : ""}${about}</small></div></header>
+    return `<header>${tile(face, me().faction)}<div><h2>${name}${bookLink(PAGE_OF[work])}</h2><small>${level ? `Nivel ${levelAt(t, n)}. ` : ""}${about}</small></div></header>
       ${level && !over && !mineral(kind) && n !== CRAFT_PLACE ? `<div class="step"><span>Hoy${kind >= 0 && sums(t).share < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level) * zeal(rule, t) * pace())}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
       ${pits.panel(t, n, kind, gives)}
       ${kind >= 0 && !level ? `<p class="epoca">${LYING[kind]}</p>` : ""}
@@ -2646,8 +2694,8 @@ export function realm({
               ? Math.round(
                   mineral(kind)
                     ? sums(t).gross[kind]
-                    : together(kind, t.land, t.levels, (l) =>
-                        yields(t, kind, l),
+                    : together(kind, t.land, t.levels, (l, at) =>
+                        Math.floor(yields(t, kind, l) * bonusAt(rule, t, at)),
                       ) * reaped(sums, t),
                 )
               : 0,
@@ -2683,6 +2731,7 @@ export function realm({
       seconds =
         (rule(9, k, t.levels[BARRACKS]) *
           (1 - state.boosts[4]) *
+          drilled(t) *
           times(TRAINING, t)) /
         pace();
     const max = region.most(
@@ -2751,6 +2800,7 @@ export function realm({
         (rule(9, 2, t.levels[BARRACKS]) *
           rule(129) *
           (1 - state.boosts[4]) *
+          drilled(t) *
           times(TRAINING, t)) /
           pace(),
       ),
@@ -3827,7 +3877,11 @@ export function realm({
   }
   /** The face and the name of something that is being made. */
   function making(t, j) {
-    if (j.kind === "obra") return [icon(Hammer, 16), titleOf(t, j.what)];
+    if (isWork(j))
+      return [
+        icon(Hammer, 16),
+        j.what === CHAPEL ? "Iglesia" : titleOf(t, j.what),
+      ];
     if (j.kind === "chasqui") return [tile("chasqui"), "Chasqui"];
     if (j.kind === "pieza")
       return [tile("canon"), plural(j.qty, "cañón", "cañones")];
@@ -3951,7 +4005,7 @@ export function realm({
     now,
     plural,
     safe,
-    siteOf: (j) => (j.kind === "obra" ? j.what : MAKERS[j.kind]),
+    siteOf: (j) => (isWork(j) ? j.what : MAKERS[j.kind]),
     soldiers: (k) => [
       (unitName(k, -1) ?? "carreta").toLowerCase(),
       (TROOPS[k] ?? "Soldados").toLowerCase(),
@@ -3979,7 +4033,7 @@ export function realm({
     for (const j of t.jobs) {
       const [face, name] = making(t, j);
       lines.push(
-        `<div class="line">${face}<span>${name}${after(t, j)}${works.alone(t, j)}</span>${j.kind === "obra" ? works.halt(t, j) + workTag(j.done) : clockTag(j.done + (j.qty - 1) * j.each)}</div>${j.kind === "obra" ? works.sure(t, j) : ""}`,
+        `<div class="line">${face}<span>${name}${after(t, j)}${works.alone(t, j)}</span>${isWork(j) ? works.halt(t, j) + workTag(j.done) : clockTag(j.done + (j.qty - 1) * j.each)}</div>${j.kind === "obra" ? works.sure(t, j) : ""}`,
       );
     }
     const part = (task) => attempt(task, "") ?? "";
@@ -5010,7 +5064,23 @@ export function realm({
       send({ op: "quitarobra", town: t.id, what: Number(d.what) }, () =>
         notice("La quitaste. No habías pagado nada."),
       );
-    else if (d.do === "halt" || d.do === "unhalt") {
+    else if (d.do === "mayor")
+      send({
+        op: "mayor",
+        town: t.id,
+        what: Number(d.place),
+        nivel: Number(d.level),
+      });
+    else if (d.do === "fell") {
+      delete draft.halt;
+      send(
+        { op: "mayor", que: "cancelar", town: t.id, obra: Number(d.job) },
+        () => {
+          notice("Cancelaste la obra mayor. Volvió la mitad.");
+          show();
+        },
+      );
+    } else if (d.do === "halt" || d.do === "unhalt") {
       draft.halt = d.do === "halt" ? Number(d.job) : undefined;
       show();
     } else if (d.do === "halted") {

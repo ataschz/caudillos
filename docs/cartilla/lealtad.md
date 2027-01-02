@@ -42,6 +42,7 @@ Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al p
 | Hay sueldos sin pagar                             | −{0 - regla(500, 1, 0)}                                                       |
 | Falta leña                                        | −{0 - regla(500, 2, 1)}                                                       |
 | Capilla                                           | +{regla(500, 3, 1)}                                                           |
+| Si ya es una iglesia, además                      | De +{regla(724, 31, 1, 0)} a +{regla(724, 31, 5, 0)}                          |
 | Tu caudillo vive ahí                              | +{regla(500, 4, 0)}, y +{fijo 1} cada {regla(509, 5)} de [respeto](respeto)   |
 | Un soldado propio cada {regla(509, 3)} vecinos    | +{regla(500, 5, 1, 1)}                                                        |
 | Tropa prestada por un amigo                       | +{regla(500, 6, 1)}                                                           |

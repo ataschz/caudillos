@@ -94,7 +94,7 @@ const panels = (draft) =>
   });
 
 test("Los lugares se abren con el mercado, y se avisa cuál sigue", () => {
-  assert.equal(STALLS.length, 4);
+  assert.equal(STALLS.length, 7);
   const none = pitches(rule, town({}, { market: 0 }));
   assert.deepEqual([none.open, none.shut], [[], []]);
   assert.equal(none.next, 2);
@@ -104,7 +104,13 @@ test("Los lugares se abren con el mercado, y se avisa cuál sigue", () => {
   assert.deepEqual(some.taken, [STALLS[1]]);
   assert.deepEqual([some.open, some.shut], [[STALLS[0]], [STALLS[2]]]);
   assert.equal(some.next, 6);
-  assert.equal(pitches(rule, town()).open.length, 4);
+  // The last three ask for the great works of the mercado.
+  const full = pitches(rule, town());
+  assert.equal(full.open.length, 4);
+  assert.deepEqual([full.shut, full.next], [[STALLS[4]], 11]);
+  const great = (n) => pitches(rule, town({}, { town: { grand: { 9: n } } }));
+  assert.deepEqual([great(1).open.length, great(1).next], [5, 13]);
+  assert.deepEqual([great(5).open.length, great(5).next], [7, 0]);
 });
 test("Lo que promete cada negocio es lo que después deja", () => {
   for (const trade of TRADES.keys()) {

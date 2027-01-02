@@ -1,0 +1,63 @@
+{
+  // The test world of docs/mundo-de-prueba.md. Another Worker, another database
+  // and other objects: nothing here names anything of production. There are no
+  // routes, no nightly tasks and no mail, and it does not bring any object from
+  // another Worker.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "caudillos-prueba",
+  "compatibility_date": "2025-09-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "prueba/entrada.ts",
+  // Every file goes through the key.
+  "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "limits": { "cpu_ms": 120000 },
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  // PRUEBA_RELOJ is how far ahead its clock is, in milliseconds. The key and
+  // DOMINIOS_AUTH_SECRET are secrets: without the key nobody comes in.
+  "vars": {
+    "DOMINIOS_DOBLE": "",
+    "DOMINIOS_REVISION": "",
+    "PRUEBA_RELOJ": "0"
+  },
+  "ratelimits": [
+    {
+      "name": "DOMINIOS_LIMIT",
+      "namespace_id": "71714629",
+      "simple": { "limit": 40, "period": 60 }
+    },
+    {
+      "name": "DOMINIOS_JUEGO",
+      "namespace_id": "71714630",
+      "simple": { "limit": 150, "period": 60 }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "DOMINIOS_SALA", "class_name": "Sala" },
+      { "name": "DOMINIOS_MUNDO", "class_name": "Mundo" },
+      { "name": "DOMINIOS_BATALLA", "class_name": "Batalla" },
+      { "name": "DOMINIOS_CHARLA", "class_name": "Charla" },
+      { "name": "DOMINIOS_VIGIA", "class_name": "Vigia" }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "prueba",
+      "new_sqlite_classes": ["Sala", "Mundo", "Batalla", "Charla", "Vigia"]
+    }
+  ],
+  // The database does not exist yet. Whoever publishes it makes it first and
+  // writes its number here. With this one Cloudflare refuses.
+  "d1_databases": [
+    {
+      "binding": "DOMINIOS_DB",
+      "database_name": "caudillos-prueba",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}

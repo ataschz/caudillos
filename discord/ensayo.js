@@ -22,7 +22,7 @@ import {
   think,
   topic,
 } from "./bot/pensar.js";
-import { library, sheets, signed } from "./bot/cartilla.js";
+import { library, signed } from "./bot/cartilla.js";
 import { SAY } from "./bot/ronda.js";
 
 /** Neurons for the whole rehearsal. */
@@ -70,7 +70,7 @@ async function prepare({ dice, lugar = "#general", antes = [] }, on) {
   const said = briefing({ place: lugar, messages, me: ME, now: on.now });
   return {
     found,
-    input: (model) => request(model, on.guide, sheets(found), said),
+    input: (model) => request(model, on.guide, found, said),
   };
 }
 
@@ -141,7 +141,7 @@ export async function rehearse({
         const last = knows
           ? ""
           : ` ${lugar === "#general" ? SAY.noted : SAY.stays}`;
-        const whole = signed(clean(text), knows ? page : "", found.pages);
+        const whole = signed(clean(text), page, knows ? found.pages : []);
         result = answers ? whole + last : "(no contesta)";
         given++;
         worked = true;

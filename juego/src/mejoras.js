@@ -1,9 +1,13 @@
 // What the smithy improves for a whole town: what its soldiers carry and the
 // tools of whoever works. The numbers are in reglas/herreria.blood and the
 // reasons in docs/herreria.md.
+import { giftOf } from "../../reglas/mayores.js";
 import { SOONER } from "../../reglas/metropolis.js";
 import { helped } from "./generos.js";
 import { FORGE } from "./plano.js";
+
+/** The smithy, for the rules of the great works. */
+const GREAT = 12;
 
 /** Each improvement: its name, how it is told, and what it does. */
 const CRAFTS = [
@@ -46,6 +50,16 @@ export function gear({ kits, side }) {
   return `<p>Mejoras de tu tropa: ${tell(mine)}. Del otro lado: ${tell(theirs)}.</p>`;
 }
 
+/** The last level that an improvement can reach in a town. Each great work of its
+ * smithy teaches one of them a level more. */
+export function summit(rule, t, i) {
+  const usual = rule(263),
+    taught = t.crafts.filter((level) => level > usual).length;
+  return t.crafts[i] > usual || taught < giftOf(rule, t, GREAT)
+    ? rule(263, 1)
+    : usual;
+}
+
 /** The section of the smithy. `on` gives what the board already knows. */
 export function crafts(on) {
   const { clockTag, span } = on;
@@ -53,7 +67,7 @@ export function crafts(on) {
   function row(t, i, busy) {
     const { rule } = on,
       level = t.crafts[i],
-      top = rule(263),
+      top = summit(rule, t, i),
       open = on.draft.craft === i && level < top;
     const head = `<span>${CRAFTS[i].name}<small>${level ? what(rule, i, level) : "Sin mejorar"}</small></span><b>${level} de ${top}${level < top && !open ? "<small>Mejorar</small>" : ""}</b>`;
     if (level >= top) return `<div class="step craft">${head}</div>`;

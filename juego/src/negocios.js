@@ -14,6 +14,8 @@ import {
   TRADES,
   tradeAt,
 } from "../../reglas/negocios.js";
+import { giftOf } from "../../reglas/mayores.js";
+import { levelAt } from "./mayores.js";
 import { bookLink } from "./ayuda.js";
 import { claimed, held } from "./obras.js";
 
@@ -23,6 +25,7 @@ export { counters, working } from "../../reglas/negocios.js";
 const HOME = 0,
   MARKET = 9,
   TOP = 10,
+  LAST = 15, // with its great works
   MOST = STALLS.length;
 /** Its icon, what it is and when it is worth it, by the number of the trade. */
 const SHOPS = {
@@ -79,20 +82,32 @@ export const tradeName = (t, place) => TRADES[tradeIn(t, place)] || "Negocio";
 export const salts = (t, place) => tradeAt(t.shops ?? [], place) === SALTING;
 const shut = (t, place) => (t.shops?.[stallAt(place)] ?? 0) < 0;
 
+/** How many shops fit with the mercado at a level, past the tenth ones too. Those
+ * it has are counted without asking. */
+const placesAt = (rule, t) => {
+  const has = rule(303, t.levels[MARKET]) + giftOf(rule, t, MARKET);
+  return (level) =>
+    Math.max(
+      has,
+      rule(303, Math.min(level, TOP)) +
+        (level > TOP ? rule(724, MARKET, level - TOP, 0) : 0),
+    );
+};
 /** Which places are taken, which can be opened now, and which one is next. */
 export function pitches(rule, t) {
   const busy = claimed(t);
   const taken = STALLS.filter((n) => t.levels[n] || busy.includes(n)),
     free = STALLS.filter((n) => !taken.includes(n)),
-    room = Math.max(0, rule(303, t.levels[MARKET]) - taken.length);
-  let next = t.levels[MARKET] + 1;
-  while (next <= TOP && rule(303, next) <= taken.length + room) next++;
+    most = placesAt(rule, t),
+    room = Math.max(0, most(0) - taken.length);
+  let next = 1;
+  while (next <= LAST && most(next) <= taken.length + room) next++;
   return {
     taken,
     open: free.slice(0, room),
     // Seen before it can be used, so that it is known what the mercado brings.
     shut: t.levels[MARKET] ? free.slice(room, room + 1) : [],
-    next: next > TOP ? 0 : next,
+    next: next > LAST ? 0 : next,
   };
 }
 /** The trades that are not in the town yet, those that ask for a bigger
@@ -214,12 +229,12 @@ export function shops(on) {
       closed = shut(t, place),
       next = on.planned(t, place) + 1;
     const { missing } = worth(on.sums, t, place, trade, level || 1);
-    return `${head(face, TRADES[trade], `${level ? `Nivel ${level}. ` : ""}${about} ${when}`)}
+    return `${head(face, TRADES[trade], `${level ? `Nivel ${levelAt(t, place)}. ` : ""}${about} ${when}`)}
       ${level ? `<div class="step"><span>Hoy<small>${closed ? "Está cerrado: no ocupa gente ni deja nada." : words(t, place, trade, level)}</small></span></div>` : ""}
       ${level && !closed && trade === STORE ? `<p>${reach(level)}.</p>` : ""}
       ${level && !closed && missing > 0 ? `<p class="why">En el pueblo falta gente. Mientras tanto podés cerrar: los vecinos vuelven al campo.</p>` : ""}
       ${building}
-      ${lost}${waits ? on.held(t) : next > TOP ? "<p>Ya está en el nivel máximo.</p>" : works(t, place, trade, next)}
+      ${lost}${waits ? on.held(t) : next > TOP ? on.great(t, place) : works(t, place, trade, next)}
       ${
         level
           ? `<div class="keep"><button class="quiet" data-shop="${closed ? "abrir" : "cerrar"}">${closed ? "Volver a abrir" : "Cerrar por un tiempo"}</button>${

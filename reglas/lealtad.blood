@@ -17,7 +17,9 @@ const DRIFT: f64 = 1.0
 /// caudillo at home, 5 a garrison, 6 soldiers of a friend, 7 a defence that was
 /// won, 8 a plunder, 9 the boys who were called, 10 a drought, 11 tobacco and
 /// the like, 12 being one more town, 13 nobody looking after it and 14 having
-/// been taken without leaving enough soldiers.
+/// been taken without leaving enough soldiers. Those are the ones with a place in
+/// `live`. 15 is a church, with the points that mayores.blood gives it: it only
+/// changes with an order, so it goes in LASTING_POINTS and needs no place there.
 const CAUSES: u64 = 15
 const FED: f64 = 10.0
 const HUNGRY: f64 = 0.0-30.0
@@ -74,6 +76,7 @@ fn cause(k: f64, v: f64, w: f64) -> f64 {
     // Real hours, whatever the pace of the world.
     if k == 13.0 { return std.num.max(FORSAKEN,NEGLECT*std.f64.floor(std.num.max(0.0,v)/FORGOTTEN+DUST)) }
     if k == 14.0 { return if v*KEPT_BY < w { OCCUPIED } else { 0.0 } }
+    if k == 15.0 { return std.num.max(0.0,v) }
     0.0
 }
 
@@ -220,7 +223,8 @@ test "Each cause is worth what the table says" {
     assert cause(12.0,1.0,0.0) == 0.0 && cause(12.0,2.0,0.0) == -10.0 && cause(12.0,5.0,0.0) == -40.0 && cause(12.0,9.0,0.0) == -40.0
     assert cause(13.0,23.9,0.0) == 0.0 && cause(13.0,24.0,0.0) == -3.0 && cause(13.0,71.0,0.0) == -6.0 && cause(13.0,9999.0,0.0) == -30.0
     assert cause(14.0,10.0,60.0) == 0.0 && cause(14.0,9.0,60.0) == -20.0
-    assert cause(15.0,1.0,1.0) == 0.0
+    assert cause(15.0,12.0,0.0) == 12.0 && cause(15.0,0.0,0.0) == 0.0 && cause(15.0,-1.0,0.0) == 0.0
+    assert cause(16.0,1.0,1.0) == 0.0
 }
 test "Nobody talks about a handful of soldiers" {
     assert braved(10.0,100.0) && !braved(9.0,20.0) && !braved(1.0,0.0)

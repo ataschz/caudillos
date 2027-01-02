@@ -49,6 +49,16 @@ Primero se suman bandoleros que vencés. Más arriba, jinetes de una nación con
 
 La partida come y cobra como los demás.
 
+**La comandancia.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones. Suman lugares a la partida de tu caudillo:
+
+::: niveles 1 5
+
+| Nivel               | Lugares más en la partida       |
+| ------------------- | ------------------------------- |
+| {regla(725, 2) + n} | {regla(724, comandancia, n, 0)} |
+
+:::
+
 ## Palabras
 
 - **Partida:** los hombres que siguen a tu caudillo y solo salen con él.

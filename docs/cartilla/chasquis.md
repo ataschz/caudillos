@@ -43,6 +43,16 @@ Si el chasqui es tuyo, podés sospechar cuando pasa la hora de entrega y no hay 
 | Llega hasta         | {regla(59, 5)} leguas                                 |
 | {fijo 10} leguas    | {10 * regla(12, 6) \| segundos}                       |
 
+**La posta.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones. Hacen más rápidas las [carretas](envios), no los chasquis:
+
+::: niveles 1 5
+
+| Nivel               | Las carretas tardan menos      |
+| ------------------- | ------------------------------ |
+| {regla(725, 2) + n} | {regla(724, posta, n, 0) \| %} |
+
+:::
+
 ## Palabras
 
 - **Chasqui:** mensajero a caballo. La palabra viene del quechua.
