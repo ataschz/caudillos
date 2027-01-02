@@ -13,19 +13,22 @@ namespace dominios
 /// What a town has for living near one: 1 a better change in its mercado, 2 a
 /// sooner Cabildo and smithy, 3 bigger carts, 4 mules, 5 deals from farther, 6
 /// more gold for what it sells, 7 a sooner hospital, 8 cheaper riders, 9 cheaper
-/// riflemen and 10 cheaper guns and mules.
-const PERKS: u64 = 10
+/// riflemen, 10 cheaper guns and mules, and 11 the fair of Salta, which is 4 and,
+/// in its part, 6.
+const PERKS: u64 = 11
+const FAIR_PERK: f64 = 11.0
 /// How much of each at the most.
-const PERK: [f64; 11] = [0.0,0.08,0.2,0.25,0.25,0.5,0.15,0.25,0.25,0.25,0.25]
+const PERK: [f64; 12] = [0.0,0.08,0.2,0.25,0.25,0.5,0.15,0.25,0.25,0.25,0.25,0.25]
 
 /// Each row: 0 the city, 1 the chapter that begins it, 2 what it gives and 3 how
 /// much of it, 4 and 5 the wares that it sells and buys, each one a bit, 6 how
-/// much of them it has, 7 the goods that it takes for gold, 1 food and 2 hides, 8
-/// what it adds to the change of plain goods, 9 what a hide is worth for what
-/// comes from overseas and 10 the part of their price that it asks for its wares.
-const TIMES: u64 = 52
+/// much of them it has, which is nothing only while the city is shut, 7 the goods
+/// that it takes for gold, 1 food and 2 hides, 8 what it adds to the change of
+/// plain goods, 9 what a hide is worth for what comes from overseas and 10 the
+/// part of their price that it asks for its wares.
+const TIMES: u64 = 53
 const TIME_WIDTH: u64 = 11
-const TIME: [f64; 572] = [
+const TIME: [f64; 583] = [
     // Buenos Aires: two blockades with the great years of the hides in between,
     // and the one of Brazil before them.
     1.0,0.0, 1.0,1.0, 68.0,51.0,1.0, 2.0,0.0,1.25,1.0,
@@ -37,9 +40,9 @@ const TIME: [f64; 572] = [
     1.0,32.0, 1.0,1.0, 68.0,51.0,1.0, 3.0,0.08,1.25,1.0,
     // Montevideo.
     14.0,0.0, 1.0,1.0, 68.0,51.0,1.0, 2.0,0.0,1.25,1.0,
-    14.0,4.0, 1.0,0.5, 68.0,32.0,0.25, 0.0,0.0,1.0,1.0,
+    14.0,4.0, 1.0,0.5, 68.0,32.0,0.25, 0.0,-0.15,1.0,1.0,
     14.0,8.0, 1.0,0.5, 68.0,51.0,0.5, 2.0,0.0,1.25,1.0,
-    14.0,20.0, 1.0,0.5, 4.0,32.0,0.25, 0.0,0.0,1.0,1.0,
+    14.0,20.0, 1.0,0.5, 0.0,0.0,0.0, 0.0,0.0,1.0,1.0,
     14.0,21.0, 1.0,1.0, 68.0,51.0,1.5, 2.0,0.08,1.4,1.0,
     14.0,29.0, 1.0,0.5, 68.0,51.0,0.5, 2.0,0.0,1.25,1.0,
     14.0,33.0, 1.0,1.0, 68.0,51.0,1.0, 2.0,0.0,1.25,1.0,
@@ -51,15 +54,15 @@ const TIME: [f64; 572] = [
     7.0,5.0, 9.0,1.0, 1.0,22.0,0.5, 0.0,0.0,1.0,1.0,
     7.0,13.0, 3.0,1.0, 1.0,22.0,1.0, 0.0,0.0,1.0,1.0,
     7.0,25.0, 3.0,0.5, 1.0,22.0,0.5, 0.0,0.0,1.0,1.0,
-    7.0,28.0, 3.0,1.0, 1.0,22.0,1.0, 0.0,0.0,1.0,1.0,
+    7.0,29.0, 3.0,1.0, 1.0,22.0,1.0, 0.0,0.0,1.0,1.0,
     // Salta: the war of the gauchos, and a fair that comes back smaller.
     8.0,0.0, 8.0,1.0, 1.0,20.0,0.5, 0.0,0.0,1.0,1.0,
-    8.0,19.0, 4.0,1.0, 1.0,22.0,1.0, 0.0,0.0,1.0,1.0,
+    8.0,19.0, 11.0,1.0, 1.0,22.0,1.0, 0.0,0.0,1.0,1.0,
     // Mendoza.
     12.0,0.0, 5.0,1.0, 2.0,21.0,1.0, 0.0,0.0,1.0,1.0,
     12.0,8.0, 10.0,1.0, 2.0,21.0,0.5, 1.0,0.0,1.0,1.0,
     12.0,12.0, 5.0,0.75, 2.0,21.0,1.0, 0.0,0.0,1.0,1.0,
-    12.0,29.0, 5.0,1.0, 2.0,21.0,1.0, 1.0,0.15,1.0,1.0,
+    12.0,28.0, 5.0,1.0, 2.0,21.0,1.0, 1.0,0.15,1.0,1.0,
     // Corrientes: the yerba, until the wars on Rosas.
     4.0,0.0, 5.0,1.0, 1.0,18.0,1.0, 0.0,0.0,1.0,1.0,
     4.0,17.0, 5.0,1.0, 5.0,18.0,1.0, 0.0,0.0,1.0,1.0,
@@ -69,29 +72,30 @@ const TIME: [f64; 572] = [
     15.0,5.0, 0.0,0.0, 5.0,0.0,0.25, 0.0,0.0,1.0,1.0,
     15.0,27.0, 0.0,0.0, 5.0,18.0,1.0, 0.0,0.0,1.0,0.95,
     // Potosí: open only while the patriots hold it, until Bolivia.
-    19.0,0.0, 6.0,0.5, 0.0,0.0,0.5, 0.0,0.0,1.0,1.0,
+    19.0,0.0, 6.0,0.5, 0.0,0.0,0.0, 0.0,0.0,1.0,1.0,
     19.0,3.0, 6.0,1.0, 0.0,63.0,1.0, 1.0,0.0,1.0,1.0,
-    19.0,4.0, 6.0,0.5, 0.0,0.0,0.5, 0.0,0.0,1.0,1.0,
+    19.0,4.0, 6.0,0.5, 0.0,0.0,0.0, 0.0,0.0,1.0,1.0,
     19.0,7.0, 6.0,1.0, 0.0,63.0,1.0, 1.0,0.0,1.0,1.0,
-    19.0,9.0, 6.0,0.5, 0.0,0.0,0.5, 0.0,0.0,1.0,1.0,
+    19.0,9.0, 6.0,0.5, 0.0,0.0,0.0, 0.0,0.0,1.0,1.0,
     19.0,18.0, 6.0,1.0, 0.0,63.0,1.0, 1.0,0.15,1.0,1.0,
     19.0,22.0, 6.0,0.5, 0.0,63.0,1.0, 1.0,0.0,1.0,1.0,
     // La Paz.
-    16.0,0.0, 7.0,0.5, 8.0,0.0,0.25, 0.0,0.0,1.0,1.0,
+    16.0,0.0, 7.0,0.5, 8.0,0.0,0.25, 0.0,-0.15,1.0,1.0,
     16.0,18.0, 7.0,0.5, 8.0,19.0,1.0, 0.0,0.0,1.0,1.0,
     16.0,28.0, 7.0,1.0, 8.0,19.0,1.0, 0.0,0.0,1.0,1.0,
     // Cochabamba, the granary.
-    17.0,0.0, 0.0,0.0, 0.0,0.0,0.5, 0.0,0.0,1.0,1.0,
-    17.0,22.0, 0.0,0.0, 0.0,19.0,1.0, 0.0,0.15,1.0,1.0,
+    17.0,0.0, 0.0,0.0, 0.0,0.0,0.5, 0.0,-0.15,1.0,1.0,
+    17.0,18.0, 0.0,0.0, 0.0,19.0,1.0, 0.0,0.15,1.0,1.0,
     // Chuquisaca.
-    18.0,0.0, 2.0,0.5, 0.0,0.0,0.5, 0.0,0.0,1.0,1.0,
+    18.0,0.0, 2.0,0.5, 0.0,0.0,0.5, 0.0,-0.15,1.0,1.0,
     18.0,19.0, 2.0,1.0, 0.0,23.0,1.0, 0.0,0.0,1.0,1.0,
     // Santiago de Chile: the royalists, the mint, and the silver of Chañarcillo.
-    22.0,0.0, 6.0,0.5, 0.0,0.0,0.5, 0.0,0.0,1.0,1.0,
+    22.0,0.0, 6.0,0.5, 0.0,0.0,0.0, 0.0,0.0,1.0,1.0,
     22.0,11.0, 6.0,1.0, 0.0,23.0,1.0, 0.0,0.0,1.0,1.0,
     22.0,24.0, 6.0,1.2, 0.0,23.0,1.5, 2.0,0.08,1.0,1.0,
     // Valparaíso, which nobody ever shuts.
     31.0,0.0, 1.0,0.5, 64.0,36.0,0.5, 1.0,0.0,1.25,1.0,
+    31.0,11.0, 1.0,0.75, 64.0,36.0,1.0, 1.0,0.08,1.25,1.0,
     31.0,23.0, 1.0,1.0, 64.0,36.0,1.5, 1.0,0.15,1.25,1.0
 ]
 const GREAT: u64 = 14
@@ -112,6 +116,11 @@ fn listed(mask: f64, g: u64) -> bool {
     for i in 0..g { v = v/2 }
     v%2 == 1
 }
+
+/// While it is shut nobody trades there, nor goes for what their house has.
+fn open_then(n: f64, now: f64) -> bool { said(era(n,now),6) > 0.0 }
+/// Whether animals change hands there. In Salta, only once its fair is back.
+fn droves_then(n: f64, now: f64) -> bool { open_then(n,now) && (n != MULE_FAIR || said(era(n,now),2) == FAIR_PERK) }
 
 /// Cells up to which a town has everything for being near a city, and from which
 /// it has nothing. Half comes with the place, and half with the name that its
@@ -186,6 +195,8 @@ const CALLING_FAR: f64 = 10.0
 
 /// Caudillos of each faction whose name counts for whom a city favours.
 const FRIENDS_OF: f64 = 10.0
+/// And what each of them has to be known there for that.
+const FRIENDLY: f64 = 40.0
 
 /// 640 whether a city is one of them; 641 the row of its time in chapter b; 642
 /// what row a says in column b; 643 the help of part a at b cells for the name c;
@@ -195,8 +206,10 @@ const FRIENDS_OF: f64 = 10.0
 /// them, of a after b hours up to c; 650 the change of plain goods; 651 how many
 /// names count; 652 cells where the help ends, with 1 those up to which it is all
 /// there, and with 2 the best change that there can be; 653 how many times there
-/// are, and 654 the help of a mission: what it adds to the pace of whoever comes,
-/// or with 1 up to how many cells.
+/// are; 654 the help of a mission: what it adds to the pace of whoever comes, or
+/// with 1 up to how many cells; 655 whether a city trades in chapter b, 656
+/// whether animals change hands there and there may be a fair, and 657 the name
+/// that somebody needs there to count for its favour.
 fn great_cities(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 640 { return if great(a) { 1.0 } else { 0.0 } }
     if op == 641 { return if great(a) { era(a,b).to_f64() } else { -1.0 } }
@@ -209,6 +222,9 @@ fn great_cities(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 652 { return if a == 2.0 { FAIR } else if a > 0.0 { BESIDE } else { BEYOND_REACH } }
     if op == 653 { return TIMES.to_f64() }
     if op == 654 { return if a > 0.0 { CALLING_FAR } else { CALLING } }
+    if op == 655 { return if !great(a) || open_then(a,b) { 1.0 } else { 0.0 } }
+    if op == 656 { return if !great(a) || droves_then(a,b) { 1.0 } else { 0.0 } }
+    if op == 657 { return FRIENDLY }
     if !great(a) || !(b >= 0.0 && b < WARES.to_f64()) { return 0.0 }
     let g = b.to_u64()
     if op == 645 { return offers_for(a,g,c,d,e) }
@@ -230,14 +246,38 @@ test "Each of them has a time for every day, in order, and none is ever empty" {
         else { assert said(i,1) == 0.0 }
         // It gives something, sells something or buys something.
         assert said(i,3) > 0.0 || said(i,4)+said(i,5) > 0.0 || said(i,0) == 17.0
+        // While it is shut, only what it does for those around it is left.
+        if said(i,6) == 0.0 { assert said(i,3) > 0.0 && said(i,4)+said(i,5)+said(i,7) == 0.0 }
         for g in 0..WARES { assert !(listed(said(i,4),g) && listed(said(i,5),g)) || g == CLOTH }
     }
 }
-test "No chapter changes more than two of them" {
+test "No chapter changes more than two of them, but for the birth of Bolivia" {
     for c in 1..CHAPTERS {
         let many: u64 = 0
         for i in 0..TIMES { if said(i,1) == c.to_f64() { many += 1 } }
-        assert many <= 2
+        assert many <= 2 || (many == 3 && c == 18)
+    }
+}
+test "What is shut trades nothing, and Salta has no mules without its fair" {
+    for c in 0..CHAPTERS {
+        let now = c.to_f64()
+        let war = c < 3 || (c >= 4 && c < 7) || (c >= 9 && c < 18)
+        assert open_then(19.0,now) != war && droves_then(19.0,now) != war
+        assert open_then(22.0,now) == (c >= 11) && open_then(14.0,now) == (c != 20)
+        assert droves_then(8.0,now) == (c >= 19) && open_then(8.0,now) && droves_then(4.0,now)
+        for g in 0..WARES {
+            for i in 0..GREAT {
+                let n = GREAT_ONES[i]
+                if !open_then(n,now) { assert daily(n,g,now,true)+daily(n,g,now,false) == 0.0 }
+            }
+        }
+    }
+}
+test "Nobody makes gold with the animals, even with all the help that there is" {
+    let best = 1.0+PERK[6]*1.2
+    for k in 0..2u64 {
+        let kind = HORSE+k.to_f64()
+        assert pays(kind,100.0)*best < asks(kind,100.0)*(1.0-PERK[4])
     }
 }
 test "What comes from overseas is cut only in a blockade, and never everywhere" {

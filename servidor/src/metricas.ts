@@ -31,6 +31,8 @@ export const ORDERS: ReadonlySet<unknown> = new Set([
   "construir",
   "quitarobra",
   "cancelarobra",
+  "capital",
+  "cerco",
   "mayor",
   "entrenar",
   "especializar",

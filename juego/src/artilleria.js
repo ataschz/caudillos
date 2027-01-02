@@ -89,7 +89,7 @@ export function artillery(on) {
       crew = rule(311),
       free = Math.max(0, room - guns),
       whole = priceOf(rule, CANNON, on.faction(), t),
-      cheaper = helped(t, GUNNERS),
+      cheaper = helped(rule, t, GUNNERS),
       // Whoever serves it was a neighbour with something to wear.
       needs = { imports: rule(636, CANNON), less: cheaper },
       price = whole.map((v) => Math.ceil(v * (1 - cheaper) - 1e-6)),

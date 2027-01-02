@@ -47,10 +47,13 @@ function board({
   casas = [],
   draft = {},
   events = [],
+  extra = 0,
   fama = {},
   far = 3600,
   gobierno = [],
   has = 9000,
+  hasDroves = true,
+  isShut = false,
   limite = 1,
   marches = [],
   others = [],
@@ -79,8 +82,11 @@ function board({
     carts: () => carts,
     clockTag: (at) => `${(at - now) / HOUR} h`,
     day: () => "mañana",
+    extra: () => extra,
     fmt: (n) => String(Math.round(n)),
     has: () => has,
+    hasDroves: () => hasDroves,
+    isShut: () => isShut,
     icon: () => "",
     loot: (goods) => (goods ? goods.join() : ""),
     name: (city) => (city === CITY ? "Paraná" : `Ciudad ${city}`),
@@ -378,4 +384,66 @@ test("En el camino se sabe a qué van", () => {
   assert.equal(cart({ city: CITY }), "Carretas a cambiar en Paraná");
   assert.equal(cart({ city: CITY, hold: 900 }), "Carretas a tu casa de Paraná");
   assert.equal(at.load({ name: "Fortín" }), "");
+});
+
+test("Una ciudad cerrada no ofrece cambiar, ni animales, ni abrir una casa", () => {
+  const POTOSI = 19,
+    fama = { [POTOSI]: [80, 6] };
+  const at = (fold, more) =>
+    board({
+      draft: { fold, give: 0 },
+      fama,
+      hasDroves: false,
+      isShut: true,
+      ...more,
+    });
+  for (const fold of ["trato", "casa", "arreo"]) {
+    const html = at(fold).card(POTOSI);
+    assert.doesNotMatch(html, /data-form|data-comercio="abrircasa"/, fold);
+    assert.match(plain(html), /Cerrada en estos años/);
+  }
+  assert.match(at("trato").check("comerciar", POTOSI), /no comercia/);
+  // Whoever had a house there keeps what it gathers.
+  const mine = at("casa", {
+    casas: [house({ city: POTOSI, every: 4, why: "cerrada" })],
+  });
+  const text = plain(mine.card(POTOSI));
+  assert.match(text, /esperan a que abra.*Cancelar.*lo guardado te espera/);
+  assert.match(mine.check("acopiar", POTOSI), /no comercia/);
+  // Open again, all of it is there.
+  const open = at("arreo", { hasDroves: true, isShut: false });
+  assert.match(open.card(POTOSI), /data-form="arrear"/);
+  const none = at("arreo", { isShut: false });
+  assert.doesNotMatch(none.card(POTOSI), /data-form="arrear"|Compran/);
+});
+
+test("La casa que queda en una metrópoli no cuenta para abrir otras", () => {
+  const gifts = [5, 7, 8].map((city, id) => house({ city, gift: true, id }));
+  const draft = { fold: "casa" };
+  const { card, summary } = board({ casas: gifts, draft, fama: known(80) });
+  const offer = card(CITY);
+  assert.match(offer, /data-comercio="abrircasa" data-city="3" >/);
+  assert.ok(
+    plain(offer).includes(
+      [0, 1, 2, 3, 4].map((r) => rule(213, 1, r)).join(" "),
+    ),
+  );
+  const t = { id: 1, levels: [], name: "Rincón", x: X, y: Y };
+  assert.match(
+    plain(summary(t)),
+    /Podés abrir 1 casa donde.*metrópoli no cuenta/,
+  );
+});
+
+test("Cerca de una ciudad que ayuda a vender, los animales también valen más", () => {
+  const POTOSI = 19,
+    fama = { [POTOSI]: [50, 6] };
+  const draft = { beast: MULE, fold: "arreo", heads: 10 };
+  const text = (extra) => plain(board({ draft, extra, fama }).card(POTOSI));
+  const usual = rule(336, MULE, 50);
+  assert.match(text(0), new RegExp(`Te pagan ${usual * 10} de oro`));
+  assert.match(
+    text(0.15),
+    new RegExp(`Te pagan ${Math.floor(usual * 11.5 + 1e-6)} de oro`),
+  );
 });

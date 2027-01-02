@@ -44,7 +44,7 @@ fn crowd(aux: [f64], o: u64, row: u64) -> f64 {
     if row == 3 { n += levies(aux,o) }
     n*BULK[row]
 }
-fn covered(aux: [f64], s: u64) -> f64 {
+fn escorted(aux: [f64], s: u64) -> f64 {
     let need = battery(aux,s)*ESCORTED
     let men = aux[s+3]+aux[s+4]+aux[s+5]+levies(aux,s)
     if need <= men { 1.0 } else { UNGUARDED+(1.0-UNGUARDED)*men/need }
@@ -54,7 +54,7 @@ fn rival(s: u64) -> u64 { if s == IDS+1 { 1 } else { 0 } }
 /// How strong an army is against the one from slot o.
 fn tabled(aux: [f64], s: u64, o: u64) -> f64 {
     let arms = Vec.filled<f64>(3,0.0)
-    let guns = battery(aux,o)*PIECE*covered(aux,o)
+    let guns = battery(aux,o)*PIECE*escorted(aux,o)
     let all = guns
     for row in 0..TROOPERS {
         let n = crowd(aux,o,row)
@@ -95,7 +95,7 @@ fn tabled(aux: [f64], s: u64, o: u64) -> f64 {
         }
     }
     v += levies(aux,s)*NEIGHBOUR*(1.0+0.2*arms[2]/all)
-    v += battery(aux,s)*PIECE*covered(aux,s)*(ON_OTHERS+(ON_FOOT-ON_OTHERS)*arms[0]/all)
+    v += battery(aux,s)*PIECE*escorted(aux,s)*(ON_OTHERS+(ON_FOOT-ON_OTHERS)*arms[0]/all)
     if aux[s+2] > 0.0 && aux[s+1] == 2.0 { v *= 1.1 }
     if side == THREE_ARMS && united(aux,s) { v *= half(LEAGUE*UNTOUCHED) }
     v

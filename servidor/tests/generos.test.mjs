@@ -430,7 +430,7 @@ describe("How it travels", { concurrency: 2 }, () => {
     state = await ask(0);
     near(at(state, 2).wares.stock[TOBACCO], 100, 2);
 
-    // Who needs it may pay up to five times what it is worth.
+    // Who needs it may pay up to twice what a vice counts as.
     const offer = {
       ask: GOLD,
       asked: 500,
@@ -440,7 +440,11 @@ describe("How it travels", { concurrency: 2 }, () => {
       to: 0,
       town: 1,
     };
-    await ask(0, { ...offer, asked: 501 }, "5 a uno");
+    await ask(
+      0,
+      { ...offer, asked: 501 },
+      "2 a uno, contando cada unidad de tabaco como 5"
+    );
     state = await ask(0, offer);
     near(at(state, 1).wares.stock[TOBACCO], 350, 2);
     const seen = await ask(1);

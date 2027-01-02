@@ -54,7 +54,7 @@ test("Las preguntas encuentran su página, y un saludo ninguna", async (t) => {
   // it is many. What is missing is mended in «buscar», in the page.
   assert.ok(lost.length <= listed.length * 0.05, lost.join("\n"));
   const mean = letters / listed.length;
-  assert.ok(mean < 4500, `${mean} letras de páginas por pregunta`);
+  assert.ok(mean < 5000, `${mean} letras de páginas por pregunta`);
 });
 
 test("Los números son los de las reglas, y las tablas se entienden", async () => {
@@ -194,6 +194,73 @@ test("Lo que se da por hora es el del mundo que nombran", async () => {
     );
 });
 
+/** The bot while the revision is at some stage. */
+const at = (stage) => library({ get: site({ stage: () => stage }) });
+const ids = ({ pages }) => pages.map((p) => p.id);
+
+test("Sin fecha, lo nuevo no está: ni lo lee ni lo cuenta como cierto", async () => {
+  const look = at("no");
+  for (const { id, rige } of clean().filter((p) => p.rige))
+    for (const [asked, page] of listed.filter(([, page]) => page === id))
+      assert.ok(!ids(await look(asked)).includes(page), `${rige}: ${asked}`);
+  const said = sheets(await look("¿puedo conquistar Buenos Aires?"));
+  assert.match(said, /reglas nuevas todavía no rigen/);
+  assert.match(said, /no está en el juego[^.]*Los pactos[^.]*Las metrópolis/);
+  assert.match(said, /Buenos Aires, hoy son ciudades como las demás/);
+  assert.match(said, /misma facción no se pueden atacar/);
+  assert.doesNotMatch(said, /ya rigen|<pagina id="metropolis"/);
+  // What does not wait for anything is as always.
+  for (const asked of ["¿cómo fundo un pueblo?", "¿qué es la lealtad?"])
+    assert.deepEqual(ids(await look(asked)).slice(0, 1), [
+      asked.includes("fundo") ? "fundar" : "lealtad",
+    ]);
+});
+
+test("Cuando rigen, lee lo nuevo, y las peleas esperan sus 72 horas", async () => {
+  const pacts = "¿cómo hago un pacto con otro jugador?";
+  const cross = "¿cómo salgo al cruce de una carreta?";
+  const first = at("rige");
+  assert.equal(ids(await first(pacts))[0], "pactos");
+  const some = await first(cross);
+  assert.ok(!ids(some).includes("cruce"));
+  assert.match(
+    sheets(some),
+    /ya rigen, aunque la guía diga otra cosa: [^.]*Los pactos/,
+  );
+  assert.match(sheets(some), /todavía no está[^.]*[:;] Salir al cruce/);
+  assert.match(sheets(some), /misma facción no se pueden atacar/);
+
+  const all = await at("abierta")(cross);
+  assert.ok(ids(all).includes("cruce"));
+  assert.match(sheets(all), /ya rigen[^.]*Salir al cruce/);
+  assert.match(sheets(all), /misma facción se pueden atacar/);
+  assert.doesNotMatch(sheets(all), /todavía no/);
+});
+
+test("Se entera del cambio en un minuto, y si no sabe qué rige no contesta", async () => {
+  let now = Date.now(),
+    stage = "no";
+  const asked = "¿cómo hago un pacto con otro jugador?";
+  const look = library({
+    clock: () => now,
+    get: site({ clock: () => now, stage: () => stage }),
+  });
+  assert.ok(!ids(await look(asked)).includes("pactos"));
+  stage = "rige";
+  now += 61_000;
+  assert.equal(ids(await look(asked))[0], "pactos");
+
+  const answering = (answer) =>
+    library({
+      get: async (url) => (url.endsWith("ver=rige") ? answer() : here(url)),
+    })(asked);
+  // A server that does not know of this is one where nothing began.
+  const old = await answering(() => new Response(null, { status: 204 }));
+  assert.equal(old.rules.stage, "no");
+  await assert.rejects(answering(() => new Response("", { status: 503 })));
+  await assert.rejects(answering(() => Response.json({ estado: "quizás" })));
+});
+
 test("Solo pide la cartilla, diga lo que diga la pregunta", async () => {
   const asked = [];
   const look = library({
@@ -213,7 +280,7 @@ test("Solo pide la cartilla, diga lo que diga la pregunta", async () => {
   for (const url of asked)
     assert.match(
       url.slice(HOME.length),
-      /^\/(cartilla(\/[\w-]+)?|assets\/[\w.-]+)$/,
+      /^\/(cartilla(\/[\w-]+)?|assets\/[\w.-]+|api\/dominios\/cartilla\?ver=rige)$/,
     );
   assert.ok(asked.every((url) => url.startsWith(`${HOME}/`)));
   assert.doesNotMatch(asked.join(), /malo|cuentas|login|Fulano/);

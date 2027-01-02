@@ -319,8 +319,8 @@ describe("In the world", { concurrency: 2 }, () => {
       { factions: [2, 3] }
     );
     await edit(
-      fame(0, BUENOS_AIRES, 40),
-      fame(1, BUENOS_AIRES, 41),
+      fame(0, BUENOS_AIRES, 50),
+      fame(1, BUENOS_AIRES, 51),
       stock(1, bale(LIQUOR, 320))
     );
     // Names are added up when one of them changes.
@@ -334,10 +334,10 @@ describe("In the world", { concurrency: 2 }, () => {
     await edit(arrive());
     const { comercio, metropolis } = await ask(0);
     const liked = metropolis.favor[BUENOS_AIRES];
-    assert.ok(comercio.fama[BUENOS_AIRES][0] > 41);
+    assert.ok(comercio.fama[BUENOS_AIRES][0] > 51);
     assert.equal(liked.faction, 2);
     near(liked.sums[2], comercio.fama[BUENOS_AIRES][0], 1);
-    near(liked.sums[3], 41, 1);
+    near(liked.sums[3], 51, 1);
     await edit(`UPDATE era SET start=start-${5 * DAY}`);
     const { marcador } = await ask(0, { marcador: true, op: "estado" });
     const mine = marcador.facciones.find((f) => f.faction === 2);

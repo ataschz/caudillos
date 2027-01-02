@@ -1,0 +1,1693 @@
+// biome-ignore-all lint/complexity/useLiteralKeys: this is a part of the world that lives in its own file, and TypeScript only lets another file name what is private like this.
+import { type Army, army } from "./artilleria";
+import { Assaults } from "./asalto";
+import { Conquest } from "./conquista";
+import { wholeLoad } from "./establo";
+import { loaded, some, vicesOf } from "./generos";
+import { besiege, cheered, freed, seatOf, shaken } from "./lealtad";
+import { rule } from "./motor";
+import type { Goods, March, Mundo, Player, Town } from "./mundo";
+import { Parley } from "./parlamento";
+import { appetite } from "./provisiones";
+import type { Host } from "./pueblos";
+import {
+  BREACH,
+  BREACHERS,
+  type Camp,
+  CHEERS,
+  LARDER,
+  LEAST,
+  LOCKED,
+  number,
+  PATIENCE,
+  RECENT,
+  RISEN,
+  SHAKY,
+  SHARING,
+  type Siege,
+  Sieges,
+  soldiers,
+} from "./sitio";
+import { add, fighters, hasInfantry, sifted } from "./unidades";
+
+// Sieges, from when an army camps around a town until somebody goes in or
+// everybody leaves. A siege is looked at every time that something happens in it
+// and every time that the loyalty of the town may have moved, which is once in
+// each hour of the world: `review` is the one that does it. The battles are in
+// asalto.ts, what is talked in parlamento.ts, and who keeps the town in
+// conquista.ts. What is stored is in sitio.ts and the numbers in
+// reglas/sitio.blood. See docs/sitio.md.
+
+const HOUR = 3_600_000;
+const MOAT = 33;
+const FOOD = 0;
+const MARCHING = "ataque";
+/** What an army was told to do when it gets to a besieged town: to camp around
+ * it, to fight those who camp there, to take them food, or to go into a town
+ * that nobody rules. */
+export interface Task {
+  /** If others are already there without a pact, fight them. Otherwise it is
+   * proposed to them, and `fights` says what to do if they do not want it. */
+  attacks?: boolean;
+  /** Whether those who break a circle go into the town afterwards. */
+  enters?: boolean;
+  fights?: boolean;
+  hace: "romper" | "sitiar" | "tomar" | "vianda";
+  /** Who ruled the town that they went to help. */
+  of?: string;
+}
+/** Whether some carts, or an army, carry anything that can be taken from them. */
+const bears = ({ loot, trip }: March) =>
+  loot.some((n) => n >= 1) ||
+  (trip.horses ?? 0) + (trip.mules ?? 0) > 0 ||
+  some(trip.wares) ||
+  some(trip.spoils);
+/** Those who do not go into a town, or go around whoever is outside. */
+const PASSES = new Set(["chasqui", "fundar", "persecucion"]);
+/** Every order of the world, and whether a town with its circle closed still
+ * follows it: those that take something or somebody out, or bring it in, do not.
+ * A test looks for the ones that are not here, and nobody follows them. */
+const ORDERS: Record<string, boolean> = {
+  abastecer: false,
+  abrircasa: false,
+  aceptar: false,
+  acopiar: false,
+  alcruzarse: true,
+  apoyar: false,
+  bando: true,
+  cabildo: true,
+  cambiar: false,
+  cancelarobra: true,
+  capital: true,
+  cerco: true,
+  cerrarcasa: true,
+  chasqui: false,
+  chasquidetenido: true,
+  chasquis: true,
+  coalicion: true,
+  comerciar: false,
+  conchabar: true,
+  construir: true,
+  criar: true,
+  cruce: false,
+  defender: false,
+  desarmar: true,
+  desistir: true,
+  desviar: true,
+  devolver: true,
+  elegir: true,
+  entrenar: true,
+  enviar: false,
+  especializar: true,
+  estado: true,
+  faena: false,
+  faenar: true,
+  feriar: false,
+  fundacion: true,
+  gobernar: true,
+  iglesia: false,
+  lanzas: true,
+  leer: true,
+  levantar: false,
+  licenciar: true,
+  marchar: false,
+  mayor: true,
+  mejorar: true,
+  milicia: true,
+  negocio: true,
+  nombrar: true,
+  oficio: true,
+  ofrecer: false,
+  pactar: true,
+  parlamentar: false,
+  partida: true,
+  pausarmina: true,
+  pedir: true,
+  perseguir: false,
+  piezas: true,
+  postura: true,
+  pozos: true,
+  programar: false,
+  pueblo: false,
+  quitarobra: true,
+  recaudar: false,
+  reglas: true,
+  retirar: true,
+  socorrer: false,
+  suspender: true,
+  tranquera: true,
+  tratar: false,
+  vigilar: true,
+  visitas: true,
+  volver: true,
+};
+const nothing = (): Goods => [0, 0, 0, 0, 0];
+/** Some of them, and luck decides about the last one. */
+const roughly = (n: number) =>
+  Math.floor(n) + Number(Math.random() < n - Math.floor(n));
+
+export class Asedio {
+  readonly book: Sieges;
+  readonly conquest: Conquest;
+  readonly fights: Assaults;
+  readonly parley: Parley;
+  private readonly m: Mundo;
+  private readonly haste: number;
+  private readonly rush: number;
+
+  constructor(m: Mundo, host: Host, rush: number) {
+    this.m = m;
+    this.haste = host.haste;
+    this.rush = rush;
+    this.book = new Sieges(host);
+    this.conquest = new Conquest(this, m);
+    this.fights = new Assaults(this, m);
+    this.parley = new Parley(this, m);
+  }
+
+  drop() {
+    this.book.drop();
+  }
+
+  due = () => this.book.due();
+
+  // Time --------------------------------------------------------------------------
+
+  /** Milliseconds of so many hours of the clock, whatever the pace of the world. */
+  hours = (n: number) => Math.round((n * HOUR) / this.rush);
+  days = (n: number) => this.hours(24 * n);
+  /** And the hours of the clock between two moments. */
+  clock = (from: number, to: number) =>
+    (Math.max(0, to - from) * this.rush) / HOUR;
+  /** "3 h" or "5 días", to tell how long something takes. */
+  left(ms: number) {
+    const hours = Math.ceil((ms * this.rush) / HOUR);
+    return hours > 48 ? `${Math.ceil(hours / 24)} días` : `${hours} h`;
+  }
+  private get beat() {
+    return HOUR / this.haste;
+  }
+  private next(now: number) {
+    return (Math.floor(now / this.beat) + 1) * this.beat + 1;
+  }
+
+  // What the rest of the world asks ------------------------------------------------
+
+  private isLifted = false;
+  /** What a town would give with nobody around it. */
+  lifted<T>(sum: () => T): T {
+    this.isLifted = true;
+    try {
+      return sum();
+    } finally {
+      this.isLifted = false;
+    }
+  }
+  /** The part of its work that a town gets to gather. */
+  share = (town: number) => (this.isLifted ? 1 : this.book.share(town));
+  isShut = (town: number) => this.book.isShut(town);
+  isBesieged = (town: number) => {
+    const stage = this.book.of(town)?.stage;
+    return stage === "cerco" || stage === "alzado";
+  };
+
+  /** Armies of a town that camp somewhere. They eat what they took. */
+  away = (town: Town) =>
+    this.book.from(town.id, town.owner).map(({ trip, troops }) => ({
+      trip: {
+        allied: trip.allied,
+        food: 1,
+        horses: trip.horses,
+        mounts: trip.mounts,
+        mules: trip.mules,
+      },
+      troops,
+    }));
+
+  /** What those who camp see around them. */
+  eyes = (owner: string) =>
+    this.book.campsOf(owner).flatMap((c): [number, number, number][] => {
+      const town = this.m["town"](c.town);
+      return town ? [[town.x, town.y, rule(53, 3)]] : [];
+    });
+
+  /** Whether the caudillo of somebody is away from every town. */
+  isOut = (owner: string) =>
+    this.book.campsOf(owner).some((c) => c.hero > 0) ||
+    this.m["marchesOf"](owner).some((m) => m.hero > 0) ||
+    this.m["battlesOf"](owner).some((b) => b.hero > 0);
+
+  /** Stops an order that a besieged town cannot follow. */
+  allow(town: Town, op: unknown) {
+    const siege = this.book.of(town.id);
+    if (!siege || op === "cerco") {
+      return;
+    }
+    if (siege.stage === "alzado") {
+      this.m.refuse(
+        `${town.name} se sublevó y no te obedece. Vencé al campamento para recuperarlo.`
+      );
+    }
+    if (siege.state.closed && !ORDERS[String(op)]) {
+      this.m.refuse(
+        `${town.name} tiene el cerco cerrado: no sale ni entra nada. Para abrirlo hay que salir a pelear.`
+      );
+    }
+  }
+
+  // Notices ------------------------------------------------------------------------
+
+  /** A report about a siege. */
+  tell(
+    owner: string | null,
+    at: number,
+    que: string,
+    town: Pick<Town, "name" | "x" | "y">,
+    more: object = {}
+  ) {
+    if (owner && this.m["player"](owner)) {
+      const { name: place, x, y } = town;
+      this.m["report"](owner, at, { kind: "sitio", place, que, x, y, ...more });
+    }
+  }
+
+  /** And a notice to the phone. */
+  ring(owner: string | null, town: Town, title: string, body: string) {
+    if (owner) {
+      this.m["outbox"].push({
+        body,
+        kind: "ataque",
+        owner,
+        tag: `sitio-${town.id}`,
+        title,
+      });
+    }
+  }
+
+  nameOf = (id: string | null) => this.m["player"](id)?.user ?? "";
+
+  // Setting out --------------------------------------------------------------------
+
+  /** What an army is told to do about a siege, as the page says it. */
+  read(order: Record<string, unknown>): Task | undefined {
+    const said = order.sitio as Partial<Task> | undefined;
+    if (!said || order.kind !== MARCHING) {
+      return;
+    }
+    const { hace } = said;
+    if (hace !== "sitiar" && hace !== "romper" && hace !== "tomar") {
+      return this.m.refuse("No entendimos qué tiene que hacer esa tropa.");
+    }
+    return {
+      attacks: said.attacks === true,
+      enters: said.enters === true,
+      fights: said.fights === true,
+      hace,
+    };
+  }
+
+  /** Whether an army may set out for that, as far as its caudillo knows. */
+  check(
+    player: Player,
+    errand: Task,
+    {
+      betrays,
+      extras,
+      troops,
+      x,
+      y,
+    }: {
+      /** Whether they break a pact to do it. */
+      betrays: boolean;
+      extras: boolean;
+      troops: Army;
+      x: number;
+      y: number;
+    },
+    now: number
+  ) {
+    const { m } = this;
+    const known = m["spot"](player, x, y, now);
+    // What is out of sight does not change the answer: it is found out there.
+    const town = known === "live" ? m["townAt"](x, y) : undefined;
+    if (!m["isOpen"](now)) {
+      m.refuse("Todavía no se puede sitiar a nadie en este mundo.");
+    }
+    if (m["regions"].isGreat(rule(14, x, y), now)) {
+      m.refuse("Es una metrópoli: no se sitia, no se ataca ni se gobierna.");
+    }
+    if (!(known || rule(14, x, y))) {
+      m.refuse("Ahí no ves a nadie. Mandá a mirar antes de atacar.");
+    }
+    if (known === "live" && !town) {
+      m.refuse("Ahí no hay ningún pueblo.");
+    }
+    if (errand.hace === "romper") {
+      if (errand.enters && town?.owner !== player.id && extras) {
+        m.refuse(
+          "Para quedarse a defender a otro no van el caudillo, los cañones, los caballos ni los auxiliares."
+        );
+      }
+      if (town) {
+        this.challenge(player, town, betrays, now);
+      }
+      if (player.shield > now && town?.owner !== player.id) {
+        m["storeHero"]({ ...player, shield: now }, now);
+      }
+      errand.of = m["townAt"](x, y)?.owner ?? "";
+    } else if (errand.hace === "tomar") {
+      this.checkEntry(town, soldiers(troops));
+    } else {
+      this.checkSite(player, town, troops);
+    }
+  }
+
+  /** Whether somebody may go to rule a town that nobody does. */
+  private checkEntry(town: Town | undefined, men: number) {
+    const { m } = this;
+    if (town && this.book.of(town.id)?.stage !== "libre") {
+      m.refuse("Ese pueblo no está libre.");
+    }
+    const needs = town ? this.conquest.keepers(town) : 0;
+    if (men < needs) {
+      m.refuse(
+        `Para quedarte con ese pueblo llevá al menos ${needs} soldados.`
+      );
+    }
+  }
+
+  /** Whether an army may go to camp around a town. */
+  private checkSite(player: Player, town: Town | undefined, troops: Army) {
+    const { m } = this;
+    if (soldiers(troops) < number(LEAST) && !this.campOf(town?.id, player.id)) {
+      m.refuse(`Para acampar hacen falta al menos ${number(LEAST)} soldados.`);
+    }
+    if (town && this.book.of(town.id)?.stage === "libre") {
+      m.refuse(
+        "Ese pueblo no tiene dueño: se puede atacar o tomar, no sitiar."
+      );
+    }
+  }
+
+  /** Somebody goes for those who besiege a town, and has to be free to fight all
+   * of them. */
+  private challenge(player: Player, town: Town, betrays: boolean, now: number) {
+    const { m } = this;
+    const camps = this.besiegers(town.id);
+    if (!camps.length) {
+      m.refuse("Ahí no hay ningún cerco que romper.");
+    }
+    if (camps.some((c) => c.owner === player.id)) {
+      m.refuse(
+        "Vos también sitiás ese pueblo. Para pelear contra otro, hacelo desde el sitio."
+      );
+    }
+    for (const { owner } of camps) {
+      const foe = m["player"](owner);
+      if (foe) {
+        if (betrays) {
+          m["embassy"].betray(player, foe, now);
+        }
+        m["confront"](player, foe, false, now);
+      }
+    }
+  }
+
+  /** What keeps two people from fighting, or nothing. */
+  peace(one: string, other: string, now = Date.now()) {
+    const [a, b] = [this.m["player"](one), this.m["player"](other)];
+    return a && b ? this.m["bond"](a, b, now) : "";
+  }
+
+  /** The first of some camps that somebody may not fight. */
+  private truceWith(player: Player, camps: Camp[], now: number) {
+    return camps.find((c) => this.peace(player.id, c.owner, now));
+  }
+
+  /** They got there to fight, and it is somebody they are at peace with. */
+  private spare(
+    player: Player,
+    march: March,
+    town: Town,
+    camp: Camp,
+    now: number
+  ) {
+    const user = this.nameOf(camp.owner);
+    const { troops } = march;
+    this.tell(player.id, now, "nopelea", town, { troops, user });
+    this.back(player, march, now);
+  }
+
+  private readonly campOf = (town: number | undefined, owner: string) =>
+    this.book.around(town ?? 0).find((c) => c.owner === owner);
+
+  /** More food for those who are going to stay there, and the mules for it. The
+   * caller stores the town. */
+  provide(
+    town: Town,
+    army: { allied?: number; mounts: number; troops: Army },
+    load: March["trip"],
+    asked: unknown
+  ): March["trip"] {
+    const { m } = this;
+    const hours = asked === undefined ? number(LARDER) : Number(asked);
+    if (!(Number.isInteger(hours) && hours >= 0 && hours <= 24 * 14)) {
+      return m.refuse("Elegí para cuántas horas llevan comida.");
+    }
+    if (!hours) {
+      return load;
+    }
+    // They eat by the pace of the world, and a siege goes by the clock.
+    const each = (appetite(army.troops, army) * this.haste) / this.rush;
+    const extra = Math.ceil(each * hours);
+    const food = (load.food ?? 0) + extra;
+    const mules = Math.max(load.mules ?? 0, rule(291, food, each, hours));
+    if (extra > town.res[FOOD]) {
+      m.refuse(
+        `Para quedarse ${hours} h necesitan ${extra} de alimento más, y en tu galpón hay ${Math.floor(town.res[FOOD])}.`
+      );
+    }
+    const more = mules - (load.mules ?? 0);
+    if (more > town.herd.mules) {
+      m.refuse(
+        `Para llevar esa comida te faltan ${more - town.herd.mules} mulas. Llevá para menos horas.`
+      );
+    }
+    town.herd.mules -= more;
+    if (extra) {
+      m["pay"](town, [extra, 0, 0, 0, 0]);
+    }
+    return { ...load, food, light: undefined, mules: mules || undefined };
+  }
+
+  // Getting there --------------------------------------------------------------------
+
+  /** Somebody gets to a town that has to do with a siege. Tells whether it was
+   * seen to, or it goes on as always. */
+  meet(
+    player: Player,
+    march: March,
+    town: Town | undefined,
+    now: number
+  ): boolean {
+    const errand = march.trip.cerco;
+    if (errand) {
+      this.fulfil(player, march, errand, town, now);
+      return true;
+    }
+    const siege = town && this.book.of(town.id);
+    if (!(town && siege) || siege.stage === "libre") {
+      return false;
+    }
+    if (march.kind === MARCHING && this.campOf(town.id, player.id)) {
+      this.pitch(player, march, { hace: "sitiar" }, town, now);
+      return true;
+    }
+    return !PASSES.has(march.kind) && this.isShut(town.id)
+      ? this.bar(player, march, town, siege.stage === "alzado", now)
+      : false;
+  }
+
+  /** Somebody gets to a town that nobody goes into. The same as `meet`. */
+  private bar(
+    player: Player,
+    march: March,
+    town: Town,
+    hasRisen: boolean,
+    now: number
+  ) {
+    const { kind, trip, troops } = march;
+    const isOwn = town.owner === player.id;
+    const other = isOwn ? this.elsewhere(player, town) : undefined;
+    if (kind === MARCHING) {
+      this.tell(player.id, now, "nopasan", town, { troops });
+      this.back(player, march, now);
+      return true;
+    }
+    const isHelp = kind === "refuerzo" && trip.gift !== undefined;
+    if (soldiers(troops) + march.hero && isOwn) {
+      if (other && (hasRisen || this.book.standing(town.id).aside)) {
+        this.tell(player.id, now, "desviados", town, { to: other.name });
+        this.back(player, { ...march, origin: other.id }, now);
+      } else {
+        this.fights.comeTo(player, march, town, { enters: true }, now);
+      }
+      return true;
+    }
+    if (soldiers(troops) && isHelp) {
+      return !hasRisen && this.breakIn(player, march, town, now);
+    }
+    if (!isOwn || bears(march)) {
+      if (other) {
+        this.back(player, { ...march, origin: other.id }, now);
+        return true;
+      }
+      this.seize(march, town, now);
+    }
+    // Neighbours who come home find a way in, with nothing on them.
+    march.loot = nothing();
+    march.trip = {
+      ...trip,
+      horses: undefined,
+      mules: undefined,
+      spoils: undefined,
+      wares: undefined,
+    };
+    return !isOwn;
+  }
+
+  /** Soldiers that somebody sent to help fight to go in. What was sent in peace
+   * does not become a war with a friend, nor does a beginner lose their
+   * protection for it. */
+  private breakIn(player: Player, march: March, town: Town, now: number) {
+    const camps = this.besiegers(town.id);
+    const friend = this.truceWith(player, camps, now);
+    const other = friend ?? (player.shield > now ? camps[0] : undefined);
+    if (other) {
+      this.spare(player, march, town, other, now);
+    } else {
+      const of = town.owner ?? undefined;
+      this.fights.comeTo(player, march, town, { enters: true, of }, now);
+    }
+    return true;
+  }
+
+  /** Carts that somebody had sold get to a closed town. */
+  stops(march: March, town: Town | undefined, now: number) {
+    if (!(town && this.isShut(town.id))) {
+      return false;
+    }
+    this.seize(march, town, now);
+    return true;
+  }
+
+  private readonly elsewhere = (player: Player, town: Town) =>
+    this.m["townsOf"](player.id).find((t) => t.id !== town.id);
+
+  back(player: Player, march: March, now: number) {
+    this.m["goHome"](player, march, march.troops, march.loot, now);
+  }
+
+  /** What was going to a closed town stays with those outside. */
+  private seize(march: March, town: Town, now: number) {
+    const [camp] = this.besiegers(town.id);
+    if (!(camp && bears(march))) {
+      return;
+    }
+    const load = march.loot.map(Math.floor);
+    const { horses = 0, mules = 0, spoils, wares } = march.trip;
+    const bales = loaded(wares, spoils);
+    const [food, ...others] = load;
+    this.feed(camp, now);
+    this.book.store({
+      ...camp,
+      food: camp.food + food,
+      loot: camp.loot.map((n, r) => n + (r ? others[r - 1] : 0)),
+      trip: {
+        ...camp.trip,
+        horses: (camp.trip.horses ?? 0) + horses || undefined,
+        mules: (camp.trip.mules ?? 0) + mules || undefined,
+        wares: loaded(camp.trip.wares, bales),
+      },
+    });
+    const all = wholeLoad(load, { horses, mules, wares: bales });
+    this.tell(camp.owner, now, "captura", town, { loot: all });
+    for (const who of new Set([march.owner, town.owner])) {
+      if (who !== camp.owner) {
+        this.tell(who, now, "capturado", town, { loot: all });
+      }
+    }
+    this.m["note"]("sitio:captura", now);
+  }
+
+  private fulfil(
+    player: Player,
+    march: March,
+    errand: Task,
+    town: Town | undefined,
+    now: number
+  ) {
+    const siege = town && this.book.of(town.id);
+    if (!town) {
+      this.m["report"](player.id, now, {
+        kind: "vacio",
+        x: march.x,
+        y: march.y,
+      });
+      this.back(player, march, now);
+      return;
+    }
+    if (errand.hace === "vianda") {
+      this.supply(player, march, town, now);
+    } else if (errand.hace === "tomar") {
+      if (siege?.stage === "libre") {
+        this.claim(player, march, town, now);
+      } else {
+        this.tell(player.id, now, "yatiene", town);
+        this.back(player, march, now);
+      }
+    } else if (errand.hace === "romper") {
+      const camps = siege ? this.besiegers(town.id) : [];
+      const friend = this.truceWith(player, camps, now);
+      if (camps.some((c) => c.owner === player.id)) {
+        this.pitch(player, march, { hace: "sitiar" }, town, now);
+      } else if (friend) {
+        this.spare(player, march, town, friend, now);
+      } else if (camps.length) {
+        this.fights.comeTo(player, march, town, errand, now);
+      } else {
+        this.tell(player.id, now, "sincerco", town);
+        this.fights.afterwards(player, march, town, errand, now);
+      }
+    } else {
+      this.pitch(player, march, errand, town, now);
+    }
+  }
+
+  /** Food for a camp of theirs, or of somebody they have a pact with. */
+  private supply(player: Player, march: March, town: Town, now: number) {
+    const camps = this.besiegers(town.id);
+    const mayHelp = !this.book.truceOf(player.id, town.owner ?? "", now);
+    const camp =
+      camps.find((c) => c.owner === player.id) ??
+      camps.find(
+        (c) => mayHelp && this.m["embassy"].pacts.have(c.owner, player.id)
+      );
+    if (!camp) {
+      this.tell(player.id, now, "nadie", town, { loot: march.loot });
+      this.m["turnBack"](player, { ...march, kind: "comercio" }, now);
+      return;
+    }
+    this.feed(camp, now);
+    const [food] = march.loot;
+    const trip = { ...camp.trip, told: undefined };
+    this.book.store({ ...camp, food: camp.food + food, trip });
+    this.tell(camp.owner, now, "vianda", town, { food, user: player.user });
+  }
+
+  /** Somebody goes into a town that nobody rules. */
+  private claim(player: Player, march: March, town: Town, now: number) {
+    this.m["settle"](town, now);
+    if (this.m["fighting"](town.id)) {
+      this.tell(player.id, now, "peleando", town);
+      this.back(player, march, now);
+      return;
+    }
+    const { left, short } = this.conquest.enter(town, player, march, now);
+    if (!left) {
+      this.tell(player.id, now, "falta", town, { short });
+      this.back(player, march, now);
+      return;
+    }
+    this.tell(player.id, now, "tomado", town);
+    this.back(player, { ...march, troops: left }, now);
+  }
+
+  /** Why nobody can camp there, or nothing if they can. */
+  private objection(player: Player, town: Town, now: number) {
+    const { m } = this;
+    if (m["reign"].over(now)) {
+      return "paz";
+    }
+    if (town.owner === player.id) {
+      return "propia";
+    }
+    if (!m["isOpen"](now) || m["regions"].isGreat(town.city, now)) {
+      return "metropoli";
+    }
+    if (!(town.owner || town.city)) {
+      return "libre";
+    }
+    const foe = m["player"](town.owner);
+    return foe ? m["barred"](foe, player, now, town.city > 0) : "";
+  }
+
+  /** Whether an army may camp there. It is told if not. */
+  private welcomes(
+    player: Player,
+    { troops }: March,
+    town: Town,
+    isThere: boolean,
+    now: number
+  ) {
+    const reason = this.objection(player, town, now);
+    if (reason) {
+      const kind = "protegido" as const;
+      this.m["report"](player.id, now, { kind, place: town.name, reason });
+      return false;
+    }
+    if (!isThere && soldiers(troops) < number(LEAST)) {
+      this.tell(player.id, now, "pocos", town);
+      return false;
+    }
+    return true;
+  }
+
+  /** More soldiers, food and animals for somebody who already camps there. */
+  private swell(
+    old: Camp,
+    { hero, loot, trip: more, troops }: March,
+    now: number
+  ) {
+    this.feed(old, now);
+    const { trip } = old;
+    const both = (k: "allied" | "horses" | "mounts" | "mules") =>
+      (trip[k] ?? 0) + (more[k] ?? 0) || undefined;
+    this.book.store({
+      ...old,
+      food: old.food + (more.food ?? 0),
+      hero: old.hero + hero,
+      loot: old.loot.map((n, r) => n + loot[r]),
+      trip: {
+        ...trip,
+        allied: both("allied"),
+        horses: both("horses"),
+        mounts: both("mounts"),
+        mules: both("mules"),
+        party: trip.party || more.party,
+        told: undefined,
+        wares: loaded(trip.wares, more.wares),
+      },
+      troops: add(old.troops, troops),
+    });
+  }
+
+  /** Two that are at war have no soldiers in the towns of each other. */
+  part(one: string, other: string, now: number) {
+    this.m["recallFrom"](one, other, "ataque", now);
+    this.m["recallFrom"](other, one, "ataque", now);
+  }
+
+  /** An army camps around a town, next to those who were there if they have a
+   * pact with all of them. */
+  private pitch(
+    player: Player,
+    march: March,
+    errand: Task,
+    town: Town,
+    now: number
+  ) {
+    const { book } = this;
+    const old = this.campOf(town.id, player.id);
+    if (!this.welcomes(player, march, town, Boolean(old), now)) {
+      this.back(player, march, now);
+      return;
+    }
+    if (town.owner) {
+      // Nobody besieges a town from inside.
+      this.part(player.id, town.owner, now);
+    }
+    if (old) {
+      this.swell(old, march, now);
+      this.tell(player.id, now, "sumados", town, { troops: march.troops });
+      this.review(town.id, now);
+      return;
+    }
+    const {
+      allied,
+      food = 0,
+      horses,
+      kit,
+      mounts,
+      mules,
+      party,
+      wares,
+    } = march.trip;
+    const strangers = this.strangers(town.id, player.id);
+    const camp = book.pitch({
+      at: now,
+      food,
+      hero: march.hero,
+      loot: march.loot,
+      origin: march.origin,
+      owner: player.id,
+      since: now,
+      town: town.id,
+      trip: {
+        allied,
+        fights: errand.fights,
+        horses,
+        kit,
+        mounts,
+        mules,
+        party,
+        wares,
+      },
+      troops: march.troops,
+      waits: strangers.length ? now + this.hours(number(PATIENCE)) : 0,
+    });
+    if (strangers.length) {
+      this.arrange(camp, strangers, errand, town, now);
+      return;
+    }
+    this.begin(town, camp, now);
+  }
+
+  /** Those who were there first and have no pact with somebody. */
+  strangers(town: number, owner: string, camps = this.besiegers(town)) {
+    const { pacts } = this.m["embassy"];
+    return camps.filter(
+      (c) => c.owner !== owner && !pacts.have(c.owner, owner)
+    );
+  }
+
+  /** Somebody finds others there. They fight them, or wait to be accepted. */
+  private arrange(
+    camp: Camp,
+    strangers: Camp[],
+    { attacks }: Task,
+    town: Town,
+    now: number
+  ) {
+    if (attacks && !this.holdsBack(camp, strangers, now)) {
+      this.fights.turnOn(camp, strangers, town, now);
+      return;
+    }
+    const { troops, waits: until } = camp;
+    const user = this.nameOf(camp.owner);
+    this.tell(camp.owner, now, "espera", town, {
+      until,
+      user: this.nameOf(strangers[0].owner),
+    });
+    for (const { owner } of strangers) {
+      this.tell(owner, now, "quiere", town, { troops, until, user });
+      this.ring(
+        owner,
+        town,
+        `${user} quiere sumarse al sitio de ${town.name}`,
+        "Aceptale un pacto o se va. Si no, puede pelear."
+      );
+    }
+    this.review(town.id, now);
+  }
+
+  /** Whether somebody may not fight some of those who were there first. */
+  private holdsBack({ owner }: Camp, camps: Camp[], now: number) {
+    return camps.some((c) => this.peace(owner, c.owner, now));
+  }
+
+  private begin(town: Town, camp: Camp, now: number) {
+    const { book, m } = this;
+    if (this.isBesieged(town.id)) {
+      this.tell(camp.owner, now, "acampo", town, { troops: camp.troops });
+      this.review(town.id, now);
+      return;
+    }
+    m["settle"](town, now);
+    const taken = book.takenAt(town.id);
+    const isRecent =
+      taken !== undefined && now - taken < this.days(number(RECENT));
+    const value = town.mood.value ?? seatOf(town.city);
+    const holds = Math.max(
+      rule(564, town.city, value),
+      isRecent ? this.conquest.holdsAs() : 0
+    );
+    town.mood = besiege(
+      { ...freed(town.mood), value },
+      { bottom: rule(555, 0), from: holds, grip: 0 },
+      now
+    );
+    m["store"](town);
+    book.keep({
+      due: now,
+      since: now,
+      stage: "cerco",
+      state: {
+        closed: false,
+        cover: 0,
+        forage: 0,
+        force: 0,
+        need: 0,
+        told: [50, number(SHAKY)].filter((n) => value <= n),
+        worn: 0,
+      },
+      town: town.id,
+      until: 0,
+    });
+    m["note"]("sitio:empieza", now);
+    const user = this.nameOf(camp.owner);
+    this.tell(camp.owner, now, "acampo", town, { troops: camp.troops });
+    this.tell(town.owner, now, "sitiado", town, { troops: camp.troops, user });
+    if (town.owner) {
+      const many = soldiers(camp.troops);
+      this.ring(
+        town.owner,
+        town,
+        `Sitian a ${town.name}`,
+        `${user} acampó con ${many} soldados. Pedí ayuda, negociá o salí a pelear.`
+      );
+      for (const { who } of m["embassy"].pacts.of(town.owner)) {
+        const friend = this.nameOf(town.owner);
+        this.tell(who, now, "amigo", town, { foe: user, user: friend });
+        this.ring(
+          who,
+          town,
+          `Sitian a ${friend} en ${town.name}`,
+          `Lo hace ${user}. Podés mandarle tropa o atacar el cerco.`
+        );
+      }
+    }
+    this.review(town.id, now);
+  }
+
+  // Every hour -----------------------------------------------------------------------
+
+  /** Those who camp against a town. */
+  besiegers = (town: number) =>
+    this.book.around(town).filter((c) => !(c.waits || c.trip.thrown));
+
+  /** What a camp ate since the last time, and those who left for lack of it. The
+   * caller reads it again from here. */
+  feed(camp: Camp, now: number, forage = 0) {
+    const world = (Math.max(0, now - camp.at) * this.haste) / HOUR;
+    camp.at = Math.max(camp.at, now);
+    // What they gather is eaten there, and nobody takes the rest home.
+    const each = Math.max(0, appetite(camp.troops, camp.trip) - forage);
+    const rest = camp.food - each * world;
+    camp.food = Math.max(0, rest);
+    if (rest < 0 && world > 0) {
+      const hungry = (-rest / each) * (this.rush / this.haste);
+      this.m["tend"](camp.origin, now);
+      const before = camp.troops;
+      camp.troops = sifted(before, (n) =>
+        roughly(n * (1 - rule(559)) ** hungry)
+      );
+      if (camp.trip.party) {
+        this.m["renown"].cut(camp.owner, before, camp.troops);
+      }
+    }
+    this.book.store(camp);
+  }
+
+  private inside(town: Town) {
+    const lent = this.m["lent"].in(town.id).map((g) => soldiers(g.troops));
+    const friends = lent.reduce((a, b) => a + b, 0);
+    const riders = this.m["allies"].camped(town.owner, town.id)?.n ?? 0;
+    return { all: soldiers(town.troops) + friends + riders, friends };
+  }
+
+  /** Whether they are fighting in a siege right now. What was only announced
+   * keeps nobody from doing anything. */
+  isBusy = (town: number) => this.fights.isOn(town);
+
+  /** The town where somebody is going in right now. */
+  private closing = 0;
+  /** Brings a siege up to date, and does whatever comes of it. */
+  review(id: number, now: number) {
+    if (id === this.closing) {
+      return;
+    }
+    const { book, m } = this;
+    const siege = book.of(id);
+    const town = m["town"](id);
+    if (!siege) {
+      // Somebody was waiting to join others who have left.
+      this.settleIn(id, now);
+      return;
+    }
+    if (!town) {
+      book.lose(id);
+      return;
+    }
+    if (siege.stage === "libre") {
+      if (now >= siege.until && !m["fighting"](id)) {
+        this.conquest.ruin(town, now);
+      } else {
+        book.keep({ ...siege, due: Math.max(siege.until, now + 60_000) });
+      }
+      return;
+    }
+    const since = Math.max(siege.since, siege.state.seen ?? siege.since);
+    const hours = this.clock(since, now);
+    book.keep({ ...siege, due: this.next(now) });
+    m["settle"](town, now);
+    const all = this.besiegers(id);
+    const men = all.reduce((n, c) => n + soldiers(c.troops), 0);
+    for (const camp of all) {
+      const part = men ? soldiers(camp.troops) / men : 0;
+      this.feed(camp, now, siege.state.forage * part);
+      this.warnHungry(camp, town, now);
+    }
+    for (const camp of book
+      .around(id)
+      .filter((c) => c.waits || c.trip.thrown)) {
+      this.feed(camp, now);
+    }
+    if (this.isBusy(id)) {
+      // Nobody counts anybody until it is over.
+      return;
+    }
+    this.disband(town, now);
+    if (book.of(id)) {
+      this.attend(siege, town, hours, now);
+    }
+  }
+
+  /** What is going on in a siege, once everybody in it is up to date. */
+  private attend(siege: Siege, town: Town, hours: number, now: number) {
+    const { book } = this;
+    const { id } = town;
+    const { feud } = this.fights.waiting(id);
+    if (feud && siege.stage === "cerco") {
+      // The circle is open until those who besiege have settled it.
+      siege.state.seen = now;
+      return;
+    }
+    if (!feud) {
+      this.expire(town, now);
+    }
+    const camps = this.besiegers(id);
+    if (!book.of(id) || this.isBusy(id)) {
+      return;
+    }
+    if (!camps.length) {
+      this.lift(town, "levantado", now);
+      return;
+    }
+    if (siege.stage === "alzado") {
+      // What is announced once the time is over does not put it off.
+      const isPending = this.fights
+        .of(id)
+        .some((b) => (b.trip.campo?.at ?? 0) <= siege.until);
+      if (!isPending) {
+        this.resolve(siege, town, camps, now);
+      }
+      return;
+    }
+    if (this.fights.waiting(id).feud) {
+      // Somebody got tired of waiting for a pact.
+      return;
+    }
+    this.press(siege, town, camps, hours, now);
+  }
+
+  private warnHungry(camp: Camp, town: Town, now: number) {
+    if (camp.food > 0 || camp.trip.told) {
+      return;
+    }
+    this.book.store({ ...camp, trip: { ...camp.trip, told: true } });
+    this.tell(camp.owner, now, "hambre", town);
+    this.ring(
+      camp.owner,
+      town,
+      `Tu campamento en ${town.name} se quedó sin comida`,
+      "La tropa se empieza a ir. Mandales alimento o levantá el sitio."
+    );
+  }
+
+  /** Those who may not be there any more, or are too few, go home. */
+  private disband(town: Town, now: number) {
+    const { m } = this;
+    const foe = m["player"](town.owner);
+    for (const camp of this.book.around(town.id)) {
+      const chief = m["player"](camp.owner);
+      if (!chief) {
+        this.book.strike(camp.id);
+      } else if (!camp.trip.thrown) {
+        // After the last battle of the season nobody takes anything, not even
+        // a city that belongs to nobody.
+        const rival = foe ? m["bond"](foe, chief, now) : "";
+        const bond = m["reign"].over(now) ? "paz" : rival;
+        if (bond) {
+          this.tell(camp.owner, now, "bond", town, { reason: bond });
+          this.dismiss(camp, town, now);
+        }
+      }
+    }
+    const camps = this.besiegers(town.id);
+    const men = camps.reduce((n, c) => n + soldiers(c.troops), 0);
+    if (camps.length && men < number(LEAST)) {
+      for (const camp of camps) {
+        this.tell(camp.owner, now, "deshecho", town);
+        this.dismiss(camp, town, now);
+      }
+    }
+  }
+
+  /** Whoever waited for a pact gets tired of it. And those whose pact ended have
+   * to agree again. */
+  private expire(town: Town, now: number) {
+    const camps = this.besiegers(town.id);
+    for (const [n, camp] of camps.entries()) {
+      if (this.strangers(town.id, camp.owner, camps.slice(0, n)).length) {
+        const waits = now + this.hours(number(PATIENCE));
+        this.book.store({ ...camp, waits });
+      }
+    }
+    for (const camp of this.book.around(town.id)) {
+      if (!camp.waits) {
+        continue;
+      }
+      const strangers = this.strangers(town.id, camp.owner);
+      if (!strangers.length) {
+        this.join(camp, town, now);
+      } else if (camp.waits <= now) {
+        if (camp.trip.fights && !this.holdsBack(camp, strangers, now)) {
+          this.fights.turnOn({ ...camp, waits: 0 }, strangers, town, now);
+          return;
+        }
+        this.tell(camp.owner, now, "negado", town);
+        this.dismiss(camp, town, now);
+      }
+    }
+  }
+
+  private join(camp: Camp, town: Town, now: number) {
+    this.book.store({ ...camp, waits: 0 });
+    this.tell(camp.owner, now, "acampo", town, { troops: camp.troops });
+  }
+
+  /** Nobody is around a town but some who were waiting. */
+  private settleIn(id: number, now: number) {
+    const town = this.m["town"](id);
+    const [camp] = this.book.around(id);
+    if (!camp) {
+      return;
+    }
+    if (
+      !town ||
+      this.objection(this.m["player"](camp.owner) as Player, town, now)
+    ) {
+      if (town) {
+        this.dismiss(camp, town, now);
+      } else {
+        this.book.strike(camp.id);
+      }
+      return;
+    }
+    this.book.store({ ...camp, waits: 0 });
+    this.begin(town, { ...camp, waits: 0 }, now);
+  }
+
+  /** What those who camp do to a town: how much they cover, what comes of it for
+   * its loyalty, its fields, its ditch and its soldiers. */
+  private press(
+    siege: Siege,
+    town: Town,
+    camps: Camp[],
+    hours: number,
+    now: number
+  ) {
+    const { m } = this;
+    const { state } = siege;
+    state.seen = now;
+    state.shut = (state.shut ?? 0) + (state.closed ? hours : 0);
+    const { all, friends } = this.inside(town);
+    const troops = camps.reduce(
+      (all, c) => add(all, c.troops),
+      army([0, 0, 0])
+    );
+    const guns = troops[4];
+    state.force = rule(552, soldiers(troops), guns);
+    state.need = rule(
+      551,
+      town.people,
+      all,
+      Number(town.city > 0),
+      this.conquest.moreFor(town)
+    );
+    const cover = rule(553, state.force, state.need);
+    // Riders alone do not close the streets of an old city.
+    const onlyRiders =
+      town.city > 0 && !(guns || hasInfantry(troops, m["musters"](now)));
+    const closed = cover >= 1 && !onlyRiders;
+    state.cover = onlyRiders ? Math.min(0.9, cover) : cover;
+    const isHungry = Boolean(town.owner) && town.res[FOOD] < 1;
+    const grip = rule(
+      554,
+      state.cover,
+      Number(closed),
+      friends,
+      vicesOf(town),
+      Number(isHungry)
+    );
+    if (!town.owner) {
+      // Nobody else counts the hours of a city without a caudillo.
+      const before = town.mood.value ?? 0;
+      const { bottom = 0, grip: held = 0 } = town.mood.siege ?? {};
+      const { value = 0, ...mood } = shaken(
+        town.mood,
+        held * hours,
+        now,
+        m["tempo"]
+      );
+      const least = Math.min(before, bottom);
+      town.mood = { ...mood, value: Math.max(least, value) };
+    }
+    const isNews = closed !== (state.paused ?? state.closed);
+    state.closed = closed;
+    state.paused = undefined;
+    this.m["stalls"] = undefined;
+    if (isNews) {
+      this.toll(town, camps, closed, now);
+    }
+    this.batter(siege, town, { guns, hours }, now);
+    this.desert(town, hours, now);
+    town.mood = besiege(
+      town.mood,
+      { bottom: rule(555, Number(closed)), grip },
+      now
+    );
+    m["store"](town);
+    state.forage = this.forage(town, state.cover);
+    this.book.keep({ ...siege, due: this.next(now), state });
+    const value = town.mood.value ?? 0;
+    if (value <= 0 && this.gives(siege, now)) {
+      this.rise(town, now);
+      return;
+    }
+    this.warn(siege, town, camps, value, now);
+    if (this.book.standing(town.id).sally) {
+      this.fights.sallyAlone(town, camps, now);
+    }
+  }
+
+  /** Whether a town with no loyalty left gives in: after so many hours of a
+   * closed circle, or if its defenders fell. Nobody takes one that was already
+   * like that in less than that time. */
+  private gives({ since, state, town }: Siege, now: number) {
+    const least = number(LOCKED);
+    const isHeld = state.closed && (state.shut ?? 0) >= least - 1e-6;
+    const hasFallen = state.stormed && this.clock(since, now) >= least;
+    // Those who went out to fight have to come back first.
+    return (
+      (isHeld || hasFallen) &&
+      !this.fights
+        .waiting(town)
+        .relief.some((b) => b.trip.campo?.de === "pueblo")
+    );
+  }
+
+  /** Food an hour that the camps take from the fields of a town. */
+  private forage(town: Town, cover: number) {
+    const player = this.m["player"](town.owner);
+    if (!player) {
+      return 0;
+    }
+    const { gives, sky } = this.lifted(() => this.m["tilled"](town, player));
+    return rule(557, gives[FOOD] * sky * cover);
+  }
+
+  private toll(town: Town, camps: Camp[], closed: boolean, now: number) {
+    const que = closed ? "cerrado" : "abierto";
+    for (const { owner } of camps) {
+      this.tell(owner, now, que, town, { side: 0 });
+    }
+    this.tell(town.owner, now, que, town, { side: 1 });
+    if (closed) {
+      this.m["note"]("sitio:cerrado", now);
+      this.ring(
+        town.owner,
+        town,
+        `Cerraron el cerco de ${town.name}`,
+        "No entra ni sale nada. El pueblo vive de lo que hay en el galpón."
+      );
+    }
+  }
+
+  /** Two guns or more wear the ditch down, a level each day. */
+  private batter(
+    siege: Siege,
+    town: Town,
+    { guns, hours }: { guns: number; hours: number },
+    now: number
+  ) {
+    const { state } = siege;
+    if (guns < number(BREACHERS) || !town.levels[MOAT]) {
+      state.worn = 0;
+      return;
+    }
+    state.worn += hours;
+    while (state.worn >= number(BREACH) && town.levels[MOAT] > 0) {
+      state.worn -= number(BREACH);
+      // The walls come first, and while they hold the ditch is not touched.
+      if (!this.conquest.breaks(town, now)) {
+        town.levels[MOAT] -= 1;
+      }
+    }
+  }
+
+  /** Nobody wants to die for a caudillo that the town does not want. */
+  private desert(town: Town, hours: number, now: number) {
+    const share = rule(558, town.mood.value ?? 100);
+    if (!(share && town.owner) || town.city) {
+      return;
+    }
+    const before = town.troops;
+    town.troops = sifted(before, (n) =>
+      Math.max(0, n - roughly(n * share * hours))
+    );
+    if (soldiers(before) > soldiers(town.troops)) {
+      if (soldiers(this.m["renown"].camped(town.owner, town.id))) {
+        this.m["renown"].cut(town.owner, before, town.troops);
+      }
+      this.m["note"]("sitio:desertores", now);
+    }
+  }
+
+  private warn(
+    siege: Siege,
+    town: Town,
+    camps: Camp[],
+    value: number,
+    now: number
+  ) {
+    const { state } = siege;
+    for (const mark of [50, number(SHAKY)]) {
+      if (value > mark || state.told.includes(mark)) {
+        continue;
+      }
+      state.told.push(mark);
+      this.book.keep({ ...siege, due: this.next(now), state });
+      this.tell(town.owner, now, "lealtad", town, { side: 1, value: mark });
+      for (const { owner } of camps) {
+        this.tell(owner, now, "lealtad", town, { side: 0, value: mark });
+      }
+      this.ring(
+        town.owner,
+        town,
+        `La lealtad de ${town.name} bajó a ${mark}`,
+        mark === 50
+          ? "Si llega a 0, el pueblo se subleva."
+          : "Los soldados se empiezan a ir. Si llega a 0, el pueblo se subleva."
+      );
+    }
+  }
+
+  // The end of a siege ------------------------------------------------------------------
+
+  /** An army that camped goes home with what it has. */
+  dismiss(camp: Camp, town: { x: number; y: number }, now: number) {
+    const player = this.m["player"](camp.owner);
+    this.book.strike(camp.id);
+    this.fights.cancel(camp, now);
+    if (!player) {
+      return;
+    }
+    const { x, y } = town;
+    const { hero, origin, trip, troops } = camp;
+    const { allied, horses, mounts, mules, party, wares } = trip;
+    const { food } = camp;
+    this.m["tend"](origin, now);
+    this.m["goHome"](
+      player,
+      {
+        hero,
+        origin,
+        trip: { allied, food, horses, mounts, mules, party, wares },
+        x,
+        y,
+      },
+      troops,
+      camp.loot.map(Math.floor) as Goods,
+      now
+    );
+  }
+
+  /** Nobody is around a town any more. */
+  lift(town: Town, why: string, now: number, isBeaten = false) {
+    const { book, m } = this;
+    const siege = book.of(town.id);
+    if (!siege || siege.stage === "libre") {
+      return;
+    }
+    if (siege.stage === "alzado") {
+      this.conquest.giveBack(town, book.around(town.id), now);
+    } else {
+      m["settle"](town, now);
+      town.mood = freed(town.mood);
+      if (isBeaten) {
+        town.mood = cheered(town.mood, number(CHEERS));
+      }
+      m["store"](town);
+      book.end(town.id);
+      this.tell(town.owner, now, why, town);
+      this.ring(
+        town.owner,
+        town,
+        `Se levantó el sitio de ${town.name}`,
+        "El pueblo vuelve a trabajar y las carretas pueden pasar."
+      );
+      m["note"]("sitio:levantado", now);
+    }
+    m["stalls"] = undefined;
+    // Whoever had gone out to fight finds the way open.
+    this.fights.hasten(town.id, now, true);
+    // Those who waited for somebody to answer have the place for themselves.
+    this.settleIn(town.id, now);
+  }
+
+  /** Soldiers of a town, who were outside, go in. */
+  goIn(camp: Camp, town: Town, now: number) {
+    const player = this.m["player"](camp.owner);
+    if (player) {
+      const { allied, horses, mounts, mules, party, wares } = camp.trip;
+      const { food } = camp;
+      const trip = { allied, food, horses, mounts, mules, party, wares };
+      this.fights.receive(
+        player,
+        {
+          hero: camp.hero,
+          loot: camp.loot as Goods,
+          trip,
+          troops: camp.troops,
+        },
+        town,
+        now
+      );
+    }
+  }
+
+  /** Nothing holds its people any more. Whoever ruled it has a day to beat those
+   * outside. */
+  private rise(town: Town, now: number) {
+    const { book, m } = this;
+    const chief = m["player"](town.owner);
+    for (const guest of m["lent"].in(town.id)) {
+      m["dislodge"](guest, "pueblo", now);
+    }
+    for (const battle of m["battlesAt"](town.id)) {
+      if (battle.trip.campo) {
+        this.fights.callOff(battle, now);
+      } else {
+        m["standEasy"](battle, now);
+      }
+    }
+    const until = now + this.hours(number(RISEN));
+    const camps = this.besiegers(town.id);
+    if (chief) {
+      this.throwOut(chief, town, now);
+    } else {
+      town.troops = army([0, 0, 0]);
+    }
+    town.mood = besiege(
+      { ...town.mood, value: 0 },
+      { bottom: 0, grip: rule(565, 3) },
+      now
+    );
+    m["store"](town);
+    const siege = book.of(town.id) as Siege;
+    siege.state.closed = true;
+    book.keep({ ...siege, due: this.next(now), stage: "alzado", until });
+    m["note"]("sitio:sublevado", now);
+    m["stalls"] = undefined;
+    this.tell(chief?.id ?? null, now, "sublevado", town, { side: 1, until });
+    this.ring(
+      chief?.id ?? null,
+      town,
+      `${town.name} se sublevó`,
+      `Ya no te obedece. Tenés ${number(RISEN)} horas para vencer al campamento.`
+    );
+    for (const camp of camps) {
+      const player = m["player"](camp.owner) as Player;
+      const gift = this.conquest.gift(town, player);
+      const keepers = this.conquest.keepers(town);
+      this.tell(camp.owner, now, "sublevado", town, {
+        gift,
+        keepers,
+        shared: camps.length > 1,
+        side: 0,
+        until,
+      });
+      this.ring(
+        camp.owner,
+        town,
+        `${town.name} se sublevó`,
+        `En ${number(RISEN)} horas entrás, si tenés el obsequio y ${keepers} soldados para dejar.`
+      );
+    }
+  }
+
+  /** Its soldiers and its caudillo go to another town, or wait outside if there
+   * is no other. */
+  private throwOut(chief: Player, town: Town, now: number) {
+    const { book, m } = this;
+    const refuge = this.elsewhere(chief, town);
+    const isHome = chief.home === town.id;
+    const hero = Number(isHome && chief.healed <= now);
+    const troops = army(fighters(town.troops));
+    const party = soldiers(m["renown"].camped(chief.id, town.id)) > 0;
+    const allied = m["allies"].camped(chief.id, town.id)?.n;
+    town.troops = army([0, 0, 0], town.troops[4]);
+    if (!(soldiers(troops) + hero)) {
+      if (isHome && refuge) {
+        m["storeHero"]({ ...chief, home: refuge.id }, now);
+      }
+      return;
+    }
+    m["store"](town);
+    if (party) {
+      m["renown"].leave(chief.id);
+    }
+    if (allied) {
+      m["allies"].ride(chief.id);
+    }
+    if (isHome) {
+      m["storeHero"]({ ...chief, home: hero ? 0 : (refuge?.id ?? 0) }, now);
+    }
+    const { x, y } = town;
+    if (refuge) {
+      m["tend"](refuge.id, now);
+      m["goHome"](
+        chief,
+        { hero, origin: refuge.id, trip: { allied, party }, x, y },
+        troops,
+        nothing(),
+        now
+      );
+      return;
+    }
+    book.pitch({
+      at: now,
+      // What they could carry on their backs.
+      food:
+        (appetite(troops, { allied }) * number(RISEN) * this.haste) / this.rush,
+      hero,
+      loot: nothing(),
+      origin: town.id,
+      owner: chief.id,
+      since: now,
+      town: town.id,
+      trip: { allied, party, thrown: true },
+      troops,
+      waits: 0,
+    });
+  }
+
+  /** The day is over: somebody goes in, or nobody does. */
+  private resolve(siege: Siege, town: Town, camps: Camp[], now: number) {
+    this.closing = town.id;
+    try {
+      this.conclude(siege, town, camps, now);
+    } finally {
+      this.closing = 0;
+    }
+  }
+
+  private conclude(siege: Siege, town: Town, camps: Camp[], now: number) {
+    const { state } = siege;
+    const isAlone = camps.length === 1;
+    if (now < siege.until && !(isAlone && state.shared)) {
+      const due = Math.min(this.next(now), siege.until);
+      this.book.keep({ ...siege, due, state });
+      return;
+    }
+    if (!(isAlone || state.shared)) {
+      const until = now + this.hours(number(SHARING));
+      this.book.keep({
+        ...siege,
+        due: this.next(now),
+        state: { ...state, shared: true },
+        until,
+      });
+      for (const { owner } of camps) {
+        this.tell(owner, now, "reparto", town, { until });
+        this.ring(
+          owner,
+          town,
+          `Falta decidir quién entra a ${town.name}`,
+          `Uno cede el pueblo o pelean. Tienen ${number(SHARING)} horas.`
+        );
+      }
+      return;
+    }
+    const [camp] = camps;
+    const player = this.m["player"](camp.owner) as Player;
+    if (isAlone) {
+      const { left, short } = this.conquest.enter(town, player, camp, now);
+      if (left) {
+        this.book.strike(camp.id);
+        this.disperse(town, now);
+        this.tell(camp.owner, now, "tomado", town);
+        this.ring(
+          camp.owner,
+          town,
+          `${town.name} es tuyo`,
+          "Dejá su guarnición adentro o va a perder lealtad."
+        );
+        const here = this.m["town"](town.id) as Town;
+        // The rest go home.
+        this.dismiss({ ...camp, troops: left }, here, now);
+        return;
+      }
+      this.tell(camp.owner, now, "falta", town, { short });
+    } else {
+      for (const { owner } of camps) {
+        this.tell(owner, now, "sinarreglo", town);
+      }
+    }
+    for (const each of camps) {
+      this.dismiss(each, town, now);
+    }
+    this.disperse(town, now);
+    this.conquest.free(town, camps[0].owner, now);
+  }
+
+  /** There is nothing left to wait for outside a town. */
+  private disperse(town: Town, now: number) {
+    for (const camp of this.book.around(town.id)) {
+      if (camp.trip.thrown) {
+        // They have nowhere to go back to.
+        this.book.strike(camp.id);
+      } else {
+        this.dismiss(camp, town, now);
+      }
+    }
+  }
+
+  /** Two of them agreed on something, so neither camps against the other. */
+  standDown(owner: string, foe: string, now: number) {
+    for (const camp of this.book.campsOf(owner)) {
+      const town = this.m["town"](camp.town);
+      if (town?.owner === foe && !this.isBusy(town.id)) {
+        this.dismiss(camp, town, now);
+        this.review(town.id, now);
+      }
+    }
+  }
+
+  /** An account is gone, and its camps with it. */
+  forget(id: string, now: number) {
+    const camps = this.book.campsOf(id);
+    for (const camp of camps) {
+      this.book.strike(camp.id);
+    }
+    const theirs = this.m["townsOf"](id);
+    this.fights.forget(
+      id,
+      theirs.map((t) => t.id),
+      now
+    );
+    for (const town of theirs) {
+      for (const camp of this.book.around(town.id)) {
+        this.dismiss(camp, town, now);
+      }
+      this.book.lose(town.id);
+    }
+    for (const { town } of camps) {
+      this.review(town, now);
+    }
+    this.book.forget(id);
+    this.book.admit(id);
+  }
+}

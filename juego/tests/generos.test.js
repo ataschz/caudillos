@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CLOTH, IMPORTS, JERKY, TOBACCO, WARES } from "../../reglas/generos.js";
+import {
+  CLOTH,
+  dealWorth,
+  IMPORTS,
+  JERKY,
+  TOBACCO,
+  WARES,
+} from "../../reglas/generos.js";
 import { rulebook } from "../src/game.js";
 import { FIRST_WARE, kit, regional, slotsOf, wareNow } from "../src/generos.js";
 import { CRAFT } from "../src/plano.js";
@@ -135,12 +142,12 @@ test("Antes de reclutar dice qué falta y por qué cuesta más", () => {
     needs = { cloth: 1, count: 2, imports: 1 };
   assert.match(
     terms(town(SANTA_FE), price, needs),
-    /Suma 180 de oro: faltan tejidos y las armas vienen de Buenos Aires/,
+    /^Se suman al oro 100 porque faltan tejidos y 80 porque las armas vienen de Buenos Aires. En total son 380 de oro.$/,
   );
   const rich = town(SANTA_FE, { some: { [CLOTH]: 9, [IMPORTS]: 9 } });
   const said = terms(rich, price, needs);
   assert.match(said, /2 de tejidos y 2 de efectos/);
-  assert.doesNotMatch(said, /Suma/);
+  assert.doesNotMatch(said, /oro/);
   assert.equal(most(rich, price, needs, 50), 9);
   assert.equal(most(town(SANTA_FE), price, needs, 50), 5);
 });
@@ -191,4 +198,33 @@ test("Un pueblo de antes, sin géneros, no rompe las cuentas", () => {
   const list = slotsOf(rule, t);
   assert.ok(list.every(Number.isFinite));
   assert.equal(list.length, 14);
+});
+
+test("Cada recargo se ve por separado, y suman lo que cobra el servidor", () => {
+  const { terms } = board();
+  const price = (kind) => [0, 1, 2, 3, 4].map((r) => rule(8, kind, r, 0));
+  const told = (kind, region) =>
+    terms(town(SANTA_FE, { region }), price(kind), {
+      cloth: 1,
+      imports: rule(636, kind),
+    });
+  const open = { far: 0, shame: rule(635, 0) },
+    shut = { far: rule(634, 999, 1), shame: rule(635, 1) };
+  assert.match(told(2, open), /70 porque faltan tejidos. En total son 100 /);
+  assert.match(told(2, shut), /140 porque faltan tejidos. En total son 170 /);
+  assert.match(
+    told(3, shut),
+    /150 porque faltan tejidos y 225 porque .* En total son 375 /,
+  );
+});
+
+test("Un vicio en un trato vale más que en una metrópoli, y rige el mismo tope", () => {
+  for (const which of WARES.keys()) {
+    const worth = dealWorth(rule, which);
+    assert.ok(worth >= rule(633, which));
+    // The most for it, and the least for which it may come back.
+    const [top, least] = [worth * rule(50), worth / rule(50)];
+    assert.ok((top - least) / top <= 0.75);
+  }
+  assert.equal(dealWorth(rule, TOBACCO), 5);
 });

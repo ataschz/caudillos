@@ -135,21 +135,22 @@ const HOMES = HOMELANDS.map((lands) =>
     ...new Set(lands.map((p) => rule(672, p) - 19).filter((v) => v > 0)),
   ]),
 );
-// Large enough for what the port saves to be somebody more.
-const LOT = 8000,
+// Large enough for what the port saves to be somebody more, and of many sizes, or
+// whether the last rider fits would decide.
+const LOTS = GROUNDS.map((_, n) => 7000 + 900 * n),
   AGAIN = 3000,
   ROUNDS = 4;
 /** Battles won in campaigns of ROUNDS between every pair of doctrines. */
 async function campaigns(pairs, creeds, passives = false, home = false) {
   const wars = [];
   for (const pair of pairs)
-    for (const ground of GROUNDS)
+    for (const [n, ground] of GROUNDS.entries())
       for (const turned of [false, true]) {
         const sides = pair.map((creed) => ({
           creed: creeds ? creed : 0,
           faction: passives ? creed - 1 : 2,
           army: home ? HOMES[creed - 1] : WAR,
-          ...buy(LOT, creeds ? creed : 0, home ? HOMES[creed - 1] : WAR),
+          ...buy(LOTS[n], creeds ? creed : 0, home ? HOMES[creed - 1] : WAR),
         }));
         wars.push({ pair: pairs.indexOf(pair), ground, turned, sides, won: 0 });
       }

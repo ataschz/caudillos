@@ -24,11 +24,13 @@ const ARMIES = [
   ["battle", "foe"],
   ["herido", "troops"],
   ["escolta", "troops"],
+  ["campamento", "troops"],
 ];
 const INSIDE = [
   ["march", "trip"],
   ["battle", "trip"],
   ["report", "data"],
+  ["campamento", "trip"],
 ];
 
 export interface Way {

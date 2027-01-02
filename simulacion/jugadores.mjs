@@ -12,6 +12,7 @@ import {
   HOUR,
   OUTER,
   PLACES,
+  province,
   REPO,
   rule,
   STALLS,
@@ -32,6 +33,7 @@ const [HOME, STORE, HOUSES, BARRACKS, TOWER, SHOP, POSTA] = [
     0, 5, 6, 7, 8, 9, 16,
   ],
   [FORGE, HEALTH, PARK, STABLE, DITCH] = [17, 18, 19, 32, 33];
+const [CRAFT, JERKY, SALTING] = [22, 5, 4];
 export const WORKS = {
   HOME,
   STORE,
@@ -214,6 +216,15 @@ export class Player {
     );
   }
 
+  landOf(t) {
+    return province(t.x, t.y);
+  }
+  /** Whether its land has a craft: on the plains there is only dried meat. */
+  craft(t) {
+    const ware = t.region ? rule(630, this.landOf(t)) - 1 : -1;
+    return ware >= 0 && ware !== JERKY;
+  }
+
   /** What could begin now, from the most wanted to the least. */
   options(t) {
     const lv = (n) => this.level(t, n),
@@ -228,9 +239,11 @@ export class Player {
         if (STALLS.includes(n))
           return (
             level > 1 ||
-            (stalls < rule(303, t.levels[SHOP]) && this.trade(t) !== undefined)
+            (stalls < this.pitches(t) && this.trade(t) !== undefined)
           );
         const work = workAt(n, t.land);
+        // What the people of each region make, where they make something.
+        if (work === CRAFT && !this.craft(t)) return false;
         if (home < rule(19, work)) return false;
         if (level === 1 && OUTER.includes(n) && outer >= rule(300, home))
           return false;
@@ -242,10 +255,23 @@ export class Player {
         (a, b) => (lv(a) + 0.5) / this.wants[a] - (lv(b) + 0.5) / this.wants[b],
       );
   }
+  /** Places for shops that its market gives. */
+  pitches(t) {
+    const great = t.grand?.[SHOP];
+    return rule(303, t.levels[SHOP]) + (great ? rule(724, 9, great, 0) : 0);
+  }
   trade(t) {
     const have = t.shops.map(Math.abs);
     if (t.espera?.trade) have.push(t.espera.trade);
-    const shops = this.taste === "armas" ? [1, 2, 3, 7] : [1, 2, 3, 6];
+    // Great works ask for dried meat, and on the plains it comes from there.
+    const dries =
+      this.conducts.some((c) => c.id === "mayores") &&
+      t.region &&
+      rule(630, this.landOf(t)) - 1 === JERKY;
+    const last = dries ? SALTING : this.taste === "armas" ? 7 : 6;
+    const usual = [1, 2, 3, last];
+    // Only a great market has room for the rest.
+    const shops = [...new Set([...usual, 7, 6, 5, 4])];
     return shops.find(
       (k) => !have.includes(k) && t.levels[HOME] >= rule(304, k),
     );

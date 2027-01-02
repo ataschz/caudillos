@@ -8,7 +8,7 @@ buscar: vecinos, asuntos, decisiones, comandancia
 
 ## Qué es
 
-Los vecinos de tu primer pueblo te traen asuntos para que decidas. Cada uno tiene {fijo dos} respuestas y las {fijo dos} te dejan algo. No hay una mala.
+Los vecinos de tu [capital](capital) te traen asuntos para que decidas. Cada uno tiene {fijo dos} respuestas y las {fijo dos} te dejan algo. No hay una mala.
 
 Si no estás, esperan. En los demás pueblos no hay Cabildo.
 
@@ -16,7 +16,7 @@ Si no estás, esperan. En los demás pueblos no hay Cabildo.
 
 ### Cómo contestar un asunto
 
-1. Tené la {pide comandancia regla(289, 2)} en tu primer pueblo.
+1. Tené la {pide comandancia regla(289, 2)} en tu capital.
 2. Abrí el panel del pueblo. Si hay un asunto, está arriba de todo. {ir pueblo}
 3. Leé qué deja cada respuesta y elegí la que más te sirva hoy.
 

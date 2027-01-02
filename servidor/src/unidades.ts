@@ -9,6 +9,7 @@ import { rule } from "./motor";
 // one is worth, costs and does is in reglas/unidades.blood.
 
 const ARMS = 3;
+const GUNS = 4;
 export const MOUNTED_INFANTRY = 26;
 const SORTS = ARMY - FIRST_UNIT;
 const places = (count: number) => Array.from({ length: count }, (_, n) => n);
@@ -116,6 +117,75 @@ export function joined(groups: number[]): [number, number, number] {
   }
   return [...men, 0, 0, ...all] as unknown as [number, number, number];
 }
+/** The same army with other groups of soldiers. Its carts and its guns stay. */
+const remade = <T extends number[]>(troops: T, groups: number[]): T => {
+  const men: number[] = joined(groups);
+  return [
+    ...men.slice(0, ARMS),
+    ...troops.slice(ARMS, FIRST_UNIT),
+    ...men.slice(FIRST_UNIT),
+  ] as T;
+};
+/** What is left of an army when something happens to each group apart. */
+export const sifted = <T extends number[]>(
+  troops: T,
+  left: (n: number) => number
+): T => remade(troops, split(troops).map(left));
+/** Those of an army who are also in another one. */
+export const within = <T extends number[]>(troops: T, most: number[]): T => {
+  const [here, there] = [split(troops), split(most)];
+  const both = remade(
+    troops,
+    here.map((n, group) => Math.min(n, there[group] ?? 0))
+  );
+  return both.map((n, place) =>
+    place === ARMS || place === GUNS ? Math.min(n, most[place] ?? 0) : n
+  ) as T;
+};
+/** In which arm a group is, and what the rules call those in it. */
+const armIn = (group: number) => (group < ARMS ? group : armOf(group - ARMS));
+const kindIn = (group: number) =>
+  group < ARMS ? group + 2 : NAMED + group - ARMS;
+/** A part of the soldiers of an army, rounded down in each arm, with a fair share
+ * of each unit. Its guns are there as they were. */
+export function portion<T extends number[]>(troops: T, part: number): T {
+  const here = split(troops);
+  const going = here.map((n) => Math.floor(n * part));
+  for (const arm of places(ARMS)) {
+    const groups = [...here.keys()].filter((g) => armIn(g) === arm);
+    const over =
+      Math.floor(troops[arm] * part) - groups.reduce((n, g) => n + going[g], 0);
+    const owed = (g: number) => here[g] * part - going[g];
+    for (const g of groups.sort((a, b) => owed(b) - owed(a)).slice(0, over)) {
+      going[g] += 1;
+    }
+  }
+  return remade(troops, going);
+}
+/** So many soldiers of an army. The first to be taken are those who walk, and
+ * among them the common ones. */
+export function onFootFirst(
+  troops: number[],
+  many: number,
+  reformed: boolean
+): [number, number, number] {
+  const here = split(troops);
+  const going = here.map(() => 0);
+  const order = [...here.keys()].sort(
+    (a, b) =>
+      Number(rides(kindIn(a), reformed)) - Number(rides(kindIn(b), reformed))
+  );
+  let missing = many;
+  for (const g of order) {
+    going[g] = Math.min(missing, here[g]);
+    missing -= going[g];
+  }
+  return joined(going);
+}
+/** Whether there is somebody to hold a street: cavalry alone does not. The
+ * infantry that goes on horseback gets off for it. */
+export const hasInfantry = (troops: number[], reformed: boolean) =>
+  troops[1] + (reformed ? 0 : troops[0]) > 0;
 /** What a whole army adds up to, when each one counts for what he is. */
 export const reckoned = (troops: number[], each: (kind: number) => number) => {
   const all = troops

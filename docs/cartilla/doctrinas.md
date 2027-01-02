@@ -3,6 +3,7 @@ titulo: Cómo pelea cada facción
 grupo: tropa
 resumen: Cada facción tiene una ventaja propia en la guerra.
 buscar: doctrina, facción, manera de pelear, puerto, tres armas, veteranos, montonera, remonta, qué facción conviene
+rige: revision
 ---
 
 ## Qué es
@@ -21,9 +22,9 @@ Cada facción pelea a su manera. Vale para toda su tropa, también para la [mili
 
 | Facción                | Manera                | Qué hace                                                                                                                                                                                    |
 | ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unitarios porteños     | El puerto             | Los cañones y la tropa con arma de fuego, salvo la milicia, piden un {1 - regla(686, 4) \| %} menos de todo, salvo alimento                                                                                                                  |
+| Unitarios porteños     | El puerto             | Los cañones y la tropa con arma de fuego, salvo la milicia, piden un {1 - regla(686, 4) \| %} menos de todo, salvo alimento                                                                 |
 | Liga del Interior      | Las {fijo tres} armas | Con lanceros, fusileros y jinetes juntos, al menos un {regla(686, 5) \| %} de cada uno, todos pegan un {regla(686, 0) - 1 \| %} más. Los que siguen intactos, otro {regla(686, 1) - 1 \| %} |
-| Federales bonaerenses  | Veteranos             | La línea aguanta un {regla(686, 2) - 1 \| %} más, salvo contra quien le gana, y se van menos cuando falta comida o sueldo                                                                                               |
+| Federales bonaerenses  | Veteranos             | La línea aguanta un {regla(686, 2) - 1 \| %} más, salvo contra quien le gana, y se van menos cuando falta comida o sueldo                                                                   |
 | Federales del Litoral  | La montonera          | De la milicia que cae se vuelve a juntar el {regla(680, 1, 3) \| %}, y de la línea el {regla(680, 0, 3) \| %}                                                                               |
 | Federales del Interior | Caballos de remonta   | La tropa montada marcha un {regla(686, 7) - 1 \| %} más rápido y cada carga descansada pega un {regla(686, 3) - 1 \| %} más                                                                 |
 

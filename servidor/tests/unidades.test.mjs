@@ -380,6 +380,47 @@ test("An army with units adds up, and keeps everybody", () => {
   assert.deepEqual(units.scattered([0, 25, 0], 3), [0, 3, 0]);
 });
 
+test("A part of an army has its share of each unit", () => {
+  const army = [
+    50,
+    40,
+    20,
+    2,
+    3,
+    ...some({ [CAZADOR]: 13, [GAUCHO]: 7, [GRANADERO]: 9, [MILITIA]: 21 }),
+  ];
+  const groups = units.split(army);
+  for (const part of [0, 0.03, 0.25, 0.5, 0.97, 1]) {
+    const some = units.portion(army, part);
+    // As many of each arm as if they were all the same.
+    assert.deepEqual(
+      some.slice(0, 5),
+      army.map((n, k) => (k < 3 ? Math.floor(n * part) : n)).slice(0, 5)
+    );
+    for (const [n, many] of units.split(some).entries()) {
+      assert.ok(Math.abs(many - groups[n] * part) < 1, `${part}: ${many}`);
+    }
+  }
+  // Nobody takes the place of somebody else.
+  const common = [9, 0, 0, 0, 1];
+  assert.deepEqual(units.within(common, army), common);
+  const militia = [21, 0, 0, 0, 5, ...some({ [MILITIA]: 21 })];
+  const gauchos = [0, 0, 7, 0, 2, ...some({ [GAUCHO]: 7 })];
+  assert.equal(sum(units.split(units.within(militia, common))), 0);
+  assert.equal(sum(units.split(units.within(militia, gauchos))), 0);
+  assert.deepEqual(units.within(army, gauchos), gauchos);
+  // Who walks goes first, and then whoever is needed.
+  const first = (many) => units.split(units.onFootFirst(army, many, true));
+  assert.deepEqual(first(30).slice(0, 3), [0, 27, 0]);
+  assert.equal(units.split(units.onFootFirst(army, 45, true))[1], 27);
+  for (const many of [0, 1, 30, 45, 110]) {
+    assert.equal(sum(first(many)), many);
+    assert.ok(first(many).every((n, k) => n <= groups[k]));
+  }
+  assert.equal(units.hasInfantry([5, 0, 5], true), false);
+  assert.equal(units.hasInfantry([5, 0, 5], false), true);
+});
+
 test("Each unit leaves its share behind, and the party nobody", async () => {
   const { strays } = await import("../src/rezagados.ts");
   const { less, split } = units;

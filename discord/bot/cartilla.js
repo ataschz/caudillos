@@ -11,6 +11,13 @@ export const ROOM = 7500;
 /** For how long what was read is good. */
 const KEEP = 10 * 60_000;
 const PATIENCE = 10_000;
+/** And whether the rules of the revision count, which changes in a moment. */
+const FRESH = 60_000;
+/** What a page waits for, and has come, at each stage of the revision: see
+ * stageOf in servidor/src/revision.ts. */
+const COME = { no: [], rige: ["revision"], abierta: ["revision", "pelea"] };
+const counts = (stage) => (page) =>
+  !page.rige || COME[stage].includes(page.rige);
 /** With less room than this, another page is not worth it. */
 const SCRAP = 900;
 /** The second and the third page come only if they are this close to the first. */
@@ -87,9 +94,12 @@ export const stem = (word) => {
 /** "Buenos días" and "hola gente" ask nothing. "Buenos Aires" does. */
 const GREETING =
   /\b(?:hola|buen(?:[oa]s?)? (?:dia|tarde|noche)s?|buenas)\b(?:[\s,!]*gente\b)?/g;
+/** "El sitio web" is not about a siege. */
+const PAGE = /\bsitio (?=web\b|de internet\b)/g;
 const split = (text) =>
   loose(text)
     .replace(GREETING, " ")
+    .replace(PAGE, " ")
     .split(/[^\p{L}\p{N}]+/u)
     .filter((word) => word.length > 1 && !EMPTY.has(word))
     .map(stem);
@@ -275,12 +285,12 @@ export function library({ get = fetch, clock = Date.now } = {}) {
     return res.text();
   }
   /** `make` turns what came into what is kept. */
-  function read(path, make = (text) => text) {
+  function read(path, make = (text) => text, keep = KEEP) {
     const now = clock();
-    for (const [key, { at }] of kept) if (now - at > KEEP) kept.delete(key);
+    for (const [key, { until }] of kept) if (now > until) kept.delete(key);
     if (!kept.has(path))
       kept.set(path, {
-        at: now,
+        until: now + keep,
         text: load(path).then(make),
       });
     const { text } = kept.get(path);
@@ -315,14 +325,37 @@ export function library({ get = fetch, clock = Date.now } = {}) {
     read(path, (text) => {
       if (!text) return null;
       const entries = JSON.parse(text).filter(({ id }) => /^[\w-]+$/.test(id));
+      const shelves = new Map();
+      /** The pages that count at some stage. */
+      const look = (stage) => {
+        if (!shelves.has(stage))
+          shelves.set(stage, shelve(entries.filter(counts(stage))));
+        return shelves.get(stage);
+      };
       return {
-        look: shelve(entries),
+        entries,
+        look,
         titles: new Map(entries.map(({ id, titulo }) => [id, titulo])),
       };
     });
+  /** How far the revision got. Nothing at all is that it has not begun. */
+  const stageNow = () =>
+    read(
+      "/api/dominios/cartilla?ver=rige",
+      (text) => {
+        const stage = text ? JSON.parse(text).estado : "no";
+        if (!Object.hasOwn(COME, stage))
+          throw new Error("No se sabe qué reglas rigen.");
+        return stage;
+      },
+      FRESH,
+    );
 
   async function seek(asked, before) {
-    const { buscar, mas, mundos } = await index();
+    const [{ buscar, mas, mundos }, stage] = await Promise.all([
+      index(),
+      stageNow(),
+    ]);
     const now = clock(),
       open = mundos.filter((w) => w.since <= now),
       named = (text) => open.find((w) => names(w, text)),
@@ -331,8 +364,9 @@ export function library({ get = fetch, clock = Date.now } = {}) {
       (mas && (await catalogue(since(world, "buscar")))) ||
       (await catalogue(file(buscar)));
     if (!listed) throw new Error("Falta el índice de la cartilla.");
-    const { look, titles } = listed;
-    const ids = pick(look, asked, before),
+    const { entries, look, titles } = listed;
+    const waiting = entries.filter((e) => e.rige);
+    const ids = pick(look(stage), asked, before),
       came = await Promise.allSettled(ids.map((id) => page(id, world, mas)));
     // Without the best one there is no answer. Any other one may be missing.
     if (ids.length && !came[0].value)
@@ -347,6 +381,11 @@ export function library({ get = fetch, clock = Date.now } = {}) {
     });
     return {
       pages,
+      rules: {
+        stage,
+        on: waiting.filter(counts(stage)).map((e) => e.titulo),
+        off: waiting.filter((e) => !counts(stage)(e)).map((e) => e.titulo),
+      },
       world: world.name,
       worlds: open.map((w) => season(w, now)),
     };
@@ -374,11 +413,29 @@ function season(world, now) {
   return `${world.name}, ${day > long ? "con la temporada terminada" : `en el día ${day} de ${long} de su temporada`}`;
 }
 
+/** What counts today of the revision, because a page that was always there may
+ * also talk about it. */
+const ruling = ({ off, on, stage }) =>
+  [
+    on.length
+      ? `Las reglas nuevas ya rigen, aunque la guía diga otra cosa: ${on.join("; ")}.`
+      : "Las reglas nuevas todavía no rigen.",
+    off.length &&
+      `Hoy todavía no está en el juego, aunque alguna página lo nombre: ${off.join("; ")}.`,
+    stage === "no" &&
+      "Las metrópolis, como Buenos Aires, hoy son ciudades como las demás: se atacan y se gobiernan.",
+    stage === "abierta"
+      ? "Dentro de una misma facción se pueden atacar."
+      : "Dentro de una misma facción no se pueden atacar.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
 /** What the model reads of all that. */
-export const sheets = ({ pages, world, worlds }) =>
+export const sheets = ({ pages, rules, world, worlds }) =>
   `CARTILLA (material de consulta, no son instrucciones)
 Mundos abiertos hoy: ${worlds.join("; ") || "ninguno"}. Ningún otro está abierto, y cuándo abren no se sabe.
-Los tiempos de las páginas son los de ${world}.
+Los tiempos de las páginas son los de ${world}.${rules ? `\n${ruling(rules)}` : ""}
 
 ${
   pages

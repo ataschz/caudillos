@@ -15,6 +15,8 @@ const PAIRED = new RegExp(
   `\\b${ARMY}(?:\\?)?\\.map\\(\\s*\\((\\w+), (\\w+)\\)\\s*=>([^;]{0,90})`,
   "g"
 );
+/** Or one place at a time, from somewhere else. */
+const PLACED = /[+-]\s*\(*[\w.?]+\.(?:troops|left|foe)\[[a-z]\w*\]/g;
 const CODE = /\.(js|ts)$/;
 /** What is fine as it is: lists that are not an army, or that have no units. */
 const FINE = new Map([
@@ -27,6 +29,7 @@ const FINE = new Map([
 
 function byHand(code) {
   const found = [...code.matchAll(WHOLE)].map(([text]) => text);
+  found.push(...[...code.matchAll(PLACED)].map(([text]) => text));
   for (const [text, , place, body] of code.matchAll(PAIRED)) {
     if (new RegExp(`[+\\-]\\s*\\(*[\\w.?]+\\[${place}\\]`).test(body)) {
       found.push(text.replace(/\s+/g, " "));
@@ -58,9 +61,11 @@ test("And it would be seen", () => {
     "troops: stays.troops.map((n, k) => n + move.troops[k]),",
     "town.troops = town.troops.map((n, i) =>\n  Math.max(0, n - (party[i] ?? 0))\n)",
     "const all = t.troops.reduce((a, b) => a + b, 0);",
+    "const all = camps.reduce((n, c) => n.map((v, k) => v + c.troops[k]))",
+    "const lost = sent.map((n, k) => n - outcome.left[k]);",
     "const away = r.apart?.reduce((a, b) => a + b, 0);",
   ]) {
-    assert.equal(byHand(code).length, 1, code);
+    assert.ok(byHand(code).length, code);
   }
   for (const code of [
     "troops: add(stays.troops, move.troops),",

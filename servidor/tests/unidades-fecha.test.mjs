@@ -149,10 +149,7 @@ test("Who sees a column from afar knows how many, and not who", async (t) => {
   await edit("UPDATE march SET troops='[50,0,0,0,0]'");
   const plain = await ask({ mapa: true, op: "estado" }, "", 1);
   assert.ok(columns.length || seen.incoming.length);
-  assert.equal(
-    JSON.stringify([columnsOf(plain), plain.incoming]),
-    other
-  );
+  assert.equal(JSON.stringify([columnsOf(plain), plain.incoming]), other);
   assert.deepEqual(long([columns, seen.incoming]), []);
   assert.deepEqual(long(seen.towns), []);
 });
@@ -170,10 +167,6 @@ test("There is a way back: nobody is lost, and the code from before can read it"
       [army([8, 0, 0], { [MILITIA]: 8 }), Date.now() + HOUR],
     ],
     [
-      "INSERT INTO auxilio (town,owner,origin,troops,since,until,due) VALUES (1,'persona-1',2,?,?,0,?)",
-      [army([6, 0, 0], { [MILITIA]: 6 }), Date.now(), Date.now() + HOUR],
-    ],
-    [
       "INSERT INTO job (town,kind,what,qty,start,each,done) VALUES (1,'tropa',29,2,?1,1e9,?1+1e9),(1,'tropa',22,2,?1,1e9,?1+1e9),(1,'obra',22,1,?1,1e9,?1+1e9)",
       [Date.now()],
     ]
@@ -183,6 +176,11 @@ test("There is a way back: nobody is lost, and the code from before can read it"
   });
   await arrive();
   await attack([10, 0, 0], { unidades: some({ [MILITIA]: 10 }) });
+  // Whoever is attacked calls their soldiers back, so these come now.
+  await edit([
+    "INSERT INTO auxilio (town,owner,origin,troops,since,until,due) VALUES (1,'persona-1',2,?,?,0,?)",
+    [army([6, 0, 0], { [MILITIA]: 6 }), Date.now(), Date.now() + HOUR],
+  ]);
   const tables = async () => (await raw("respaldo")).data.tables;
   const ARMIES = ["town", "march", "battle", "post", "auxilio", "herido"];
   const count = (all) =>

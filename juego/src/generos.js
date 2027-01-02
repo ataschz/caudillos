@@ -16,6 +16,7 @@ import {
   waresSlots,
 } from "../../reglas/generos.js";
 import { giftAt } from "../../reglas/mayores.js";
+import { helpWith } from "../../reglas/metropolis.js";
 import { ask, points } from "./ayuda.js";
 
 export { CRAFT_PLACE, FIRST_WARE, wareIn };
@@ -40,8 +41,7 @@ const NONE = { stock: noWares() };
 export const depotOf = (t) => t.wares ?? NONE;
 
 /** How much a great city close by helps a town with one thing. */
-export const helped = (t, perk) =>
-  t.region?.help?.kind === perk ? t.region.help.part : 0;
+export const helped = (rule, t, perk) => helpWith(rule, t.region?.help, perk);
 /** Of one of them, as it is now. A full store keeps what it has. */
 export function wareNow(t, which, { cap, now, pace }) {
   const had = depotOf(t).stock[which] ?? 0,
@@ -66,7 +66,7 @@ export function kit(
   const own = Math.min(count, rifles),
     cost = (v, n) => Math.ceil(v * n * (1 - less) - 1e-6),
     goods = price.map((v) => cost(v, count)),
-    { gold, wares } = outfitting(
+    { arms, bare, gold, wares } = outfitting(
       rule,
       { stock },
       {
@@ -79,7 +79,7 @@ export function kit(
     );
   goods[GOLD] = cost(price[GOLD], count - own);
   goods[GOLD] += gold;
-  return { gold, price: goods, wares };
+  return { arms, bare, gold, price: goods, wares };
 }
 /** What `live` has to know of a town: see reglas/generos.blood. */
 export function slotsOf(rule, t) {
@@ -130,25 +130,22 @@ export function regional(on) {
     return n;
   }
   /** In words, what an order takes besides its price: the wares of the store, or
-   * the gold for doing without them. */
+   * the gold for doing without them, each part with its reason and then all. */
   function terms(t, price, needs) {
     if (!t.region) return "";
-    const { gold, wares } = pay(t, price, needs),
+    const { arms, bare, gold, price: whole, wares } = pay(t, price, needs),
       spent = wares.flatMap((n, k) =>
         n ? [`${fmt(n)} de ${WARES[k].name}`] : [],
       );
-    const cloth = needs.cloth && t.region.shame && armouryOf(t, on.now()).shame,
-      dressed = has(t, 4) >= needs.cloth * (needs.count ?? 1);
     const why = [
-      cloth && !dressed && "faltan tejidos",
-      needs.imports && armouryOf(t, on.now()).far && !wares[6]
-        ? `las armas vienen de ${on.city(t.region.port)}`
-        : "",
+      bare && `${fmt(bare)} porque faltan tejidos`,
+      arms &&
+        `${fmt(arms)} porque las armas vienen de ${on.city(t.region.port)}`,
     ].filter(Boolean);
     return [
       spent.length ? `Salen del galpón ${spent.join(" y ")}.` : "",
       gold
-        ? `Suma ${fmt(gold)} de oro${why.length ? `: ${why.join(" y ")}` : ""}.`
+        ? `Se suman al oro ${why.join(" y ")}. En total son ${fmt(whole[GOLD])} de oro.`
         : "",
     ]
       .filter(Boolean)
