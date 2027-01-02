@@ -6,8 +6,8 @@ import { ask, bookLink, points } from "./ayuda.js";
 const [FOOD, WAGES, COLD, CHAPEL, LEADER, GUARD, FRIENDS] = [
   0, 1, 2, 3, 4, 5, 6,
 ];
-const [WON, SACKED, BOYS, DROUGHT, VICES, SPREAD, NEGLECT, SEIZED] = [
-  7, 8, 9, 10, 11, 12, 13, 14,
+const [WON, SACKED, BOYS, DROUGHT, VICES, SPREAD, NEGLECT, SEIZED, CHURCH] = [
+  7, 8, 9, 10, 11, 12, 13, 14, 15,
 ];
 /** All that a spy gets to know of it. */
 export const BANDS = ["baja", "media", "alta"];
@@ -26,6 +26,7 @@ const CAUSES = {
   [WAGES]: (n) => (n > 0 ? "Cobran todos" : "Hay sueldos sin pagar"),
   [COLD]: () => "Falta leña",
   [CHAPEL]: () => "Tienen capilla",
+  [CHURCH]: () => "La capilla ya es una iglesia",
   [LEADER]: () => "Tu caudillo vive acá",
   [GUARD]: () => "Hay tropa que los cuida",
   [FRIENDS]: () => "Hay tropa de un amigo",

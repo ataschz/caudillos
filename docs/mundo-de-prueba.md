@@ -1,0 +1,262 @@
+# El mundo de prueba
+
+Un país aparte donde probar el juego sin tocar a nadie. Corre el código de la
+rama que tengas abierta, con una copia del Mundo 1 o con un país inventado,
+adelanta el reloj y lo llena de caudillos simulados que juegan con las mismas
+órdenes que la gente. Es una herramienta nuestra: nada de esto cambia el juego.
+
+Hay cuatro formas de usarlo:
+
+- **Una temporada simulada**, para medir: `simulacion/temporada.mjs`.
+- **Cuándo termina todo un jugador dedicado**, con un código y con otro:
+  `simulacion/dedicado.mjs`.
+- **El ensayo del día del cambio**, para saber qué se rompe: `simulacion/cambio.mjs`.
+- **Abrirlo en el navegador**, para jugarlo: `simulacion/servir.mjs`.
+
+Hace falta Node 22 y `bun install`. Las órdenes se corren desde la raíz del repo.
+
+## Lo que nunca hace
+
+- No escribe en producción. Solo `traer.mjs` se conecta a algo de afuera, con una
+  clave que solo puede leer, y solo si se le pide con `--leer`.
+- No despliega. La configuración para Cloudflare está lista y se prueba en seco.
+- No guarda nada en el repo. Las copias, los mundos y los resultados van a
+  `~/.caudillos-prueba`, con permisos solo para quien lo corre. Se cambia con
+  `PRUEBA`, o de a uno con `COPIAS`, `MUNDOS` y `RESULTADOS`.
+- No nombra a nadie. Los resultados son totales y los nombres que aparecen en una
+  respuesta del servidor se tapan con «…».
+
+**La copia tiene datos de jugadores reales.** No se sube, no se adjunta a un PR y
+se borra cuando ya no hace falta.
+
+## La copia
+
+El Mundo 1 deja una copia cada noche. `traer.mjs` la baja:
+
+```sh
+node simulacion/traer.mjs           # muestra las consultas, sin conectarse
+node simulacion/traer.mjs --leer    # baja la última
+```
+
+Pide `CAUDILLOS_D1_LECTURA`, una clave de Cloudflare que solo lea D1, y
+`CLOUDFLARE_ACCOUNT_ID`. Las dos se pasan por el entorno, desde Doppler. En
+pantalla dice el día, cuántas tablas y cuánto pesa.
+
+Para probar sin datos de nadie se inventa una:
+
+```sh
+node simulacion/inventar.mjs --gente 40 --dias 2 --salida copia.json.gz
+```
+
+Las demás herramientas toman la última de la carpeta, o la que se diga con
+`--copia archivo`. Antes de abrirla con el código de la rama, la abren con el que
+la hizo (`--antes`, que de fábrica es `origin/main`), como va a pasar de verdad.
+
+## Simular una temporada
+
+```sh
+node simulacion/temporada.mjs --copia --parte 6 --nombre base
+node simulacion/temporada.mjs --copia --parte 6 --nombre sin-peaje --sin peaje
+node simulacion/informe.mjs base sin-peaje
+```
+
+El reloj salta de un suceso al siguiente: lo que tarda es lo que hay para hacer, no
+las horas que pasan. Sin `--dias` juega hasta el final de la temporada.
+
+| Opción | Qué hace |
+| --- | --- |
+| `--copia [archivo]` / `--vacio` | Arranca con una copia o con un país vacío |
+| `--dias N` | Cuántos días jugar |
+| `--parte N` | Deja en el país a uno de cada N caudillos, para ir más rápido |
+| `--llegan N` | Cuántos llegan el día 5; cada día llegan menos |
+| `--semillas N` | La misma temporada N veces a la vez, con otra suerte |
+| `--semilla N` | Solo esa suerte |
+| `--sin a,b` / `--con a,b` | Sin esas conductas, o solo con esas |
+| `--conducta archivo` | Suma una conducta que no está en la carpeta |
+| `--revision FECHA` | Desde cuándo vale la revisión general (`DOMINIOS_REVISION`) |
+| `--ritmo` | La gente de la copia entra tan seguido como entró de verdad, no deja de jugar y no llega nadie |
+| `--guardar` | Deja el mundo para abrirlo después en el navegador |
+| `--detalle` | Suma cuánto tardó cada orden |
+| `--exacto` | Sin los atajos de velocidad, para comprobar que dan lo mismo |
+
+Con la misma copia, la misma semilla y el mismo código, sale siempre lo mismo.
+
+**`--parte` tiene un costo.** El país queda con la misma proporción de gente que
+ataca y de gente para atacar, pero más lejos una de otra, y los pueblos de verdad
+que están solos en su provincia se quedan más solos. Sirve para comparar dos
+corridas hechas con la misma parte. Para un número que se va a usar tal cual,
+conviene correr con todos.
+
+Cada semilla ocupa un procesador entero. En una máquina compartida, de a una.
+
+### Los jugadores
+
+Hay cuatro clases, en `CLASSES` de `simulacion/jugadores.mjs`: los que casi no
+juegan, los que juegan poco, bastante y mucho. Cada una tiene cuántas veces entra
+por día, cuántos días se saltea y cuántas cosas hace por visita. A los que vienen
+en la copia se les da la clase según los minutos que jugaron.
+
+Todos construyen, mejoran, entrenan, conchaban y cuidan la comida. Encima, cada uno
+saca por sorteo sus **conductas**, que están en `simulacion/conductas/`: saquea,
+ataca ciudades, comercia, funda, cobra peaje, socorre a un amigo, espía y pacta.
+
+Una conducta que usa una orden que el servidor todavía no tiene queda afuera sola, y
+el informe lo dice. Cuando esa pieza se una, entra sola.
+
+### Sumar una conducta
+
+Un archivo nuevo en `simulacion/conductas/`. No hay que anotarlo en ningún lado.
+
+```js
+export default {
+  id: "sitia",
+  what: "Sitia al vecino que ya saqueó",
+  // Las órdenes que usa. Si el servidor no conoce alguna, queda afuera.
+  ops: ["sitiar"],
+  // Qué parte de cada clase la tiene.
+  chance: { medio: 0.15, fuerte: 0.35 },
+  // Lo que hace en cada visita.
+  async visit(p) {
+    const [t] = p.towns;
+    const near = p.map().find((o) => o.owner && !o.mine);
+    if (near) await p.order("sitiar", { town: t.id, x: near.x, y: near.y });
+  },
+};
+```
+
+`p.now` es lo mismo que ve la página del jugador y `p.order` manda la orden como la
+mandaría ella. `p.memo` es un lugar para acordarse de algo entre visitas y `p.rnd`
+el azar de ese jugador: nunca `Math.random`, o la corrida deja de repetirse. Si el
+servidor dice que no, la conducta sigue y el motivo se cuenta en el informe. Para
+probar una sola: `--con sitia`, o `--conducta archivo` sin ponerla en la carpeta.
+
+El ejemplo usa una orden inventada. Las de **sitiar** y **asaltar carretas** no
+están escritas: se escriben cuando sus órdenes existan.
+
+### Sumar una medida
+
+Igual, en `simulacion/medidas/`. `begin` corre una vez y `day` al final de cada día;
+lo que `day` devuelve queda en el resultado. Siempre totales, nunca nombres.
+
+```js
+export default {
+  id: "oficios",
+  what: "Cuántos pueblos tienen cada oficio",
+  begin({ memo, world }) {},
+  day({ land, memo, now, people, players, world }) {
+    return { total: world.all("SELECT COUNT(*) AS n FROM town")[0].n };
+  },
+};
+```
+
+Faltan las de **géneros**, **oficios** y **viajes cortados**, que se escriben cuando esas
+piezas estén unidas. Después de escribir una se le agrega su tabla en `simulacion/informe.mjs`. Lo que el servidor ya
+cuenta en `annal`, la tabla de las métricas del panel, aparece solo.
+
+## Leer el informe
+
+```sh
+node simulacion/informe.mjs base                       # una corrida
+node simulacion/informe.mjs base otra                  # dos, lado a lado
+node simulacion/informe.mjs base --papel resultado.json  # al lado del modelo en papel
+node simulacion/informe.mjs base --salida informe.md
+```
+
+Con varias semillas da el promedio. Un «–» es algo que ese código todavía no mide,
+no un cero.
+
+- **Quién queda afuera**: cuántos activos se quedaron sin su pueblo, por semana y por
+  clase. Es lo que más importa. Con `--papel` va al lado de lo que dio `sitios.py`.
+- **Pueblos que cambian de mano**, y cuánta tropa libre tienen los más grandes.
+- **Lealtad** por clase de pueblo.
+- **Comercio**: precios y volumen, en las ciudades y entre caudillos, y peajes.
+- **Sequías**: cuánto tiempo estuvo seca la tierra de los pueblos.
+- **El servidor**: errores, las órdenes que se mandaron y por qué dijo que no.
+
+Los números absolutos salen de gente inventada. Sirven para ver si algo se va de
+escala y para comparar un cambio con la corrida base, no para predecir qué va a
+pasar.
+
+## Cuándo termina todo quien juega mucho
+
+```sh
+node simulacion/dedicado.mjs --codigo origin/main --nombre hoy
+node simulacion/dedicado.mjs --nombre revision
+node simulacion/dedicado.mjs --ver hoy,revision
+```
+
+Mide la economía sola: si un cambio hace el juego más fácil o más difícil. Pone a unos
+caudillos nuevos que entran 12 o 5 veces por día, no faltan nunca y construyen todo lo que
+se puede, en las mismas provincias que la gente de la copia. Dice qué día se quedan sin nada
+para hacer, cuándo llegan a la mitad y cuánto da su pueblo por hora.
+
+La gente de la copia que sigue jugando está, porque lo que le toca a una provincia puede
+depender de cuántos viven ahí, pero no hace nada y nadie ataca a nadie. Por eso terminan
+antes que una persona: sirve la diferencia entre dos códigos, no el día exacto. `--codigo`
+corre con el código de cualquier commit; la misma copia, los mismos caudillos y las mismas
+horas.
+
+## El ensayo del día del cambio
+
+```sh
+node simulacion/cambio.mjs --horas 48
+```
+
+Abre la misma copia dos veces: una sigue con el código de hoy y la otra con el de la
+rama. Después compara pueblos, tropa, obras, viajes, tratos y batallas en curso, prueba
+que cada uno pueda entrar, y dice qué quedó igual (✅) y qué no (❌). Si algo falla,
+termina con error.
+
+Un ❌ no siempre es una falla: si la revisión cambia algo a propósito, hay que mirarlo
+y anotarlo.
+
+## Abrirlo en el navegador
+
+```sh
+bun run build:game && bun run prueba:armar
+bun run prueba --copia --como mucho
+```
+
+Queda en `http://localhost:5910` y solo responde a esa máquina. `--como` dice el lugar
+de quién ocupa la cuenta de prueba: `mucho`, `bastante`, `poco` o `nuevo`. Con
+`--mundo base-1` abre una simulación hecha con `--guardar`.
+
+Mientras está abierto, un número en la terminal adelanta el reloj esa cantidad de
+horas. Al cerrarlo con Ctrl+C se borra todo, también la cuenta de prueba.
+
+## En Cloudflare, para verlo desde el teléfono
+
+Está preparado y **no está desplegado**. Es otro Worker, `caudillos-prueba`, con su
+base, sus objetos y una llave para entrar. La configuración es
+`servidor/wrangler.prueba.jsonc` y no nombra nada de producción.
+
+```sh
+bun run build:game && bun run prueba:en-seco
+```
+
+Eso lo arma y dice qué subiría, sin subir nada. Lo que mira quien lo vaya a lanzar:
+
+1. Que la corrida en seco diga `caudillos-prueba` y que todo lo que lista sea suyo.
+2. Crear la base `caudillos-prueba` y poner su número en la configuración. Con el que
+   trae, todo ceros, Cloudflare lo rechaza.
+3. Cargar los secretos `PRUEBA_LLAVE`, de 24 letras o más, y `DOMINIOS_AUTH_SECRET`.
+   Uno nuevo, no el de producción. Sin la llave no entra nadie.
+4. Desplegar siempre con `-c dist-prueba/ssr/wrangler.json`. `wrangler deploy` sin eso
+   usa la configuración de producción.
+
+Poner ahí la copia del Mundo 1 saca datos de jugadores reales de la máquina: eso se
+decide aparte. Con un país inventado no hace falta.
+
+Al terminar se borran el Worker y la base.
+
+## Las piezas
+
+| Archivo | Qué es |
+| --- | --- |
+| `simulacion/mundo.mjs` | El servidor de verdad adentro de Node, con su reloj |
+| `simulacion/copia.mjs`, `molde.mjs` | Abren una copia con el código que la hizo |
+| `simulacion/jugadores.mjs` | Las clases y lo que hace todo el mundo |
+| `simulacion/conductas/`, `medidas/` | Una conducta o una medida por archivo |
+| `simulacion/sin-nombres.mjs` | Tapa los nombres en lo que contesta el servidor |
+| `servidor/prueba/` | La puerta con llave y el reloj del mundo en Cloudflare |
+| `servidor/tests/simulacion.test.mjs` | Que todo esto siga andando |

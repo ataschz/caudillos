@@ -102,11 +102,18 @@ const mood = (value, hours = 0, more = {}, id = 1) => [
 
 describe("On its own", () => {
   test("What lasts is counted once", () => {
-    const quiet = { chapel: false, drought: false, friends: 0, nth: 1 };
+    const quiet = {
+      chapel: false,
+      church: 0,
+      drought: false,
+      friends: 0,
+      nth: 1,
+    };
     const none = lasting(quiet);
     assert.equal(sum(none.map(([, n]) => n)), 0);
     const all = lasting({
       chapel: true,
+      church: 12,
       drought: true,
       friends: 3,
       leader: 40,
@@ -114,6 +121,7 @@ describe("On its own", () => {
     });
     assert.deepEqual(Object.fromEntries(all), {
       [CAUSE.chapel]: 5,
+      [CAUSE.church]: 12,
       [CAUSE.drought]: -5,
       [CAUSE.friends]: 5,
       [CAUSE.leader]: 9,

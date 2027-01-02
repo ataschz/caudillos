@@ -1,5 +1,6 @@
 import { bale, VICES, type Wares, wareIn } from "../../reglas/generos.js";
 import { charge, credit, type Depot, unlessNone } from "./generos";
+import { giftOf, WORK } from "./mayores";
 import { rule } from "./motor";
 
 // The herd of a settlement: mares that breed, horses for the riders and mules
@@ -40,11 +41,18 @@ export const HERD = `herd TEXT NOT NULL DEFAULT '${JSON.stringify(FIRST)}'`;
  * the share of mules that are born besides where it stands. */
 export const herdOf = (
   {
+    grand,
     herd,
     land,
     levels,
     more,
-  }: { herd: Herd; land: number[]; levels: number[]; more: number },
+  }: {
+    grand?: Record<string, number>;
+    herd: Herd;
+    land: number[];
+    levels: number[];
+    more: number;
+  },
   // Six lots are all the grass there is. The outskirts have none to spare.
   lots = land.slice(0, 6)
 ) => [
@@ -53,7 +61,7 @@ export const herdOf = (
   herd.mules,
   ...herd.owed.slice(0, 3),
   ...herd.plan,
-  rule(271, levels[STABLE] ?? 0),
+  rule(271, levels[STABLE] ?? 0) + giftOf({ grand, land, levels }, WORK.stable),
   lots.reduce((all, kind) => all + rule(270, kind), 0),
   herd.owed[3],
   // Those in the middle are for the rules to write.

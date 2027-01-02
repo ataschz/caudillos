@@ -6,6 +6,8 @@
   "scripts": {
     "junta": "node tools/junta.js",
     "build": "node tools/junta.js && vite build && tsc --noEmit",
+    "build:prueba": "vite build -c vite.prueba.config.ts && rm -f .wrangler/deploy/config.json",
+    "en-seco:prueba": "wrangler deploy --dry-run -c dist-prueba/ssr/wrangler.json",
     "lint": "biome check .",
     "test": "node --test \"tests/*.test.mjs\""
   },

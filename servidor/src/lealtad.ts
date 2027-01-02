@@ -18,6 +18,7 @@ export const MOOD = "mood TEXT NOT NULL DEFAULT '{}'";
 export const CAUSE = {
   boys: 9,
   chapel: 3,
+  church: 15,
   cold: 2,
   drought: 10,
   food: 0,
@@ -78,6 +79,8 @@ export interface Pace {
 /** What happens in a town and does not change by itself. */
 export interface Lasting {
   chapel: boolean;
+  /** What its church adds to that, in points. */
+  church: number;
   drought: boolean;
   /** Soldiers of other caudillos who are in it. */
   friends: number;
@@ -91,6 +94,7 @@ export const lasting = (town: Lasting): Cause[] =>
   (
     [
       [CAUSE.chapel, Number(town.chapel)],
+      [CAUSE.church, town.church],
       [CAUSE.leader, town.leader ?? -1],
       [CAUSE.friends, town.friends],
       [CAUSE.drought, Number(town.drought)],

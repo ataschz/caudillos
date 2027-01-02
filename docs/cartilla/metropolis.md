@@ -3,7 +3,7 @@ titulo: Las metrópolis
 grupo: ciudades
 orden: 20
 resumen: Las ciudades más grandes no se atacan. Se ganan comerciando.
-buscar: buenos aires, montevideo, córdoba, tucumán, salta, mendoza, corrientes, asunción, potosí, la paz, cochabamba, chuquisaca, santiago, valparaíso, favor, reputación, puerto, vender, comprar
+buscar: buenos aires, montevideo, córdoba, tucumán, salta, mendoza, corrientes, asunción, potosí, la paz, cochabamba, chuquisaca, santiago, valparaíso, favor, reputación, puerto, vender, comprar, época, épocas de las ciudades, atacar buenos aires, conquistar buenos aires, qué vende, qué compra
 ---
 
 ## Qué es

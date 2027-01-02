@@ -3,7 +3,7 @@ titulo: Árbol de tropas
 grupo: arboles
 orden: 20
 resumen: Qué soldados hay, qué pide cada uno y quién le gana a quién.
-buscar: soldados, ejército, lancero, fusilero, jinete, cañón, triángulo, requisitos
+buscar: soldados, ejército, lancero, fusilero, jinete, cañón, triángulo, requisitos, mejor tropa, qué tropa conviene
 ---
 
 ## Qué es
@@ -32,6 +32,7 @@ Hay {fijo tres} familias y ninguna le gana a todas: el **lancero** frena al jine
     - [Jinete](tropa): le gana al fusilero. Usa un caballo del [establo](establo)
 - {Pide herreria 1}
   - [Vecinos con lanza](vecinos): defienden su pueblo y nada más
+  - Con [obras mayores](obras-mayores), sus mejoras llegan a un nivel más para toda la tropa
 - {Pide parque 1}
   - [Cañón](canones): rompe edificios. Para salir pide mulas del [establo](establo)
 - Un tratado con una nación

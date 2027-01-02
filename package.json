@@ -16,9 +16,12 @@
     "build": "bun run build:panel && bun run build:game",
     "build:panel": "bun run --filter @caudillos/admin build",
     "build:game": "bun run --filter @caudillos/juego build && bun run --filter @caudillos/servidor build",
+    "prueba": "node --no-warnings simulacion/servir.mjs",
+    "prueba:armar": "bun run --filter @caudillos/servidor build:prueba",
+    "prueba:en-seco": "bun run prueba:armar && bun run --filter @caudillos/servidor en-seco:prueba",
     "test": "bun run --filter \"*\" test",
     "package": "bun run --filter @caudillos/juego package",
-    "format": "prettier --write juego/src juego/tests juego/tools admin/src admin/tests discord"
+    "format": "prettier --write juego/src juego/tests juego/tools admin/src admin/tests discord simulacion"
   },
   "devDependencies": {
     "prettier": "^3.10.3"

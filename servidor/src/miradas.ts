@@ -1,6 +1,8 @@
 import { workAt } from "../../reglas/lugares.js";
+import { raisedAt } from "../../reglas/mayores.js";
 import { tradeAt } from "../../reglas/negocios.js";
 import type { Mood } from "./lealtad";
+import { giftOf, WORK } from "./mayores";
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
 
@@ -45,6 +47,7 @@ export interface Picture {
   why?: "cerrado" | "descubierto" | "nadie" | "pacto" | "protegido";
 }
 interface Place {
+  grand?: Record<string, number>;
   land: number[];
   levels: number[];
   mood: Mood;
@@ -52,13 +55,18 @@ interface Place {
 }
 
 /** Works and shops that are standing, with their levels. */
-const standing = ({
-  land,
-  levels,
-  shops,
-}: Pick<Place, "land" | "levels" | "shops">) => {
+const standing = (town: Pick<Place, "grand" | "land" | "levels" | "shops">) => {
+  const { land, levels, shops } = town;
   const built = levels.flatMap((level, n) =>
-    level ? [{ level, trade: tradeAt(shops, n), work: workAt(n, land) }] : []
+    level
+      ? [
+          {
+            level: level + raisedAt(town, n),
+            trade: tradeAt(shops, n),
+            work: workAt(n, land),
+          },
+        ]
+      : []
   );
   return {
     negocios: built
@@ -80,7 +88,8 @@ export function spyOn(
   riders: number,
   luck: number
 ): Picture {
-  if (luck * 100 < rule(440, riders, town.levels[TOWER], guard)) {
+  const tower = town.levels[TOWER] + giftOf(town, WORK.tower, 1);
+  if (luck * 100 < rule(440, riders, tower, guard)) {
     return { why: "descubierto" };
   }
   const { negocios, obras } = standing(town);

@@ -46,6 +46,16 @@ Recompone un {regla(638, 1) | %} de los fusiles de tus caídos por cada nivel de
 
 Ahí también se forjan las lanzas de [los vecinos](vecinos).
 
+Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones. Cada uno deja que una mejora más llegue al nivel {regla(263, 1)}:
+
+::: niveles 1 5
+
+| Nivel               | Mejoras que pueden llegar    |
+| ------------------- | ---------------------------- |
+| {regla(725, 2) + n} | {regla(724, herreria, n, 0)} |
+
+:::
+
 ## De dónde sale
 
 En 1816 todos los herreros de Buenos Aires trabajaron en miles de pares de herraduras para el ejército. La falta de ropa era uno de los motivos que daban los desertores. En esos años aparecieron los arados con reja de hierro. Cuánto ayuda cada cosa lo decidió el juego.

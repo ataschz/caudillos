@@ -33,12 +33,14 @@ Si les [salen al cruce](cruce) y nadie los defiende, los carreteros entregan lo 
 
 ## Números
 
-| Qué                              | Cuánto                                                                             |
-| -------------------------------- | ---------------------------------------------------------------------------------- |
-| Carga total por nivel de mercado | {regla(21, 1)}                                                                     |
-| {fijo 10} leguas en carreta      | {10 * regla(12, 0) \| segundos}                                                    |
-| Envíos programados por mercado   | Hasta {codigo(servidor/mundo, CONVOYS)}                                            |
-| Salen                            | Cada {codigo(servidor/mundo, EVERY, 0)} a {codigo(servidor/mundo, EVERY, 7)} horas |
+| Qué                                                  | Cuánto                                                                             |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Carga total por nivel de mercado                     | {regla(21, 1)}                                                                     |
+| Cada [obra mayor](obras-mayores) del mercado suma    | {regla(724, mercado, 1, 2)}                                                        |
+| Con las obras mayores de la [posta](chasquis) tardan | Hasta {regla(724, posta, 5, 0) \| %} menos                                         |
+| {fijo 10} leguas en carreta                          | {10 * regla(12, 0) \| segundos}                                                    |
+| Envíos programados por mercado                       | Hasta {codigo(servidor/mundo, CONVOYS)}                                            |
+| Salen                                                | Cada {codigo(servidor/mundo, EVERY, 0)} a {codigo(servidor/mundo, EVERY, 7)} horas |
 
 Un envío programado no sale si el anterior sigue en viaje: espera a la próxima salida, y te avisa la primera vez. Las horas de un envío programado son las del reloj, en cualquier mundo. También llevan géneros. Los animales se mandan aparte y no ocupan carretas.
 
