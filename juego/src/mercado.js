@@ -193,6 +193,8 @@ export function arranging({ goods, most, already }) {
 }
 /** How the last one went, if it did not take everything. */
 export function shortfall({ loot, sent, why }) {
+  if (why === "demora")
+    return "El anterior todavía está en viaje. Sale en la próxima vuelta.";
   if (sent < 0 || sent >= total(loot)) return "";
   const cause =
     {

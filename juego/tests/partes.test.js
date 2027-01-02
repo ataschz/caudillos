@@ -62,6 +62,7 @@ const SAMPLES = {
   batalla: { name: "Ata", side: 0, won: true },
   ciudad: { city: 1, stage: "anuncio", what: 1 },
   dejada: { what: 0 },
+  demora: { every: 4, from: "Luján" },
   eleccion: { place: "Luján", que: "aviso", until: 5 },
   faena: { what: 0 },
   hallazgo: { lista: [{ how: "nuevo", what: "pueblo" }] },

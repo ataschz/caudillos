@@ -248,26 +248,29 @@ pub fn way(mut b: [f64], ax: f64, ay: f64, bx: f64, by: f64, who: f64) -> f64 {
 }
 
 /// Cells that somebody sees around: 0 a settlement, with the level of its
-/// mangrullo; 1 a mangrullo on the map; 2 an outpost; 3 whoever goes by, who
-/// only brings news of it, and those who work a vein.
+/// mangrullo; 1 a mangrullo on the map; 2 an outpost, and 4 a guard on a pass; 3
+/// whoever goes by, who only brings news of it, and those who work a vein.
 fn sight(what: f64, level: f64) -> f64 {
     if what == 0.0 { return 8.0+std.f64.floor(level/2.0) }
     if what == 1.0 { return 14.0 }
-    if what == 2.0 { return 5.0 }
+    if what == 2.0 || what == 4.0 { return 5.0 }
     3.0
 }
 /// What it takes to raise a mangrullo (1) or an outpost (2) in resource r.
 fn timber(what: f64, r: u64) -> f64 {
     if what == 1.0 { return if r == 1 { 250.0 } else { 0.0 } }
+    if what == 4.0 { return 0.0 }
     if r == 1 { 500.0 } else if r == 3 { 350.0 } else if r == 2 { 100.0 } else { 0.0 }
 }
 /// Soldiers, comandancia, provisions and how many of them, by kind:
 /// 0 the least garrison, 1 the most, 2 the comandancia it asks for, 3 the most
 /// food it keeps, 4 cells from the settlement it depends on. Those who look
-/// after the people of a vein (3) eat from home: see vetas.blood.
+/// after the people of a vein (3) eat from home: see vetas.blood. Those who stand
+/// on a pass (4) raise nothing: see pasos.blood.
 fn order_of(what: f64, k: f64) -> f64 {
     if what == 3.0 { return if k == 0.0 { 2.0 } else if k == 1.0 { 30.0 } else if k == 2.0 { 1.0 } else if k == 4.0 { REST_OF[1] } else { 0.0 } }
     let tower = what == 1.0
+    if what == 4.0 && k == 0.0 { return 4.0 }
     if k == 0.0 { return if tower { 2.0 } else { 8.0 } }
     if k == 1.0 { return if tower { 12.0 } else { 45.0 } }
     if k == 2.0 { return if tower { 2.0 } else { 4.0 } }
@@ -314,9 +317,11 @@ fn tolls(k: f64) -> f64 {
 const LAGGARDS: f64 = 2.0
 const STRETCH: f64 = 12.0
 const ILL: f64 = 0.5
+/// It is not a whole number: what is over is drawn by lot, so that it makes no
+/// difference to go all together or in small groups.
 fn stragglers(men: f64, hours: f64) -> f64 {
     if !(men > 0.0 && hours > 0.0) { return 0.0 }
-    std.f64.floor(std.num.min(men*0.5,men*LAGGARDS/100.0*hours/STRETCH)+0.000001)
+    std.num.min(men*0.5,men*LAGGARDS/100.0*hours/STRETCH)
 }
 /// Whoever finds the way closed and was told to wait looks again every so many
 /// hours, and not for longer than so many.
@@ -337,6 +342,7 @@ fn ways(op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
     if op == 607 { return WAYS }
     if op == 608 { return PASSES.to_f64() }
     if op == 609 { return step(a,b,c,d) }
+    if op >= 610 { return holding(op,a,b) }
     0.0
 }
 
@@ -388,8 +394,11 @@ test "Carts pay the most for leaving the road" {
             }
         }
     }
-    assert stragglers(100.0,12.0) == 2.0 && stragglers(100.0,11.0) == 1.0 && stragglers(40.0,12.0) == 0.0
-    assert stragglers(50.0,12.0) == 1.0 && stragglers(10.0,100000.0) == 5.0 && stragglers(0.0,50.0) == 0.0
+    assert stragglers(100.0,12.0) == 2.0 && stragglers(50.0,12.0) == 1.0 && stragglers(25.0,12.0) == 0.5
+    assert stragglers(10.0,100000.0) == 5.0 && stragglers(0.0,50.0) == 0.0
+    // Ten groups of ten lose the same as one of a hundred.
+    let apart = stragglers(10.0,7.0)*10.0-stragglers(100.0,7.0)
+    assert apart < 0.000001 && apart > -0.000001
 }
 test "Big rivers are crossed by a pass and streams anywhere" {
     let b = Vec.filled<f64>(348000,0.0)

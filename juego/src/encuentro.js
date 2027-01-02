@@ -11,11 +11,12 @@ export const CARTS = new Set([
   "venta",
   "fundar",
   "abasto",
+  "guardia",
   "puesto",
   "veta",
 ]);
 /** Not goods: people who are going to stay somewhere. */
-const PEOPLE = ["fundar", "veta", "puesto"];
+const PEOPLE = ["fundar", "veta", "puesto", "guardia"];
 /** How far from a rider a finger may land, in pixels. */
 const FINGER = 22;
 /** What stands still wins unless the rider is clearly closer. */

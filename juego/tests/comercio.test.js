@@ -65,6 +65,8 @@ function board({
     x: X + 5,
     y: Y,
   };
+  // Which ways there are is only known after looking at the trip.
+  let looked = false;
   return commerce({
     draft,
     rule,
@@ -85,7 +87,7 @@ function board({
     now: () => now,
     over: () => over,
     pace: () => 1,
-    passage: () => "",
+    passage: () => (looked ? "Por dónde" : ""),
     plural: (n, one, many) => `${n} ${n === 1 ? one : many}`,
     priceTag: (_, price) => price.join(" "),
     settled: (x, y) => others.some(([a, b]) => a === x && b === y),
@@ -93,7 +95,10 @@ function board({
     span: (s) => `${s / 3600} h`,
     town: () => t,
     tile: () => "",
-    travel: () => far,
+    travel: () => {
+      looked = true;
+      return far;
+    },
     wares,
   });
 }
@@ -146,6 +151,19 @@ test("El trato dice a cuánto cambian y hasta dónde suma hoy", () => {
   said = board({ draft: { fold: "trato" }, events: fair }).card(CITY);
   assert.match(said, /Hay feria/);
   assert.doesNotMatch(said, /<form/);
+});
+test("Por dónde van aparece en todas las formas de mandar carretas", () => {
+  const see = (more, city = CITY) => plain(board(more).card(city));
+  const casa = { casas: [house()], fama: known(70) };
+  for (const html of [
+    see({ draft: { fold: "trato" } }),
+    see({ draft: { fold: "trato", give: 0 } }),
+    see({ ...casa, draft: { fold: "casa" } }),
+    see({ ...casa, draft: { every: 12, fold: "casa" } }),
+    see({ arreos: { 8: 10 }, draft: { fold: "arreo", heads: 3 } }, 8),
+    see({ carts: 0, draft: { fold: "trato" } }),
+  ])
+    assert.match(html, /Por dónde/);
 });
 test("No se manda lo que no hay ni lo que no entra", () => {
   const stop = (amount, more) =>

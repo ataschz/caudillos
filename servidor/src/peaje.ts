@@ -11,6 +11,8 @@ type Goods = [number, number, number, number, number];
  * gold for each soldier. 0 lets them through and -1 closes the way. */
 export type Fee = [carts: number, army: number];
 export interface Rules {
+  /** People with a pact. Until somebody says otherwise, the same as friends. */
+  allies?: Fee;
   /** Faction of whoever put it there. */
   faction: number;
   friends: Fee;
@@ -87,7 +89,7 @@ export function readFee(value: unknown): Fee | undefined {
 }
 
 /** What somebody is asked for. A deal of their own goes first, and whoever has
- * a pact with the owner pays nothing. */
+ * a pact with the owner pays nothing unless the owner chose something else. */
 export const feeFor = (
   rules: Rules,
   id: string,
@@ -95,7 +97,7 @@ export const feeFor = (
   hasPact = false
 ): Fee => {
   const plain = rules.faction === faction ? rules.friends : rules.rest;
-  return rules.named[id] ?? (hasPact ? [0, 0] : plain);
+  return rules.named[id] ?? (hasPact ? (rules.allies ?? [0, 0]) : plain);
 };
 
 /** Share of a way, from 0 to 10.000, at which it gets near a place, or -1.
