@@ -46,6 +46,11 @@ const FORSAKEN: f64 = 0.0-30.0
 const OCCUPIED: f64 = 0.0-20.0
 /// Hours that a defence and a plunder are talked about.
 const TALK: f64 = 24.0
+/// The least that somebody has to bring for a defence to be talked about: so
+/// many soldiers, and one for so many neighbours.
+const SERIOUS: f64 = 10.0
+const DARED: f64 = 10.0
+fn braved(soldiers: f64, people: f64) -> bool { soldiers >= SERIOUS && soldiers*DARED >= people }
 /// Real hours without an order that a town puts up with, every time.
 const FORGOTTEN: f64 = 24.0
 
@@ -182,12 +187,14 @@ fn loyalty(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 507 { return TALK }
     if op == 508 { return DRIFT }
     // Numbers to tell: where the middle and the low begin, hours without an
-    // order, neighbours for each soldier in both cases, respect for each point
-    // and what a siege can take in an hour.
+    // order, neighbours for each soldier in both cases, respect for each point,
+    // what a siege can take in an hour, and the least that an attack has to bring
+    // for a defence to count: soldiers, and neighbours for each one.
     if op == 509 {
-        let told: [f64; 7] = [PLAIN,SHY,FORGOTTEN,WATCHFUL,KEPT_BY,ESTEEMED,STEADFAST]
-        return if a >= 0.0 && a < 7.0 { told[a.to_u64()] } else { 0.0 }
+        let all: [f64; 9] = [PLAIN,SHY,FORGOTTEN,WATCHFUL,KEPT_BY,ESTEEMED,STEADFAST,SERIOUS,DARED]
+        return if a >= 0.0 && a < 9.0 { all[a.to_u64()] } else { 0.0 }
     }
+    if op == 510 { return if braved(a,b) { 1.0 } else { 0.0 } }
     0.0
 }
 
@@ -214,6 +221,10 @@ test "Each cause is worth what the table says" {
     assert cause(13.0,23.9,0.0) == 0.0 && cause(13.0,24.0,0.0) == -3.0 && cause(13.0,71.0,0.0) == -6.0 && cause(13.0,9999.0,0.0) == -30.0
     assert cause(14.0,10.0,60.0) == 0.0 && cause(14.0,9.0,60.0) == -20.0
     assert cause(15.0,1.0,1.0) == 0.0
+}
+test "Nobody talks about a handful of soldiers" {
+    assert braved(10.0,100.0) && !braved(9.0,20.0) && !braved(1.0,0.0)
+    assert !braved(10.0,101.0) && braved(25.0,250.0) && !braved(25.0,251.0)
 }
 test "Loyalty gives up to a fifth more, and takes up to a half" {
     assert fervour(60.0) == 1.0 && std.f64.abs(fervour(100.0)-1.2) < DUST && std.f64.abs(fervour(80.0)-1.1) < DUST

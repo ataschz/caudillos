@@ -48,9 +48,10 @@ test("La lista empieza por lo que sigue y termina con el último nivel", () => {
   assert.doesNotMatch(openings(rule, 5, names), /cañones/);
   assert.equal(openings(rule, 10, names), "");
 });
-test("Nada del tablero tapa algo que se trae de otro archivo", () => {
-  // A function with the name of an import takes its place without a word, and
-  // the panel that asked for the import breaks.
+test("Nada del tablero tapa algo de otro archivo ni de arriba del suyo", () => {
+  // Inside the board, a function with the name of an import, or of something from
+  // above in the file, takes its place without a word. The panel that asked for
+  // the other one breaks: that happened to every work that can be enlarged.
   const code = readFileSync(
       new URL("../src/mundo.js", import.meta.url),
       "utf8",
@@ -58,14 +59,17 @@ test("Nada del tablero tapa algo que se trae de otro archivo", () => {
     imported = [...code.matchAll(/^import \{([^}]+)\} from/gm)].flatMap((m) =>
       m[1].split(",").flatMap((s) => s.trim().split(" as ").at(-1) || []),
     ),
+    above = [
+      ...code.matchAll(/^(?:export )?(?:async )?(?:const|function\*?) (\w+)/gm),
+    ].map((m) => m[1]),
     own = [
       ...code.matchAll(
-        /^ *(?:async )?function\*? (\w+)|^ {2}const (\w+) = (?:async )?\(/gm,
+        /^ +(?:async )?function\*? (\w+)|^ {2}const (\w+) = (?:async )?\(/gm,
       ),
     ].map((m) => m[1] ?? m[2]);
-  assert.ok(imported.length > 100 && own.length > 50);
+  assert.ok(imported.length > 100 && own.length > 50 && above.length > 20);
   assert.deepEqual(
-    own.filter((name) => imported.includes(name)),
+    own.filter((name) => imported.includes(name) || above.includes(name)),
     [],
   );
 });
