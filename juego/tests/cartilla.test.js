@@ -16,6 +16,8 @@ import { rulebook } from "../src/game.js";
 import {
   begun,
   DOORS,
+  LANDING,
+  OUTSIDE,
   figure,
   lasting,
   reader,
@@ -469,7 +471,10 @@ test("No nombra a otros jugadores ni promete otra pantalla", () => {
     for (const s of page.sections)
       for (const { html } of s.parts)
         for (const [, door] of html.matchAll(/\{ir ([\w-]+)\}/g))
-          assert.ok(DOORS[door] || WORKS[door], `${page.id}: ${door}`);
+          assert.ok(
+            { ...DOORS, ...LANDING, ...OUTSIDE, ...WORKS }[door],
+            `${page.id}: ${door}`,
+          );
 });
 
 // Addresses ------------------------------------------------------------------------
