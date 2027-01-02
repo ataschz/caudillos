@@ -32,14 +32,18 @@ const grouped = <T extends { user_id: string }>(rows: T[], id: string) =>
     .filter((row) => row.user_id === id)
     .map(({ user_id: _, ...rest }) => rest);
 
-/** Towns that the same two people took from each other, in every world. */
+/** Towns that the same two people took from each other, in every world, and who
+ * left another all that one may in a day. */
 async function traded(env: Bindings) {
   const all = await Promise.all(
     (await opened(env)).map((realm) =>
-      world<{ swaps: object[] }>(env, "traspasos", {}, realm)
+      world<{ swaps: object[]; tolls: object[] }>(env, "traspasos", {}, realm)
     )
   );
-  return all.flatMap(({ swaps }) => swaps);
+  return {
+    tolled: all.flatMap(({ tolls }) => tolls),
+    traded: all.flatMap(({ swaps }) => swaps),
+  };
 }
 /** The cases, those waiting first, each with all there is to judge it. */
 export async function cases(env: Bindings) {
@@ -106,7 +110,7 @@ export async function cases(env: Bindings) {
       sharing,
       await agreed(env, [...new Set(sharing.map(({ id }) => id))])
     ),
-    traded: await traded(env),
+    ...(await traded(env)),
   };
 }
 

@@ -1,0 +1,267 @@
+import "./workers.mjs";
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  block,
+  ford,
+  hold,
+  only,
+  open,
+  reach,
+  reinforce,
+  rule,
+  send,
+  shown,
+  still,
+  told,
+  town,
+} from "./guardias.mjs";
+import { revised, seat } from "./past.mjs";
+
+// What is agreed at a pass: whoever goes back home is free, a deal holds from
+// the moment they leave, nobody gives another more than what fits in a day, and
+// nobody collects while they are suspended. See docs/pasos.md.
+
+const { signOf } = await import("../src/pasos.ts");
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+/** The rules change while somebody is already on the way. */
+const change = (rest, more = {}) => [
+  "UPDATE post SET rules=?",
+  [
+    JSON.stringify({
+      faction: 3,
+      friends: [0, 0],
+      named: {},
+      rest,
+      since: 0,
+      ...more,
+    }),
+  ],
+];
+/** Whoever is on the way is about to leave again. */
+const again = () => [
+  "UPDATE march SET arrive=?+arrive-depart, depart=?",
+  [Date.now() + 800, Date.now() + 800],
+];
+const LATER = Date.now() + 9_000_000;
+
+test("Carts that go back home are free, even where it is closed", async (t) => {
+  const world = await open(t, ford);
+  const { ask, edit, wait } = world;
+  await block(world, [0, 0]);
+  await ask(0, send());
+  // The town they were going to is not theirs any more.
+  await edit("UPDATE town SET owner='persona-1' WHERE id=2", again());
+  const [x, y] = ford.from;
+  let state = await wait(
+    0,
+    (s) => s.marches[0]?.x === x && s.marches[0].y === y
+  );
+  assert.deepEqual(state.marches[0].loot, [1000, 0, 0, 400, 0]);
+  await edit(change([-1, -1]), again());
+  state = await wait(0, still);
+  for (const kind of ["cerrado", "desvio", "peaje"]) {
+    assert.ok(!told(kind)(state), kind);
+  }
+  const [{ loot }] = only(state, "comercio");
+  assert.deepEqual(loot, [1000, 0, 0, 400, 0]);
+  const [{ pasaron }] = (await ask(1, { op: "estado" })).posts;
+  assert.equal(pasaron[0].why, "vuelve");
+});
+
+test("The deal is the one of the departure, or a better one", async (t) => {
+  const world = await open(t, ford);
+  const { ask, edit, wait } = world;
+  await block(world, [10, 2]);
+  const paid = async (rest) => {
+    await ask(0, send());
+    if (rest) {
+      await edit(change(rest), again());
+    }
+    const { length } = only(await ask(0, { op: "estado" }), "peaje");
+    const state = await wait(0, (s) => still(s) && told("comercio")(s));
+    assert.ok(!(told("cerrado")(state) || told("desvio")(state)));
+    const tolls = only(state, "peaje");
+    assert.ok(tolls.length <= length + 1);
+    const at = Math.max(...only(state, "comercio").map((r) => r.at));
+    const last = tolls.find((r) => r.at === at);
+    return last ? last.tolls.map(({ loot }) => loot) : [];
+  };
+  assert.deepEqual(await paid([-1, -1]), [[100, 0, 0, 40, 0]]);
+  // Whoever leaves now knows nothing better.
+  await edit(change([20, 4]));
+  assert.deepEqual(await paid(), [[200, 0, 0, 80, 0]]);
+  assert.deepEqual(await paid([5, 1]), [[50, 0, 0, 20, 0]]);
+  assert.deepEqual(await paid([0, 0]), []);
+});
+
+test("Nobody leaves another at their passes more than what fits in a day", async (t) => {
+  const world = await open(t, ford);
+  const { ask, edit, raw, wait } = world;
+  await block(world, [20, 4]);
+  const { most } = (await ask(1, { op: "estado" })).apoyo;
+  assert.ok(most >= 1500);
+  await edit([
+    "INSERT INTO cobrado (payer,owner,at,n) VALUES ('persona-0','persona-1',?,?)",
+    [Date.now(), most - 100],
+  ]);
+  /** A day goes by in two minutes. */
+  const go = async () => {
+    await ask(0, send());
+    return wait(0, still);
+  };
+  let state = await go();
+  const [{ tolls }] = only(state, "peaje");
+  const left = sum(tolls[0].loot);
+  assert.ok(left <= 100 && left > 90, `${left}`);
+  assert.deepEqual((await raw("traspasos")).data.tolls, []);
+  await edit(["UPDATE cobrado SET at=?, n=n+10", [Date.now()]]);
+  state = await go();
+  assert.equal(only(state, "peaje").length, 1);
+  assert.deepEqual(only(state, "comercio")[0].loot, [1000, 0, 0, 400, 0]);
+  const [post] = (await ask(1, { op: "estado" })).posts;
+  assert.equal(post.pasaron[0].why, "tope");
+  await edit(["UPDATE cobrado SET at=?", [Date.now()]]);
+  await go();
+  // The team reads it once a day, and nobody is suspended.
+  const [pair, ...rest] = (await raw("traspasos")).data.tolls;
+  assert.deepEqual(rest, []);
+  assert.deepEqual([pair.payer, pair.owner], ["Persona0", "Persona1"]);
+  assert.equal(pair.days.length, 1);
+  assert.ok(pair.days[0].n >= most);
+
+  // Help comes out of the same.
+  await edit("UPDATE town SET res='[100,100,100,100,100]' WHERE id=3");
+  await ask(1, { n: 500, op: "pedir", town: 3, what: 1 });
+  const [{ id }] = (await ask(1, { op: "estado" })).apoyo.open;
+  const friend = { caudillo: seat(0, 3).caudillo };
+  const { data, status } = await raw("orden", {
+    order: { n: 500, op: "apoyar", pedido: id, town: 1 },
+    seat: { ...seat(0, 2), ...friend },
+  });
+  assert.equal(status, 409, JSON.stringify(data).slice(0, 200));
+  assert.ok(data.error.includes("Entre peajes y ayuda"), data.error);
+  await edit("DELETE FROM cobrado");
+  const given = await raw("orden", {
+    order: { n: 500, op: "apoyar", pedido: id, town: 1 },
+    seat: { ...seat(0, 2), ...friend },
+  });
+  assert.equal(given.status, 200, JSON.stringify(given.data).slice(0, 200));
+});
+
+test("Nobody collects while they are suspended", async (t) => {
+  const world = await open(t, ford);
+  const { ask, raw, wait } = world;
+  await block(world, [-1, -1]);
+  const fee = async () =>
+    shown(await ask(0, { mapa: true, op: "estado" }), ford)?.slice(7, 10);
+  await raw("apartados", { apartados: [{ id: "persona-1", until: LATER }] });
+  await ask(0, send());
+  let state = await wait(0, still);
+  assert.equal(only(state, "comercio")[0].place, "Pueblo 2");
+  assert.ok(!told("cerrado")(state));
+  const seen = await fee();
+  if (seen) {
+    assert.deepEqual(seen.slice(-2), [[0, 0], 0]);
+  }
+  await raw("apartados", { apartados: [] });
+  await ask(0, send({ ruta: { cierre: "volver", por: [ford.pass] } }));
+  state = await wait(0, still);
+  assert.ok(told("cerrado")(state));
+});
+
+test("Who changes their faction opens the pass to the new one", async (t) => {
+  const world = await open(t, ford);
+  const { ask, raw, wait } = world;
+  await block(world, [20, 4]);
+  await raw("orden", { order: { op: "estado" }, seat: seat(1, 2) });
+  await ask(0, send());
+  const state = await wait(0, still);
+  assert.ok(!told("peaje")(state));
+  assert.deepEqual(only(state, "comercio")[0].loot, [1000, 0, 0, 400, 0]);
+});
+
+test("Nobody sends a guard where there is a watchtower", async (t) => {
+  const { ask, edit } = await open(t, ford);
+  const tower = (owner) => [
+    "INSERT INTO post (owner,kind,x,y,name,town,troops,food,at,due,warned,refill) VALUES (?,1,?,?,'Mangrullo',1,'[5,0,0]',900,?,?,0,0)",
+    [`persona-${owner}`, ...ford.pass, Date.now(), LATER],
+  ];
+  await edit(tower(0));
+  await ask(0, hold(ford.pass, 1, [10, 0, 0]), "está tu mangrullo");
+  await edit("DELETE FROM post", tower(1));
+  await ask(0, hold(ford.pass, 1, [10, 0, 0]), "un mangrullo de Persona1");
+});
+
+test("The inn of a town next to a pass has more guests", async (t) => {
+  const near = town(3, 0, ford.beside);
+  const { ask, edit } = await open(t, ford, { near });
+  const inn = async () => (await ask(0, { op: "estado" })).towns[2].traffic;
+  assert.equal(await inn(), rule(616, ...ford.beside));
+  assert.ok((await inn()) > rule(305, ...ford.beside));
+  await edit();
+});
+test("Until the revision the inn is as ever", async (t) => {
+  const near = town(3, 0, ford.beside);
+  const env = { DOMINIOS_REVISION: "" };
+  const { ask } = await open(t, ford, { env, near });
+  const { towns } = await ask(0, { op: "estado" });
+  assert.equal(towns[2].traffic, rule(305, ...ford.beside));
+});
+
+test("What counts for the limit are the ways that were looked for", async (t) => {
+  const { ask, edit } = await open(t, ford, { env: revised(100) });
+  await edit("UPDATE town SET res='[1,0,0,0,0]' WHERE id=1");
+  const far = Array.from({ length: 228 * 248 }, (_, n) => [
+    n % 228,
+    Math.floor(n / 228),
+  ]).filter((c) => rule(600, ...c) && reach(c, ford.from) > 60);
+  // So far that they have no food for it. It is found out by looking for it.
+  const order = (n) =>
+    reinforce({
+      kind: "ataque",
+      play: false,
+      ruta: { por: [far[n], far[n + 1], far[n + 2]] },
+      x: ford.lair[0],
+      y: ford.lair[1],
+    });
+  for (let n = 0; n < 95; n++) {
+    await ask(0, order(0), " ");
+  }
+  let many = 0;
+  for (; many < 100; many++) {
+    const { error } = await ask(0, order(many + 1), " ");
+    if (error.includes("muchas órdenes")) {
+      break;
+    }
+  }
+  assert.ok(many > 60 && many < 80, `${many}`);
+  // Everything else goes on.
+  await ask(0, { op: "construir", town: 1, what: 99 }, "no existe");
+  await ask(1, hold(ford.pass, 3, [10, 0, 0]));
+});
+
+test("What is charged or eaten changes nothing for those on their way", () => {
+  const post = {
+    chest: [0, 0, 0, 0, 0],
+    food: 100,
+    owner: "a",
+    passed: [],
+    rules: { faction: 1, friends: [0, 0], named: {}, rest: [10, 2], since: 5 },
+    troops: [5, 0, 0],
+    x: 3,
+    y: 4,
+  };
+  const sign = signOf(post);
+  assert.equal(signOf({ ...post, chest: [9, 0, 0, 0, 0], food: 1 }), sign);
+  assert.equal(signOf({ ...post, passed: [{ by: "b" }] }), sign);
+  for (const more of [
+    { owner: "b" },
+    { rules: { ...post.rules, rest: [-1, 2] } },
+    { troops: [0, 0, 0] },
+    { x: 4 },
+  ]) {
+    assert.notEqual(signOf({ ...post, ...more }), sign);
+  }
+  assert.equal(signOf({ ...post, rules: null }), "");
+});

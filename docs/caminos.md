@@ -17,23 +17,25 @@ Todo esto empieza el día de la revisión. Hasta entonces las rutas y los tiempo
 
 ## Los pasos
 
-Hay 217:
+Hay 219:
 
 | Dónde                          | Pasos | Uno cada, más o menos |
 | ------------------------------ | ----- | --------------------- |
 | Ríos con vado                  | 150   | 10 casillas           |
 | Ríos grandes                   | 21    | 15 casillas           |
 | Paraná, Uruguay y otros anchos | 26    | 20 casillas           |
-| Puentes                        | 2     |                       |
+| Puentes                        | 4     |                       |
 | En la celda de al lado del río | 9     |                       |
 | Cordillera                     | 9     |                       |
 
 Los pone `juego/tools/pasos.mjs`, que se puede volver a correr. En orden:
 
-1. Los 43 que nombran las fuentes, llevados a la celda de río más cercana. La lista, con sus fuentes, está en `juego/tools/pasos-historia.mjs`.
+1. Los que nombran las fuentes, llevados a la celda de río más cercana. La lista está en `juego/tools/pasos-historia.mjs`. Hay **48 con nombre propio**: 41 cruces y 4 puentes que están en la investigación, y 3 que pedían los caminos del juego (Corumbá, el Maule y el Cruce del Plata).
 2. Donde un camino viejo cruza un río.
 3. Los que faltan, donde el río es más angosto y hay más pueblos cerca.
 4. Los que hacen falta para que nadie quede encerrado.
+
+El plan hablaba de unos 60. Los que faltan no se pueden poner: 16 cruces de la investigación son sobre arroyos, que se pasan por cualquier lado (Areco, Arrecifes, Perico, el río Segundo), uno cae en la misma celda que otro, y unos cuantos figuran «sin ubicar». No se inventó ninguno.
 
 Con una carpeta como argumento, deja además un mapa y la lista de dudosos.
 
@@ -71,7 +73,7 @@ Los chasquis y los víveres de un puesto van siempre por la más corta.
 
 ## Cuánto le cuesta al servidor
 
-Buscar una ruta es lo más caro que puede pedir un jugador. Por eso el servidor guarda las últimas 200, por origen, destino y elección, revisa primero lo que no cuesta nada, y hay un límite aparte: 90 por minuto y por persona. Cada orden que manda a alguien cuenta 1, y desviar a alguien cuenta 5, porque primero hay que ver dónde lo alcanza el chasqui. Jugando a mano no se llega. Lo demás del juego no se frena.
+Buscar una ruta es lo más caro que puede pedir un jugador. Por eso el servidor guarda las últimas 200, por origen, destino y elección, revisa primero lo que no cuesta nada, y hay un límite aparte: **300 búsquedas por minuto y por persona**. Se cuentan las búsquedas de verdad, no las órdenes: un viaje cuenta 1, más 1 por cada «Pasar por»; desviar a alguien, unas 9; y ver a quién se le puede salir al cruce, de 10 a 63. Lo que ya estaba guardado no cuenta, y una orden rechazada después de buscar, sí. Quien se pasa espera para mandar a alguien. Lo demás del juego no se frena.
 
 ## Qué se revisa
 
@@ -106,3 +108,8 @@ Buscar una ruta es lo más caro que puede pedir un jugador. Por eso el servidor 
 - **Pueblos a los dos lados de un río:** siguen unidos por el paso más cercano.
 - **Bandoleros:** ocho campamentos estaban sobre un paso y desaparecen. Quien iba para ahí vuelve con todo.
 - **Pueblos y puestos encima de un paso** (3 y 3) se quedan.
+
+## Dónde me aparté del plan
+
+- **El barro se cuenta al salir.** Un temporal que empieza después no demora a quien ya está en viaje, y un vado que crece no dispara lo de «si el camino se cierra en viaje». El plan dice las dos cosas: que un vado crecido solo demora, como hoy, y que si crece un vado el envío espera, rodea o vuelve. Quedó lo primero, que es lo que ya hacía el juego: un vado crecido no se cierra, y lo que ya salió no cambia.
+- **Los pasos con nombre son 48 y no 60**, por lo que dice la sección «Los pasos».

@@ -45,7 +45,7 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 | Qué                                                     | Cuánto                                              |
 | ------------------------------------------------------- | --------------------------------------------------- |
 | Soldados de guardia                                     | De {regla(55, 4, 0)} a {regla(55, 4, 1)}            |
-| Nivel de comandancia, si el pueblo no está pegado       | {regla(55, 4, 2)}                                   |
+| Edificios, si el pueblo no está pegado                  | Comandancia en nivel {regla(55, 4, 2)} y mercado    |
 | Comida que pueden llevar                                | Hasta {regla(55, 4, 3)}                             |
 | Lo más lejos de tu pueblo                               | {regla(55, 4, 4)} leguas                            |
 | Un puesto al lado tiene el paso si está a               | {regla(57)} leguas o menos                          |
@@ -61,6 +61,10 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 **La protección del recién llegado cuida sus pueblos, no su guardia.** A esa se la pueden sacar.
 
 **Siempre cruzan gratis** los recién llegados, quien vuelve a su casa, las carretas vacías y los chasquis.
+
+**Vale el trato de cuando salieron.** Si el dueño sube el peaje o cierra con tu gente en camino, pasan igual. Si lo baja, pagan menos.
+
+**Nadie paga sin fin.** Lo que le dejás a una misma persona en un día, entre peajes y [ayuda](ayuda), tiene el tope de la ayuda. Pasado eso, cruzás gratis.
 
 **Los pasos de las metrópolis nunca se cierran.** Cobrar, sí. Son los de Buenos Aires, Montevideo, Asunción, Córdoba, Corrientes, Tucumán, Salta, Mendoza, La Paz, Cochabamba, Chuquisaca, Potosí, Santiago de Chile y Valparaíso.
 

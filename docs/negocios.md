@@ -36,7 +36,7 @@ Son decisiones de juego, por hora y por nivel.
 | Lugares    | Uno en los niveles 2, 4, 6 y 8 del mercado                                | El mercado gana peso y se abren de a poco.                                         |
 | Vecinos    | 1, con el mismo jornal que un peón                                        | La gente es el límite: el que atiende un mostrador no está en el campo.            |
 | Pulpería   | 0,15 de oro por vecino                                                    | No crece si el pueblo no crece.                                                    |
-| Fonda      | Hasta 130 de oro, según el camino y la ciudad más cercana                 | En medio de la nada queda en la quinta parte.                                      |
+| Fonda      | Hasta 130 de oro, según el camino, el paso y la ciudad más cercana        | En medio de la nada queda en la quinta parte.                                      |
 | Tahona     | 0,1 de oro por vecino, y el pueblo come 4 % menos                         |                                                                                    |
 | Saladero   | Compra hasta 90 de alimento, a 1,8 de oro                                 | Compra solo lo que sobra de la cosecha de esa hora, después de que comieron todos. |
 | Curtiembre | Compra hasta 70 de cueros, a 2 de oro                                     | Igual que el saladero.                                                             |

@@ -236,3 +236,22 @@ test("Se ve entre quiénes van y vienen los pueblos", () => {
   assert.ok(!/<i>Talas/.test(html));
   assert.ok(!/van y vienen/.test(suspectsPage({ cases: [], on: true })));
 });
+
+test("Quien le dejó a otro todo lo que se puede en un día se lee aparte", () => {
+  const html = suspectsPage({
+    ...none,
+    cases: [],
+    on: true,
+    tolled: [
+      { days: [{ at: 0, n: 1500 }], owner: "<b>uno", payer: "dos" },
+      { days: [{ at: 0, n: 2100 }], owner: "tres", payer: "dos" },
+    ],
+  });
+  assert.match(html, /Peajes que llegan al tope/);
+  assert.match(html, /<b>dos<\/b> le pagó a <b>tres<\/b>/);
+  assert.match(html, /2\.100 recursos/);
+  assert.ok(!html.includes("<b><b>uno"));
+  // An older server says nothing about it.
+  const old = suspectsPage({ ...none, cases: [], on: true });
+  assert.ok(!old.includes("Peajes que llegan"));
+});

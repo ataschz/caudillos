@@ -8,8 +8,11 @@ import type { Troops } from "./motor";
 export const SUPPORT = `
 CREATE TABLE IF NOT EXISTS pedido (id TEXT PRIMARY KEY, owner TEXT NOT NULL, town INTEGER NOT NULL, what INTEGER NOT NULL, asked INTEGER NOT NULL, sent INTEGER NOT NULL, gave TEXT NOT NULL, until INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS pedido_owner ON pedido (owner);
-CREATE TABLE IF NOT EXISTS apoyo (owner TEXT NOT NULL, at INTEGER NOT NULL, n INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS apoyo (owner TEXT NOT NULL, at INTEGER NOT NULL, n INTEGER NOT NULL, giver TEXT);
 CREATE INDEX IF NOT EXISTS apoyo_owner ON apoyo (owner, at);`;
+
+/** Who gave it. Nobody wrote it down before the tolls counted too. */
+export const GIVER = "giver TEXT";
 
 const HOUR = 3_600_000;
 const OPEN = 48 * HOUR;
@@ -18,6 +21,9 @@ const DAY = 24 * HOUR;
  * their own towns make, so that more accounts do not give more. */
 const HOURS = 6;
 const LEAST = 1500;
+/** What towns that make so much in an hour may be given in a day. */
+export const mostGiven = (made: number) =>
+  Math.max(LEAST, Math.floor(made * HOURS));
 /** The chat forgets its messages after this long. */
 const KEPT = 30 * DAY;
 /** Cards that a page may ask for at once. */
@@ -71,6 +77,8 @@ interface Host<T extends Place> {
   /** The carts leave, and what they carry leaves the town. */
   send: (from: T, to: T, what: number, plea: Plea, now: number) => void;
   space: (town: T) => number[];
+  /** How much more one person may give another today, in tolls and in help. */
+  spare: (giver: string, owner: string, now: number) => number;
   town: (id: number) => T | undefined;
   write: (query: string, ...values: SqlStorageValue[]) => void;
 }
@@ -138,7 +146,7 @@ export class Support<T extends Place> {
   /** How much more somebody may ask for today. What was already asked for
    * counts, or it could be asked for in every town at once. */
   private left(owner: string, open: Request[], made: number, now: number) {
-    const most = Math.max(LEAST, Math.floor(made * HOURS));
+    const most = mostGiven(made);
     const [{ got }] = this.host.rows<{ got: number }>(
       "SELECT COALESCE(SUM(n),0) AS got FROM apoyo WHERE owner=? AND at>?",
       owner,
@@ -264,6 +272,12 @@ export class Support<T extends Place> {
       this.host.lend(from, to, soldiers, request.id, now);
       return;
     }
+    const spare = this.host.spare(player.id, other.id, now);
+    if (n > spare) {
+      refuse(
+        `Entre peajes y ayuda, hoy a ${other.user} le podés dar hasta ${spare} más.`
+      );
+    }
     this.host.send(from, to, request.what, { id: request.id, n }, now);
     const gave = new Map(request.gave);
     gave.set(player.id, (gave.get(player.id) ?? 0) + n);
@@ -274,10 +288,11 @@ export class Support<T extends Place> {
       request.id
     );
     write(
-      "INSERT INTO apoyo (owner,at,n) VALUES (?,?,?)",
+      "INSERT INTO apoyo (owner,at,n,giver) VALUES (?,?,?,?)",
       request.owner,
       now,
-      n
+      n,
+      player.id
     );
   }
 

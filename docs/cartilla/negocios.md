@@ -33,7 +33,7 @@ Por hora y por cada nivel:
 | Negocio    | Deja                                                                                                                         | Cuándo conviene                                               |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | Pulpería   | {codigo(reglas/negocios, DRINK) \| por hora} de oro por vecino                                                               | Con mucha gente                                               |
-| Fonda      | Hasta {codigo(reglas/negocios, LODGE) \| por hora} de oro                                                                    | Cerca de un camino o de una ciudad                            |
+| Fonda      | Hasta {codigo(reglas/negocios, LODGE) \| por hora} de oro                                                                    | Junto a un camino, a un [paso](pasos) o cerca de una ciudad   |
 | Tahona     | {codigo(reglas/negocios, LOAF) \| por hora} de oro por vecino, y el pueblo come {codigo(reglas/negocios, MILLED) \| %} menos | Si el alimento viene justo                                    |
 | Saladero   | Compra hasta {codigo(reglas/negocios, SALTED) \| por hora} de alimento, a {codigo(reglas/negocios, TASAJO)} de oro           | Con muchas chacras o vaquerías                                |
 | Curtiembre | Compra hasta {codigo(reglas/negocios, TANNED) \| por hora} de cueros, a {codigo(reglas/negocios, SOLES)} de oro              | Con vaquerías                                                 |

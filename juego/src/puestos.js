@@ -62,6 +62,7 @@ const EXCUSES = {
   vacia: "iban vacías",
   dos: "ya pagó dos peajes en el viaje",
   nuevo: "recién llega al juego",
+  tope: "hoy ya te dejó todo lo que puede en un día",
 };
 /** The last ones who went by one of mine. Chasquis and those who go back home
  * look the same on the map, and here they are the same line without a name. */
@@ -378,6 +379,20 @@ export function outposts(on) {
       { draft } = on;
     const ruin = on.state.posts.find((p) => p.x === x && p.y === y),
       close = kind === GUARDIA && beside(t, x, y);
+    // Two cannot be in one place, and who only looks on does not hold the pass.
+    const other =
+      kind === GUARDIA &&
+      (ruin && total(ruin.troops) && !stopping(ruin.kind)
+        ? ruin
+        : on
+            .known()
+            .find(
+              (p) => p.x === x && p.y === y && p.kind === MANGRULLO && !p.at,
+            ));
+    if (other)
+      return other === ruin
+        ? "Acá ya está tu mangrullo. Desarmalo antes de apostar una guardia."
+        : `Acá hay un mangrullo de ${safe(other.user)}. Atacalo antes de apostar una guardia.`;
     const [have, most] = on.state.limits?.[CALLED[ranked(kind)]] ?? [0, 0];
     const why = objection({
       rule: on.rule,
@@ -522,13 +537,19 @@ export function outposts(on) {
     )}`;
   }
 
+  /** Those who stop people at a pass: whoever is on it or close by. */
+  const near = (x, y) => (p) =>
+    stopping(p.kind) &&
+    Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= on.rule(57);
+  /** Somebody else who has a pass. Who is on it goes before who is next to it. */
+  const holder = (x, y) => {
+    const all = on.known().filter(near(x, y));
+    return all.find((p) => p.x === x && p.y === y) ?? all[0];
+  };
   /** Who has a pass, as far as anybody of mine can tell. */
   function held(x, y) {
-    const near = (p) =>
-      stopping(p.kind) &&
-      Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= on.rule(57);
-    const mine = on.state.posts?.find((p) => near(p) && total(p.troops)),
-      other = on.known().find(near);
+    const mine = on.state.posts?.find((p) => near(x, y)(p) && total(p.troops)),
+      other = holder(x, y);
     const said = mine
       ? "Este paso es tuyo."
       : other
@@ -559,9 +580,8 @@ export function outposts(on) {
       guard = kind === GUARDIA,
       close = guard && beside(t, x, y);
     price[FOOD] += close ? daily(rule, troops) : draft.food;
-    const foe =
-      guard &&
-      on.known().find((p) => p.x === x && p.y === y && stopping(p.kind));
+    // Whoever is next to a pass holds it too, and has to be thrown out.
+    const foe = guard && holder(x, y);
     const wait = lasting(rule, draft.food, troops, on.pace()),
       seconds = kinds.length ? on.march(kinds, x, y, false, t, true) : 0;
     return `<form data-form="levantar" class="army"><h3>${ruin ? "Volver a ocuparlo" : guard ? "Apostar tropa" : `Levantar un ${CALLED[kind]}`} desde ${safe(t.name)}</h3>
@@ -618,7 +638,7 @@ export function outposts(on) {
         <div class="named"><input name="guest" type="text" maxlength="24" placeholder="Trato aparte con…" value="${safe(draft.guest ?? "")}" aria-label="Nombre de otra persona"><button type="button" class="quiet" data-deals="add">Agregar</button></div>
         ${on.state.pactos ? "<p>Con quien tengas un pacto pasa gratis, salvo que elijas otra cosa o le pongas un trato aparte.</p>" : ""}
         <p>Las carretas dejan parte de la carga. Los ejércitos pagan en oro por cada soldado.</p>
-        <p>Nunca pagan los chasquis, quienes vuelven a su casa, las carretas vacías, los malones y bandoleros, quien recién llega al juego ni quien ya pagó dos peajes en el viaje.</p>
+        <p>Nunca pagan los chasquis, quienes vuelven a su casa, las carretas vacías, los malones y bandoleros, quien recién llega al juego ni quien ya pagó dos peajes en el viaje. En un día, cada uno te deja como mucho lo mismo que podés pedir de ayuda. Pasado eso, cruza gratis.</p>
         ${open ? "<p>Es paso de una metrópolis: se puede cobrar, pero no cerrar.</p>" : ""}
         <p>Se cobra a ${on.rule(57)} leguas o menos. Tu guardia ve hasta ${on.rule(53, p.kind)}: a quien da un rodeo lo ves pasar cerca, pero no paga.</p>
         <button class="go">Guardar</button></form>`;

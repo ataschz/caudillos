@@ -362,6 +362,16 @@ test("Un paso ajeno dice quién lo cerró y se le puede sacar", () => {
   assert.match(html, /Ana cerró este paso/);
   assert.match(html, /<ataque>.*\[pelea\].*<guardia>.*Ahora lo tiene Ana/s);
   assert.match(html, /Cada pueblo suma uno/);
+  // From next to it they hold it all the same, and nobody gets it for free.
+  const near = { ...shut, x: x + 2, y: y - 1 };
+  const aside = board({ known: [near] }).camp.raise(GUARDIA, x, y);
+  assert.match(aside, /Ahora lo tiene Ana: hay que sacarlo peleando/);
+  const away = { ...shut, x: x + 3 };
+  const alone = board({ known: [away] }).camp.raise(GUARDIA, x, y);
+  assert.doesNotMatch(alone, /Ahora lo tiene/);
+  const tower = { ...foe, kind: 1 };
+  const busy = board({ known: [tower] }).camp.raise(GUARDIA, x, y);
+  assert.match(busy, /Acá hay un mangrullo de Ana/);
   const same = board({ known: [shut] }).camp.theirs({ ...shut, faction: 1 });
   assert.doesNotMatch(same, /<ataque>/);
   // From next to it they eat at home, and it is not one of the outposts.
