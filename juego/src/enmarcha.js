@@ -59,6 +59,7 @@ const TRIPS = {
   comercio: ["Carretas", "a"],
   fundar: ["Colonos", "a"],
   mangrullo: ["A levantar", ""],
+  cruce: ["Al cruce", ""],
   persecucion: ["Persecución", ""],
   puesto: ["A levantar", ""],
   refuerzo: ["Tropa", "a"],

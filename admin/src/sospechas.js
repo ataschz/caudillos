@@ -126,11 +126,19 @@ function one(c, all) {
 const person = (p) =>
   `<li><b>${safe(p.caudillo ?? p.name)}</b> ${safe(p.name)} <small>${[civs[p.faction]?.[0] ?? "sin caudillo", `entró el ${when(p.joined)}`, `${fmt(p.minutes)} min y ${count(p.orders, "orden", "órdenes")} en la última semana`].map(safe).join(", ")}</small></li>`;
 
+/** Two accounts of a group that signed a pact, and what one pays to the other. */
+const pact = ({ between, since, tribute }) =>
+  `<li><b>Pacto entre ${between.map(safe).join(" y ")}</b> <small>desde el ${when(since)}${tribute ? `. ${safe(tribute.payer)} paga el ${Math.round(tribute.share * 100)} % de su producción: ${fmt(tribute.took)} recursos hasta ahora` : ""}</small></li>`;
+
 /** Accounts behind one device or one network, whether there is a case or not. */
 function shared(kind, name, list) {
-  const groups = list.filter((g) => g.kind === kind);
+  // Those with a pact inside go first: an account of one's own gains from it.
+  const groups = list
+      .filter((g) => g.kind === kind)
+      .sort((a, b) => !!b.pacts?.length - !!a.pacts?.length),
+    signed = groups.filter((g) => g.pacts?.length).length;
   return groups.length
-    ? `<details data-fold="comparten ${kind}"><summary>${name}: ${count(groups.length, "grupo", "grupos")}</summary>${groups.map((g) => `<article><ul>${g.people.map(person).join("")}</ul></article>`).join("")}</details>`
+    ? `<details data-fold="comparten ${kind}"><summary>${name}: ${count(groups.length, "grupo", "grupos")}${signed ? `, ${count(signed, "con un pacto adentro", "con pactos adentro")}` : ""}</summary>${groups.map((g) => `<article><ul>${g.people.map(person).join("")}</ul>${g.pacts?.length ? `<ul>${g.pacts.map(pact).join("")}</ul>` : ""}</article>`).join("")}</details>`
     : "";
 }
 

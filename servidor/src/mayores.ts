@@ -117,6 +117,14 @@ export class Masters<T extends Place> {
     return TOP + raisedAt(town, place) + 1;
   }
 
+  obey(town: T, order: Record<string, unknown>, now: number) {
+    if (order.que === "cancelar") {
+      this.cancel(town, order.obra, now);
+    } else {
+      this.begin(town, order, now);
+    }
+  }
+
   /** Begins one, and pays for it. The town has to be up to date. */
   begin(town: T, order: Record<string, unknown>, now: number) {
     const { host } = this;

@@ -3,7 +3,7 @@ titulo: La tropa
 grupo: tropa
 orden: 10
 resumen: Qué cuesta, qué hace y qué come cada soldado, y cómo se entrena.
-buscar: lancero, fusilero, jinete, entrenar, reclutar, cuartel, licenciar, especializar, soldados, costo
+buscar: lancero, fusilero, jinete, entrenar, reclutar, cuartel, licenciar, especializar, soldados, costo, cuánto cuesta, precio
 ---
 
 ## Qué es

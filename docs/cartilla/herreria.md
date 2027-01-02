@@ -3,7 +3,7 @@ titulo: La herrería
 grupo: tropa
 orden: 30
 resumen: Mejora las armas, la ropa y las herramientas de todo el pueblo, y recompone armas.
-buscar: mejoras, armas, ropa, arados, hachas, picos, equipo, forjar
+buscar: mejoras, armas, ropa, arados, hachas, picos, equipo, forjar, mejorar soldados, mejorar tropa
 ---
 
 ## Qué es

@@ -211,10 +211,11 @@ export function provisions(on) {
   }
 
   /** The line of those who are on their way. */
-  function line({ depart, viveres }) {
+  function line({ depart, comieron, viveres }) {
     if (!viveres) return "";
     const { each, food, guests } = viveres,
-      hours = (Math.max(0, on.now() - depart) * on.pace()) / 3_600_000,
+      hours =
+        (Math.max(0, on.now() - (comieron ?? depart)) * on.pace()) / 3_600_000,
       left = Math.max(0, (food ?? 0) - each * hours);
     const told = [
       food !== undefined &&

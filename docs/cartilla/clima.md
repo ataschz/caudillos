@@ -3,7 +3,7 @@ titulo: Lluvia y temporales
 grupo: mapa
 orden: 80
 resumen: La lluvia se ve y se oye. El temporal, además, embarra los caminos.
-buscar: lluvia, tormenta, temporal, barro, tiempo, sudestada
+buscar: llueva, llover, lluvia, tormenta, temporal, barro, tiempo, sudestada
 ---
 
 ## Qué es

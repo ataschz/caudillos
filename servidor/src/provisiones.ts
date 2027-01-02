@@ -15,6 +15,7 @@ export interface Load {
   /** What they take to eat is dried meat, counted as the food that it feeds
    * like. Whatever is left goes back to the store as dried meat. */
   dried?: boolean;
+  fedAt?: number;
   /** Food when they set out, or when they got there once they are in a battle.
    * Without it, their town feeds them wherever they are. */
   food?: number;
@@ -76,7 +77,8 @@ export function leftover(
   if (food === undefined) {
     return;
   }
-  const hours = (Math.max(0, now - march.depart) * haste) / HOUR;
+  const hours =
+    (Math.max(0, now - (march.trip.fedAt ?? march.depart)) * haste) / HOUR;
   return Math.max(0, food - appetite(march.troops, march.trip) * hours);
 }
 

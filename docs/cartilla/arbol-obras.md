@@ -3,7 +3,7 @@ titulo: Árbol de obras
 grupo: arboles
 orden: 10
 resumen: Qué abre cada nivel de la comandancia y de las demás obras.
-buscar: edificios, construir, desbloquear, niveles, requisitos, árbol tecnológico
+buscar: edificios, construir, desbloquear, niveles, requisitos, árbol tecnológico, habilita, abre, destraba
 ---
 
 ## Qué es

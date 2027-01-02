@@ -60,14 +60,22 @@ export function kit(
   rule,
   t,
   price,
-  { cloth = 0, imports = 0, count = 1, less = 0 },
+  { armed = 0, cloth = 0, imports = 0, count = 1, less = 0 },
   { now, stock },
 ) {
-  const goods = price.map((v) => Math.ceil(v * count * (1 - less) - 1e-6)),
+  // A rifle that was recovered saves its gold, and nobody has to bring it.
+  const own = Math.min(armed, count),
+    goods = price.map((v, r) =>
+      Math.ceil(v * (count - (r === GOLD ? own : 0)) * (1 - less) - 1e-6),
+    ),
     { gold, wares } = outfitting(
       rule,
       { stock },
-      { cloth: cloth * count, imports: imports * count, price: sum(goods) },
+      {
+        cloth: cloth * count,
+        imports: imports * (count - own),
+        price: sum(goods),
+      },
       armouryOf(t, now),
     );
   goods[GOLD] += gold;

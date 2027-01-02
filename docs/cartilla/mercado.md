@@ -3,14 +3,14 @@ titulo: El mercado
 grupo: comercio
 orden: 10
 resumen: Cambiar una cosa por otra en tu propio pueblo.
-buscar: cambiar, comercio, vender, comprar, tasa, carretas, intercambio
+buscar: cambiar, comercio, vender, comprar, tasa, carretas, intercambio, cambiar piedra por oro, recursos
 ---
 
 ## Qué es
 
 En el mercado cambiás lo que te sobra por lo que te falta, al instante. Siempre perdés algo: cuanto más alto el mercado, menos.
 
-También de ahí salen las carretas: para [mandar](envios), para los [tratos](tratos) y para [comerciar con las ciudades](comercio-ciudades).
+También de ahí salen las carretas: para [mandar](envios), para los [tratos](tratos) y para [comerciar con las ciudades](comercio-ciudades). Si alguien les [sale al cruce](cruce), pueden perder la carga.
 
 Acá se cambian los recursos de siempre. Los [géneros](generos), como la yerba o los tejidos, van por los tratos y por las [metrópolis](metropolis).
 

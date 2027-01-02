@@ -62,6 +62,14 @@ export interface Land extends Pick<Host, "haste" | "rows" | "write"> {
 
 const seat = (city: number): Spot => [rule(22, city, 0), rule(22, city, 1)];
 
+/** How many soldiers, who of them has something to wear and who a rifle that was
+ * recovered. */
+export interface Many {
+  armed?: number;
+  count: number;
+  dressed?: boolean;
+}
+
 export class Regions {
   private readonly land: Land;
   private readonly ways = new Map<string, { cells: number; city: number }[]>();
@@ -215,16 +223,19 @@ export class Regions {
     town: Settled & { wares: Depot },
     what: number,
     price: number[],
-    { count, dressed }: { count: number; dressed?: boolean },
+    { armed = 0, count, dressed }: Many,
     now: number
   ): { price: number[]; wares: Wares } {
     const less = this.helps(town, CHEAPER[what] ?? 0, now);
-    const goods = price.map((v) => Math.ceil(v * count * (1 - less) - 1e-6));
+    // A rifle that was recovered saves its gold, and nobody has to bring it.
+    const goods = price.map((v, r) =>
+      Math.ceil(v * (count - (r === GOLD ? armed : 0)) * (1 - less) - 1e-6)
+    );
     const kit = outfitting(
       town,
       {
         cloth: dressed ? 0 : count,
-        imports: arms(what) * count,
+        imports: arms(what) * (count - armed),
         price: goods.reduce((a, b) => a + b, 0),
       },
       this.armoury(town, now)
