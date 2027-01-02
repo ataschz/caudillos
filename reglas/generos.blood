@@ -1,0 +1,314 @@
+/// The wares of each region: what the land of a town lets its people make, what
+/// they spend every hour and what an army wears. They are kept apart from the
+/// five goods, and `live` counts them in the same hour as everything else, so
+/// there is nothing to wake up for. What the old cities do with them is in
+/// metropolis.blood, and why these numbers, in docs/generos.md.
+namespace dominios
+
+/// Always in this order: what the neighbours smoke, drink and chew, the cloth of
+/// the army, dried meat, and what comes from overseas.
+const WARES: u64 = 7
+const TOBACCO: u64 = 0
+const LIQUOR: u64 = 1
+const YERBA: u64 = 2
+const COCA: u64 = 3
+const CLOTH: u64 = 4
+const JERKY: u64 = 5
+const IMPORTS: u64 = 6
+/// The first four are vices.
+const INDULGED: u64 = 4
+
+/// The craft of the land is a building like any other, with a number of its own.
+const CRAFTWORK: u64 = 22
+const SHED: [f64; 5] = [0.0,150.0,90.0,110.0,0.0]
+/// What each province is known for: the number of the ware plus one, or 0. On the
+/// plains and along the rivers it is meat, which the salting house dries.
+const KNOWN_FOR: [f64; 26] = [
+    6.0,6.0,6.0,1.0,5.0,5.0,1.0,1.0,2.0,0.0,2.0,2.0,5.0,
+    6.0,3.0,4.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,3.0,0.0,0.0
+]
+fn known_for(land: f64) -> f64 { if land >= 1.0 && land <= PROVINCES.to_f64() { KNOWN_FOR[land.to_u64()-1] } else { 0.0 } }
+/// The provinces of Alto Perú, where people chew coca.
+fn highland(land: f64) -> bool { land >= 16.0 && land <= 20.0 }
+
+/// Units an hour: so many for each of the first five levels, and then more.
+const CRAFTED: f64 = 24.0
+const CRAFTED_MORE: f64 = 36.0
+/// A cloth takes as long as ten of anything else.
+const WOVEN: f64 = 0.1
+fn crafted(level: f64, g: u64) -> f64 {
+    let v = CRAFTED*std.num.min(5.0,level)+CRAFTED_MORE*std.num.max(0.0,level-5.0)
+    if g == CLOTH { v*WOVEN } else { v }
+}
+
+/// Neighbours for each unit of a vice in an hour.
+const SMOKERS: f64 = 25.0
+/// Kinds of them that count.
+const ENOUGH: f64 = 3.0
+/// Hours that a cloth lasts on a soldier, and what he asks for besides his pay
+/// when he has none.
+const CLOTH_LASTS: f64 = 120.0
+const SHAMED: f64 = 0.5
+/// Food that it takes to dry one unit of meat, and how much it feeds.
+const DRIED: f64 = 3.0
+const FILLING: f64 = 3.0
+/// Days in which nobody is asked for any of this.
+const UNASKED: f64 = 7.0
+
+/// What one is worth, in gold. Cloth and what comes from overseas are dear.
+const WORTH: [f64; 7] = [2.0,2.0,2.0,2.0,20.0,5.0,40.0]
+
+/// Without what comes from overseas, arms cost more the farther from an open
+/// port: nothing by it, and twice as much from `REMOTE` cells of road on.
+const AT_HAND: f64 = 12.0
+const REMOTE: f64 = 85.0
+/// More while the port of the region is blocked.
+const CUT_OFF: f64 = 0.5
+fn surcharge(cost: f64, blocked: f64) -> f64 {
+    std.num.max(0.0,std.num.min(1.0,(cost-AT_HAND)/(REMOTE-AT_HAND)))+(if blocked > 0.0 { CUT_OFF } else { 0.0 })
+}
+/// The same for whoever is taken without a cloth to wear.
+fn bareback(blocked: f64) -> f64 { if blocked > 0.0 { 2.0*SHAMED } else { SHAMED } }
+
+/// What each level of the smithy saves of the firearms of the fallen, and the
+/// part of those of the beaten that the winner takes.
+const MENDED: f64 = 0.04
+const SEIZED_ARMS: f64 = 0.3
+/// Firearms that go with a rifleman and with a gun, in units from overseas.
+fn firearms(k: f64) -> f64 { if k == 3.0 { 1.0 } else if k == CANNON { 10.0 } else { 0.0 } }
+/// And what each level of an improvement of the smithy takes.
+const REFIT: [f64; 3] = [5.0,20.0,80.0]
+
+/// A town as `live` reads it, after everything else: how much there is of each;
+/// what the craft gives an hour with everybody in it, of which ware and how many
+/// neighbours it takes; whether they chew coca, and whether the salting house
+/// keeps the meat; soldiers away from home who are dressed from here, and hours
+/// left in which nobody is asked for cloth.
+const KEPT: u64 = 172
+const CROP: u64 = 179
+const CROP_OF: u64 = 180
+const GUILD: u64 = 181
+const CHEWERS: u64 = 182
+const SALTS: u64 = 183
+const DRESSED: u64 = 184
+const EXCUSED: u64 = 185
+/// What it writes: how much more or less of each in an hour, how many vices are
+/// not missing, the part of the army without clothes, what that costs, and the
+/// dried meat that is made and eaten.
+const FLOW: u64 = 186
+const SUPPLIED: u64 = 193
+const NAKED: u64 = 194
+const DISGRACE: u64 = 195
+const CURED: u64 = 196
+const CHEWED: u64 = 197
+
+fn crop(a: [f64], g: u64) -> f64 { if a[CROP_OF] == g.to_f64() { a[CROP]*a[STAFF] } else { 0.0 } }
+fn soldiers_dressed(a: [f64]) -> f64 { a[GUARD]+a[GUARD+1]+a[GUARD+2]+a[DRESSED] }
+/// Gold that the army asks for besides, because there is no cloth for it.
+fn clothe(mut a: [f64], troops: f64) -> f64 {
+    a[NAKED] = 0.0
+    a[DISGRACE] = 0.0
+    let asked = soldiers_dressed(a)/CLOTH_LASTS
+    if a[EXCUSED] > DUST || asked <= 0.0 || a[KEPT+CLOTH] > 0.0 { return 0.0 }
+    a[NAKED] = std.num.max(0.0,1.0-crop(a,CLOTH)/asked)
+    a[DISGRACE] = troops*SHAMED*a[NAKED]
+    a[DISGRACE]
+}
+/// With an empty store they live off the dried meat.
+fn chew(mut a: [f64]) {
+    a[CHEWED] = 0.0
+    if a[STOCK] > 0.0 || a[NET] >= 0.0 || a[KEPT+JERKY] <= 0.0 { return }
+    a[CHEWED] = (0.0-a[NET])/FILLING
+    a[NET] = 0.0
+}
+/// Whether what is left of the harvest is dried instead of sold.
+fn drying(a: [f64]) -> bool { a[SALTS] > 0.0 && a[KEPT+JERKY] < a[LIMIT] }
+/// What comes in and goes out of each of them.
+fn reckon_wares(mut a: [f64]) {
+    for g in 0..WARES { a[FLOW+g] = crop(a,g) }
+    let kinds: f64 = 0.0
+    for g in 0..INDULGED {
+        if g != COCA || a[CHEWERS] > 0.0 {
+            let asked = a[PEOPLE]/SMOKERS
+            let given = if a[KEPT+g] > 0.0 { asked } else { std.num.min(asked,a[FLOW+g]) }
+            a[FLOW+g] -= given
+            if asked > 0.0 && given >= asked-DUST { kinds += 1.0 }
+        }
+    }
+    a[SUPPLIED] = std.num.min(ENOUGH,kinds)
+    if a[EXCUSED] <= DUST { a[FLOW+CLOTH] -= soldiers_dressed(a)/CLOTH_LASTS*(1.0-a[NAKED]) }
+    a[FLOW+JERKY] += a[CURED]-a[CHEWED]
+}
+/// Hours until something of this runs out or is full, if it is before `step`.
+fn sooner(a: [f64], step: f64) -> f64 {
+    let s = step
+    if a[EXCUSED] > DUST { s = std.num.min(s,a[EXCUSED]) }
+    for g in 0..WARES { if a[KEPT+g] > 0.0 && a[FLOW+g] < 0.0 { s = std.num.min(s,0.0-a[KEPT+g]/a[FLOW+g]) } }
+    if a[CURED] > 0.0 && a[FLOW+JERKY] > 0.0 { s = std.num.min(s,(a[LIMIT]-a[KEPT+JERKY])/a[FLOW+JERKY]) }
+    if a[KEPT+JERKY] > 0.0 && a[STOCK] > 0.0 && a[NET] < 0.0 { s = std.num.min(s,0.0-a[STOCK]/a[NET]) }
+    s
+}
+/// So much time goes by for them. What is almost nothing is nothing.
+fn spend(mut a: [f64], hours: f64) {
+    for g in 0..WARES {
+        let v = a[KEPT+g]
+        let most = std.num.max(a[LIMIT],v)
+        let n = std.num.max(0.0,std.num.min(most,v+a[FLOW+g]*hours))
+        a[KEPT+g] = if n < DUST { 0.0 } else if n > most-DUST { most } else { n }
+    }
+    if a[KEPT+JERKY] > 0.0 && a[STOCK] < DUST { a[STOCK] = 0.0 }
+    a[EXCUSED] = if a[EXCUSED]-hours > DUST { a[EXCUSED]-hours } else { 0.0 }
+}
+
+/// 630 what a province is known for; 631 what its craft gives an hour at level a
+/// for ware b; 632 whether there they chew coca; 633 what one is worth; 634 the
+/// part that arms cost more at some distance from a port, b if theirs is blocked;
+/// 635 the same without cloth; 636 firearms of a troop; 637 those an improvement
+/// takes; 638 the part that a smithy saves, and 639 numbers to tell.
+fn wares(op: u32, a: f64, b: f64) -> f64 {
+    if op == 630 { return known_for(a) }
+    if op == 631 { return if a > 0.0 && b >= 0.0 && b < WARES.to_f64() { crafted(a,b.to_u64()) } else { 0.0 } }
+    if op == 632 { return if highland(a) { 1.0 } else { 0.0 } }
+    if op == 633 { return if a >= 0.0 && a < WARES.to_f64() { WORTH[a.to_u64()] } else { 0.0 } }
+    if op == 634 { return surcharge(a,b) }
+    if op == 635 { return bareback(a) }
+    if op == 636 { return firearms(a) }
+    if op == 637 { return if a >= 1.0 && a <= GRADES { REFIT[a.to_u64()-1] } else { 0.0 } }
+    if op == 638 { return MENDED*std.num.max(0.0,std.num.min(TOP,a)) }
+    if op == 639 {
+        let told: [f64; 7] = [SMOKERS,CLOTH_LASTS,SHAMED,DRIED,FILLING,UNASKED,SEIZED_ARMS]
+        return if a >= 0.0 && a < 7.0 { told[a.to_u64()] } else { 0.0 }
+    }
+    0.0
+}
+
+/// A village that is well, with a craft of a ware at some level.
+priv fn workshop(g: u64, level: f64, people: f64, lancers: f64) -> Vec<f64> {
+    let a = hamlet(people,lancers)
+    a[GIVES] = 400.0
+    a[GIVES+2] = 300.0
+    a[CROP_OF] = g.to_f64()
+    a[CROP] = crafted(level,g)
+    a[GUILD] = level
+    a
+}
+test "Every vice is made somewhere, and nowhere all of them" {
+    for g in 0..6u64 {
+        let many: u64 = 0
+        for p in 1..EMPIRE { if known_for(p.to_f64()) == g.to_f64()+1.0 { many += 1 } }
+        assert many > 0 && many < 5
+    }
+    for p in 1..PROVINCES+1 { assert known_for(p.to_f64()) != 7.0 }
+    assert known_for(0.0) == 0.0 && known_for(27.0) == 0.0 && highland(19.0) && !highland(15.0)
+    assert crafted(5.0,TOBACCO) == 120.0 && crafted(10.0,TOBACCO) == 300.0
+    assert std.f64.abs(crafted(10.0,CLOTH)-30.0) < DUST && crafted(0.0,LIQUOR) == 0.0
+}
+test "Without any of this a town is what it always was" {
+    let a = hamlet(150.0,20.0)
+    let b = hamlet(150.0,20.0)
+    a[HOURS] = 60.0
+    b[HOURS] = 60.0
+    b[EXCUSED] = 100.0
+    live(mut a)
+    live(mut b)
+    // Only the clothes are missed, and only once the first days are over.
+    assert b[NAKED] == 0.0 && b[DISGRACE] == 0.0 && a[NAKED] == 1.0 && a[DISGRACE] == 10.0
+    for r in 0..5u64 { if r != 2 { assert a[STOCK+r] == b[STOCK+r] } }
+    assert a[GUARD] == 20.0 && a[PEOPLE] == b[PEOPLE] && a[SUPPLIED] == 0.0
+}
+test "People spend every vice there is, and a craft covers its own" {
+    let a = workshop(TOBACCO,5.0,150.0,0.0)
+    a[ROOM] = 150.0
+    a[KEPT+LIQUOR] = 12.0
+    a[KEPT+COCA] = 50.0
+    live(mut a)
+    assert a[SUPPLIED] == 2.0 && a[FLOW+LIQUOR] == 0.0-6.0 && a[FLOW+COCA] == 0.0
+    assert a[FLOW] == 120.0-6.0
+    a[HOURS] = 3.0
+    live(mut a)
+    assert a[SUPPLIED] == 1.0 && a[KEPT+LIQUOR] == 0.0 && a[KEPT] == 3.0*114.0 && a[KEPT+COCA] == 50.0
+    a[CHEWERS] = 1.0
+    live(mut a)
+    assert a[SUPPLIED] == 2.0
+    // A full store takes no more.
+    a[HOURS] = 100.0
+    live(mut a)
+    assert a[KEPT] == a[LIMIT]
+}
+test "An army wears out its cloth, and asks for more when there is none" {
+    let a = hamlet(100.0,24.0)
+    a[KEPT+CLOTH] = 1.0
+    a[DRESSED] = 36.0
+    live(mut a)
+    assert a[FLOW+CLOTH] == 0.0-0.5 && a[DISGRACE] == 0.0
+    let paid = a[PAID+1]
+    a[HOURS] = 2.0
+    live(mut a)
+    assert a[KEPT+CLOTH] == 0.0 && a[NAKED] == 1.0 && a[PAID+1] == paid*1.5
+    // A loom that makes half of it leaves half of them without.
+    a[CROP_OF] = CLOTH.to_f64()
+    a[CROP] = 0.25
+    a[GUILD] = 1.0
+    live(mut a)
+    assert a[NAKED] == 0.5 && a[KEPT+CLOTH] == 0.0
+}
+test "Dried meat keeps everybody alive, at a third of the weight" {
+    let a = hamlet(100.0,0.0)
+    a[GIVES] = 0.0
+    a[MEAT] = 0.0
+    a[STOCK] = 40.0
+    a[KEPT+JERKY] = 100.0
+    a[HOURS] = 10.0
+    live(mut a)
+    let eaten = a[EATEN]
+    assert a[GONE+3] == 0.0 && a[STOCK] == 0.0 && a[NET] == 0.0
+    assert a[KEPT+JERKY] < 100.0 && std.f64.abs(a[CHEWED]-eaten/FILLING) < 1.0
+    a[HOURS] = 48.0
+    live(mut a)
+    assert a[KEPT+JERKY] == 0.0 && a[GONE+3] > 0.0
+}
+test "A salting house keeps the meat or sells it, never both" {
+    let a = high_street(200.0,4,5.0)
+    let b = high_street(200.0,4,5.0)
+    b[SALTS] = 1.0
+    live(mut a)
+    live(mut b)
+    assert a[CURED] == 0.0 && a[BOUGHT] == 5.0*SALTED
+    assert b[CURED] == 150.0 && b[BOUGHT] == 0.0 && b[NET] == a[NET] && b[NET+2] < a[NET+2]
+    b[KEPT+JERKY] = b[LIMIT]
+    live(mut b)
+    assert b[CURED] == 0.0 && b[NET+2] == a[NET+2]
+}
+test "Looking often changes nothing of what is kept" {
+    for kind in 0..4u64 {
+        let once = high_street(400.0,4,3.0)
+        once[ROOM] = 520.0
+        once[GUARD] = 40.0
+        once[MOUTHS] = 40.0
+        once[CROP_OF] = if kind == 3 { CLOTH.to_f64() } else { LIQUOR.to_f64() }
+        once[CROP] = if kind == 3 { 0.2 } else { 10.0 }
+        once[GUILD] = 1.0
+        once[SALTS] = 1.0
+        once[EXCUSED] = 3.3
+        once[KEPT] = 70.0
+        once[KEPT+LIQUOR] = 20.0
+        once[KEPT+CLOTH] = 0.9
+        once[KEPT+JERKY] = if kind == 1 { once[LIMIT]-130.0 } else { 90.0 }
+        if kind == 2 { once[GIVES] = 20.0; once[STOCK] = 60.0 }
+        let often = Vec.filled<f64>(LIFE,0.0)
+        for n in 0..LIFE { often[n] = once[n] }
+        once[HOURS] = 12.0
+        live(mut once)
+        for i in 0..75u64 { often[HOURS] = 0.16; live(mut often) }
+        for g in 0..WARES { assert std.f64.abs(once[KEPT+g]-often[KEPT+g]) < 0.01 }
+        for r in 0..5u64 { assert std.f64.abs(once[STOCK+r]-often[STOCK+r]) < 0.01 }
+        assert once[PEOPLE] == often[PEOPLE] && once[GUARD] == often[GUARD]
+    }
+}
+test "Arms cost the same by a port, and twice as much far inland" {
+    assert surcharge(0.0,0.0) == 0.0 && surcharge(AT_HAND,0.0) == 0.0 && surcharge(REMOTE,0.0) == 1.0 && surcharge(999.0,0.0) == 1.0
+    assert surcharge(40.0,0.0) > 0.3 && surcharge(40.0,0.0) < 0.5
+    assert surcharge(0.0,1.0) == CUT_OFF && bareback(1.0) == 2.0*bareback(0.0)
+    // What is saved never makes an army out of nothing.
+    assert wares(638,TOP,0.0)+SEIZED_ARMS < 1.0
+}

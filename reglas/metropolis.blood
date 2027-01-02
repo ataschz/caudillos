@@ -1,0 +1,281 @@
+/// The fourteen great cities. Nobody attacks or rules them. They change what each
+/// region makes, and help the towns around them more the better they get on with
+/// whoever governs there. Each one goes through several times, which begin with a
+/// chapter of the chronicle and are the same for everybody: where they come from
+/// is told in docs/generos.md. Their names and what the game says of them are in
+/// reglas/metropolis.js, in the same order.
+///
+/// Nobody makes gold by going round: what a city sells is always dearer than the
+/// most that any of them pays for it, a test goes through all of them, and no
+/// city buys what comes from overseas.
+namespace dominios
+
+/// What a town has for living near one: 1 a better change in its mercado, 2 a
+/// sooner Cabildo and smithy, 3 bigger carts, 4 mules, 5 deals from farther, 6
+/// more gold for what it sells, 7 a sooner hospital, 8 cheaper riders, 9 cheaper
+/// riflemen and 10 cheaper guns and mules.
+const PERKS: u64 = 10
+/// How much of each at the most.
+const PERK: [f64; 11] = [0.0,0.08,0.2,0.25,0.25,0.5,0.15,0.25,0.25,0.25,0.25]
+
+/// Each row: 0 the city, 1 the chapter that begins it, 2 what it gives and 3 how
+/// much of it, 4 and 5 the wares that it sells and buys, each one a bit, 6 how
+/// much of them it has, 7 the goods that it takes for gold, 1 food and 2 hides, 8
+/// what it adds to the change of plain goods, 9 what a hide is worth for what
+/// comes from overseas and 10 the part of their price that it asks for its wares.
+const TIMES: u64 = 52
+const TIME_WIDTH: u64 = 11
+const TIME: [f64; 572] = [
+    // Buenos Aires: two blockades with the great years of the hides in between,
+    // and the one of Brazil before them.
+    1.0,0.0, 1.0,1.0, 68.0,51.0,1.0, 2.0,0.0,1.25,1.0,
+    1.0,20.0, 1.0,0.5, 4.0,51.0,0.5, 2.0,-0.15,1.0,1.0,
+    1.0,21.0, 1.0,1.0, 68.0,51.0,1.0, 2.0,0.0,1.25,1.0,
+    1.0,25.0, 1.0,0.5, 4.0,51.0,0.5, 2.0,-0.15,1.0,1.0,
+    1.0,27.0, 1.0,1.0, 68.0,51.0,1.0, 2.0,0.15,1.6,1.0,
+    1.0,30.0, 1.0,0.5, 4.0,51.0,0.5, 2.0,-0.15,1.0,1.0,
+    1.0,32.0, 1.0,1.0, 68.0,51.0,1.0, 3.0,0.08,1.25,1.0,
+    // Montevideo.
+    14.0,0.0, 1.0,1.0, 68.0,51.0,1.0, 2.0,0.0,1.25,1.0,
+    14.0,4.0, 1.0,0.5, 68.0,32.0,0.25, 0.0,0.0,1.0,1.0,
+    14.0,8.0, 1.0,0.5, 68.0,51.0,0.5, 2.0,0.0,1.25,1.0,
+    14.0,20.0, 1.0,0.5, 4.0,32.0,0.25, 0.0,0.0,1.0,1.0,
+    14.0,21.0, 1.0,1.0, 68.0,51.0,1.5, 2.0,0.08,1.4,1.0,
+    14.0,29.0, 1.0,0.5, 68.0,51.0,0.5, 2.0,0.0,1.25,1.0,
+    14.0,33.0, 1.0,1.0, 68.0,51.0,1.0, 2.0,0.0,1.25,1.0,
+    // Córdoba.
+    5.0,0.0, 2.0,0.5, 16.0,7.0,0.5, 0.0,0.0,1.0,1.0,
+    5.0,23.0, 2.0,1.0, 16.0,23.0,1.0, 2.0,0.08,1.0,1.0,
+    // Tucumán: the barracks of the army of the North, and then its carts.
+    7.0,0.0, 3.0,1.0, 1.0,22.0,1.0, 0.0,0.0,1.0,1.0,
+    7.0,5.0, 9.0,1.0, 1.0,22.0,0.5, 0.0,0.0,1.0,1.0,
+    7.0,13.0, 3.0,1.0, 1.0,22.0,1.0, 0.0,0.0,1.0,1.0,
+    7.0,25.0, 3.0,0.5, 1.0,22.0,0.5, 0.0,0.0,1.0,1.0,
+    7.0,28.0, 3.0,1.0, 1.0,22.0,1.0, 0.0,0.0,1.0,1.0,
+    // Salta: the war of the gauchos, and a fair that comes back smaller.
+    8.0,0.0, 8.0,1.0, 1.0,20.0,0.5, 0.0,0.0,1.0,1.0,
+    8.0,19.0, 4.0,1.0, 1.0,22.0,1.0, 0.0,0.0,1.0,1.0,
+    // Mendoza.
+    12.0,0.0, 5.0,1.0, 2.0,21.0,1.0, 0.0,0.0,1.0,1.0,
+    12.0,8.0, 10.0,1.0, 2.0,21.0,0.5, 1.0,0.0,1.0,1.0,
+    12.0,12.0, 5.0,0.75, 2.0,21.0,1.0, 0.0,0.0,1.0,1.0,
+    12.0,29.0, 5.0,1.0, 2.0,21.0,1.0, 1.0,0.15,1.0,1.0,
+    // Corrientes: the yerba, until the wars on Rosas.
+    4.0,0.0, 5.0,1.0, 1.0,18.0,1.0, 0.0,0.0,1.0,1.0,
+    4.0,17.0, 5.0,1.0, 5.0,18.0,1.0, 0.0,0.0,1.0,1.0,
+    4.0,24.0, 5.0,0.5, 5.0,18.0,0.5, 0.0,0.0,1.0,1.0,
+    // Asunción, which Francia shut.
+    15.0,0.0, 0.0,0.0, 5.0,18.0,1.0, 0.0,0.0,1.0,0.95,
+    15.0,5.0, 0.0,0.0, 5.0,0.0,0.25, 0.0,0.0,1.0,1.0,
+    15.0,27.0, 0.0,0.0, 5.0,18.0,1.0, 0.0,0.0,1.0,0.95,
+    // Potosí: open only while the patriots hold it, until Bolivia.
+    19.0,0.0, 6.0,0.5, 0.0,0.0,0.5, 0.0,0.0,1.0,1.0,
+    19.0,3.0, 6.0,1.0, 0.0,63.0,1.0, 1.0,0.0,1.0,1.0,
+    19.0,4.0, 6.0,0.5, 0.0,0.0,0.5, 0.0,0.0,1.0,1.0,
+    19.0,7.0, 6.0,1.0, 0.0,63.0,1.0, 1.0,0.0,1.0,1.0,
+    19.0,9.0, 6.0,0.5, 0.0,0.0,0.5, 0.0,0.0,1.0,1.0,
+    19.0,18.0, 6.0,1.0, 0.0,63.0,1.0, 1.0,0.15,1.0,1.0,
+    19.0,22.0, 6.0,0.5, 0.0,63.0,1.0, 1.0,0.0,1.0,1.0,
+    // La Paz.
+    16.0,0.0, 7.0,0.5, 8.0,0.0,0.25, 0.0,0.0,1.0,1.0,
+    16.0,18.0, 7.0,0.5, 8.0,19.0,1.0, 0.0,0.0,1.0,1.0,
+    16.0,28.0, 7.0,1.0, 8.0,19.0,1.0, 0.0,0.0,1.0,1.0,
+    // Cochabamba, the granary.
+    17.0,0.0, 0.0,0.0, 0.0,0.0,0.5, 0.0,0.0,1.0,1.0,
+    17.0,22.0, 0.0,0.0, 0.0,19.0,1.0, 0.0,0.15,1.0,1.0,
+    // Chuquisaca.
+    18.0,0.0, 2.0,0.5, 0.0,0.0,0.5, 0.0,0.0,1.0,1.0,
+    18.0,19.0, 2.0,1.0, 0.0,23.0,1.0, 0.0,0.0,1.0,1.0,
+    // Santiago de Chile: the royalists, the mint, and the silver of Chañarcillo.
+    22.0,0.0, 6.0,0.5, 0.0,0.0,0.5, 0.0,0.0,1.0,1.0,
+    22.0,11.0, 6.0,1.0, 0.0,23.0,1.0, 0.0,0.0,1.0,1.0,
+    22.0,24.0, 6.0,1.2, 0.0,23.0,1.5, 2.0,0.08,1.0,1.0,
+    // Valparaíso, which nobody ever shuts.
+    31.0,0.0, 1.0,0.5, 64.0,36.0,0.5, 1.0,0.0,1.25,1.0,
+    31.0,23.0, 1.0,1.0, 64.0,36.0,1.5, 1.0,0.15,1.25,1.0
+]
+const GREAT: u64 = 14
+const GREAT_ONES: [f64; 14] = [1.0,14.0,5.0,7.0,8.0,12.0,4.0,15.0,19.0,16.0,17.0,18.0,22.0,31.0]
+fn great(n: f64) -> bool {
+    for i in 0..GREAT { if GREAT_ONES[i] == n { return true } }
+    false
+}
+/// Row of the time that a city goes through in a chapter, or TIMES.
+fn era(n: f64, now: f64) -> u64 {
+    let found = TIMES
+    for i in 0..TIMES { if TIME[i*TIME_WIDTH] == n && TIME[i*TIME_WIDTH+1] <= now { found = i } }
+    found
+}
+fn said(row: u64, what: u64) -> f64 { if row < TIMES && what < TIME_WIDTH { TIME[row*TIME_WIDTH+what] } else { 0.0 } }
+fn listed(mask: f64, g: u64) -> bool {
+    let v = mask.to_u64()
+    for i in 0..g { v = v/2 }
+    v%2 == 1
+}
+
+/// Cells up to which a town has everything for being near a city, and from which
+/// it has nothing. Half comes with the place, and half with the name that its
+/// caudillo has there.
+const BESIDE: f64 = 12.0
+const BEYOND_REACH: f64 = 40.0
+fn nearness(cells: f64) -> f64 { std.num.max(0.0,std.num.min(1.0,(BEYOND_REACH-cells)/(BEYOND_REACH-BESIDE))) }
+fn backing(part: f64, cells: f64, name: f64) -> f64 { part*nearness(cells)*(0.5+std.num.max(0.0,std.num.min(100.0,name))/200.0) }
+
+/// Cells from a city to the closest province that makes a ware.
+fn from_source(n: f64, g: u64) -> f64 {
+    let best: f64 = 9999.0
+    let c = n.to_u64()-1
+    for p in 0..PROVINCES {
+        if KNOWN_FOR[p] == g.to_f64()+1.0 {
+            let dx = CITY_X[p].to_f64()-CITY_X[c].to_f64()
+            let dy = CITY_Y[p].to_f64()-CITY_Y[c].to_f64()
+            best = std.num.min(best,std.f64.sqrt(dx*dx+dy*dy))
+        }
+    }
+    best
+}
+/// What comes from far is paid up to two and a half times what it is worth.
+const AT_SOURCE: f64 = 10.0
+const FAR_SOURCE: f64 = 80.0
+const FAR_TIMES: f64 = 1.5
+fn prized(n: f64, g: u64) -> f64 {
+    1.0+FAR_TIMES*std.num.max(0.0,std.num.min(1.0,(from_source(n,g)-AT_SOURCE)/(FAR_SOURCE-AT_SOURCE)))
+}
+/// Gold that a city gives for each one, or 0. `more` is what a town adds to what
+/// it sells.
+fn offers_for(n: f64, g: u64, now: f64, name: f64, more: f64) -> f64 {
+    let row = era(n,now)
+    if g >= IMPORTS || row == TIMES || !listed(said(row,5),g) { return 0.0 }
+    WORTH[g]*prized(n,g)*deal_of(name)*(1.0+std.num.max(0.0,std.num.min(0.2,more)))
+}
+/// How many times what one is worth a city asks, which is always more than the
+/// most that any of them gives.
+const MARGIN: f64 = 3.0
+fn asks_for(n: f64, g: u64, now: f64, name: f64) -> f64 {
+    let row = era(n,now)
+    if row == TIMES || !listed(said(row,4),g) { return 0.0 }
+    // There are few ports, and they live off this.
+    WORTH[g]*(if g == IMPORTS { 1.0 } else { MARGIN*said(row,10) })/deal_of(name)
+}
+/// What each unit counts as when somebody pays with it: 2 gold, 4 hides, or dried
+/// meat as 10. Hides are only worth more where nothing can be sold again.
+fn coin(n: f64, g: u64, now: f64, with: f64) -> f64 {
+    let row = era(n,now)
+    if with == 2.0 { return if n == 15.0 && said(row,5) == 0.0 { 0.0 } else { 1.0 } }
+    if with == 4.0 { return if g == IMPORTS { said(row,9) } else { 1.0 } }
+    if with == 10.0 { return WORTH[JERKY] }
+    0.0
+}
+/// Units that a city sells to the same person in a day, and buys from them.
+const SOLD_DAILY: [f64; 7] = [200.0,200.0,200.0,200.0,20.0,0.0,40.0]
+const BOUGHT_DAILY: [f64; 7] = [300.0,300.0,300.0,300.0,30.0,120.0,0.0]
+fn daily(n: f64, g: u64, now: f64, buying: bool) -> f64 {
+    let row = era(n,now)
+    if !listed(said(row,if buying { 5 } else { 4 }),g) { return 0.0 }
+    (if buying { BOUGHT_DAILY[g] } else { SOLD_DAILY[g] })*said(row,6)
+}
+fn refill(left: f64, hours: f64, most: f64) -> f64 { std.num.min(most,left+most*std.num.max(0.0,hours)/24.0) }
+/// What a city gives for a unit of a plain good: what it is known for, or gold.
+fn change_of(n: f64, now: f64, name: f64) -> f64 {
+    std.num.max(0.2,std.num.min(FAIR,deal_of(name)+said(era(n,now),8)))
+}
+
+/// Caudillos of each faction whose name counts for whom a city favours.
+const FRIENDS_OF: f64 = 10.0
+
+/// 640 whether a city is one of them; 641 the row of its time in chapter b; 642
+/// what row a says in column b; 643 the help of part a at b cells for the name c;
+/// 644 how much of each help there is; 645 gold for ware b in chapter c for the
+/// name d, with e more; 646 what it asks for it; 647 what each unit of d counts
+/// as to pay for it; 648 units a day, d 1 if it buys them; 649 what is left of
+/// them, of a after b hours up to c; 650 the change of plain goods; 651 how many
+/// names count, and 652 the cell columns where the help ends.
+fn great_cities(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
+    if op == 640 { return if great(a) { 1.0 } else { 0.0 } }
+    if op == 641 { return if great(a) { era(a,b).to_f64() } else { -1.0 } }
+    if op == 642 { return if a >= 0.0 && b >= 0.0 { said(a.to_u64(),b.to_u64()) } else { 0.0 } }
+    if op == 643 { return backing(a,b,c) }
+    if op == 644 { return if a >= 0.0 && a <= PERKS.to_f64() { PERK[a.to_u64()] } else { 0.0 } }
+    if op == 649 { return refill(a,b,c) }
+    if op == 650 { return if great(a) { change_of(a,b,c) } else { deal_of(c) } }
+    if op == 651 { return FRIENDS_OF }
+    if op == 652 { return if a > 0.0 { BESIDE } else { BEYOND_REACH } }
+    if op == 653 { return TIMES.to_f64() }
+    if !great(a) || !(b >= 0.0 && b < WARES.to_f64()) { return 0.0 }
+    let g = b.to_u64()
+    if op == 645 { return offers_for(a,g,c,d,e) }
+    if op == 646 { return asks_for(a,g,c,d) }
+    if op == 647 { return coin(a,g,c,d) }
+    if op == 648 { return daily(a,g,c,d > 0.0) }
+    0.0
+}
+
+test "Each of them has a time for every day, in order, and none is ever empty" {
+    for i in 0..GREAT {
+        let n = GREAT_ONES[i]
+        assert great(n) && era(n,0.0) < TIMES && said(era(n,0.0),1) == 0.0
+    }
+    assert !great(2.0) && !great(0.0) && !great(36.0) && era(2.0,9.0) == TIMES
+    for i in 0..TIMES {
+        assert great(said(i,0)) && said(i,1) < CHAPTERS.to_f64() && said(i,2) <= PERKS.to_f64()
+        if i > 0 && said(i,0) == said(i-1,0) { assert said(i,1) > said(i-1,1) }
+        else { assert said(i,1) == 0.0 }
+        // It gives something, sells something or buys something.
+        assert said(i,3) > 0.0 || said(i,4)+said(i,5) > 0.0 || said(i,0) == 17.0
+        for g in 0..WARES { assert !(listed(said(i,4),g) && listed(said(i,5),g)) || g == CLOTH }
+    }
+}
+test "No chapter changes more than two of them" {
+    for c in 1..CHAPTERS {
+        let many: u64 = 0
+        for i in 0..TIMES { if said(i,1) == c.to_f64() { many += 1 } }
+        assert many <= 2
+    }
+}
+test "What comes from overseas is cut only in a blockade, and never everywhere" {
+    for c in 0..CHAPTERS {
+        let now = c.to_f64()
+        assert listed(said(era(31.0,now),4),IMPORTS)
+        let shut = !listed(said(era(1.0,now),4),IMPORTS)
+        assert shut == (c == 20 || c == 25 || c == 26 || c == 30 || c == 31)
+        // There is yerba to buy all the time.
+        assert listed(said(era(1.0,now),4),YERBA)
+    }
+}
+test "Nobody makes gold by going from city to city" {
+    for g in 0..WARES {
+        let least: f64 = 99999.0
+        let most: f64 = 0.0
+        for i in 0..GREAT { for c in 0..CHAPTERS { for r in 0..4u64 {
+            let n = GREAT_ONES[i]
+            let now = c.to_f64()
+            let ask = asks_for(n,g,now,RUNGS[r])
+            if ask > 0.0 {
+                // With whatever they pay, also if it was gold that they changed.
+                let best = std.num.max(coin(n,g,now,2.0),coin(n,g,now,4.0)*FAIR)
+                least = std.num.min(least,ask/best)
+            }
+            most = std.num.max(most,offers_for(n,g,now,RUNGS[r],9.0))
+        } } }
+        assert most < least
+        if g == IMPORTS { assert most == 0.0 }
+    }
+    // Plain goods: all the gold they give does not buy them back.
+    for i in 0..TIMES { for r in 0..4u64 {
+        let v = change_of(said(i,0),said(i,1),RUNGS[r])
+        assert v <= FAIR && v*FAIR < 1.0 && v > 0.3
+    } }
+}
+test "What comes from far is worth more, and a neighbour of note gets the best of it" {
+    // The brandy of Mendoza, in Buenos Aires and at home.
+    assert prized(1.0,LIQUOR) == 1.0+FAR_TIMES && prized(12.0,LIQUOR) == 1.0
+    assert prized(1.0,JERKY) == 1.0 && prized(19.0,JERKY) == 1.0+FAR_TIMES
+    assert offers_for(1.0,LIQUOR,0.0,90.0,0.0) > offers_for(1.0,LIQUOR,0.0,10.0,0.0)
+    assert asks_for(1.0,IMPORTS,0.0,90.0) < asks_for(1.0,IMPORTS,0.0,10.0) && asks_for(1.0,IMPORTS,20.0,90.0) == 0.0
+    assert asks_for(5.0,CLOTH,0.0,90.0) > 60.0
+}
+test "The help of a city ends forty cells away, and half of it is earned" {
+    assert nearness(0.0) == 1.0 && nearness(12.0) == 1.0 && nearness(40.0) == 0.0 && nearness(26.0) == 0.5
+    assert backing(1.0,5.0,0.0) == 0.5 && backing(1.0,5.0,100.0) == 1.0 && backing(0.5,26.0,100.0) == 0.25
+    assert refill(0.0,12.0,40.0) == 20.0 && refill(39.0,99.0,40.0) == 40.0 && refill(50.0,0.0,40.0) == 40.0
+}
