@@ -115,7 +115,7 @@ test("Los malones: quién los manda, cuándo avisan y qué se puede hacer", () =
   assert.match(text, /paz por 5 días.*hasta 3 de respeto/);
   assert.match(
     says(1, 2),
-    /Cada 8 a 16 horas.*al menos 4 horas antes, o 6.*por 2,5 días/,
+    /Cada 10 a 21 horas.*al menos 4 horas antes, o 6.*por 2,5 días/,
   );
   for (let n = 1; n < NATIONS.length; n++) {
     const will = (value, treaty = 0) => rule(100, n, value, treaty);
