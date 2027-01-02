@@ -2,6 +2,7 @@
 // player wants, once in each town. What they give is asked to the same sums that
 // the server makes, so a card tells what that trade would leave in this town.
 import {
+  CORNERS,
   INN,
   MILL,
   PUB,
@@ -204,8 +205,8 @@ export function shops(on) {
   }
   const head = (face, name, about) =>
     `<header>${tile(face)}<div><h2>${name}${bookLink("negocios")}</h2><small>${about}</small></div></header>`;
-  const cost = () =>
-    `<p>Cada nivel ocupa a ${on.clerks() === 1 ? "un vecino" : `${on.clerks()} vecinos`}. A la vista queda más oro: lo que esconde el galpón baja un poco con cada nivel.</p>`;
+  const cost = (place) =>
+    `${stallAt(place) < CORNERS ? "" : `<p>Este lugar lo abrió el mercado grande y queda a trasmano: cada nivel vende hasta ${fmt(rated(on.rule(728)))} de oro por hora.</p>`}<p>Cada nivel ocupa a ${on.clerks() === 1 ? "un vecino" : `${on.clerks()} vecinos`}. A la vista queda más oro: lo que esconde el galpón baja un poco con cada nivel.</p>`;
 
   function panel(t, place) {
     const level = t.levels[place],
@@ -229,7 +230,7 @@ export function shops(on) {
       return `${lost}${head(chosen ? faceOf(chosen) : "pulperia", "Un negocio nuevo", `Entran ${total} en el pueblo y no se repiten. Elegí los que le sirvan al tuyo.`)}
         ${missing > 0 ? `<p class="why">En el pueblo falta gente: el que atienda un negocio deja el campo, y el campo rinde menos.</p>` : ""}
         ${choices(t, place)}
-        ${chosen ? works(t, place, chosen, 1) : ""}${cost()}`;
+        ${chosen ? works(t, place, chosen, 1) : ""}${cost(place)}`;
     }
     const [face, about, when] = SHOPS[trade] ?? ["pulperia", "", ""],
       closed = shut(t, place),
@@ -250,7 +251,7 @@ export function shops(on) {
             }</div>${on.draft.leaving === place ? `<p class="why">Se pierde lo que gastaste y el lugar queda libre para otro.</p>` : ""}`
           : ""
       }
-      ${cost()}`;
+      ${cost(place)}`;
   }
   /** Whether a town is known for its trade. Only a name: it changes nothing. */
   const fame = (t) => STALLS.reduce((n, p) => n + (t.levels[p] ?? 0), 0) >= 8;

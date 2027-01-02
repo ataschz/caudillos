@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { WARES } from "../../reglas/generos.js";
 import { LANDS, PLACES, workAt } from "../../reglas/lugares.js";
-import { billOf } from "../../reglas/mayores.js";
+import { billOf, SHOP } from "../../reglas/mayores.js";
 import { STALLS, TRADES } from "../../reglas/negocios.js";
 import { rulebook } from "../src/game.js";
 import { CRAFT_PLACE } from "../src/generos.js";
@@ -54,7 +54,7 @@ export function tables(rule) {
         const rare = wares.map(
           ([which, v]) => `${fmt(v)} ${WARES[which].name}`,
         );
-        return `| ${10 + n} | ${asks.join(", ")} | ${rare.join(", ")} | ${String(seconds / 86_400).replace(".", ",")} | ${tells(rule, Number(work), n)} |`;
+        return `| ${10 + n} | ${asks.join(", ")} | ${rare.join(", ")} | ${String(seconds / 86_400).replace(".", ",")} | ${tells(rule, Number(work), n)}${Number(work) === SHOP ? `. Una platería, ${Math.round(100 * rule(724, SHOP, n, 1))} %` : ""} |`;
       });
       return `### ${upper(name)}\n\n| Nivel | Recursos | Géneros | Días | Qué da en total |\n| --- | --- | --- | --- | --- |\n${rows.join("\n")}\n`;
     })
@@ -164,13 +164,13 @@ export function paybacks(module) {
     );
   });
   // A fifth shop, which also has to be raised to its level 10.
-  const fifth = [6, 2].map((trade) => {
+  const fifth = [6, 1, 3, 2].map((trade) => {
     const premises = total(
       Array.from({ length: 10 }, (_, n) =>
         total([0, 1, 2, 3, 4].map((r) => rule(301, 0, n + 1, r))),
       ),
     );
-    const has = [1, 3, 4, 5].concat(trade, 0, 0);
+    const has = [4, 5, 7, 0, trade, 0, 0];
     return row(
       `Mercado, con ${TRADES[trade].toLowerCase()} nueva hasta el 10`,
       9,

@@ -83,7 +83,8 @@ fn grand_price(work: f64, n: u64, r: u64) -> f64 {
 ///   14 artillery: 0 guns, 1 time that guns are spared on the road
 ///   20 establo: 0 room for each animal, 1 time that riders are spared
 ///   21 ditch: 0 more soldiers that whoever lays a siege needs, as a part
-///   30 shops: 0 more of whatever the trade gives
+///   30 shops: 0 more of whatever the trade gives, 1 the same for the
+///     silversmith, who already leaves the most
 ///   31 chapel: 0 loyalty of the town
 fn yields_of(work: f64, n: f64, k: f64) -> f64 {
     if !(n >= 1.0 && n <= GRAND) { return 0.0 }
@@ -110,6 +111,7 @@ fn yields_of(work: f64, n: f64, k: f64) -> f64 {
         if work == 8.0 { return n }
         if work == 9.0 { return 3.0*n }
         if work == 20.0 { return 0.04+0.04*n }
+        if work == 30.0 { return 0.1+0.05*n }
     }
     if k == 2.0 && work == 9.0 { return 600.0*n }
     0.0
@@ -119,12 +121,14 @@ fn yields_of(work: f64, n: f64, k: f64) -> f64 {
 /// good of the land it asks for, c 0 or 1; 722: how much of it; 723: seconds of
 /// level b; 724: what b great works of building a give, see `yields_of`; 725: 0 how
 /// many there are, 1 how many at once, 2 the comandancia they ask for; 726: what
-/// closing a breach takes of good a; 727: its seconds.
+/// closing a breach takes of good a; 727: its seconds; 728: gold
+/// an hour that each level sells in the places of a great mercado.
 fn grand(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 724 { return yields_of(a,b,c) }
     if op == 725 { return if a == 0.0 { GRAND } else if a == 1.0 { MASTERS } else { TOP } }
     if op == 726 { return tidy(grand_price(21.0,0,a.to_u64()%5)*PATCH,50.0) }
     if op == 727 { return 3600.0*BREACHED }
+    if op == 728 { return BACKSTREET }
     let n = b-TOP
     if !(n >= 1.0 && n <= GRAND) { return -1.0 }
     let i = n.to_u64()-1

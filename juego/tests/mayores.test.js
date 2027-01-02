@@ -277,7 +277,8 @@ test("El tablero cuenta lo mismo que el servidor", () => {
   assert.ok(Math.abs(floor(great) - floor(plain) - gift(3, 1)) < 1e-9);
   assert.deepEqual(
     finery(rule, great),
-    STALLS.map(() => gift(30)),
+    // The sixth is the silversmith, who gets less.
+    STALLS.map((_, n) => gift(30, n === 5 ? 1 : 0)),
   );
 });
 test("El oficio y una metrópolis cerca se suman a las obras mayores", () => {
@@ -350,9 +351,11 @@ test("El documento tiene los números de las reglas", () => {
 });
 test("El nivel 11 de lo que produce se paga en seis a nueve días", () => {
   const rows = paybacks(module);
-  const country = rows.filter((r) => r.lots || r.work === 22);
-  assert.equal(country.length, 6);
-  for (const { days, name } of country)
+  const country = rows.filter((r) => r.lots || r.work === 22),
+    silver = rows.filter((r) => r.name === "Platería"),
+    market = rows.filter((r) => r.work === 9);
+  assert.deepEqual([country.length, silver.length, market.length], [6, 1, 4]);
+  for (const { days, name } of [...country, ...silver, ...market])
     assert.ok(days >= 6 && days <= 9, `${name}: ${days}`);
   // So do those who only have three chacras.
   const [farm] = country;

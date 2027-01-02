@@ -115,13 +115,13 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 ### Mercado
 
-| Nivel | Recursos                                   | Géneros                              | Días | Qué da en total                                                                   |
-| ----- | ------------------------------------------ | ------------------------------------ | ---- | --------------------------------------------------------------------------------- |
-| 11    | 12.700 alimento, 12.700 madera, 18.500 oro | 40 efectos de ultramar, 100 tejidos  | 4    | 1 lugar más para negocios, tratos 3 leguas más lejos y carretas para 600 más      |
-| 12    | 15.250 alimento, 15.250 madera, 22.200 oro | 60 efectos de ultramar, 150 tejidos  | 4,5  | 1 lugar más para negocios, tratos 6 leguas más lejos y carretas para 1.200 más    |
-| 13    | 17.800 alimento, 17.800 madera, 25.900 oro | 80 efectos de ultramar, 200 tejidos  | 5    | 2 lugares más para negocios, tratos 9 leguas más lejos y carretas para 1.800 más  |
-| 14    | 20.350 alimento, 20.350 madera, 29.600 oro | 100 efectos de ultramar, 250 tejidos | 5,5  | 2 lugares más para negocios, tratos 12 leguas más lejos y carretas para 2.400 más |
-| 15    | 22.900 alimento, 22.900 madera, 33.300 oro | 120 efectos de ultramar, 300 tejidos | 6    | 3 lugares más para negocios, tratos 15 leguas más lejos y carretas para 3.000 más |
+| Nivel | Recursos                                   | Géneros                              | Días | Qué da en total                                                                                        |
+| ----- | ------------------------------------------ | ------------------------------------ | ---- | ------------------------------------------------------------------------------------------------------ |
+| 11    | 12.700 alimento, 12.700 madera, 18.500 oro | 40 efectos de ultramar, 100 tejidos  | 4    | 1 lugar más para negocios, con menos clientela, tratos 3 leguas más lejos y carretas para 600 más      |
+| 12    | 15.250 alimento, 15.250 madera, 22.200 oro | 60 efectos de ultramar, 150 tejidos  | 4,5  | 1 lugar más para negocios, con menos clientela, tratos 6 leguas más lejos y carretas para 1.200 más    |
+| 13    | 17.800 alimento, 17.800 madera, 25.900 oro | 80 efectos de ultramar, 200 tejidos  | 5    | 2 lugares más para negocios, con menos clientela, tratos 9 leguas más lejos y carretas para 1.800 más  |
+| 14    | 20.350 alimento, 20.350 madera, 29.600 oro | 100 efectos de ultramar, 250 tejidos | 5,5  | 2 lugares más para negocios, con menos clientela, tratos 12 leguas más lejos y carretas para 2.400 más |
+| 15    | 22.900 alimento, 22.900 madera, 33.300 oro | 120 efectos de ultramar, 300 tejidos | 6    | 3 lugares más para negocios, con menos clientela, tratos 15 leguas más lejos y carretas para 3.000 más |
 
 ### Vaquería
 
@@ -205,13 +205,13 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 ### Negocios (cada uno)
 
-| Nivel | Recursos                                   | Géneros                                    | Días | Qué da en total                                         |
-| ----- | ------------------------------------------ | ------------------------------------------ | ---- | ------------------------------------------------------- |
-| 11    | 17.100 alimento, 15.650 madera, 18.500 oro | 40 efectos de ultramar, 1.000 aguardiente  | 4    | Este negocio rinde 20 % más, con la misma gente adentro |
-| 12    | 20.500 alimento, 18.800 madera, 22.200 oro | 60 efectos de ultramar, 1.500 aguardiente  | 4,5  | Este negocio rinde 30 % más, con la misma gente adentro |
-| 13    | 23.900 alimento, 21.900 madera, 25.900 oro | 80 efectos de ultramar, 2.000 aguardiente  | 5    | Este negocio rinde 40 % más, con la misma gente adentro |
-| 14    | 27.300 alimento, 25.050 madera, 29.600 oro | 100 efectos de ultramar, 2.500 aguardiente | 5,5  | Este negocio rinde 50 % más, con la misma gente adentro |
-| 15    | 30.750 alimento, 28.200 madera, 33.300 oro | 120 efectos de ultramar, 3.000 aguardiente | 6    | Este negocio rinde 60 % más, con la misma gente adentro |
+| Nivel | Recursos                                   | Géneros                                    | Días | Qué da en total                                                             |
+| ----- | ------------------------------------------ | ------------------------------------------ | ---- | --------------------------------------------------------------------------- |
+| 11    | 17.100 alimento, 15.650 madera, 18.500 oro | 40 efectos de ultramar, 1.000 aguardiente  | 4    | Este negocio rinde 20 % más, con la misma gente adentro. Una platería, 15 % |
+| 12    | 20.500 alimento, 18.800 madera, 22.200 oro | 60 efectos de ultramar, 1.500 aguardiente  | 4,5  | Este negocio rinde 30 % más, con la misma gente adentro. Una platería, 20 % |
+| 13    | 23.900 alimento, 21.900 madera, 25.900 oro | 80 efectos de ultramar, 2.000 aguardiente  | 5    | Este negocio rinde 40 % más, con la misma gente adentro. Una platería, 25 % |
+| 14    | 27.300 alimento, 25.050 madera, 29.600 oro | 100 efectos de ultramar, 2.500 aguardiente | 5,5  | Este negocio rinde 50 % más, con la misma gente adentro. Una platería, 30 % |
+| 15    | 30.750 alimento, 28.200 madera, 33.300 oro | 120 efectos de ultramar, 3.000 aguardiente | 6    | Este negocio rinde 60 % más, con la misma gente adentro. Una platería, 35 % |
 
 ### Capilla
 
@@ -227,7 +227,7 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 ## En cuánto se paga el nivel 11
 
-Medido en el primer pueblo de cualquiera, con 900 vecinos, todo en el nivel 10 y lo que elige de las afueras puesto en ese mismo trabajo. Cada recurso cuenta como uno de oro, y los géneros, lo que valen en la regla 633. La tabla la escribe `node juego/tools/mayores.mjs`, y una prueba la recalcula y avisa si lo del campo sale de 6 a 9 días.
+Medido en el primer pueblo de cualquiera, con 900 vecinos, todo en el nivel 10 y lo que elige de las afueras puesto en ese mismo trabajo. Cada recurso cuenta como uno de oro, y los géneros, lo que valen en la regla 633. La tabla la escribe `node juego/tools/mayores.mjs`, y una prueba la recalcula y avisa si lo del campo, la platería o el mercado salen de 6 a 9 días.
 
 <!-- se paga -->
 
@@ -242,9 +242,11 @@ Medido en el primer pueblo de cualquiera, con 900 vecinos, todo en el nivel 10 y
 | Pulpería                                | 54.850         | 6.480                | 8,5 días   |
 | Fonda                                   | 54.850         | 3.120                | 17,6 días  |
 | Tahona                                  | 54.850         | 4.802                | 11,4 días  |
-| Platería                                | 54.850         | 10.920               | 5 días     |
+| Platería                                | 54.850         | 8.190                | 6,7 días   |
 | Almacén                                 | 54.850         | 1.440                | 38,1 días  |
-| Mercado, con platería nueva hasta el 10 | 107.060        | 54.360               | 2 días     |
+| Mercado, con platería nueva hasta el 10 | 107.060        | 15.360               | 7 días     |
+| Mercado, con pulpería nueva hasta el 10 | 107.060        | 15.360               | 7 días     |
+| Mercado, con tahona nueva hasta el 10   | 107.060        | 17.768               | 6 días     |
 | Mercado, con fonda nueva hasta el 10    | 107.060        | 15.360               | 7 días     |
 
 <!-- fin de se paga -->
@@ -252,7 +254,10 @@ Medido en el primer pueblo de cualquiera, con 900 vecinos, todo en el nivel 10 y
 - Con un lote menos tarda más: una chacra con tres lotes se paga en 8 días, y con dos, en 12. Con herramientas mejoradas o la ayuda de una ciudad tarda menos.
 - La cuenta no suma lo que no se mide en oro: la sequía en la chacra, la carga en el aserradero y el piso en las minas. Tampoco resta lo que una mina pierde cuando se agota.
 - El oficio de la tierra es uno solo por pueblo y cuesta como los demás. Por eso cada nivel le da mucho más.
-- El mercado se paga con el negocio nuevo que deja abrir, y la cuenta incluye llevarlo al nivel 10. Quien ya tenía la platería va a abrir otro que deja menos.
+- El mercado se paga con el negocio nuevo que deja abrir, y la cuenta incluye llevarlo al nivel 10.
+- Los lugares que abre el mercado grande quedan a trasmano: cada nivel vende hasta 65 de oro por hora, sea el negocio que sea. Es lo que deja una fonda a mitad de camino. Sin ese tope, quien no tenía platería ponía una ahí y recuperaba todo en 2 días, y con la pulpería en poco más de 3. Los cuatro lugares de siempre no cambian. El lugar 5 es el primero de los nuevos.
+- La platería ya es el negocio que más deja, así que sus obras mayores le suman menos: 15 % en el 11 y 5 puntos más por nivel. Con el 20 % de los otros se pagaba en 5 días.
+- La fonda, la tahona y el almacén tardan más que el resto. La fonda depende del camino: al lado de una ciudad se paga en la mitad. El almacén se elige por el cambio y los tratos.
 
 ## Cuánto dura todo esto
 
@@ -286,33 +291,35 @@ Lo que la medición no cubre:
 
 Ata no eligió estos números. Cada uno está en una sola regla y se cambia ahí.
 
-| Decisión                                                                                | Regla o archivo           | Por qué                                                                                           |
-| --------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
-| 4, 4,5, 5, 5,5 y 6 días por nivel                                                       | 723                       | Son 25 días por edificio: entran dos completos en la temporada y empieza el tercero               |
-| Una sola obra mayor a la vez entre todos los pueblos                                    | `servidor/src/mayores.ts` | Tener más pueblos no da más obras, así una sola ciudad compite hasta el final                     |
-| Va aparte de las cuadrillas                                                             | `servidor/src/mayores.ts` | Una obra de días no puede trabar las de horas                                                     |
-| Los recursos más caros piden de 50 a 90 % de un galpón de nivel 10                      | 720                       | Hay que juntar a propósito, pero siempre entra en el galpón                                       |
-| De 40 a 120 efectos de ultramar, o de 1.000 a 3.000 de un vicio                         | 721 y 722                 | Es mucho para juntarlo de paso y no frena a quien comercia                                        |
-| Cada edificio pide géneros que no se hacen todos en una región                          | 721                       | Ninguna tierra alcanza sola                                                                       |
-| Piden la comandancia en nivel 10                                                        | 725                       | Es el centro del pueblo: primero se termina lo principal                                          |
-| Cancelar devuelve la mitad                                                              | `servidor/src/mayores.ts` | Lo mismo que las obras comunes                                                                    |
-| Lo que da cada nivel                                                                    | 724                       | Entre 6 y 60 % según el edificio: se nota y no decide sola una batalla                            |
-| El campo: 6 % más por nivel, en todos los lotes iguales                                 | 724                       | El nivel 11 se paga en 6 a 8 días, entre la platería y la pulpería. Con 7 % la chacra bajaba de 6 |
-| La vaquería ya no da más carne por cuero, rinde 6 % más en las dos cosas                | 724                       | Con la carne aparte se pagaba en menos de 4 días                                                  |
-| El oficio: 40 % más en el 11, y 15 puntos más por nivel                                 | 724                       | Es uno solo por pueblo y vale menos que un lote. Con 10 % tardaba un mes en pagarse               |
-| El hospital trae de vuelta un décimo más de los que pierden lejos, por nivel            | `reglas/salud.blood`      | Antes el nivel 11 daba casi todo junto                                                            |
-| Una brecha tarda 6 horas en cerrarse                                                    | 727                       | Un día de cañones abre una: después del sitio, cinco brechas son 30 horas                         |
-| Y pide la décima parte de los recursos del nivel 11, sin géneros                        | 726                       | Que duela, pero que se pueda pagar después de un sitio                                            |
-| Las brechas se cierran aparte de las cuadrillas y del maestro de obra, y no se cancelan | `servidor/src/mayores.ts` | Son horas: no tienen que frenar una obra de días                                                  |
-| La herrería lleva una mejora por nivel de 3 a 4                                         | 724                       | Obliga a elegir en qué se distingue la tropa                                                      |
-| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad                              | 724                       | Con 12 puntos de más, un sitio arranca más arriba y dura unas 10 horas más                        |
-| Comprar todos los géneros con oro alcanza                                               | 721 y 722                 | En la prueba costó 168.000 de oro en la temporada. Si parece fácil, subir las cantidades          |
+| Decisión                                                                                | Regla o archivo           | Por qué                                                                                          |
+| --------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
+| 4, 4,5, 5, 5,5 y 6 días por nivel                                                       | 723                       | Son 25 días por edificio: entran dos completos en la temporada y empieza el tercero              |
+| Una sola obra mayor a la vez entre todos los pueblos                                    | `servidor/src/mayores.ts` | Tener más pueblos no da más obras, así una sola ciudad compite hasta el final                    |
+| Va aparte de las cuadrillas                                                             | `servidor/src/mayores.ts` | Una obra de días no puede trabar las de horas                                                    |
+| Los recursos más caros piden de 50 a 90 % de un galpón de nivel 10                      | 720                       | Hay que juntar a propósito, pero siempre entra en el galpón                                      |
+| De 40 a 120 efectos de ultramar, o de 1.000 a 3.000 de un vicio                         | 721 y 722                 | Es mucho para juntarlo de paso y no frena a quien comercia                                       |
+| Cada edificio pide géneros que no se hacen todos en una región                          | 721                       | Ninguna tierra alcanza sola                                                                      |
+| Piden la comandancia en nivel 10                                                        | 725                       | Es el centro del pueblo: primero se termina lo principal                                         |
+| Cancelar devuelve la mitad                                                              | `servidor/src/mayores.ts` | Lo mismo que las obras comunes                                                                   |
+| Lo que da cada nivel                                                                    | 724                       | Entre 6 y 60 % según el edificio: se nota y no decide sola una batalla                           |
+| El campo: 6 % más por nivel, en todos los lotes iguales                                 | 724                       | El nivel 11 se paga en 6 a 8 días, como la platería y la pulpería. Con 7 % la chacra bajaba de 6 |
+| La vaquería ya no da más carne por cuero, rinde 6 % más en las dos cosas                | 724                       | Con la carne aparte se pagaba en menos de 4 días                                                 |
+| La platería: 15 % más en el 11, y 5 puntos más por nivel                                | 724                       | El nivel 11 se paga en 6,7 días. Con el 20 % de los demás negocios, en 5                         |
+| Los negocios de los lugares nuevos venden hasta 65 de oro por hora y por nivel          | 728                       | El mercado se paga en 6 o 7 días con cualquier negocio. Sin tope, en 2 con una platería          |
+| El oficio: 40 % más en el 11, y 15 puntos más por nivel                                 | 724                       | Es uno solo por pueblo y vale menos que un lote. Con 10 % tardaba un mes en pagarse              |
+| El hospital trae de vuelta un décimo más de los que pierden lejos, por nivel            | `reglas/salud.blood`      | Antes el nivel 11 daba casi todo junto                                                           |
+| Una brecha tarda 6 horas en cerrarse                                                    | 727                       | Un día de cañones abre una: después del sitio, cinco brechas son 30 horas                        |
+| Y pide la décima parte de los recursos del nivel 11, sin géneros                        | 726                       | Que duela, pero que se pueda pagar después de un sitio                                           |
+| Las brechas se cierran aparte de las cuadrillas y del maestro de obra, y no se cancelan | `servidor/src/mayores.ts` | Son horas: no tienen que frenar una obra de días                                                 |
+| La herrería lleva una mejora por nivel de 3 a 4                                         | 724                       | Obliga a elegir en qué se distingue la tropa                                                     |
+| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad                              | 724                       | Con 12 puntos de más, un sitio arranca más arriba y dura unas 10 horas más                       |
+| Comprar todos los géneros con oro alcanza                                               | 721 y 722                 | En la prueba costó 168.000 de oro en la temporada. Si parece fácil, subir las cantidades         |
 
 ## Dónde está cada cosa
 
 | Qué                                                     | Dónde                                                                                             |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Precios, días y lo que da cada nivel (reglas 720 a 727) | `reglas/mayores.blood`                                                                            |
+| Precios, días y lo que da cada nivel (reglas 720 a 728) | `reglas/mayores.blood`                                                                            |
 | Las mismas cuentas para el servidor y el navegador      | `reglas/mayores.js`                                                                               |
 | Empezar, cancelar y los enganches                       | `servidor/src/mayores.ts`                                                                         |
 | El panel y los textos                                   | `juego/src/mayores.js`                                                                            |

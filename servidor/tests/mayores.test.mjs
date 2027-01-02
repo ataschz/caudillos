@@ -656,6 +656,33 @@ test("A great craft makes more of what its land knows", async (t) => {
   assert.ok(more <= 1.3 * rule(631, 10, which) * rule(724, 22, 1, 0));
 });
 
+test("The last places for shops sell for less, and never for more than that", async (t) => {
+  const SILVER = 6;
+  const { later, look, put } = await country(t);
+  const HOURS = 5;
+  const shop = (stall) => ({
+    at: Date.now() - HOURS * 3_600_000,
+    grand: { [MARKET]: 1 },
+    levels: LEVELS.with(STALLS[stall], 10),
+    people: 900,
+    res: [20_000, 0, 1000, 0, 0],
+    shops: STALLS.map((_, n) => (n === stall ? SILVER : 0)),
+  });
+  await later(put(shop(0)), put(shop(4), SECOND));
+  const [usual, back] = [await look(), await look(SECOND)];
+  assert.equal(usual.people, back.people);
+  const each = rule(728);
+  const sold = 0.35 * (usual.people - rule(309));
+  assert.ok(sold > 2 * each, `${sold}`);
+  around(
+    (usual.res[2] - back.res[2]) / HOURS / 10 / (sold - each),
+    // A town works as well as it is loyal.
+    rule(501, usual.loyalty.value),
+    "what it no longer sells",
+    0.1
+  );
+});
+
 /** The battle that somebody was told about, once it is over. */
 async function fought(ask, who = 0) {
   for (const end = Date.now() + 30_000; Date.now() < end; ) {
