@@ -108,6 +108,7 @@ export class Guards {
       this.w.place(guard.place)?.owner === a.id
     );
   }
+  /** It tells whether anything changed. */
   set(player: Player, place: number, on: unknown, now: number) {
     const p = this.w.place(place);
     if (
@@ -117,7 +118,7 @@ export class Guards {
     }
     const grid = this.all();
     if ((grid.get(place)?.owner === player.id) === on) {
-      return;
+      return false;
     }
     if (now - (this.changed.get(player.id) ?? 0) < rule(594) * 1000) {
       return this.w.refuse("Esperá un momento antes de cambiar la guardia.");
@@ -138,6 +139,7 @@ export class Guards {
       grid.remove(place);
     }
     this.adjust(guard, on, now);
+    return true;
   }
   private adjust(guard: Watch, on: boolean, now: number) {
     for (const m of this.w.marches().values()) {
