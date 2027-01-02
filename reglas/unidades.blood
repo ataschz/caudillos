@@ -180,8 +180,8 @@ fn light_horse(w: [f64], j: u64) -> bool { on_horse(w,j) && (raw(w,j) || creed(w
 const BREATHER: f64 = 3.0
 fn rested(w: [f64], i: u64) -> bool { w[i+10] < -BREATHER }
 
-const PREY: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.4,1.3,1.5,2.3,1.25,1.4,1.8,2.1]
-const BANE: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.25,0.7,1.25,0.7,1.7,1.25,1.35,0.8]
+const PREY: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.4,1.3,1.5,3.0,1.5,1.4,1.8,2.1]
+const BANE: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.4,0.7,1.25,0.7,1.7,1.25,1.35,0.8]
 /// Lancers beat riders as it is, and blandengues only a little more.
 const SPEARED: f64 = 1.1
 const ONSET: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.0,1.0,1.0,1.0,1.0,1.35,1.5,1.0]
@@ -372,7 +372,7 @@ fn units(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 682 { return cloth_for(a) }
     if op == 684 { return march_of(a,b,c) }
     if op == 685 { return paid(a) }
-    if op == 686 { return if a == 0.0 { LEAGUE } else if a == 1.0 { UNTOUCHED } else if a == 2.0 { HARDENED } else if a == 3.0 { FRESH } else if a == 4.0 { WHOLESALE } else if a == 5.0 { TOGETHER } else if a == 6.0 { DOORSTEP } else if a == 7.0 { REMOUNTED } else if a == 8.0 { STAUNCH } else { -1.0 } }
+    if op == 686 { return if a == 0.0 { LEAGUE } else if a == 1.0 { UNTOUCHED } else if a == 2.0 { HARDENED } else if a == 3.0 { FRESH } else if a == 4.0 { WHOLESALE } else if a == 5.0 { TOGETHER } else if a == 6.0 { DOORSTEP } else if a == 7.0 { REMOUNTED } else if a == 8.0 { STAUNCH } else if a == 9.0 { GIFTED } else { -1.0 } }
     if op == 687 { return harries(a) }
     if op == 688 { return CHASE }
     -1.0

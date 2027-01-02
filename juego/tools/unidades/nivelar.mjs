@@ -137,7 +137,7 @@ const HOMES = HOMELANDS.map((lands) =>
 );
 // Large enough for what the port saves to be somebody more, and of many sizes, or
 // whether the last rider fits would decide.
-const LOTS = GROUNDS.map((_, n) => 7000 + 900 * n),
+const LOTS = GROUNDS.map((_, n) => [7000 + 900 * n, 13850 - 900 * n]),
   AGAIN = 3000,
   ROUNDS = 4;
 /** Battles won in campaigns of ROUNDS between every pair of doctrines. */
@@ -145,15 +145,22 @@ async function campaigns(pairs, creeds, passives = false, home = false) {
   const wars = [];
   for (const pair of pairs)
     for (const [n, ground] of GROUNDS.entries())
-      for (const turned of [false, true]) {
-        const sides = pair.map((creed) => ({
-          creed: creeds ? creed : 0,
-          faction: passives ? creed - 1 : 2,
-          army: home ? HOMES[creed - 1] : WAR,
-          ...buy(LOTS[n], creeds ? creed : 0, home ? HOMES[creed - 1] : WAR),
-        }));
-        wars.push({ pair: pairs.indexOf(pair), ground, turned, sides, won: 0 });
-      }
+      for (const turned of [false, true])
+        for (const lot of LOTS[n]) {
+          const sides = pair.map((creed) => ({
+            creed: creeds ? creed : 0,
+            faction: passives ? creed - 1 : 2,
+            army: home ? HOMES[creed - 1] : WAR,
+            ...buy(lot, creeds ? creed : 0, home ? HOMES[creed - 1] : WAR),
+          }));
+          wars.push({
+            pair: pairs.indexOf(pair),
+            ground,
+            turned,
+            sides,
+            won: 0,
+          });
+        }
   for (let round = 0; round < ROUNDS; round++) {
     const flip = (w) => (round % 2 === 1) !== w.turned;
     const out = await fightOnce(

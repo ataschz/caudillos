@@ -346,19 +346,19 @@ La remonta queda algo abajo, pero marcha un 10 % más rápido, y eso no entra en
 
 Al lado de la tropa común de su familia, que es 1. «Lo suyo» es por cuánto multiplica el golpe contra lo que le gana. «Su contra» es por cuánto multiplica el golpe que da (si es menos de 1) o el que recibe (si es más de 1) contra lo que le gana a ella. Los precios son cerca del puerto.
 
-| Unidad               | Aguanta | Pega | Paso | Lo suyo | Su contra | Primera carga | Alimento | Madera | Oro | Cueros | Cuartel | Segundos |
-| -------------------- | ------- | ---- | ---- | ------- | --------- | ------------- | -------- | ------ | --- | ------ | ------- | -------- |
-| Milicia con lanza    | 0,57    | 0,48 | 1    | 1       | 1         | 1             | 65       | 0      | 10  | 0      | 1       | 45       |
-| Milicia con fusil    | 0,5     | 0,43 | 1    | 1       | 1         | 1             | 50       | 30     | 0   | 0      | 1       | 55       |
-| Milicia a caballo    | 0,54    | 0,47 | 1    | 1       | 1         | 1             | 120      | 0      | 20  | 30     | 3       | 110      |
-| Blandengues          | 1,13    | 1,13 | 1    | 1,4     | 1,25      | 1             | 180      | 20     | 70  | 60     | 5       | 220      |
-| Montoneros           | 0,82    | 0,72 | 1,05 | 1,3     | 0,7       | 1             | 170      | 0      | 30  | 50     | 4       | 150      |
-| Lanceros correntinos | 1,1     | 1,1  | 1,08 | 1,5     | 1,25      | 1             | 120      | 0      | 40  | 0      | 3       | 95       |
-| Infantes montados    | 1,18    | 1,18 | 1,25 | 1,9     | 0,7       | 1             | 90       | 70     | 15  | 0      | 4       | 140      |
-| Cazadores            | 1,1     | 1,1  | 1    | 1,25    | 1,7       | 1             | 90       | 80     | 0   | 0      | 4       | 120      |
-| Llaneros             | 0,89    | 0,78 | 1,08 | 1,4     | 1,25      | 1,5           | 95       | 0      | 25  | 0      | 3       | 75       |
-| Granaderos a caballo | 1,22    | 1,22 | 1    | 1,8     | 1,35      | 1,7           | 200      | 0      | 110 | 80     | 6       | 260      |
-| Gauchos de Güemes    | 0,7     | 0,65 | 1    | 2,1     | 0,8       | 1             | 140      | 0      | 20  | 40     | 4       | 130      |
+| Unidad | Aguanta | Pega | Paso | Lo suyo | Su contra | Primera carga | Alimento | Madera | Oro | Cueros | Cuartel | Segundos |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Milicia con lanza | 0,57 | 0,48 | 1 | 1 | 1 | 1 | 65 | 0 | 10 | 0 | 1 | 45 |
+| Milicia con fusil | 0,5 | 0,43 | 1 | 1 | 1 | 1 | 50 | 30 | 0 | 0 | 1 | 55 |
+| Milicia a caballo | 0,54 | 0,47 | 1 | 1 | 1 | 1 | 120 | 0 | 20 | 30 | 3 | 110 |
+| Blandengues | 1,13 | 1,13 | 1 | 1,4 | 1,4 | 1 | 170 | 15 | 60 | 55 | 5 | 220 |
+| Montoneros | 0,82 | 0,72 | 1,05 | 1,3 | 0,7 | 1 | 170 | 0 | 30 | 50 | 4 | 150 |
+| Lanceros correntinos | 1,1 | 1,1 | 1,08 | 1,5 | 1,25 | 1 | 120 | 0 | 40 | 0 | 3 | 95 |
+| Infantes montados | 1,04 | 1,04 | 1,25 | 3 | 0,7 | 1 | 95 | 80 | 25 | 0 | 4 | 140 |
+| Cazadores | 1,1 | 1,1 | 1 | 1,5 | 1,7 | 1 | 95 | 90 | 0 | 0 | 4 | 120 |
+| Llaneros | 0,89 | 0,78 | 1,08 | 1,4 | 1,25 | 1,35 | 95 | 0 | 25 | 0 | 3 | 75 |
+| Granaderos a caballo | 1,22 | 1,22 | 1 | 1,8 | 1,35 | 1,5 | 200 | 0 | 110 | 80 | 6 | 260 |
+| Gauchos de Güemes | 0,7 | 0,65 | 1 | 2,1 | 0,8 | 1 | 140 | 0 | 20 | 40 | 4 | 130 |
 
 | Qué                                                | Cuánto                                                                                |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -371,8 +371,8 @@ Al lado de la tropa común de su familia, que es 1. «Lo suyo» es por cuánto m
 | Lancero montado en el monte                        | va al 55 % de su paso                                                                 |
 | Puerto                                             | armas de fuego y cañones 14 % más baratos                                             |
 | Las tres armas                                     | 2 % más con un 15 % de cada familia, y otro 3 % los que siguen intactos               |
-| Veteranos                                          | la línea aguanta 6 % más y deserta la mitad                                           |
-| Remonta                                            | marcha 10 % más rápida y carga descansada 80 % más fuerte                             |
+| Veteranos                                          | la línea aguanta 12 % más, salvo contra quien le gana, y deserta la mitad                                           |
+| Remonta                                            | marcha 10 % más rápida y carga descansada 80 % más fuerte. No se suma a la de llaneros y granaderos: vale la mayor                             |
 | Armas de fuego y cañones según la distancia        | el recargo de [géneros](generos.md), una sola vez                                     |
 | Efectos y tejidos por recluta                      | los de la tabla de arriba                                                             |
 | Caballería según la tierra                         | 20 % menos en la pampa, el Litoral y la Banda Oriental; 50 % más del norte a Cuyo     |

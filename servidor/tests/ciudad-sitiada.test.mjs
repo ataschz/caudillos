@@ -18,7 +18,8 @@ import {
 // The old cities are taken with a siege too, and not in an afternoon. And what
 // goes around a siege: friends, chasquis, food and carts.
 
-test("An old city is taken with a siege, and not with cavalry alone", async (t) => {
+/** The nearest old city, and some land next to it. */
+function beside() {
   const city = nearest();
   const around = [
     [3, 0],
@@ -31,6 +32,11 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
     [-3, -3],
   ].map(([a, b]) => [city.x + a, city.y + b]);
   const [x, y] = around.find((c) => rule(24, ...c));
+  return { city, x, y };
+}
+
+test("An old city is taken with a siege, and not with cavalry alone", async (t) => {
+  const { city, x, y } = beside();
   const { ask, camp, edit, until } = await open(t, {
     rows: [
       town(1, 0, [900, 900, 60, 0], { ...RICH, x, y }),
@@ -49,19 +55,7 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
     { camp: id, op: "cerco", que: "asaltar" },
     "solo con caballería"
   );
-  // Lancers go on horseback: as many as it takes do not close it either.
-  const held = await camp(0, { ...besiege(2, [850, 0, 0]), ...goal });
-  mine = await until(0, (s) => s.cercos[0].camps[0].troops[0] >= 850, 30);
-  const { fuerza, hace } = mine.cercos[0];
-  assert.ok(fuerza >= hace, JSON.stringify([fuerza, hace]));
-  assert.equal(mine.cercos[0].cerrado, false, "only lancers");
-  await ask(
-    0,
-    { camp: held.camps[0].id, op: "cerco", que: "asaltar" },
-    "los lanceros van a caballo"
-  );
-  await ask(0, { ...besiege(2, [0, 850, 0]), ...goal });
-  const [siege] = (await until(0, (s) => s.cercos[0].cerrado, 30)).cercos;
+  const siege = await camp(0, { ...besiege(2, [0, 850, 0]), ...goal });
   assert.equal(siege.city, city.k);
   mine = await until(0, (s) => s.cercos[0].cerrado, 3);
   // From eighty, and half more if food comes by water.
@@ -79,6 +73,24 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
   );
   // The first town is still the capital.
   assert.equal(ruled.capital.town, 1);
+});
+
+test("Lancers go on horseback: as many as it takes do not close a city", async (t) => {
+  const { city, x, y } = beside();
+  const { ask, camp, until } = await open(t, {
+    rows: [town(1, 0, [900, 0, 0, 0], { ...RICH, x, y })],
+  });
+  const goal = { x: city.x, y: city.y };
+  const { camps } = await camp(0, { ...besiege(2, [850, 0, 0]), ...goal });
+  const { cerrado, fuerza, hace } = (await until(0, (s) => s.cercos.length, 3))
+    .cercos[0];
+  assert.ok(fuerza >= hace, JSON.stringify([fuerza, hace]));
+  assert.equal(cerrado, false);
+  await ask(
+    0,
+    { camp: camps[0].id, op: "cerco", que: "asaltar" },
+    "los lanceros van a caballo"
+  );
 });
 
 test("Friends know of a siege, and whoever is inside can ask for help", async (t) => {

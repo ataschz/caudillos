@@ -255,6 +255,12 @@ export const DOCTRINES = [
   },
 ];
 const part = (n) => `${Math.round(n * 100)} %`;
+/** What a faction gives, in words. Two of them hit much harder before there were
+ * units, and `before` is what was said of them. */
+export const giftOf = (faction, rule, before) =>
+  begun && faction < 2
+    ? `${["Caballería", "Fusileros"][faction]} con un ${part(rule(686, 9) - 1)} más de ataque.`
+    : before;
 
 /** The panels. `on` gives what the board already knows. */
 export function units(on) {

@@ -115,7 +115,8 @@ test("A whole siege: camp, circle, assault, fall and a new garrison", async (t) 
   });
   await ask(0, { ...besiege(2, []), ...order(SENT) });
   await until(0, (s) => s.cercos[0]?.cerrado);
-  await edit("UPDATE campamento SET food=1000000");
+  // A busy machine takes days of that clock to look at all of this.
+  await edit("UPDATE campamento SET food=1000000", nearly(2, 95));
   let now = await tables(peek);
   const camp = campOf(now, 0);
   arrived(camp, groups(SENT), "those who were sent camp");
@@ -180,7 +181,7 @@ test("A capitulation: everybody goes home as they came", async (t) => {
   });
   await ask(0, { ...besiege(2, []), ...order(SENT) });
   await until(0, (s) => s.cercos[0]?.cerrado);
-  await edit("UPDATE campamento SET food=1000000");
+  await edit("UPDATE campamento SET food=1000000", nearly(2, 95));
   const [{ id }] = (await ask(0)).cercos[0].camps;
   const pago = [0, 0, 0, 0, 0];
   await ask(1, {
@@ -274,12 +275,12 @@ test("The thrown out wait outside, and try to get back in", async (t) => {
   // Slower, or the day they have may be over before anybody looks.
   const { ask, edit, peek, until } = await open(t, {
     rows: [town(1, 0, whole(SENT, STAY), RICH), town(2, 1, HELD, RICH)],
-    rush: RUSH / 2,
+    rush: RUSH / 4,
   });
   await ask(0, { ...besiege(2, []), ...order(SENT) });
-  await until(0, (s) => s.cercos[0]?.cerrado, 60);
+  await until(0, (s) => s.cercos[0]?.cerrado, 120);
   await edit("UPDATE campamento SET food=1000000", nearly(2, 1));
-  await until(1, (s) => s.cercos[0]?.etapa === "alzado", 80);
+  await until(1, (s) => s.cercos[0]?.etapa === "alzado", 160);
   let now = await tables(peek);
   const out = campOf(now, 1);
   atMost(out, groups(HELD), "outside");
@@ -290,7 +291,7 @@ test("The thrown out wait outside, and try to get back in", async (t) => {
     [JSON.stringify(few)],
   ]);
   await ask(1, { op: "cerco", que: "salir", town: 2, troops: [0, 0, 0] });
-  await until(1, (s) => s.reports.some((r) => r.won !== undefined), 40);
+  await until(1, (s) => s.reports.some((r) => r.won !== undefined), 160);
   now = await tables(peek);
   const [battle] = battles(now, 1);
   assert.deepEqual(groups(battle.sent), out, "all of them, as they are");

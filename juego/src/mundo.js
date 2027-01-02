@@ -169,6 +169,7 @@ import {
   armOf,
   attach,
   chosen as picked,
+  giftOf,
   hasBegun,
   keep,
   paceIn,
@@ -4364,7 +4365,7 @@ export function realm({
       )
       .join(
         "",
-      )}</div>${factionSize(country.sizes, me().faction)}<p><b>${civs[me().faction][0]}.</b> ${civs[me().faction][1]}</p>`;
+      )}</div>${factionSize(country.sizes, me().faction)}<p><b>${civs[me().faction][0]}.</b> ${giftOf(me().faction, rule, civs[me().faction][1])}</p>`;
   /** Whoever invited them, and whether to begin next to that town. */
   const beside = () =>
     !!host?.room && joins(host.faction, me().faction) && draft.junto !== false;
