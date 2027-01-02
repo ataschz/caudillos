@@ -60,7 +60,10 @@ export async function odds(
           const sides = (turned ? [b, a] : [a, b]).map((x) =>
             recruits(money * (x.share ?? 1), x, costsOf(x.creed)),
           );
-          list.push({ setup: setupOf({ ground, sides, ...more }) });
+          list.push({
+            setup: setupOf({ ground, sides, ...more }),
+            closed: sides.findIndex((s) => s.closed),
+          });
           whose.push([n, turned]);
         }
   });
@@ -196,6 +199,7 @@ const tests = {
       militia = { kinds: { 1: 0.5, 2: 0.5 } };
     const woods = { grounds: WOODED },
       field = { grounds: PLAIN };
+    const square = { ...line.fusileros, closed: true };
     const moat = {
       more: { town: 4, moat: 4 },
       sizes: [3500, 5500],
@@ -206,6 +210,7 @@ const tests = {
       [4, "le gana", "montoneros", only(5), field],
       [4, "le gana", "malón", raid, field],
       [4, "pierde con", "lanceros", line.lanceros, field],
+      [4, "pierde con", "fusileros en fila cerrada", square, field],
       [5, "le gana", "fusileros sueltos", line.fusileros, field],
       [
         5,
@@ -214,22 +219,27 @@ const tests = {
         { ...line.fusileros, share: 0.8 },
         moat,
       ],
+      [5, "pierde con", "fusileros en fila cerrada", square, field],
+      [5, "pierde con", "lanceros", line.lanceros, field],
       [6, "le gana", "jinetes en el monte", line.jinetes, woods],
       [6, "pierde con", "fusileros", line.fusileros, field],
       [7, "le gana", "milicia a caballo", only(3), field],
       [7, "le gana", "montoneros", only(5), field],
+      [7, "pierde con", "fusileros en fila cerrada", square, field],
       [7, "pierde con", "jinetes de línea", line.jinetes, field],
       [8, "le gana", "jinetes", line.jinetes, field],
-      [8, "le gana", "granaderos a caballo", only(10), field],
-      [8, "pierde con", "fusileros", line.fusileros, field],
+      [8, "pierde con", "montoneros", only(5), field],
+      [8, "pierde con", "granaderos a caballo", only(10), field],
       [9, "le gana", "milicia a pie", militia, field],
       [9, "le gana", "jinetes", line.jinetes, field],
       [9, "pierde con", "fusileros", line.fusileros, field],
       [10, "le gana", "fusileros sueltos", line.fusileros, field],
+      [10, "pierde con", "fusileros en fila cerrada", square, field],
       [10, "pierde con", "las tres armas", three, field],
       [10, "pierde con", "lanceros", line.lanceros, field],
       [11, "le gana", "jinetes en el monte", line.jinetes, woods],
       [11, "le gana", "fusileros en el monte", line.fusileros, woods],
+      [11, "pierde con", "lanceros", line.lanceros, field],
       [11, "pierde con", "jinetes a campo abierto", line.jinetes, field],
       [11, "pierde con", "las tres armas", three, field],
     ];
@@ -292,6 +302,46 @@ const tests = {
       Object.entries(sum).map(([k, s]) => [
         k,
         ...s.slice(0, 4).map((x) => Math.round((100 * x) / s[4])),
+      ]),
+    );
+  },
+  /** What whoever attacks a town wins with the same money, as its ditch grows. */
+  async zanja() {
+    const three = { mix: [0.35, 0.35, 0.3] },
+      all = {
+        ...line,
+        "las tres armas": three,
+        montoneros: only(5),
+        gauchos: only(11),
+      },
+      names = Object.keys(all),
+      moats = [0, 3, 7];
+    const list = [],
+      whose = [];
+    for (const [n, name] of names.entries())
+      for (const [m, moat] of moats.entries())
+        for (const ground of GROUNDS)
+          for (const money of [3500, 5500]) {
+            const sides = [
+              recruits(money * 1.2, all[name], costs),
+              recruits(money, three, costs),
+            ];
+            list.push({ setup: setupOf({ ground, sides, town: 4, moat }) });
+            whose.push([n, m]);
+          }
+    const out = await playAll(list);
+    print(
+      ["ataca con un 20 % más", "sin zanja", "zanja 3", "palo a pique 7"],
+      names.map((name, n) => [
+        name,
+        ...moats.map((_, m) => {
+          const mine = out.filter(
+            (_, i) => whose[i][0] === n && whose[i][1] === m,
+          );
+          return Math.round(
+            (100 * mine.filter((r) => r.won).length) / mine.length,
+          );
+        }),
       ]),
     );
   },

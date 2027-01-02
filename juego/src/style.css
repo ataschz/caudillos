@@ -3108,6 +3108,9 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
 #board h3 {
   margin-bottom: 6px;
 }
+#board .recruit + h3 {
+  margin-top: 20px;
+}
 #board p {
   margin: 10px 0;
   font-size: 13px;

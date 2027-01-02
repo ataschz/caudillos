@@ -22,7 +22,7 @@ Cerca de tu pueblo la tropa va con lo puesto. Más lejos carga comida para la id
 
 | Qué                                                                               | Cuánto                                                                                                                                     |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Van con lo puesto hasta unas                                                      | {redondo(regla(292) * 1800 / regla(12, lancero))} leguas de ida a pie, o {redondo(regla(292) * 1800 / regla(12, jinete))} a caballo        |
+| Van con lo puesto hasta unas                                                      | {redondo(regla(292) * 1800 / regla(12, fusilero))} leguas de ida a pie, o {redondo(regla(292) * 1800 / regla(12, jinete))} a caballo       |
 | Comida de más, por las dudas                                                      | {codigo(reglas/provisiones, RESERVE) \| %}                                                                                                 |
 | Lo que carga cada mula                                                            | {regla(295)} de alimento                                                                                                                   |
 | Por ejemplo, {fijo 30} lanceros a {redondo(3 * 3600 / regla(12, lancero))} leguas | {regla(290, 30 * regla(7, lancero), 6)} de alimento y {regla(291, regla(290, 30 * regla(7, lancero), 6), 30 * regla(7, lancero), 6)} mulas |

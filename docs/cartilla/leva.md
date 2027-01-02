@@ -8,7 +8,7 @@ buscar: menores, reclutar, sin hombres, chicos, jóvenes, confirmar la leva
 
 ## Qué es
 
-Si no te queda ni un hombre de {fijo 18} a {fijo 49} años, podés llamar a los muchachos de {fijo 14} a {fijo 17}. Solo sirven como lanceros y tardan más en aprender. El pueblo no te lo perdona gratis.
+Si no te queda ni un hombre de {fijo 18} a {fijo 49} años, podés llamar a los muchachos de {fijo 14} a {fijo 17}. Solo sirven como lanceros comunes y tardan más en aprender. El pueblo no te lo perdona gratis.
 
 ## Cómo hago
 

@@ -173,7 +173,7 @@ test("Cada ficha dice a quién le gana, con quién pierde y cómo sirve", () => 
       }),
     );
   for (const k of KINDS) {
-    assert.match(shown(k), /(Gana|gana|Cuida).*(Pierde|pierde)/, `${k}`);
+    assert.match(shown(k), /(Gana|gana|Cuida|Aguanta).*(Pierde|pierde)/, `${k}`);
     assert.match(shown(k, 0), /Con el cuartel en nivel \d/);
     assert.doesNotMatch(shown(k), /undefined|NaN|—/);
     assert.match(shown(k), rule(671, k) ? /No cobra sueldo/ : /Cobra sueldo/);

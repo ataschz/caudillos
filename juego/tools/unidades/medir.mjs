@@ -50,7 +50,7 @@ export async function playAll(list, engine = ENGINE) {
 }
 
 /** What the battles of the world add to their ground since there are units. */
-const UNITS = 640;
+const UNITS = 1280;
 /** Every field: the four maps, without woods and with them. */
 export const PLAIN = [0, 1, 2, 3].map(
   (map) => rule(220, map) + UNITS - (map === 1 ? 40 : 0),

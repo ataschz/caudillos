@@ -19,6 +19,7 @@ Para probar sin arriesgar nada: menú, **Practicar una batalla**.
 1. Hay un botón por cada tropa. Tocá uno y después el lugar o el enemigo.
 2. **Atacar** manda a todos, **Aguantar** los frena y **Retirarse** los saca.
 3. Los {fijo tres} puntos abren posturas y formaciones.
+4. Cada [unidad](unidades) lleva un cartel con sus letras: tocalo y elegís a todos los de esa unidad.
 
 ### Cómo mandar la tropa en la compu
 
@@ -41,11 +42,13 @@ Para probar sin arriesgar nada: menú, **Practicar una batalla**.
 | Mantener      | No se mueven                      |
 | Alto el fuego | No tiran                          |
 
-| Formación           | Sirve contra     | Lo que les ahorra                                                        | Cuidado con                 |
-| ------------------- | ---------------- | ------------------------------------------------------------------------ | --------------------------- |
-| Línea               | Un poco de todo  | Nada                                                                     | Nada                        |
-| Abierta             | Fusiles y torres | {codigo(reglas/formaciones, OPEN_RIFLE) \| %} del daño a los fusileros   | Los jinetes                 |
-| Cerrada, solo a pie | Jinetes          | {codigo(reglas/formaciones, CLOSED_LANCER) \| %} del daño a los lanceros | Los fusiles, y marcha lento |
+| Formación | Sirve contra     | Lo que les ahorra                                                        | Cuidado con                 |
+| --------- | ---------------- | ------------------------------------------------------------------------ | --------------------------- |
+| Línea     | Un poco de todo  | Nada                                                                     | Nada                        |
+| Abierta   | Fusiles y torres | {codigo(reglas/formaciones, OPEN_RIFLE) \| %} del daño a los fusileros   | Los jinetes                 |
+| Cerrada   | Jinetes          | {codigo(reglas/formaciones, CLOSED_LANCER) \| %} del daño a los lanceros | Los fusiles, y marcha lento |
+
+Solo cierran filas los lanceros y los fusileros de línea. La milicia, los infantes montados y los jinetes no.
 
 La formación equivocada suma un {codigo(reglas/formaciones, AMISS) | %} de daño. Con un enemigo a menos de {codigo(reglas/filas, PRESSED)} pasos, cada uno va a lo suyo.
 

@@ -32,7 +32,7 @@ const rules = readFileSync(
   new URL("../../../reglas/engine.wasm", import.meta.url),
 ).toString("base64");
 const BATTLE = {
-  ground: 640,
+  ground: 1280,
   sides: [
     { faction: 2, troops: [6, 6, 4], kinds: { 1: 6, 4: 8, 7: 5 } },
     { faction: 1, troops: [6, 5, 4], kinds: { 2: 6, 9: 7, 11: 5 } },

@@ -10,13 +10,16 @@ buscar: bando, unitarios, federales, litoral, liga, rosas, lavalle, paz, quiroga
 
 Al fundar elegís un bando y queda para toda la temporada. Te da una ventaja, decide en qué provincias va tu primer pueblo y quiénes son los tuyos: **a los de tu facción no los podés atacar**, y las ciudades que gana uno les sirven a todos.
 
+Cada facción tiene además su [manera de pelear](unidades), que vale para toda su tropa.
+
 ## Cómo hago
 
 ### Cómo elegir facción
 
 1. Si querés crecer tranquilo, mirá las que dan recursos. Si querés pelear, las que dan tropa.
-2. Si jugás con amigos, elijan la misma: así arrancan en la misma tierra.
-3. Fijate cuántos tiene cada una. Con menos gente hay más lugar.
+2. Mirá la tierra: cada una tiene una [unidad propia](unidades) que se recluta ahí.
+3. Si jugás con amigos, elijan la misma: así arrancan en la misma tierra.
+4. Fijate cuántos tiene cada una. Con menos gente hay más lugar.
 
 ## Números
 
@@ -27,6 +30,16 @@ Al fundar elegís un bando y queda para toda la temporada. Te da una ventaja, de
 | Federales del Interior | Lanceros a {regla(8, lancero, alimento, 4)} de alimento en vez de {regla(8, lancero, alimento)}, y {regla(3, oro, 10, 4) / regla(3, oro, 10) - 1 \| %} más de oro                           | La Rioja, Catamarca, San Juan, Mendoza o San Luis |
 | Unitarios porteños     | La caballería pega más fuerte                                                                                                                                                               | Buenos Aires o Banda Oriental                     |
 | Liga del Interior      | Los fusileros pegan más fuerte                                                                                                                                                              | Córdoba, Santiago del Estero, Tucumán o Salta     |
+
+| Facción                | Su manera de pelear                                                                |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| Federales bonaerenses  | Veteranos: la tropa de línea aguanta más y se va menos                             |
+| Federales del Litoral  | La montonera: muchos de los que se dispersan se vuelven a juntar                   |
+| Federales del Interior | Caballos de remonta: la tropa montada marcha más rápido y carga mejor              |
+| Unitarios porteños     | El puerto: armas de fuego y cañones más baratos                                    |
+| Liga del Interior      | Las {fijo tres} armas: todos pegan más si van lanceros, fusileros y jinetes juntos |
+
+Cuánto es cada cosa está en [Milicia, línea y unidades](unidades).
 
 Si las provincias de tu facción se llenan, se abren las vecinas. Después podés [fundar](fundar) en cualquier lado.
 

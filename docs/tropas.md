@@ -4,7 +4,7 @@ Qué se averiguó para sumar maneras de conseguir gente de pelea, de dónde sale
 
 ## Criterio
 
-- Hay tres familias y el triángulo no cambia: lancero le gana a jinete, jinete a fusilero y fusilero a lancero. Lo nuevo entra en una de las tres.
+- Hay tres familias y el triángulo no cambia: lancero le gana a jinete, jinete a fusilero y fusilero a lancero. Lo nuevo entra en una de las tres. La milicia, las unidades de cada tierra y las doctrinas están en [unidades.md](unidades.md).
 - Cada tropa nueva se consigue de otra manera. No es otro botón del cuartel con otros números.
 - Los guerreros indígenas llegan por un trato con una nación concreta. No hay una unidad genérica ni barata.
 - La deserción no es rasgo de ningún pueblo. En las fuentes se van soldados y milicianos por falta de paga y de ropa, malos tratos o miedo a perder la cosecha [1, 3]. Si algún día hay lealtad, es la misma regla para todos.
@@ -38,35 +38,21 @@ De igual a igual en cantidad pierden contra las tres. Con 30 lanzas, un pueblo c
 
 ## Los que salen a caballo
 
-El lancero es el soldado de base. Puede hacer dos cosas nuevas, y cada una pide caballos del [Establo](establo.md):
+El lancero pelea a caballo, con el suyo: no sale del [Establo](establo.md). El único que pelea a pie con una lanza es el vecino. Cómo se midió está en [unidades.md](unidades.md).
 
-- **Especializarse.** En el cuartel pasa a fusilero o a jinete pagando la diferencia de recursos y de tiempo. Nunca sale más barato que entrenarlo directo. Para jinete usa un caballo, que queda con él.
-- **Montar para una salida.** Quien manda un ejército elige cuántos caballos llevan los de a pie. Montan primero los lanceros. Un ejército va al paso del más lento, así que solo gana velocidad si hay un caballo para cada uno. Vuelven con la tropa.
+- **Especializarse.** En el cuartel, un lancero común pasa a fusilero o a jinete pagando la diferencia de recursos y de tiempo. Nunca sale más barato que entrenarlo directo. Para jinete usa un caballo del pueblo, que queda con él.
+- **Prestar caballos para una salida.** Quien manda un ejército elige cuántos caballos llevan los fusileros comunes. Viajan montados y se bajan para pelear. Un ejército va al paso del más lento, así que solo gana velocidad si hay un caballo para cada uno. Vuelven con la tropa.
 
-| Quién    | A pie    | Montado                                                           |
-| -------- | -------- | ----------------------------------------------------------------- |
-| Lancero  | Lancero  | Pelea a caballo, con el 60 % de la vida y los golpes de un jinete |
-| Fusilero | Fusilero | Viaja montado y se baja para pelear                               |
-| Jinete   | –        | Como siempre, con su caballo                                      |
+En un pueblo que se defiende nadie monta caballos prestados.
 
-En un pueblo que se defiende nadie monta. El que gana se queda con la mitad de los caballos de los lanceros que caen montados, y si nadie vuelve, con los que quedaron sin dueño.
-
-Medido con el motor en los cuatro campos. A cuántos enemigos les ganan 24 soldados:
-
-| 24 de estos       | Lanceros | Fusileros | Jinetes |
-| ----------------- | -------- | --------- | ------- |
-| Lanceros a pie    | 22       | 19        | 21      |
-| Lanceros montados | 13       | 34        | 11      |
-| Jinetes           | 24       | 59        | 22      |
-
-Montar conviene contra fusileros y perjudica contra todo lo demás. Gastando lo mismo, contando 60 de oro por caballo, los lanceros montados les ganan a los jinetes 1 de cada 4 veces y a los fusileros siempre, y pierden siempre con los lanceros. Se cruzaron doce mezclas, cinco con caballos y siete sin, contra siete defensas, ocho batallas por cruce: ninguna les ganó a todas.
+**Cómo era antes.** Hasta las unidades, el lancero peleaba a pie y podía montar con un caballo prestado, con el 60 % de la vida y los golpes de un jinete. Así terminan las batallas que ya habían empezado, y así siguen la práctica y los duelos, con el lancero a pie.
 
 ### De dónde sale
 
 - En el ejército de Artigas la infantería, "en distancias largas", se movía "por lo general" montada, y los criollos preferían la caballería. En India Muerta, el 19 de noviembre de 1816, formó en el centro con cuatro divisiones de infantería montada, algo menos de mil hombres [5].
 - En Vilcapugio, el 1 de octubre de 1813, los dragones patriotas pelearon en malas mulas o caballos reventados, dos de cada tres con fusil o carabina. José María Paz contó que no sabían muy bien cómo cargar [6].
 
-**Dudas.** Que un lancero valga la mitad que un jinete, y los costos, son decisiones del juego.
+**Dudas.** Cuánto vale un lancero al lado de un jinete, y los costos, son decisiones del juego.
 
 ## Para otras vueltas
 

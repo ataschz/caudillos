@@ -17,7 +17,7 @@ No se ataca a los de tu facción ni a quien recién empieza.
 ### Cómo mandar un ataque
 
 1. Tocá el lugar en el mapa y elegí **Atacar**. {ir mapa}
-2. Elegí cuántos van y si va tu caudillo. No hay tope de soldados.
+2. Elegí cuántos van de cada [clase](unidades) y si va tu caudillo. No hay tope de soldados.
 3. Mirá qué comida y qué mulas pide: está en [Provisiones](provisiones).
 4. Decidí si vas a dirigir la batalla o si se resuelve sola.
 
@@ -30,7 +30,7 @@ No se ataca a los de tu facción ni a quien recién empieza.
 
 | Qué                                    | Cuánto                                            |
 | -------------------------------------- | ------------------------------------------------- |
-| Botín que carga cada uno a pie         | {regla(11, lancero)}                              |
+| Botín que carga un lancero o fusilero  | {regla(11, lancero)}                              |
 | Botín que carga cada jinete            | {regla(11, jinete)}                               |
 | Para entrar a dirigir, desde que llega | {codigo(servidor/mundo, WAIT) \| ms fijos}        |
 | Una batalla dirigida dura, como mucho  | {codigo(servidor/mundo, FIGHT_LIMIT) \| ms fijos} |

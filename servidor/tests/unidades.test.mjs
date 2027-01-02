@@ -360,11 +360,11 @@ test("A battle that had begun goes on with its rules", async (t) => {
     return data.fight.setup;
   };
   const now = await enter();
-  assert.equal(Math.floor(now[0] / 640) % 2, 1);
+  assert.equal(Math.floor(now[0] / 1280) % 2, 1);
   assert.deepEqual(now.slice(53, 55), [3, 5]);
   await edit("UPDATE battle SET trip=json_remove(trip,'$.era')");
   const old = await enter();
-  assert.equal(old[0], now[0] - 640);
+  assert.equal(old[0], now[0] - 1280);
 });
 
 test("An army with units adds up, and keeps everybody", () => {

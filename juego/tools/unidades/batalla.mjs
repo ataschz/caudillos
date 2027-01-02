@@ -12,8 +12,14 @@ const bodies = (setup) =>
     0,
   );
 
-/** Plays it to the end. The rules are those of the given engine. */
-export function play(module, setup) {
+/** Somebody orders the common foot of a side to close ranks, and they stay so. */
+function close(w, side) {
+  for (let i = 32; i < w[0]; i += 24)
+    if (w[i] === 3 && w[i + 1] === side && w[i + 11] === 0) w[i + 13] = 7;
+}
+/** Plays it to the end. The rules are those of the given engine. `closed` is the
+ * side that fights with its ranks closed, if any does. */
+export function play(module, setup, closed = -1) {
   const engine = new WebAssembly.Instance(module).exports;
   const more = engine.rule(26, bodies(setup), 0, 0, 0, 0);
   const world = more ? 11498 + 36 * more : 8192,
@@ -29,6 +35,7 @@ export function play(module, setup) {
   let w = new Float64Array(engine.memory.buffer, ptr, world);
   let steps = 0;
   while (!w[2] && steps < 9700) {
+    if (closed >= 0) close(w, closed);
     engine.advance(ptr, world, desk, aux, ways, size, 0.05);
     steps++;
   }
@@ -56,10 +63,10 @@ if (parentPort) {
       engines.set(path, new WebAssembly.Module(readFileSync(path)));
     return engines.get(path);
   };
-  parentPort.on("message", ({ id, setup, engine }) => {
+  parentPort.on("message", ({ id, setup, closed, engine }) => {
     parentPort.postMessage({
       id,
-      ...play(module(engine ?? workerData.engine), setup),
+      ...play(module(engine ?? workerData.engine), setup, closed),
     });
   });
 }

@@ -29,6 +29,7 @@ Cada obra pide que la comandancia esté en cierto nivel, y algunas abren cosas a
     - [Cuartel](tropa)
       - {Pide cuartel regla(10, fusilero)}: [fusileros](arbol-tropas)
       - {Pide cuartel regla(10, jinete)}: [jinetes](arbol-tropas)
+      - La [unidad de tu tierra](unidades) pide más nivel que los comunes
     - [Mangrullo](mapa)
     - [Mercado](mercado)
       - {Pide mercado codigo(reglas/negocios, STEP)}: el primer [negocio](negocios)

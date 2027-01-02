@@ -8,7 +8,9 @@ buscar: lancero, fusilero, jinete, entrenar, reclutar, cuartel, licenciar, espec
 
 ## Qué es
 
-Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Hay {fijo tres}: **lanceros**, **fusileros** y **jinetes**. Cada uno le gana a otro: está en el [árbol de tropas](arbol-tropas).
+Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Hay {fijo tres} familias: **lanceros**, **fusileros** y **jinetes**. Cada una le gana a otra: está en el [árbol de tropas](arbol-tropas).
+
+Acá están los comunes, que son tropa de línea. También hay [milicia](unidades), más barata, y una [unidad propia de cada tierra](unidades).
 
 ## Cómo hago
 
@@ -31,6 +33,8 @@ Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Ha
 
 ## Números
 
+Cerca del puerto. Lejos, el [precio cambia](unidades):
+
 | Soldado  | Cuesta                         | Pide                               | Tarda                               |
 | -------- | ------------------------------ | ---------------------------------- | ----------------------------------- |
 | Lancero  | {precio(lancero)}              | {pide cuartel regla(10, lancero)}  | {regla(9, lancero, 1) \| segundos}  |
@@ -45,10 +49,10 @@ Cada nivel del cuartel acorta la espera un {(1 - regla(9, lancero, 6) / regla(9,
 | Fusilero | {regla(7, fusilero)} | {regla(87, fusilero)}       | {regla(11, fusilero)} | {10 * regla(12, fusilero) \| segundos} |
 | Jinete   | {regla(7, jinete)}   | {regla(87, jinete)}         | {regla(11, jinete)}   | {10 * regla(12, jinete) \| segundos}   |
 
-Un ejército va al paso del más lento. Por camino se tarda menos.
+Un ejército va al paso del más lento. Por camino se tarda menos. El caballo del lancero viene con él: no sale de tu establo.
 
 ## Palabras
 
-- **Lancero:** soldado de a pie con lanza.
+- **Lancero:** soldado de a caballo con lanza larga. El que pelea a pie con una lanza es un [vecino](vecinos).
 - **Fusilero:** soldado de a pie con fusil, que tira de lejos y tarda en cargar.
 - **Licenciar:** mandar a un soldado de vuelta a su casa. Sale de la tropa y es vecino otra vez.

@@ -149,26 +149,26 @@ const SEALS = [
 export const sealOf = (kind) => (isUnit(kind) ? SEALS[kind - NAMED] : "");
 /** Battles with the units of each land add this to their ground. In them every
  * lancer but the neighbours rides, as in `reformed` of the rules. */
-const REFORMED = 640;
+const REFORMED = 1280;
 export const reformed = (w) =>
   w[31] === -1 && Math.floor((w[28] - 1) / REFORMED) % 2 === 1;
 /** How a battle writes the n of a unit in slot 11 of a soldier. */
 export const inField = (mark) => (mark <= -11 ? NAMED - 11 - mark : 0);
 
-/** Whom each one beats and whom it loses to. The same as in `against` and
- * `suffers` of the rules. */
+/** Whom each one beats and whom it loses to, as `contras` of the harness measures
+ * it: see docs/unidades.md. */
 const CARDS = [
   {
-    prey: "Cuida tu pueblo: en su casa pelea con más ganas.",
-    bane: "Pierde con cualquier tropa de línea en campo abierto.",
+    prey: "Cuida tu pueblo: en su casa pelea con más ganas. Frena a los jinetes.",
+    bane: "Pierde con los lanceros y los fusileros de línea en campo abierto.",
   },
   {
     prey: "Cuida tu pueblo: en su casa pelea con más ganas.",
     bane: "Pierde con cualquier tropa de línea en campo abierto.",
   },
   {
-    prey: "Cuida tu pueblo y no te pide caballos.",
-    bane: "Pierde con cualquier tropa de línea en campo abierto.",
+    prey: "Cuida tu pueblo y no te pide caballos. Alcanza a los fusileros sueltos.",
+    bane: "Pierde con los lanceros y los jinetes de línea en campo abierto.",
   },
   {
     prey: "Le gana a la caballería ligera: malones, montoneros, gauchos y milicia a caballo.",
@@ -176,31 +176,31 @@ const CARDS = [
   },
   {
     prey: "Les gana a los fusileros sueltos en campo abierto.",
-    bane: "Pierde si lo esperan en fila cerrada, en el monte, en una loma o detrás de una zanja.",
+    bane: "Pierde con los lanceros y con quien lo espera en fila cerrada. Detrás de una zanja, en el monte o en una loma también lo frenan.",
   },
   {
     prey: "Les gana a los jinetes en terreno difícil: monte, lomas y zanja.",
-    bane: "Pierde con los fusileros en fila cerrada.",
+    bane: "Pierde con los fusileros.",
   },
   {
     prey: "Les gana a los montoneros y a toda la caballería ligera. Viaja casi como un jinete.",
-    bane: "No cierra filas: pierde de frente con los fusileros formados.",
+    bane: "No cierra filas: pierde con los jinetes de línea, y no le saca ventaja a quien lo espera en fila cerrada.",
   },
   {
-    prey: "Le gana a la caballería que le viene de frente.",
-    bane: "Pierde si lo atacan por la espalda.",
+    prey: "Aguanta de frente a los jinetes, que a un fusilero común lo pasan por arriba.",
+    bane: "Pierde si lo atacan por la espalda, y con los montoneros y los granaderos.",
   },
   {
-    prey: "Le gana a la milicia y a los vecinos con lanza. El primer golpe pega más.",
+    prey: "Les gana a los jinetes, a la milicia y a los vecinos con lanza. El primer golpe pega más.",
     bane: "Pierde con los fusileros de línea.",
   },
   {
     prey: "Les gana a los fusileros que no cerraron filas. Su carga es la más dura.",
-    bane: "Pierde con los fusileros en fila cerrada, y carga peor en el monte.",
+    bane: "Pierde con los lanceros y con los fusileros en fila cerrada. Carga peor en el monte.",
   },
   {
-    prey: "Gana en el monte contra todos.",
-    bane: "En campo abierto pierde con la tropa de línea.",
+    prey: "En el monte les gana a los fusileros y no les cede a los jinetes de línea.",
+    bane: "Pierde con los lanceros y, en campo abierto, con los jinetes de línea.",
   },
 ];
 /** What the doctrine of each faction does, in the same order as the factions. */
@@ -307,10 +307,7 @@ export function units(on) {
     const { rule } = on;
     return [
       isMilitia(rule, k)
-        ? `No cobra sueldo. Si cae en batalla, la mitad se junta otra vez en ${span((rule(681) * 3600) / on.pace())}.`.replace(
-            "la mitad",
-            `el ${part(rule(680, 1, on.faction()))}`,
-          )
+        ? `No cobra sueldo. Si cae en batalla, el ${part(rule(680, 1, on.faction()))} se junta otra vez en ${plural(Math.ceil(rule(681) / on.pace()), "hora", "horas")}.`
         : "Cobra sueldo, como toda la línea.",
       rule(676, k)
         ? "Usa un caballo del pueblo."

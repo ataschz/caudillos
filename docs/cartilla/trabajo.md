@@ -33,6 +33,7 @@ A todos se les paga en oro, también a los soldados. Los vecinos, a su vez, gast
 | Conchabado              | {regla(87, 1)}                 |
 | Lancero o fusilero      | {regla(87, lancero)}           |
 | Jinete                  | {regla(87, jinete)}            |
+| [Milicia](unidades)     | {regla(685, 20) \| cuantos}    |
 | Los que sirven un cañón | {regla(87, canon)} entre todos |
 
 | Qué                                      | Cuánto                                     |

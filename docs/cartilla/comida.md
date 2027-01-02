@@ -24,7 +24,7 @@ Todos comen: los vecinos, los soldados y, si no hay pasto, los animales. Cuando 
 | ------------------------------- | ------------------------ |
 | Un vecino                       | {regla(88)} de alimento  |
 | Un chico                        | {regla(88) * regla(131)} |
-| Lancero o fusilero              | {regla(7, lancero)}      |
+| Lancero o fusilero, o milicia   | {regla(7, lancero)}      |
 | Jinete                          | {regla(7, jinete)}       |
 | Un cañón, con quienes lo sirven | {regla(7, canon)}        |
 

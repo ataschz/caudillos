@@ -3,12 +3,14 @@ titulo: Árbol de tropas
 grupo: arboles
 orden: 20
 resumen: Qué soldados hay, qué pide cada uno y quién le gana a quién.
-buscar: soldados, ejército, lancero, fusilero, jinete, cañón, triángulo, requisitos
+buscar: soldados, ejército, lancero, fusilero, jinete, cañón, triángulo, requisitos, milicia, blandengues, montoneros, granaderos, gauchos
 ---
 
 ## Qué es
 
 Hay {fijo tres} familias y ninguna le gana a todas: el **lancero** frena al jinete, el **jinete** alcanza al fusilero y el **fusilero** voltea al lancero de lejos. Lo demás sale de ahí.
+
+Cada familia viene en **línea** y en [milicia](unidades), y cada tierra suma una [unidad propia](unidades) de una de esas familias.
 
 ## Cómo hago
 
@@ -24,12 +26,26 @@ Hay {fijo tres} familias y ninguna le gana a todas: el **lancero** frena al jine
 
 - {Pide cuartel regla(10, lancero)}
   - [Lancero](tropa): le gana al jinete
-    - [Lancero montado](montar): pide caballos del establo
     - Se especializa en [fusilero o jinete](tropa)
+  - [Milicia con lanza y con fusil](unidades): barata, para cuidar tu pueblo
   - {Pide cuartel regla(10, fusilero)}
     - [Fusilero](tropa): le gana al lancero
+      - [Viaja a caballo](montar) si le prestás uno del establo
   - {Pide cuartel regla(10, jinete)}
     - [Jinete](tropa): le gana al fusilero. Usa un caballo del [establo](establo)
+    - [Milicia a caballo](unidades): trae el suyo
+  - {Pide cuartel regla(675, 25)}
+    - [Lanceros correntinos](unidades), en Corrientes
+    - [Llaneros](unidades), en La Rioja y Catamarca
+  - {Pide cuartel regla(675, 24)}
+    - [Montoneros](unidades), en Santa Fe y Entre Ríos
+    - [Infantes montados](unidades), en la Banda Oriental
+    - [Cazadores](unidades), en Córdoba, Santiago del Estero y San Luis
+    - [Gauchos de Güemes](unidades), en Salta y Tucumán
+  - {Pide cuartel regla(675, 23)}
+    - [Blandengues](unidades), en Buenos Aires
+  - {Pide cuartel regla(675, 29)}
+    - [Granaderos a caballo](unidades), en Mendoza y San Juan
 - {Pide herreria 1}
   - [Vecinos con lanza](vecinos): defienden su pueblo y nada más
 - {Pide parque 1}

@@ -25,7 +25,7 @@ Y **cada facción tiene una manera de pelear**, que vale para toda su tropa.
 1. Abrí el cuartel. {ir cuartel}
 2. Buscá la ficha que dice «De esta tierra».
 3. Mirá a quién le gana y con quién pierde antes de gastar.
-4. Elegí cuántos y tocá «Entrenar».
+4. Elegí cuántos y tocá «Reclutar».
 
 ### Cómo elegir quiénes van a una salida
 
@@ -51,31 +51,31 @@ Lo que cuesta cada uno cerca del puerto, sin contar la facción:
 
 | Unidad               | Dónde                                   | Alimento                                    | Madera                                    | Oro                                    | Cueros                                    | Cuartel          |
 | -------------------- | --------------------------------------- | ------------------------------------------- | ----------------------------------------- | -------------------------------------- | ----------------------------------------- | ---------------- |
-| Milicia con lanza    | En todas                                | {regla(673, 20, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 20, madera, 2, 0 - 1, 0 - 1)} | {regla(673, 20, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 20, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 20)} |
-| Milicia con fusil    | En todas                                | {regla(673, 21, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 21, madera, 2, 0 - 1, 0 - 1)} | {regla(673, 21, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 21, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 21)} |
-| Milicia a caballo    | En todas                                | {regla(673, 22, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 22, madera, 2, 0 - 1, 0 - 1)} | {regla(673, 22, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 22, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 22)} |
+| Milicia con lanza    | En todas                                | {regla(673, 20, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 20, oro, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(675, 20)} |
+| Milicia con fusil    | En todas                                | {regla(673, 21, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 21, madera, 2, 0 - 1, 0 - 1)} | nada                                   | nada                                      | {regla(675, 21)} |
+| Milicia a caballo    | En todas                                | {regla(673, 22, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 22, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 22, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 22)} |
 | Blandengues          | Buenos Aires                            | {regla(673, 23, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 23, madera, 2, 0 - 1, 0 - 1)} | {regla(673, 23, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 23, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 23)} |
-| Montoneros           | Santa Fe y Entre Ríos                   | {regla(673, 24, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 24, madera, 2, 0 - 1, 0 - 1)} | {regla(673, 24, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 24, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 24)} |
-| Lanceros correntinos | Corrientes                              | {regla(673, 25, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 25, madera, 2, 0 - 1, 0 - 1)} | {regla(673, 25, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 25, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 25)} |
-| Infantes montados    | Banda Oriental                          | {regla(673, 26, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 26, madera, 2, 0 - 1, 0 - 1)} | {regla(673, 26, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 26, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 26)} |
-| Cazadores            | Córdoba, Santiago del Estero y San Luis | {regla(673, 27, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 27, madera, 2, 0 - 1, 0 - 1)} | {regla(673, 27, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 27, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 27)} |
-| Llaneros             | La Rioja y Catamarca                    | {regla(673, 28, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 28, madera, 2, 0 - 1, 0 - 1)} | {regla(673, 28, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 28, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 28)} |
-| Granaderos a caballo | Mendoza y San Juan                      | {regla(673, 29, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 29, madera, 2, 0 - 1, 0 - 1)} | {regla(673, 29, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 29, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 29)} |
-| Gauchos de Güemes    | Salta y Tucumán                         | {regla(673, 30, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 30, madera, 2, 0 - 1, 0 - 1)} | {regla(673, 30, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 30, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 30)} |
+| Montoneros           | Santa Fe y Entre Ríos                   | {regla(673, 24, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 24, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 24, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 24)} |
+| Lanceros correntinos | Corrientes                              | {regla(673, 25, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 25, oro, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(675, 25)} |
+| Infantes montados    | Banda Oriental                          | {regla(673, 26, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 26, madera, 2, 0 - 1, 0 - 1)} | {regla(673, 26, oro, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(675, 26)} |
+| Cazadores            | Córdoba, Santiago del Estero y San Luis | {regla(673, 27, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 27, madera, 2, 0 - 1, 0 - 1)} | nada                                   | nada                                      | {regla(675, 27)} |
+| Llaneros             | La Rioja y Catamarca                    | {regla(673, 28, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 28, oro, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(675, 28)} |
+| Granaderos a caballo | Mendoza y San Juan                      | {regla(673, 29, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 29, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 29, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 29)} |
+| Gauchos de Güemes    | Salta y Tucumán                         | {regla(673, 30, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 30, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 30, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 30)} |
 
 A quién le gana y con quién pierde cada una:
 
-| Unidad               | Le gana a                                        | Pierde con                                                                        |
-| -------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------- |
-| Milicia              | Nadie en especial. Rinde en su casa              | La tropa de línea en campo abierto                                                |
-| Blandengues          | Malones, montoneros, gauchos y milicia a caballo | Lanceros y fusileros en fila cerrada                                              |
-| Montoneros           | Fusileros sueltos en campo abierto               | El que los espera en fila cerrada, en el monte, en una loma o detrás de una zanja |
-| Lanceros correntinos | Jinetes en el monte, en las lomas y en la zanja  | Fusileros en fila cerrada                                                         |
-| Infantes montados    | Montoneros y caballería ligera                   | Fusileros en fila cerrada                                                         |
-| Cazadores            | La caballería que viene de frente                | El que los ataca por la espalda                                                   |
-| Llaneros             | Milicia y vecinos con lanza                      | Fusileros de línea                                                                |
-| Granaderos a caballo | Fusileros que no cerraron filas                  | Fusileros en fila cerrada                                                         |
-| Gauchos de Güemes    | Todos, en el monte                               | La tropa de línea en campo abierto                                                |
+| Unidad               | Le gana a                                               | Pierde con                                                                              |
+| -------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Milicia              | Sigue el triángulo y rinde en su pueblo                 | La tropa de línea en campo abierto                                                      |
+| Blandengues          | Malones, montoneros, gauchos y milicia a caballo        | Lanceros, y fusileros en fila cerrada                                                   |
+| Montoneros           | Fusileros sueltos en campo abierto                      | Lanceros, y quien los espera en fila cerrada. El monte, las lomas y la zanja los frenan |
+| Lanceros correntinos | Jinetes, más en el monte, en las lomas y en la zanja    | Fusileros                                                                               |
+| Infantes montados    | Montoneros, gauchos y milicia a caballo                 | Jinetes de línea. No le sacan ventaja a quien cierra filas                              |
+| Cazadores            | Aguantan de frente a los jinetes                        | Montoneros, granaderos y quien los ataca por la espalda                                 |
+| Llaneros             | Jinetes, milicia y vecinos con lanza                    | Fusileros                                                                               |
+| Granaderos a caballo | Fusileros que no cerraron filas                         | Lanceros, y fusileros en fila cerrada                                                   |
+| Gauchos de Güemes    | Fusileros en el monte, y ahí no les ceden a los jinetes | Lanceros y, en campo abierto, jinetes de línea                                          |
 
 La manera de pelear de cada facción:
 
@@ -106,4 +106,4 @@ La manera de pelear de cada facción:
 
 ## De dónde sale
 
-La diferencia entre milicia y línea es de las más firmes de la época: en 1817 Mendoza tenía 163 hombres de línea y 3.482 milicianos. También que el lancero iba a caballo, y que las armas de fuego eran más caras lejos del puerto. Las unidades de cada tierra existieron. A cuánto le gana cada una, cuánto cuesta y cuántos se vuelven a juntar lo decidió el juego, probando miles de batallas para que ninguna les gane a todas.
+La diferencia entre milicia y línea es de las más firmes de la época: en 1817 Mendoza tenía unos pocos cientos de hombres de línea y miles de milicianos. También que el lancero iba a caballo, y que las armas de fuego eran más caras lejos del puerto. Las unidades de cada tierra existieron. A cuánto le gana cada una, cuánto cuesta y cuántos se vuelven a juntar lo decidió el juego, probando miles de batallas para que ninguna les gane a todas.

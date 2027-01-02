@@ -851,7 +851,7 @@ interface Saved {
   riders: number;
 }
 /** What the ground of a battle says since there are units. See niebla.blood. */
-const NEW_ERA = 640;
+const NEW_ERA = 1280;
 /** An order that asks only for common soldiers. */
 const NO_UNITS = new Array(ARMY - FIRST_UNIT).fill(0);
 const RIFLE = 3;
