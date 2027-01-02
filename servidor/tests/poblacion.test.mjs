@@ -497,9 +497,12 @@ test("It does not matter how many times somebody looks", async (t) => {
   for (const n of [3, 4]) {
     assert.equal(rule(397, ...pair[0], n), rule(397, ...pair[1], n));
   }
-  const { ask, edit } = await open(
+  // One each, because the second of somebody is less loyal.
+  const { ask, edit, look } = await open(
     t,
-    pair.map(([x, y], i) => row(i + 1, 0, { ...same, x, y }))
+    pair.map(([x, y], i) => row(i + 1, i, { ...same, x, y })),
+    1,
+    [2, 2]
   );
   await edit(
     settle(usual(120, 150), "id<3"),
@@ -520,7 +523,8 @@ test("It does not matter how many times somebody looks", async (t) => {
     );
     await touch();
   }
-  const [busy, quiet] = await touch();
+  const [busy] = await touch();
+  const [quiet] = (await look(1)).towns;
   for (const [r, amount] of busy.gives.entries()) {
     assert.ok(Math.abs(amount - quiet.gives[r]) < 1e-6);
   }
