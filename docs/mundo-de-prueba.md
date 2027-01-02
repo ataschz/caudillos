@@ -188,13 +188,14 @@ node simulacion/dedicado.mjs --ver hoy,revision
 Mide la economía sola: si un cambio hace el juego más fácil o más difícil. Pone a unos
 caudillos nuevos que entran 12 o 5 veces por día, no faltan nunca y construyen todo lo que
 se puede, en las mismas provincias que la gente de la copia. Dice qué día se quedan sin nada
-para hacer, cuándo llegan a la mitad y cuánto da su pueblo por hora.
+para hacer, cuándo llegan a la mitad, cuánto da su pueblo por hora y cuántas obras mayores
+llevan hechas. «Todo» son los diez niveles de siempre: las mayores no entran en la temporada.
 
 La gente de la copia que sigue jugando está, porque lo que le toca a una provincia puede
 depender de cuántos viven ahí, pero no hace nada y nadie ataca a nadie. Por eso terminan
 antes que una persona: sirve la diferencia entre dos códigos, no el día exacto. `--codigo`
 corre con el código de cualquier commit, `--revision` arranca la revisión con la copia y
-`--solos` les quita los géneros de otras regiones; la misma copia, los mismos caudillos y las mismas
+`--solos` les quita los géneros de otras regiones y las obras mayores; la misma copia, los mismos caudillos y las mismas
 horas.
 
 ## El ensayo del día del cambio
