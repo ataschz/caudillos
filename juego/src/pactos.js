@@ -8,6 +8,11 @@ const POSTA = 16,
   RIDER = 6;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const percent = (share) => `${Math.round(share * 100)} %`;
+/** When somebody begins to pay, if it is not yet. */
+const begins = (espera, pago) =>
+  espera
+    ? `, desde que termine ${pago ? "tu" : "su"} protección de bienvenida`
+    : "";
 const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Who broke a pact by attacking, and how many times, in words. */
@@ -129,6 +134,7 @@ export function diplomacy(on) {
       )
       .join("")}</fieldset>
       ${n ? "<p>Se descuenta cada hora, solo de lo que te sobra después de comer y pagar sueldos. Nada obliga al otro a defenderte: vale su palabra. Si cae un pueblo tuyo, el tributo termina.</p>" : ""}
+      ${n && on.state.shield > on.now() ? '<p class="why">Empezás a pagar cuando termine tu protección de bienvenida.</p>' : ""}
       <p>Mientras dure no se atacan, no se saquean ni se espían. Tiene ${on.rule(531, 1)} horas para contestar.</p>
       ${stop ? `<p class="why">${stop}</p>` : ""}
       <button class="go" data-bond="mandar" data-user="${safe(user)}" data-parte="${n}" ${stop ? "disabled" : ""}>Mandar el chasqui <small>${seconds ? `llega en ${on.span(seconds)}` : ""}</small></button>
@@ -137,27 +143,27 @@ export function diplomacy(on) {
   const answers = (id) =>
     `${button("aceptar", "Aceptar el pacto", { kind: "go", id })}${button("rechazar", "Rechazar", { id })}`;
   /** What somebody who proposed one gives. */
-  const terms = (share) =>
+  const terms = (share, espera) =>
     share
-      ? `Te paga el ${percent(share)} de lo que produce a cambio de que lo protejas.`
+      ? `Te paga el ${percent(share)} de lo que produce${begins(espera)}, a cambio de que lo protejas.`
       : "No se atacan, no se saquean ni se espían.";
   const received = (p) =>
     `<section class="alarm event pact">${on.icon}<div><h3>${safe(p.user)} te ${p.parte ? "pide protección" : "propone un pacto"}</h3>
-      <small>${on.side(p.faction)}. ${terms(p.parte)} Vence en ${clockTag(p.until)}</small>${brand(p.user)}
+      <small>${on.side(p.faction)}. ${terms(p.parte, p.espera)} Vence en ${clockTag(p.until)}</small>${brand(p.user)}
       ${answers(p.id)}</div></section>`;
 
   // While it lasts --------------------------------------------------------------
   function tribute({ tributo, user }) {
     if (!tributo) return "";
-    const { dio, pago, parte } = tributo;
-    return `<p>${pago ? `Le pagás el ${percent(parte)} de tu producción para que te proteja.` : `Te paga el ${percent(parte)} de su producción. Prometiste protegerlo.`}${sum(dio) ? ` Hasta ahora ${pago ? "le diste" : "te dio"}:` : ""}</p>${on.loot(dio)}${!pago ? `<p class="why">Si cae un pueblo de ${safe(user)}, deja de pagarte.</p>` : ""}`;
+    const { dio, espera, pago, parte } = tributo;
+    return `<p>${pago ? `Le pagás el ${percent(parte)} de tu producción${begins(espera, pago)}, para que te proteja.` : `Te paga el ${percent(parte)} de su producción${begins(espera)}. Prometiste protegerlo.`}${sum(dio) ? ` Hasta ahora ${pago ? "le diste" : "te dio"}:` : ""}</p>${on.loot(dio)}${!pago ? `<p class="why">Si cae un pueblo de ${safe(user)}, deja de pagarte. Entre todos tus tributos recibís por día, como mucho, lo que producís en ${on.rule(537, 1, 24)} horas.</p>` : `<p class="why">Entre todos tus tributos nunca se te va más del ${percent(on.rule(534))} de lo que producís.</p>`}`;
   }
   /** How to end it with a word. */
   function farewell(p) {
     if (p.denunciado)
       return `<p class="why">Un chasqui lleva tu denuncia. El pacto termina cuando llega.</p>`;
     return on.draft.denuncia === p.user
-      ? `<div class="recall"><p>Un chasqui le lleva la denuncia y el pacto termina cuando llega. ${safe(p.user)} se entera antes de que puedas atacar. Los soldados que se prestaron vuelven a casa.</p>${button("denunciar", "Sí, terminar el pacto", { kind: "go", user: safe(p.user) })}${button("no", "Dejarlo como está")}</div>`
+      ? `<div class="recall"><p>${on.places(p.user).length ? `Un chasqui le lleva la denuncia y el pacto termina cuando llega. ${safe(p.user)} se entera antes de que puedas atacar.` : `No sabés dónde queda ningún pueblo de ${safe(p.user)}. La noticia le llega por otros y el pacto termina ahora.`} Los soldados que se prestaron vuelven a casa.</p>${button("denunciar", "Sí, terminar el pacto", { kind: "go", user: safe(p.user) })}${button("no", "Dejarlo como está")}</div>`
       : button("denuncia", "Terminar el pacto", { user: safe(p.user) });
   }
   /** One of them in the panel, with the way to their nearest town. */
@@ -271,7 +277,7 @@ export function diplomacy(on) {
       points([
         [
           "Avisando",
-          "Un chasqui lleva la denuncia y termina cuando llega. El otro se entera antes de que puedas hacer nada.",
+          "Un chasqui lleva la denuncia y termina cuando llega. El otro se entera antes de que puedas hacer nada. Si no conocés ningún pueblo suyo, termina en el momento.",
         ],
         [
           "Traicionando",
@@ -326,7 +332,13 @@ export function diplomacy(on) {
     if (what === "rechazar")
       return order("rechazar", { id: Number(id) }, "Le dijiste que no.");
     if (what === "denunciar")
-      return order("denunciar", { user }, "Salió un chasqui con la denuncia.");
+      return order(
+        "denunciar",
+        { user },
+        on.places(user).length
+          ? "Salió un chasqui con la denuncia."
+          : "El pacto terminó.",
+      );
     if (what === "mandar") {
       const way = route(on.state, on.places(user));
       return order(
@@ -376,23 +388,23 @@ export function diplomacy(on) {
   const TALES = {
     caida: (user, r) =>
       r.pago
-        ? `Cayó un lugar tuyo y ${user} no lo evitó. El tributo terminó. El pacto sigue.`
-        : "Cayó un lugar suyo mientras lo protegías. El tributo terminó. El pacto sigue.",
+        ? `Cayó un pueblo tuyo y ${user} no lo evitó. El tributo terminó. El pacto sigue.`
+        : "Cayó un pueblo suyo mientras lo protegías. El tributo terminó. El pacto sigue.",
     denuncia: () =>
       "Desde ahora se pueden atacar. Los soldados que se prestaron vuelven a casa.",
     firmado: (_, r) =>
       `${
         r.parte
           ? r.pago
-            ? `Le pagás el ${percent(r.parte)} de tu producción, cada hora. `
-            : `Te paga el ${percent(r.parte)} de su producción, cada hora. `
+            ? `Le pagás el ${percent(r.parte)} de tu producción, cada hora${begins(r.espera, true)}. `
+            : `Te paga el ${percent(r.parte)} de su producción, cada hora${begins(r.espera)}. `
           : ""
       }No se atacan, no se saquean ni se espían, y se pueden mandar ayuda. Lo saben solo ustedes dos.`,
     nadie: (user) =>
       `En el pueblo al que fue ya no manda ${user}. La propuesta quedó en nada.`,
     rechazo: () => `Podés volver a proponerle uno en ${on.rule(531, 2)} horas.`,
     terminado: () =>
-      "Ya recibió tu denuncia. Desde ahora se pueden atacar. Los soldados que se prestaron vuelven a casa.",
+      "Ya sabe que terminó. Desde ahora se pueden atacar. Los soldados que se prestaron vuelven a casa.",
     traicion: () =>
       "Su tropa ya salió. Los soldados que se prestaron vuelven a casa, y lo que hizo queda a la vista de todos en su ficha.",
     vencida: () => "Se venció el plazo. Le podés proponer otro cuando quieras.",
