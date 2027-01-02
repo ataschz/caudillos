@@ -1,5 +1,6 @@
 // Lays the old roads over the table of cells of reglas/country.blood: post
-// roads, fords and mountain passes of around 1829. Run it after tools/mapa.mjs.
+// roads and postas of around 1829. Run it after tools/mapa.mjs, and then
+// tools/pasos.mjs, which says where the rivers and the Andes are crossed.
 //   node tools/caminos.mjs [picture.svg]
 import { readFileSync, writeFileSync } from "node:fs";
 const COLS = 228,
@@ -57,14 +58,15 @@ const cities = {
   Copiapo: 35,
   RioGrande: 36,
 };
-// Kinds of stop: 0 posta, 1 ford or crossing, 2 mountain pass.
-const [P, F, M] = [0, 1, 2];
+// Kinds of stop: 0 posta and 2 mountain pass. Where the road crosses a river or
+// the ridge it only goes by: those are of tools/pasos.mjs.
+const [P, F, M] = [0, null, 2];
 const stops = {
   Lujan: ["Posta de Luján", P, -59.12, -34.57],
   Arrecifes: ["Posta de Arrecifes", P, -60.1, -34.06],
   CruzAlta: ["Posta de Cruz Alta", P, -61.81, -33.01],
   Fraile: ["Posta del Fraile Muerto", P, -62.69, -32.63],
-  Segundo: ["Paso del Río Segundo", F, -63.91, -31.65],
+  Segundo: ["Posta del Río Segundo", P, -63.91, -31.65],
   Yaco: ["Posta de Sinsacate", P, -64.09, -30.94],
   Portezuelo: ["Posta del Portezuelo", P, -64.0, -29.9],
   Loreto: ["Posta de Loreto", P, -64.19, -28.3],
@@ -81,7 +83,7 @@ const stops = {
   Morro: ["Posta de El Morro", P, -65.47, -33.2],
   Desaguadero: ["Vado del Desaguadero", F, -67.15, -33.4],
   Uspallata: ["Posta de Uspallata", P, -69.35, -32.6],
-  Cumbre: ["Paso de la Cumbre", M, -70.02, -32.83],
+  Cumbre: ["Paso de la Cumbre", F, -70.02, -32.83],
   Andes: ["Posta de Los Andes", P, -70.6, -32.83],
   Nicolas: ["Posta de San Nicolás", P, -60.22, -33.36],
   Rosario: ["Posta del Rosario", P, -60.68, -32.95],
@@ -100,7 +102,7 @@ const stops = {
   Durazno: ["Paso del Durazno", F, -56.52, -33.38],
   Plata: ["Cruce del Plata", F, -58.12, -34.5],
   Maldonado: ["Posta de Maldonado", P, -55.0, -34.8],
-  Teresa: ["Paso de Santa Teresa", F, -53.55, -33.95],
+  Teresa: ["Posta de Santa Teresa", P, -53.55, -33.95],
   RioPardo: ["Posta de Rio Pardo", P, -52.4, -29.99],
   Lages: ["Posta de Lages", P, -50.33, -27.8],
   Curitiba: ["Posta de Curitiba", P, -49.35, -25.43],
@@ -114,9 +116,9 @@ const stops = {
   Fertil: ["Posta del Valle Fértil", P, -67.47, -30.63],
   Chamical: ["Posta de los Llanos", P, -66.31, -30.36],
   CruzEje: ["Posta de Cruz del Eje", P, -64.8, -30.73],
-  AguaNegra: ["Paso de Agua Negra", M, -69.8, -30.2],
+  AguaNegra: ["Paso de Agua Negra", F, -69.8, -30.2],
   Belen: ["Posta de Belén", P, -67.03, -27.65],
-  SanFrancisco: ["Paso de San Francisco", M, -68.3, -26.9],
+  SanFrancisco: ["Paso de San Francisco", F, -68.3, -26.9],
   Vallenar: ["Posta del Huasco", P, -70.76, -28.57],
   Illapel: ["Posta de Illapel", P, -71.1, -31.63],
   Quillota: ["Posta de Quillota", P, -71.25, -32.83],
@@ -212,11 +214,9 @@ const lines = roads.map((text) => {
   return way;
 });
 const marked = cells.map((v, i) => v + (laid.has(i) ? ROAD : 0));
-const fords = Object.entries(stops).map(([key, [name, kind]]) => [
-  ...at(key),
-  kind,
-  name,
-]);
+const fords = Object.entries(stops).flatMap(([key, [name, kind]]) =>
+  kind === F ? [] : [[...at(key), kind, name]],
+);
 for (const [x, y, , name] of fords)
   if (!laid.has(y * COLS + x)) throw new Error(`${name} is off the road`);
 const rows = Array.from(
@@ -240,8 +240,8 @@ writeFileSync(
 const column = (k) => fords.map((f) => f[k] + "u8").join(",");
 writeFileSync(
   "../reglas/postas.blood",
-  `/// Places of the old roads where an outpost is worth the trouble: 0 posta,
-/// 1 ford or crossing, 2 mountain pass. Written by tools/caminos.mjs.
+  `/// Places of the old roads where an outpost is worth the trouble: 0 posta and 2
+/// mountain pass. The crossings are in rios.blood. Written by tools/caminos.mjs.
 namespace dominios
 
 const STOPS: u64 = ${fords.length}
@@ -266,7 +266,7 @@ writeFileSync(
   `// The old roads, written by tools/caminos.mjs. Do not edit by hand.
 /** First column and row, and a digit for each step: row * 3 + column, both from -1. */
 export const lines = ${JSON.stringify(lines.map((w) => [w[0] % COLS, Math.floor(w[0] / COLS), chain(w)]))};
-/** Column, row, kind (0 posta, 1 ford, 2 pass) and name, as in postas.blood. */
+/** Column, row, kind (0 posta, 2 mountain pass) and name, as in postas.blood. */
 export const stops = ${JSON.stringify(fords)};
 `,
 );

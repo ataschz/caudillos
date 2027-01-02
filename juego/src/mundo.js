@@ -37,7 +37,7 @@ import { bookLink, PAGE_OF } from "./ayuda.js";
 import { goods, most, swap } from "./cambio.js";
 import { boxes, listing } from "./casillas.js";
 import { banner, shield } from "./caudillo.js";
-import { pathfinder, stopAt, stops } from "./caminos.js";
+import { FEET, pathfinder, stopAt, stops, WHEELS } from "./caminos.js";
 import { Talk } from "./charla.js";
 import { civs, clamp, Game, safe, skills, unitName, wares } from "./game.js";
 import { dateOf, dayOf } from "./cronica.js";
@@ -137,7 +137,8 @@ import {
   stable,
 } from "./establo.js";
 import { reports } from "./partes.js";
-import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
+import { MANGRULLO, outposts, POSTA, PUESTO, toll as fee } from "./puestos.js";
+import { routes, strayed } from "./rutas.js";
 import { glances } from "./miradas.js";
 import { findings } from "./hallazgos.js";
 import { mineral, paused, mines } from "./minas.js";
@@ -162,6 +163,7 @@ import { defence, smithy } from "./herreria.js";
 import { inTheWay, worksAt, worksNext, worksPanel } from "./zanja.js";
 import {
   artillery,
+  CANNON,
   GUNS,
   kindOf as rankOf,
   lostGuns,
@@ -393,6 +395,7 @@ export function realm({
     planning,
     ways, // finds the way between two places
     heading = null, // the last way that was looked at, to draw it
+    trip = null, // who goes there and where from
     mired = [], // the ways on the board that a storm holds back: [time, how much]
     chart,
     state,
@@ -621,29 +624,51 @@ export function realm({
       pace()
     );
   };
-  /** Seconds that it takes to get to a place, by the best way. */
-  const travel = (kinds, x, y, hero, t = town(), pass = draft.pass) => {
+  /** Seconds that somebody takes by a way, and how much of it is mud. */
+  const lasting = ({ hero, kinds, t }, way) => {
+    const slow = mud(rule, storm(), hero ? [...kinds, RIDER] : kinds, way);
+    return { slow, seconds: way.cost * slowness(kinds, hero, t) * slow };
+  };
+  /** Seconds that it takes to get to a place, by the way that was chosen. Those
+   * who take wood or tools with them are `heavy`. */
+  const travel = (
+    kinds,
+    x,
+    y,
+    hero,
+    t = town(),
+    pass = draft.pass,
+    heavy = false,
+  ) => {
+    const carts = kinds[0] === 0 || (kinds[0] === CART && !t.troops[3]),
+      wheels = heavy || carts || kinds.some((k) => k === CART || k === CANNON);
+    trip = {
+      // Nobody stops a chasqui, and he always takes the shortest way.
+      free: kinds[0] === 6,
+      hero,
+      kinds,
+      men: carts ? 0 : sum(going(t).all.slice(0, 3)),
+      pass,
+      t,
+      // The carts of an expedition pay like any others with a load.
+      trade: carts,
+      who: wheels ? WHEELS : FEET,
+      x,
+      y,
+    };
     const way = ways(
         [t.x, t.y],
         [x, y],
-        // The carts of an expedition pay like any others with a load.
-        camp.avoided(
-          kinds[0] === 0 || (kinds[0] === CART && !t.troops[3]),
-          x,
-          y,
-          pass,
-        ),
+        trip.free ? { who: FEET } : lanes.voyage(trip),
       ),
-      slow = mud(rule, storm(), hero ? [...kinds, RIDER] : kinds, way),
-      { cost, route } = way,
-      seconds = cost * slowness(kinds, hero, t) * slow;
+      { seconds, slow } = lasting(trip, way);
     if (slow > 1) mired.push([span(seconds), slow]);
-    heading = { x, y, route, seconds, slow };
+    heading = { x, y, route: way.route, seconds, slow };
     return seconds;
   };
   /** The same for soldiers, who treat the outposts as they usually do. */
-  const march = (kinds, x, y, hero, t = town()) =>
-    travel(kinds, x, y, hero, t, usual.pass(draft));
+  const march = (kinds, x, y, hero, t = town(), heavy = false) =>
+    travel(kinds, x, y, hero, t, usual.pass(draft), heavy);
   /** Carts to somebody who offers something, also if nobody knows where. */
   const drive = (o) => {
     if (o.x !== null) return travel([0], o.x, o.y);
@@ -838,7 +863,11 @@ export function realm({
     busy = true;
     board.classList.add("busy");
     try {
-      await ask(order);
+      // Whoever goes somewhere goes by the way that is on screen.
+      const way = "paso" in order && !("ruta" in order) ? lanes.take() : null;
+      await ask(way ? { ...order, ruta: way.ruta } : order);
+      // Whoever goes to settle somewhere goes only once.
+      if (!/^(levantar|faena)$/.test(order.op)) way?.keep();
       play(order.op === "construir" ? 1 : 0);
       done?.();
       return true;
@@ -957,7 +986,43 @@ export function realm({
     side: (faction) => civs[faction]?.[0] ?? "sin facción",
     tile,
   });
+  const lanes = routes({
+    get rule() {
+      return rule;
+    },
+    get draft() {
+      return draft;
+    },
+    avoided: ({ pass, trade, x, y }, thrifty) =>
+      camp.avoided(trade, x, y, pass, thrifty),
+    barriers: (trade) => camp.barriers(trade),
+    cities: () =>
+      (country.towns ?? [])
+        .filter((o) => rule(14, o[1], o[2]))
+        .map((o) => [o[1], o[2], 0, o[5]]),
+    find: ({ t, x, y }, how) => ways([t.x, t.y], [x, y], how),
+    name: (x, y) => stopAt(x, y)?.[3] ?? nameOf(x, y),
+    /** Places of others that are on the map. */
+    neighbours: () => {
+      const mine = new Set(state.towns.map((o) => o.id));
+      return [
+        ...(country.towns ?? [])
+          .filter((o) => !mine.has(o[0]) && !rule(14, o[1], o[2]))
+          .map((o) => [o[1], o[2], o[5]]),
+        ...(country.posts ?? [])
+          .filter((p) => !state.posts.some((q) => q.id === p[0]))
+          .map((p) => [p[2], p[3], p[5]]),
+      ];
+    },
+    pace,
+    seconds: (who, way) => lasting(who, way).seconds,
+    span,
+    strangers: () => [],
+    toll: fee,
+    trip: () => trip,
+  });
   const camp = outposts({
+    lanes,
     glances: sly,
     get rule() {
       return rule;
@@ -2602,7 +2667,7 @@ export function realm({
               .flatMap((n, r) => (n ? [amountOf(r, n)] : []))
               .join(
                 ", ",
-              )}<small>${rhythm(c.every, c.at)}. Sale en ${clockTag(c.at)}</small>${last ? `<small class="why">${last}</small>` : ""}</span><button class="quiet" data-suspend="${c.id}">Cancelar</button></div>`;
+              )}<small>${rhythm(c.every, c.at)}. Sale en ${clockTag(c.at)}</small>${c.way?.via ? `<small>Pasa por ${safe(c.way.via.map(([x, y]) => stopAt(x, y)?.[3] ?? nameOf(x, y)).join(" y por "))}</small>` : ""}${last ? `<small class="why">${last}</small>` : ""}</span><button class="quiet" data-suspend="${c.id}">Cancelar</button></div>`;
           })
           .join("")}`
       : "";
@@ -3027,7 +3092,7 @@ export function realm({
     }
     // The postas, fords and passes that the map shows along the roads.
     const stop = stopAt(x, y),
-      halt = stop ? camp.stop(stop) : "";
+      halt = stop ? camp.stop(stop) + camp.detour(x, y) : "";
     if (!p)
       return head("", 0, "Fuera del territorio", "Acá no llega el virreinato.");
     if (
@@ -3047,7 +3112,9 @@ export function realm({
           ? "Tierra del Imperio. No se puede fundar, pero sus ciudades se conquistan."
           : wiped
             ? "Los bandoleros van a volver."
-            : "Territorio de las naciones indígenas. No se puede fundar.",
+            : rule(600, x, y)
+              ? "Encima de un paso no se puede fundar. Al lado, sí."
+              : "Territorio de las naciones indígenas. No se puede fundar.",
       )}${halt}${choices([lookout(x, y), ...barrier(x, y), scouting(x, y)])}`;
     const t = town();
     const crowded = country.towns.some(
@@ -3558,7 +3625,7 @@ export function realm({
           ? `Desde ${safe(m.from)}`
           : "",
       who = SOLDIERS.includes(m.kind) ? crew(m) : "";
-    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}${starving(m)}</span>${clockTag(m.arrive)}</div>${!bare && recallable(m, state.towns) ? marchOrders(m, what) : ""}</div>`;
+    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ${m.word.way ? "cambiar de camino" : `ir a ${nameOf(m.word.x, m.word.y)}`}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}${starving(m)}</span>${clockTag(m.arrive)}</div>${!bare && recallable(m, state.towns) ? marchOrders(m, what) : ""}</div>`;
   };
   /** Those who will die of hunger before they get there. */
   const starving = ({ llegan, troops }) =>
@@ -3857,7 +3924,7 @@ export function realm({
     if (!state) return;
     const kept = document.activeElement,
       name = board.contains(kept) ? kept.name : "";
-    heading = null;
+    heading = trip = null;
     // It was all seen to: the card goes away on its own.
     if (focus?.urgent && !signal(state, matters().length)) {
       focus = null;
@@ -3994,7 +4061,8 @@ export function realm({
       draft.cerca = checked;
       charted();
       return show();
-    } else if (name === "pass") draft.pass = value;
+    } else if (lanes.write(name, value)) return show();
+    else if (name === "pass") draft.pass = value;
     else if (dataset.rule) camp.write(dataset.rule, value);
     else if (name === "food" || name === "racion")
       draft[name] = Math.max(0, Math.floor(value) || 0);
@@ -4473,7 +4541,10 @@ export function realm({
           show();
           notice(order[1]);
         });
-    } else if (d.ride || d.whistle || d.pack || d.divert) {
+    } else if (d.via) {
+      lanes.drop(Number(d.via));
+      show();
+    } else if (d.ride || d.whistle || d.pack || d.divert || d.detour) {
       const order = camp.press(d, focus?.cell);
       if (order)
         send(order[0], () => {
@@ -4513,6 +4584,7 @@ export function realm({
           to: t.id,
           goods: from.goods,
           paso: draft.pass,
+          ruta: {},
         },
         () => notice(`Salieron las carretas de ${from.town.name}.`),
       );
@@ -4820,6 +4892,7 @@ export function realm({
         mounted.detail(r) ||
         folk.detail(r) ||
         parish.detail(r) ||
+        strayed(r) ||
         larder.detail(r) ||
         turmoil.detail(r) ||
         trades.detail(r) ||

@@ -1,4 +1,4 @@
-import type { Route } from "./camino";
+import { paces, type Route } from "./camino";
 import { rule } from "./motor";
 
 type Goods = [number, number, number, number, number];
@@ -122,16 +122,17 @@ export function entrance(route: Route, x: number, y: number) {
 export const within = (x: number, y: number, a: number, b: number) =>
   Math.max(Math.abs(x - a), Math.abs(y - b)) <= rule(57);
 
-/** The closest cell where they are still outside. */
-export function doorstep(x: number, y: number, a: number, b: number) {
-  const far = rule(57) + 1;
-  const [u, v] = [Math.round(x), Math.round(y)];
-  if (!within(u, v, a, b)) {
-    return [u, v] as [number, number];
+/** The last cell of a route where they were still outside. It is on the way they
+ * came by, so it is also on the same bank of a river. */
+export function doorstep(route: Route, share: number, a: number, b: number) {
+  let door: [number, number] = [Math.round(route[0]), Math.round(route[1])];
+  for (const step of paces(route)) {
+    if (step.share > share) {
+      break;
+    }
+    if (!within(...step.from, a, b)) {
+      door = step.from;
+    }
   }
-  return (
-    Math.abs(x - a) > Math.abs(y - b)
-      ? [a + Math.sign(x - a) * far, v]
-      : [u, b + Math.sign(y - b) * far]
-  ) as [number, number];
+  return door;
 }

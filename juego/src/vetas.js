@@ -162,7 +162,10 @@ export function veins(on) {
     const { kinds } = on.going(t),
       stop = verdict(v),
       hands = Math.min(most, draft.brazos),
-      price = cabins(v);
+      price = cabins(v),
+      seconds = kinds.length
+        ? on.march([...kinds, 2], v.x, v.y, false, t, true)
+        : 0;
     return `<form data-form="faena" class="army"><h3>Mandar gente desde ${safe(t.name)}</h3>
       <label>${tile("peon")}<span>Personas</span><input type="number" name="brazos" min="${rule(395, EACH_ONE)}" max="${most}" value="${draft.brazos}"><small>hasta ${most}</small></label>
       <p>Salen de tu pueblo, de 18 a 49 años. Mientras tanto comen de tu galpón y no trabajan en otra cosa.</p>
@@ -171,7 +174,7 @@ export function veins(on) {
       <h3>Para los ranchos</h3>${on.priceTag(t, price)}
       ${kinds.length ? on.passage() : ""}
       <p class="why" data-check="faena">${stop}</p>
-      <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${kinds.length ? span(on.march([...kinds, 2], v.x, v.y)) : "elegí la guardia"}</small></button></form>
+      <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${kinds.length ? span(seconds) : "elegí la guardia"}</small></button></form>
       <p>Otro caudillo puede atacarlos. Si pierde la guardia, tu gente vuelve sana y el que ganó se lleva lo que estaba listo para mandar y tiene ${hours(CLAIM)} de prioridad.</p>`;
   }
   /** A place with nobody of mine. */

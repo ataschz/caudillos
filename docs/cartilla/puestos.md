@@ -15,7 +15,7 @@ Va sobre un camino y vos decidís qué hace: **deja pasar**, **cobra peaje** o *
 ### Cómo levantar un puesto
 
 1. Necesitás la {pide comandancia regla(55, 2, 2)}.
-2. Tocá un tramo de camino por donde pase gente: un vado, un paso o cerca de una ciudad. {ir mapa}
+2. Tocá un tramo de camino por donde pase gente: cerca de un [paso](caminos) o de una ciudad. {ir mapa}
 3. Mandá los soldados con la comida, y elegí qué hace.
 
 ### Cómo no pagar peaje
@@ -41,4 +41,3 @@ Va sobre un camino y vos decidís qué hace: **deja pasar**, **cobra peaje** o *
 ## Palabras
 
 - **Peaje:** lo que cobra un puesto por dejar pasar.
-- **Vado:** el lugar donde un río se puede cruzar a pie o a caballo.
