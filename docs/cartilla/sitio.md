@@ -22,13 +22,13 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 1. Tocalo en el mapa, elegí **Atacar** y después **Sitiar**. {ir mapa}
 2. Mandá {regla(550, 0)} soldados o más, y toda la comida que puedas.
 3. Abrí **Ver el sitio**: dice cuántos faltan para cerrar el cerco.
-4. Mandales comida y refuerzos. Sin comida se van.
+4. Mandales comida y refuerzos. Comen el alimento y después el tasajo, también el que capturen. Sin nada, se van.
 5. Si querés apurarlo, asaltá. Si querés cobrar e irte, pedí la rendición.
 
 ### Cómo resistir un sitio
 
 1. Pedí ayuda desde **Ver el sitio**. A quien se la pidas puede mandarte tropa mientras dure, aunque no tenga un pacto con vos.
-2. Cuidá la comida del galpón: cuando se termina, la lealtad cae más rápido.
+2. Cuidá el alimento y el [tasajo](generos) del galpón: cuando se terminan los dos, la lealtad cae más rápido.
 3. Salí a pelear si los de afuera son menos.
 4. Ofrecé un trato: una parte de tu producción, un pago, o las {fijo dos} cosas.
 5. Si te vas, dejá dicho si tu guarnición aguanta o sale.
@@ -40,6 +40,12 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 3. Es atacar a los que acampan: si tenés un pacto con alguno no podés, y si recién empezás perdés la protección.
 4. Si el cerco está abierto, también podés [mandarle](ayuda) tropa y carretas.
 5. También podés [salir al cruce](cruce) de las carretas y los refuerzos que van al campamento, o cerrarles un [paso](pasos) tuyo.
+
+### Cómo ayudar al que sitia
+
+1. Con un [pacto](pactos), elegí **Atacar** y **Reforzar el campamento de un pactado**. Podés mandar los soldados que quieras. {ir mapa}
+2. Cuentan para el cerco, comen de ahí y pelean con ellos. Decide el dueño del campamento, y el pueblo es para él.
+3. Los hacés volver cuando quieras. Si termina el pacto, vuelven solos.
 
 ## Números
 
@@ -63,7 +69,7 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 
 | Adentro                                            | Cuánto                                                                                                     |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Sin comida, la lealtad cae                         | {regla(565, 8)} veces más rápido                                                                           |
+| Sin comida ni tasajo, la lealtad cae               | {regla(565, 8)} veces más rápido                                                                           |
 | Con tropa prestada adentro, cae                    | {1 - regla(565, 6) \| %} más lento                                                                         |
 | Con menos de {regla(550, 21)} de lealtad se van    | {regla(558, 0) \| % por hora fija} de los soldados por hora                                                |
 | Si pierden contra un asalto                        | −{regla(550, 14)} de lealtad                                                                               |

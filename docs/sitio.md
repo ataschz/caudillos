@@ -29,6 +29,8 @@ Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres nú
 | Ofertas del mercado    | Siguen                                    | Se suspenden                                     |
 | Chasquis               | Pasan                                     | El que pide ayuda pasa la mitad de las veces     |
 
+- **El tasajo es comida.** El pueblo pasa hambre cuando no le queda ni alimento ni tasajo.
+- **El oficio** del pueblo trabaja en proporción a lo que no está rodeado, y con el cerco cerrado para. Los negocios siguen.
 - **El campamento junta** la mitad del alimento que pierde el campo, y nunca más de lo que come.
 - **Las carretas de otro** que llegan a un pueblo cerrado quedan para el campamento: la comida a la comida, y el resto, con los animales y los [géneros](generos.md), al botín.
 - **El chasqui atrapado** le muestra al que sitia lo que llevaba, y hay que esperar una hora para mandar otro. Vale para un pedido de ayuda, una denuncia o la propuesta de un pacto: lo que llevaba se pierde, y las dos partes se enteran.
@@ -55,7 +57,7 @@ El dueño deja dicho qué hace su guarnición cuando no está (aguantar, o salir
 
 ### Afuera
 
-El campamento come de lo que llevó y de lo que le manden su dueño o quienes tienen pacto con él. Lo que manda otro cuenta en el tope diario de la [ayuda](auxilio.md). Sin comida se va el 10 % por hora. Se cansa: 2 % menos de fuerza cada 12 horas, hasta 20 %, y la mitad si no faltan vicios en su pueblo o si los capturó.
+El campamento come primero su alimento y después el tasajo, el que llevó y el que capturó. El tasajo que sobra vuelve como tasajo. También come de lo que le manden su dueño o quienes tienen pacto con él. Lo que manda otro cuenta en el tope diario de la [ayuda](auxilio.md). Sin comida se va el 10 % por hora. Se cansa: 2 % menos de fuerza cada 12 horas, hasta 20 %, y la mitad si no faltan vicios en su pueblo o si los capturó. La coca capturada cuenta solo donde le contaría a un pueblo.
 
 Puede asaltar cuando quiera, con todas las defensas del pueblo de siempre. Si los vence, la lealtad baja 25, sin pasar del mínimo de horas. Si pierde, los que quedan vuelven al campamento. Las armas de los caídos se recuperan en un asalto, y no en las peleas a campo abierto. Un asalto o una salida se anuncian y esperan a que alguien los dirija: hasta que empiezan, la tropa sigue en su lugar y pelea ahí si llega alguien. Cada campamento tiene una pelea por vez, y cada lado, una sola en espera. Lo que se anuncia después de que se cumplió el plazo de una sublevación no lo posterga. A una ciudad no la asalta la caballería sola.
 
@@ -68,6 +70,17 @@ Si el sitiado o un tercero vencen al campamento, el sitio termina y la lealtad s
 Solo sitian juntos quienes tienen un pacto. Quien manda la tropa deja dicho qué hace si encuentra a otro: proponerle un pacto y volverse si no quiere, proponerlo y pelear si no quiere, o pelear directamente. Espera hasta 2 horas.
 
 Lo que arreglen entre ellos es de palabra. El juego solo hace cumplir quién entra.
+
+### Reforzar el campamento de un pactado
+
+En vez de armar el suyo, quien tiene un pacto con el que sitia puede mandarle tropa (`hace: "reforzar"`). Es como la tropa prestada a un pueblo:
+
+- Sigue siendo de quien la mandó. La hace volver cuando quiere, y vuelve sola si el pacto termina o si ese campamento se va.
+- No hace falta mandar 30. No van el caudillo, los cañones, los caballos ni los auxiliares.
+- Come de la comida del campamento, y con hambre se va igual que los demás. Lo que llevó para el viaje queda para la vuelta.
+- Cuenta para cerrar el cerco, para no deshacerse por pocos y en todas las peleas, también en los asaltos. Cada uno tiene sus caídos, y sus heridos van a su pueblo.
+- No decide nada: no asalta, no negocia y no entra en el reparto. El pueblo es del dueño del campamento, que tiene que poner la guarnición con soldados propios.
+- Si después manda a sitiar por su cuenta y entre todos llegan a 30, pasa a tener su campamento.
 
 ## Negociar
 
@@ -93,13 +106,15 @@ Con la lealtad en 0 el pueblo deja de obedecer por 24 horas. Sus soldados y el c
 - **Si vencen al campamento** o se va, el pueblo vuelve a su dueño con lealtad 30.
 - **Si no,** entra el que sitia. Hace falta un obsequio (4 horas de la producción del pueblo, que tiene que salir entero de un solo pueblo suyo) y una guarnición (un soldado cada 6 vecinos, nunca menos de 15).
 - **Si sitian varios,** tienen 12 horas más para que uno ceda o para pelear.
-- **Si nadie puede entrar,** queda libre: en gris, defendido por sus vecinos con lanza (uno cada 8, entre 10 y 60). Cualquiera lo puede saquear, o tomarlo con el obsequio y la guarnición, y recibe a toda la gente que quedó. A los 14 días es una ruina.
+- **Si nadie puede entrar,** queda libre: en gris, defendido por sus vecinos con lanza (uno cada 8, entre 10 y 60). Cualquiera lo puede saquear peleando contra ellos, o tomarlo sin pelea con el obsequio y la guarnición, y recibe a toda la gente que quedó. A los 14 días es una ruina.
 
 ### Qué pasa de una mano a la otra
 
-| Queda en el pueblo                                                                                       | Se pierde                                                                                              | Se va con el que perdió                |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------- |
-| Edificios, obras mayores, negocios, afueras, lo que hay en el galpón, también los géneros, y los cañones | Obras a medio hacer, mejoras de la herrería, heridos, la capilla con su iglesia y la mitad de la gente | Los soldados, el caudillo y su partida |
+| Queda en el pueblo                                                                                                                  | Se pierde                                                                   | Se va con el que perdió                |
+| ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------- |
+| Edificios, obras mayores, la capilla con su iglesia, negocios, afueras, lo que hay en el galpón, también los géneros, y los cañones | Obras a medio hacer, mejoras de la herrería, heridos y la mitad de la gente | Los soldados, el caudillo y su partida |
+
+El tributo que alguien le pagaba al que perdió para que protegiera ese pueblo termina, también si el pueblo queda libre.
 
 Lo que llevaba la tropa que entra, también los animales y el botín, se vuelve con los que se vuelven. Si se quedan todos, queda en el pueblo.
 
@@ -113,7 +128,7 @@ Con la misma cuenta puede fundar de nuevo: elige facción, tiene la protección 
 
 ## La capital
 
-Es el pueblo que rinde entero, y ahí se reúne el Cabildo. Al principio es el primero. Si se pierde, pasa a serlo el más viejo que quede. Se puede mudar una vez cada 7 días al pueblo donde está el caudillo, si ya echó raíces y ninguno de los dos está sitiado.
+Es el pueblo que rinde entero, y ahí se reúne el Cabildo. Al principio es el primero. Si se pierde, pasa a serlo el más viejo que quede. Se puede mudar una vez cada 7 días al pueblo donde está el caudillo, si ya echó raíces y ninguno de los dos está sitiado. Hasta que se abren los sitios, el botón no aparece.
 
 ## Las ciudades históricas
 
@@ -121,13 +136,13 @@ Siguen estas mismas reglas. Son más difíciles: lealtad de base 80, un soldado 
 
 La lista `PORTS` de `reglas/sitio.blood` es la única de puertos (regla 563). Marca con 2 los tres por donde llegan los efectos de ultramar, que son metrópolis, y con 1 los otros ocho. Un puerto de ultramar está «bloqueado» cuando el capítulo de la temporada lo dice, y entonces las armas salen más caras: ver [generos.md](generos.md). Ningún sitio lo bloquea, porque las metrópolis no se sitian.
 
-Una ciudad sin dueño que se salvó de un sitio recupera 1 de lealtad por hora, hasta su base.
+Una ciudad sin dueño que se salvó de un sitio recupera 1 de lealtad por hora, hasta su base. Su milicia vuelve entera 12 horas después de la última pelea, y no mientras tenga el cerco cerrado. Si nadie la ataca, está completa. La ficha dice cuántos quedan y cuándo vuelven.
 
 A quien toma una que nadie gobernaba se le suman voluntarios, como antes. No cuenta como pueblo de más para la lealtad de los otros.
 
 ## Avisos
 
-En partes, y al celular si los tiene prendidos: cuando empieza un sitio, cuando se cierra el cerco, con la lealtad en 50 y en 25, cuando llega una oferta, en la sublevación y en la toma. A quien tiene pacto con el sitiado le llega el primero.
+En partes, y al celular si los tiene prendidos: cuando empieza un sitio, cuando se cierra el cerco, con la lealtad en 50 y en 25, cuando llega una oferta, en la sublevación y en la toma. A quien pierde un pueblo le suena siempre, también si queda libre o si era el último. A quien tiene pacto con el sitiado le llega el primero.
 
 La visión del mapa nunca se comparte. Cada uno sabe esto de un sitio:
 
@@ -195,5 +210,8 @@ Eso es un techo y no un pronóstico: la cuenta no tiene ayudas, salidas, tratos 
 - [servidor/tests/sitio-plazos.test.mjs](../servidor/tests/sitio-plazos.test.mjs): las ofertas que vencen, las cuentas suspendidas, el tributo y el final de la guerra.
 - [servidor/tests/sitio-adentro.test.mjs](../servidor/tests/sitio-adentro.test.mjs): sueldos, leña, negocios, Cabildo, vetas y malones.
 - [servidor/tests/sitio-detalles.test.mjs](../servidor/tests/sitio-detalles.test.mjs): el caudillo herido, las ciudades, lo que lleva la tropa, los asaltos y la capital.
+- [servidor/tests/sitio-comida.test.mjs](../servidor/tests/sitio-comida.test.mjs): el alimento y el tasajo de la tropa, del campamento y del pueblo.
+- [servidor/tests/sitio-refuerzo.test.mjs](../servidor/tests/sitio-refuerzo.test.mjs): la tropa que refuerza el campamento de un pactado.
+- [servidor/tests/ciudad-suelta.test.mjs](../servidor/tests/ciudad-suelta.test.mjs): la milicia de una ciudad sin dueño.
 - [servidor/tests/sitio-muralla.test.mjs](../servidor/tests/sitio-muralla.test.mjs): los cañones contra la muralla, la zanja y las brechas que esperan a que se vayan.
 - [juego/tests/sitio.test.js](../juego/tests/sitio.test.js): las pantallas.

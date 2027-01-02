@@ -30,7 +30,8 @@ A cualquiera le puede pasar, también con su último pueblo.
 ### Cómo tomar un pueblo libre
 
 1. En el mapa está en gris y dice **sin dueño**. {ir mapa}
-2. Elegí **Atacar** y **Quedarse con el pueblo**. Sus vecinos lo defienden.
+2. Elegí **Atacar** y **Quedarse con el pueblo**. Con el obsequio y la guarnición entrás sin pelear.
+3. Si vas a saquearlo, sus vecinos lo defienden.
 
 ### Cómo volver a empezar si me quedé sin ninguno
 
@@ -50,7 +51,7 @@ A cualquiera le puede pasar, también con su último pueblo.
 | Si sitiaron varios, se arreglan | En {regla(550, 8) \| horas fijos}, o queda libre                                                  |
 | Un pueblo libre queda en ruinas | A los {regla(550, 9) \| dias fijos}                                                               |
 
-**Te quedan** los edificios, los negocios, las afueras y lo que haya en el galpón, también los [géneros](generos). **No te quedan** las obras a medio hacer, las mejoras de la herrería, los heridos y la capilla.
+**Te quedan** los edificios, los negocios, las afueras y lo que haya en el galpón, también los [géneros](generos). La [capilla](iglesia) sigue en pie. **No te quedan** las obras a medio hacer, las mejoras de la herrería ni los heridos.
 
 Rinde como un pueblo de más, igual que uno [fundado](fundar). Quedarte con uno no pide comandancia.
 
