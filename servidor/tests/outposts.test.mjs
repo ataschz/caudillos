@@ -295,7 +295,7 @@ test("Whoever will not pay goes around", async (t) => {
   assert.equal(
     state.marches[0].arrive - state.marches[0].depart,
     Math.round(
-      (way(from, to, [middle]).cost * rule(12, 0, 2, 0) * 1000) / HASTE
+      (way(from, to, [middle], 2).cost * rule(12, 0, 2, 0) * 1000) / HASTE
     )
   );
   // And so does everybody when it is closed.
@@ -309,6 +309,40 @@ test("Whoever will not pay goes around", async (t) => {
     (await ask(1, { op: "estado" })).posts[0].chest,
     [0, 0, 0, 0, 0]
   );
+});
+
+test("Whoever was told to wait waits until it opens", async (t) => {
+  const { ask, post, still, wait } = await open(t);
+  const gate = (fee) => ({ faccion: fee, op: "reglas", post, resto: fee });
+  await ask(1, gate([-1, -1]));
+  const ruta = { cierre: "esperar" };
+  let state = await ask(0, send({ ruta }));
+  const [first] = state.marches;
+  state = await wait(0, (s) => s.marches[0]?.arrive !== first.arrive);
+  const [later] = state.marches;
+  assert.equal(later.kind, "comercio");
+  // They look again every hour.
+  const hour = (rule(605, 0) * 3_600_000) / HASTE;
+  assert.ok(Math.abs(later.arrive - first.arrive - hour) < 20);
+  await ask(1, gate([0, 0]));
+  state = await wait(0, still);
+  assert.deepEqual(state.reports[0].loot, [1000, 0, 0, 400, 7]);
+  assert.ok(!state.reports.some((r) => r.kind === "cerrado"));
+  assert.equal(state.reports[0].place, "Pueblo 2");
+  const { passed } = (await ask(1, { op: "estado" })).posts[0];
+  assert.ok(!passed || passed.length === 1);
+});
+
+test("Whoever was told to come back does so at once", async (t) => {
+  const { ask, post, still, wait } = await open(t);
+  await ask(1, { faccion: [-1, -1], op: "reglas", post, resto: [-1, -1] });
+  await ask(0, send({ ruta: { cierre: "volver" } }));
+  const state = await wait(0, still);
+  assert.deepEqual(
+    state.reports.map((r) => r.kind),
+    ["comercio", "cerrado"]
+  );
+  assert.equal(state.reports[0].place, "Pueblo 1");
 });
 
 test("An army can force its way through", async (t) => {

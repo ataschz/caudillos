@@ -72,6 +72,7 @@ const SAMPLES = {
   pacto: { name: "Malón ranquel" },
   parcela: { mission: 1 },
   partida: { gone: [1, 0, 0, 0] },
+  rezagados: { ill: 1, lost: 2 },
   peaje: { tolls: [{ place: "Paso" }] },
   sitio: { que: "sitiado" },
   veta: { size: 1, what: 0 },

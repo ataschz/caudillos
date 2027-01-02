@@ -43,7 +43,8 @@ function mud(to, kind) {
     )
   );
   const fords = cells.filter(
-    (c) => land(c) === land(HOME) && rule(52, ...c) === 2
+    (c, n) =>
+      n && land(c) === land(HOME) && rule(601, ...cells[n - 1], ...c) === 1
   ).length;
   return rule(485, kind, cost, under, fords);
 }
@@ -198,11 +199,16 @@ test("Sending them somewhere else does not get them out of the mud", async (t) =
   const march = async () =>
     (await ask({ op: "estado" })).marches.find((m) => m.id === id);
   await march();
-  // Another camp, also far away.
-  const goal = camp(
-    Math.max(...FAR.map((c, i) => Math.abs(c - HOME[i]))) + 1,
-    3
-  );
+  // Another camp, also far away, but not so much that they starve.
+  const most = way(HOME, FAR).cost;
+  const goal = Array.from({ length: 31 * 31 }, (_, n) => [
+    FAR[0] + (n % 31) - 15,
+    FAR[1] + Math.floor(n / 31) - 15,
+  ]).find((c) => {
+    const isOther = rule(15, ...c) > 0 && String(c) !== String(FAR);
+    const far = isOther ? way(HOME, c).cost : 0;
+    return far > most * 0.8 && far < most;
+  });
   await ask({ march: id, op: "desviar", x: goal[0], y: goal[1] });
   await edit(
     `UPDATE march SET trip=json_set(trip,'$.word.at',${Date.now()}) WHERE id=${id}`
