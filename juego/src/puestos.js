@@ -5,7 +5,7 @@ import { entrance, whereabouts } from "./caminos.js";
 import { ago } from "./niebla.js";
 import { safe } from "./game.js";
 import { rideKey } from "./encuentro.js";
-import { crammed } from "./mercado.js";
+import { crammed, fleetOf } from "./mercado.js";
 import { LOOK, SPY } from "./miradas.js";
 
 export const POSTA = 16; // place of the posta in the plan
@@ -342,7 +342,7 @@ export function outposts(on) {
       return crammed({
         carts,
         load: total(price),
-        fleet: on.rule(21, t.levels[SHOP]),
+        fleet: fleetOf(on.rule, t, t.levels[SHOP]),
         need: "hacen falta",
         fixed: true,
       });
@@ -579,7 +579,7 @@ export function outposts(on) {
       return crammed({
         carts: on.carts(t),
         load: food,
-        fleet: on.rule(21, t.levels[SHOP]),
+        fleet: fleetOf(on.rule, t, t.levels[SHOP]),
       });
     return on.short(t, [food, 0, 0, 0, 0]);
   };

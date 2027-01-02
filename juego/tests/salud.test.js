@@ -27,6 +27,7 @@ test("Cada nivel del hospital dice cuántos salva y cuánto tardan", () => {
   assert.equal(cares(rule, 0, 1), "Se salva el 15 %, en pie en 24 h");
   assert.equal(cares(rule, 10, 1), "Se salva el 35 %, en pie en 12 h");
   assert.equal(cares(rule, 10, 2), "Se salva el 35 %, en pie en 6 h");
+  assert.equal(cares(rule, 10, 1, 0.25), "Se salva el 35 %, en pie en 9 h");
   const html = panel(town(5));
   assert.match(html, /Con capilla, 40 %<\/small><\/span><b>25 %/);
   assert.match(html, /Si pierden lejos.*<b>13 %/);

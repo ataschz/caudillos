@@ -362,6 +362,7 @@ test("After Caseros nobody attacks and the end can be told", async (t) => {
     ],
   });
   await jump(END + 0.1, [
+    ["DELETE FROM puntos", []],
     ["INSERT INTO puntos VALUES ('',2,300)", []],
     ["INSERT INTO puntos VALUES ('persona-0',2,300)", []],
     ["INSERT INTO annal VALUES ('2027-01-01','batalla:sola',7)", []],

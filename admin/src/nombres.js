@@ -22,6 +22,7 @@ export const WORKS = [
 ];
 WORKS[20] = "Establo";
 WORKS[21] = "Zanja y palo a pique";
+WORKS[22] = "Oficio de la tierra";
 // The shops, by their trade, as servidor/src/censo.ts numbers them.
 for (const [n, trade] of TRADES.entries()) if (trade) WORKS[40 + n] = trade;
 export const ORDERS = {
@@ -57,6 +58,7 @@ export const ORDERS = {
   milicia: "Decidir si los vecinos salen a defender",
   negocio: "Abrir, cerrar o dejar un negocio",
   nombrar: "Poner nombre",
+  oficio: "Cerrar o abrir el oficio, o guardar tasajo",
   ofrecer: "Ofrecer en el mercado",
   parlamentar: "Parlamentar",
   partida: "Manejar la partida del caudillo",

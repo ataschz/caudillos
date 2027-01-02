@@ -90,6 +90,7 @@ import {
 } from "./plano.js";
 import { attempt, meter } from "./medidor.js";
 import {
+  fleetOf,
   amountOf,
   arranging,
   circles,
@@ -217,13 +218,13 @@ import {
 } from "./generos.js";
 import { metropolises } from "./metropolis.js";
 import {
-  CARTS as CARTWRIGHTS,
   CHANGE,
   GUNS as GUNNERS,
   MULES as MULETEERS,
   RIDERS,
   RIFLES,
   SALES,
+  HEALING,
 } from "../../reglas/metropolis.js";
 import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
@@ -592,8 +593,7 @@ export function realm({
   const planned = (t, what) => t.levels[what] + gaining(t, what);
   const offers = () => state.offers ?? [];
   /** What all the carts of a market take. */
-  const wagons = (t, level = t.levels[SHOP]) =>
-    Math.floor(rule(21, level) * (1 + helped(t, CARTWRIGHTS)));
+  const wagons = (t, level = t.levels[SHOP]) => fleetOf(rule, t, level);
   const hoard = (t) => each((r) => has(t, r));
   /** And its horses and mules after them. */
   const holding = (t) => DEALT.map((_, r) => has(t, r));
@@ -2423,7 +2423,7 @@ export function realm({
         return `Lugar para ${plural(rule(250, l), "lanza", "lanzas")}`;
       if (n === PARK)
         return `Mantiene ${plural(rule(310, l), "cañón", "cañones")}`;
-      if (n === HOSPITAL) return cares(rule, l, pace());
+      if (n === HOSPITAL) return cares(rule, l, pace(), helped(t, HEALING));
       if (n === MOAT) return worksAt(rule, l);
       if (n === CRAFT_PLACE) return region.gives(t, l);
       return l ? `Carretas para ${fmt(wagons(t, l))}` : "Sin carretas";

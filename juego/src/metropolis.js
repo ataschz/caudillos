@@ -11,6 +11,7 @@ import {
   timeOf,
   TIMES,
 } from "../../reglas/metropolis.js";
+import { bookLink } from "./ayuda.js";
 import { FIRST_WARE, WARE_FACES, WARE_NAMES } from "./generos.js";
 import { crammed } from "./mercado.js";
 
@@ -226,7 +227,7 @@ export function metropolises(on) {
   function card(city) {
     if (!great(city)) return "";
     const [title, why] = TIMES[time(city).row] ?? ["", ""];
-    return `<section class="traffic metropolis"><h3>${icon(Landmark, 18)}${title}</h3><p>${why}</p>
+    return `<section class="traffic metropolis"><h3>${icon(Landmark, 18)}${title}${bookLink("metropolis")}</h3><p>${why}</p>
       <p>Es una metrópoli: nadie la ataca ni la gobierna.</p>
       ${shade(city)}${favour(city)}${prices(city)}${on.town() ? stall(city) : ""}</section>`;
   }

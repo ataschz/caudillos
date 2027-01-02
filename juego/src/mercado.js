@@ -43,10 +43,12 @@ export function circles(near, faction, chosen, most = 60) {
     some.filter((t) => t.faction !== faction),
   ];
 }
+/** What all the carts of a market take. A great city close by makes them bigger. */
+export const fleetOf = (rule, town, level) =>
+  Math.floor(rule(21, level) * (1 + helped(town, CARTWRIGHTS)));
 /** Room left in the carts, also before the server says it. */
 export const room = (rule, town, shop) =>
-  town.carts ??
-  Math.floor(rule(21, town.levels[shop]) * (1 + helped(town, CARTWRIGHTS)));
+  town.carts ?? fleetOf(rule, town, town.levels[shop]);
 
 /** Why a load does not fit, and what to do about it. The carts are those of the
  * market: some may be away or keep what is on offer. `fleet` is what all of
