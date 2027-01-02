@@ -3,7 +3,7 @@ titulo: Heridos y hospital
 grupo: tropa
 orden: 50
 resumen: Una parte de los que caen se salva y vuelve. El hospital salva más y más rápido.
-buscar: curar, muertos, bajas, heridos, sanar, recuperar, enfermos
+buscar: curar, muertos, bajas, heridos, sanar, recuperar, enfermos, murieron, soldados perdidos
 ---
 
 ## Qué es
