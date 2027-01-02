@@ -1,0 +1,83 @@
+// Accounts that may be run by a program, waiting for somebody to look at them.
+import { count, fmt, safe } from "./graficos.js";
+import { ORDERS } from "./nombres.js";
+
+const SIGNS = {
+  cliente: "Dice ser una herramienta y no un navegador",
+  distinto: "Juega mucho más que quienes entraron cuando entró",
+  navegador: "Lo que dice su navegador no cierra",
+  reaccion: "Contesta más rápido de lo que se puede leer",
+  regular: "Espera siempre lo mismo entre una orden y otra",
+  sinentrada: "Da órdenes sin que nadie toque nada",
+  sininterfaz: "Da órdenes sin pasar por el juego",
+  sinmover: "Hace clic sin mover el mouse",
+  sinpausa: "Pasa días sin parar a dormir",
+  sintetica: "Un programa hace clic por esa persona",
+  webdriver: "El navegador dice que lo maneja un programa",
+};
+/** Alike ones are worth less together: each group counts as one reason. */
+const FAMILIES = {
+  declarada: "lo dice solo",
+  entrada: "cómo hace clic",
+  horario: "horario",
+  interfaz: "sin nadie",
+  resto: "comparación",
+  ritmo: "ritmo",
+};
+const VERDICTS = { persona: "Juega a mano", programa: "Es un programa" };
+const when = (t, seconds) =>
+  new Date(t).toLocaleString("es-AR", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: seconds ? "2-digit" : undefined,
+    hour12: false,
+  });
+
+const proof = (p) =>
+  `<li><b>${safe(SIGNS[p.signal] ?? p.signal)}</b> <small>${[count(p.n, "vez", "veces"), `${fmt(p.points)} puntos`, FAMILIES[p.family] ?? p.family, `del ${when(p.first)} al ${when(p.last)}`].map(safe).join(", ")}</small></li>`;
+
+/** The same order may show more than one thing: it is written once. */
+function orders(proofs) {
+  const all = new Map(
+    proofs.flatMap((p) => p.sample).map((o) => [o.join(" "), o]),
+  );
+  return [...all.values()].sort((a, b) => a[0] - b[0]);
+}
+
+function ties(list) {
+  const on = (kind) =>
+    list
+      .filter((t) => t.kind === kind)
+      .map((t) => safe(t.name))
+      .join(", ");
+  const [device, network] = [on("equipo"), on("red")];
+  return `${device ? `<p>Comparte equipo con ${device}.</p>` : ""}${network ? `<p>Comparte red con ${network}.</p>` : ""}${device || network ? "<small>Por sí solo no es una falta: pueden ser hermanos, o vecinos con el mismo proveedor.</small>" : ""}`;
+}
+
+function one(c) {
+  const sample = orders(c.proofs),
+    closed = c.state === "confirmado" || c.state === "descartado";
+  return `<article data-suspect="${safe(c.name)}"><small>${c.score} de 100, desde el ${when(c.opened)}. En la última semana, ${count(c.orders, "orden", "órdenes")} en ${count(c.days, "día", "días")}.</small>
+      <p class="said"><b>${safe(c.caudillo ?? c.name)}</b> ${safe(c.name)}</p>
+      ${c.proofs.length ? `<ul>${c.proofs.map(proof).join("")}</ul>` : ""}
+      ${ties(c.ties)}
+      ${sample.length ? `<details data-fold="ordenes ${safe(c.name)}"><summary>Algunas de sus órdenes</summary><ol>${sample.map(([at, op]) => `<li>${when(at, true)} ${safe(ORDERS[op] ?? op)}</li>`).join("")}</ol></details>` : ""}
+      ${c.verdicts.map((v) => `<p><b>${VERDICTS[v.verdict] ?? safe(v.verdict)}</b>, dijo ${safe(v.staff)} el ${when(v.at)}.${v.note ? ` ${safe(v.note)}` : ""}</p>`).join("")}
+      <div class="acts"><input data-note="${safe(c.name)}" maxlength="300" placeholder="Por qué" aria-label="Por qué, sobre ${safe(c.name)}">${closed && c.state === "confirmado" ? "" : '<button data-verdict="programa">Es un programa</button>'}${c.state === "descartado" ? "" : '<button data-verdict="persona">Juega a mano</button>'}</div></article>`;
+}
+
+const fold = (id, name, list) =>
+  list.length
+    ? `<details data-fold="${id}"><summary>${name}: ${list.length}</summary>${list.map(one).join("")}</details>`
+    : "";
+
+export function suspectsPage({ cases, on }) {
+  const of = (...states) => cases.filter((c) => states.includes(c.state)),
+    waiting = of("cola");
+  return `<h3>Juego limpio${waiting.length ? ` <b>${waiting.length}</b>` : ""}</h3>
+    <p class="since">${on ? "Cuentas que quizá maneja un programa. Lo que decidas acá queda anotado y todavía no le cambia nada al jugador." : "El registro está apagado."}</p>
+    ${waiting.length ? waiting.map(one).join("") : on ? '<p class="since">No hay nadie para revisar.</p>' : ""}
+    ${fold("observados", "Con alguna señal, sin alcanzar para revisar", of("observacion"))}${fold("resueltos", "Ya revisados", of("confirmado", "descartado"))}`;
+}
