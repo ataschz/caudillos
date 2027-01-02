@@ -50,4 +50,5 @@ Los hombres que se pierden en la guerra vuelven cerca de {regla(133) | %} por ho
 
 ::: tuyo
 Solo con tus casas y tu comandancia hay lugar para {regla(82, nivel(casas), nivel(comandancia), 0)}. Lo demás lo suman las obras del campo.
+
 :::

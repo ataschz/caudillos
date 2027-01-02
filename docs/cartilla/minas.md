@@ -33,7 +33,8 @@ Chacras, aserraderos y vaquerías no se agotan.
 | Nivel | Lo menos que rinde      | Plazo                                                            |
 | ----- | ----------------------- | ---------------------------------------------------------------- |
 | {n}   | {regla(398, n, 1) \| %} | {redondo(codigo(reglas/vetas, LODE) * regla(398, n, 0)) \| dias} |
-| :::   |
+
+:::
 
 Te avisa cuando llega a {fijo la mitad} y cuando toca el piso.
 

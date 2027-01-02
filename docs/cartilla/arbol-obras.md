@@ -47,6 +47,7 @@ Cada obra pide que la comandancia esté en cierto nivel, y algunas abren cosas a
     - La platería, un [negocio](negocios)
   - {Pide comandancia 10}
     - Lugar para [un pueblo más](fundar)
-      :::
+
+:::
 
 Cada nivel de comandancia, además, acorta todas las obras: está en [Las obras](obras).

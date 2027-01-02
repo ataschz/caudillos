@@ -27,10 +27,12 @@ También de ahí salen las carretas: para [mandar](envios), para los [tratos](tr
 | Nivel | Por cada {fijo 100} te dan | Llevan las carretas |
 | ----- | -------------------------- | ------------------- |
 | {n}   | {100 * regla(20, n)}       | {regla(21, n)}      |
-| :::   |
+
+:::
 
 El [almacén](negocios) mejora el cambio, y nunca pasa de {100 * codigo(reglas/epoca, FAIR)}.
 
 ::: tuyo
 Tu mercado da {100 * regla(20, nivel(mercado))} por cada {fijo 100}.
+
 :::

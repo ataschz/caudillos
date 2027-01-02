@@ -39,4 +39,5 @@ Un casillero es una legua. Por camino cada legua lleva un {1 - codigo(reglas/cam
 
 ::: tuyo
 Tu pueblo ve {regla(53, 0, nivel(mangrullo))} casilleros alrededor.
+
 :::

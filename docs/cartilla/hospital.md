@@ -32,6 +32,7 @@ El primer nivel cuesta {precio(hospital, 1)}.
 
 ::: tuyo
 Hoy se salva el {regla(266, nivel(hospital), 0, 0) | %} de los que caen en tu pueblo, y tardan {regla(267, nivel(hospital)) / 3600 | horas}.
+
 :::
 
 ## De dónde sale

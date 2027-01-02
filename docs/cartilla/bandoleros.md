@@ -27,6 +27,7 @@ Más allá de la frontera del Brasil son patrullas del Imperio.
 | Nivel | Lanceros                | Fusileros                           | Jinetes                           | Botín de cada cosa, hasta |
 | ----- | ----------------------- | ----------------------------------- | --------------------------------- | ------------------------- |
 | {n}   | {regla(16, n, lancero)} | {regla(16, n, fusilero) \| cuantos} | {regla(16, n, jinete) \| cuantos} | {regla(17, n)}            |
-| :::   |
+
+:::
 
 Vuelven entre {codigo(servidor/mundo, BAND_BACK) | ms} y {2 * codigo(servidor/mundo, BAND_BACK) | ms} después.

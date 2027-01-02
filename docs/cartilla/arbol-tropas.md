@@ -38,7 +38,8 @@ Hay {fijo tres} familias y ninguna le gana a todas: el **lancero** frena al jine
   - [Auxiliares](auxiliares): jinetes que te manda
 - Tu caudillo
   - [La partida](respeto): pide {regla(231, 1)} de respeto
-    :::
+
+:::
 
 | Quién pega | A quién | Cuánto más fuerte                       |
 | ---------- | ------- | --------------------------------------- |

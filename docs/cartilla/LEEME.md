@@ -85,12 +85,15 @@ Entre llaves va una cuenta y, después de una barra, cómo se dice. Dentro de un
 ```
 ::: tuyo
 Tu galpón guarda {regla(4, nivel(galpon))} de cada cosa.
+
 :::
 ```
 
 Si tu mecánica guarda algo del jugador que convenga mostrar, agregalo en `juego/src/situacion.js`: es un renglón. Solo puede ser del que mira, nunca de otro.
 
 ## Árboles, tablas por nivel y lo que todavía no llegó
+
+Antes del `:::` que cierra dejá un renglón en blanco. Sin eso, prettier lo mete adentro de la tabla.
 
 Un árbol es una lista con sangría. En la compu se ve como árbol y en el teléfono como lista.
 
@@ -101,6 +104,7 @@ Un árbol es una lista con sangría. En la compu se ve como árbol y en el telé
     - [Lancero](tropa)
     - {pide cuartel regla(10, fusilero)}
       - [Fusilero](tropa)
+
 :::
 ```
 
@@ -111,6 +115,7 @@ Una tabla con un renglón por nivel: `n` va del primero al último.
 | Nivel | Guarda |
 | --- | --- |
 | {n} | {regla(4, n)} |
+
 :::
 ```
 
@@ -119,6 +124,7 @@ Una tabla con un renglón por nivel: `n` va del primero al último.
 ```
 ::: desde regla(72, 12)
 Desde hoy, tal cosa.
+
 :::
 ```
 

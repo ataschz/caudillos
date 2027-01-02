@@ -47,7 +47,8 @@ Cuánto tarda la chacra con la comandancia en nivel {fijo 5}:
 | Nivel | Tarda                                |
 | ----- | ------------------------------------ |
 | {n}   | {regla(2, chacra, n, 5) \| segundos} |
-| :::   |
+
+:::
 
 Lo que pide el primer nivel de cada edificio:
 

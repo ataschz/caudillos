@@ -27,10 +27,12 @@ También esconde una parte: si te saquean, eso no se lo pueden llevar.
 | Nivel | Guarda de cada cosa | Esconde       |
 | ----- | ------------------- | ------------- |
 | {n}   | {regla(4, n)}       | {regla(5, n)} |
-| :::   |
+
+:::
 
 Sin galpón guardás {regla(4, 0)} y escondés {regla(5, 0)}. Los [negocios](negocios) hacen que esconda menos oro.
 
 ::: tuyo
 Hoy guardás {regla(4, nivel(galpon))} de cada cosa, y {regla(5, nivel(galpon))} están a salvo de un saqueo.
+
 :::

@@ -37,4 +37,5 @@ Todo sale de los vecinos: los que trabajan el campo, los que atienden los negoci
   - Familias que se van
     - [A fundar otro pueblo](fundar)
     - [A un lugar rico del mapa](lugares-ricos)
-      :::
+
+:::

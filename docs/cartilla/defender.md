@@ -38,4 +38,5 @@ La [zanja](zanja) y una [capilla](iglesia) también ayudan.
 
 ::: tuyo
 Hoy, si te saquean, {regla(5, nivel(galpon))} de cada recurso quedan escondidos.
+
 :::

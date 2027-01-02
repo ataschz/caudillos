@@ -37,7 +37,8 @@ Sirve más con fusileros adentro. Sola no para a nadie.
 | Nivel | Paso que queda a pie    | A caballo               | Si la batalla se resuelve sola, la defensa suma |
 | ----- | ----------------------- | ----------------------- | ----------------------------------------------- |
 | {n}   | {regla(372, 0, n) \| %} | {regla(372, 1, n) \| %} | {regla(377, n) \| %}                            |
-| :::   |
+
+:::
 
 En los duelos y en la práctica no hay zanja.
 

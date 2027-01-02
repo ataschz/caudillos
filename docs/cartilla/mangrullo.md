@@ -34,4 +34,5 @@ Comen de lo que les dejaste. Sin comida, vuelven.
 
 ::: tuyo
 Con tu comandancia podés tener {regla(56, 1, nivel(comandancia))}.
+
 :::

@@ -35,7 +35,8 @@ Por hora, con todos sus peones y sin ventajas:
 | Nivel | Da                 | En una vaquería, además                    |
 | ----- | ------------------ | ------------------------------------------ |
 | {n}   | {regla(3, oro, n)} | {regla(3, oro, n) * regla(48)} de alimento |
-| :::   |
+
+:::
 
 | Qué                                       | Cuánto                                                  |
 | ----------------------------------------- | ------------------------------------------------------- |
@@ -46,4 +47,5 @@ La ventaja de tu facción, tu caudillo, las ciudades que gobierna tu facción y 
 
 ::: tuyo
 Con tu comandancia podés trabajar {regla(300, nivel(comandancia))} lugares de las afueras.
+
 :::

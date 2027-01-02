@@ -37,7 +37,8 @@ Cada nivel cuesta {codigo(reglas/herreria, STEEPER) | letras} veces el anterior.
 | Nivel de la mejora | Pide                             | Tarda                              |
 | ------------------ | -------------------------------- | ---------------------------------- |
 | {n}                | {pide herreria regla(262, 0, n)} | {regla(261, 0, n) / 3600 \| horas} |
-| :::                |
+
+:::
 
 Ahí también se forjan las lanzas de [los vecinos](vecinos).
 
