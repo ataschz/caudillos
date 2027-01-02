@@ -9,7 +9,7 @@ Las reglas están en [reglas/lluvia.blood](../reglas/lluvia.blood), quién decid
 - **El tiempo que se ve antes de mandar ya lo cuenta**, y al lado dice por qué.
 - **Lo que ya salió no cambia**, y lo que vuelve tampoco. Si a una tropa que salió con barro le cambian el destino, sigue con el mismo barro: desviarla no es un atajo.
 - Vale igual para todos los que salen de un pueblo o cruzan esa provincia: tropa, carretas, ayuda a un amigo y expediciones. Los malones no cambian.
-- Hay un temporal por vez en todo el país, y nunca donde hay sequía. Nadie sabe cuándo ni dónde cae el próximo.
+- Hay un temporal por vez en todo el país, y nunca donde hay [sequía](sequias.md) ni donde está anunciada. Cae solo en provincias con algún pueblo de jugador. Nadie sabe cuándo ni dónde cae el próximo.
 - Nada queda aislado: el viaje más frenado tarda un cuarto más.
 - No se pierde nada guardado, no se rompen obras y no muere nadie por el clima.
 
@@ -20,7 +20,7 @@ Las reglas están en [reglas/lluvia.blood](../reglas/lluvia.blood), quién decid
 | Cuánto dura                            | 18 horas                                        |
 | Entre el final de uno y el que sigue   | de 20 a 48 horas, al azar                       |
 | Parte del tiempo con uno en algún lado | 35 %                                            |
-| Por provincia, en 90 días              | Corrientes 4, Buenos Aires 3, Cuyo y Puna, 0    |
+| Por provincia, en 90 días              | Corrientes 5, Buenos Aires 3 o 4, Cuyo y Puna 0 |
 | Carretas y expediciones                | hasta 20 % más                                  |
 | Tropa a pie                            | hasta 10 % más                                  |
 | A caballo                              | hasta 5 % más                                   |
