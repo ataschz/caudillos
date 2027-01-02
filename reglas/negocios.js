@@ -41,10 +41,15 @@ export function working({ levels, shops }, trade) {
 export const counters = (levels) =>
   STALLS.reduce((all, n) => all + (levels[n] ?? 0), 0);
 /** What `live` wants to know: all the levels at work, those of each trade and
- * how many people go by. It goes in 128.
+ * how many people go by. It goes in 128. `finer` is how much more each place
+ * gives for its great works, which ask for no more people.
  * @param {Street} town
- * @param {number} traffic */
-export function street(town, traffic) {
+ * @param {number} traffic
+ * @param {number[]} [finer] */
+export function street(town, traffic, finer = []) {
   const each = TRADES.slice(1).map((_, n) => working(town, n + 1));
-  return [each.reduce((a, b) => a + b, 0), ...each, traffic];
+  const sold = each.map(
+    (level, n) => level * (1 + (finer[town.shops.indexOf(n + 1)] ?? 0)),
+  );
+  return [each.reduce((a, b) => a + b, 0), ...sold, traffic];
 }

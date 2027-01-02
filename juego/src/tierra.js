@@ -86,7 +86,7 @@ export function describe(land = FIRST_LAND) {
 export function together(kind, land, levels, harvest) {
   const works = built(kind, land, levels);
   return works.length
-    ? works.reduce((all, n) => all + harvest(levels[n]), 0)
+    ? works.reduce((all, n) => all + harvest(levels[n], n), 0)
     : harvest(0);
 }
 /** Odds of each kind in a free place, the likeliest first. They add up to 100. */

@@ -85,6 +85,11 @@ export const SITES = [
   [-17.4, -2.1],
   // The craft of the land, where carts come in from the country.
   spot(...WORKSHOP),
+  // Three more shops, for a great mercado: on both sides of the comandancia and
+  // past the mercado.
+  spot(-6.5, -0.1),
+  spot(5.4, -0.8),
+  spot(5.4, 11.6),
 ];
 /** Where something of the town goes with the streets as they are now, from
  * where the rules put it, which is where it was with the old turn. A battle

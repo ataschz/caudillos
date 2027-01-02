@@ -4,6 +4,7 @@
 /* What is short of in a price has a line of stitches under it. */
 .price .lack,
 .deal .lack,
+.grand .lack b,
 .need.lack b {
   text-decoration: underline dashed 1.5px;
   text-underline-offset: 3px;

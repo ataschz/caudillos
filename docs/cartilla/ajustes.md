@@ -3,7 +3,7 @@ titulo: Cuenta, avisos y ajustes
 grupo: otros
 orden: 40
 resumen: Que te avise al celular, que vaya más rápido o que se vea distinto.
-buscar: notificaciones, instalar, lento, gráficos, sonido, daltónico, colores, contraseña, recuperar, correo, borrar cuenta, interfaz, tamaño, esconder el panel
+buscar: notificaciones, instalar, lento, gráficos, sonido, daltónico, colores, contraseña, recuperar, correo, borrar cuenta, interfaz, tamaño, esconder el panel, sin conexión, sin internet, offline
 ---
 
 ## Qué es
