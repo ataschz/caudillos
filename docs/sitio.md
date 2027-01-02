@@ -33,6 +33,7 @@ Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres nú
 - **El oficio** del pueblo trabaja en proporción a lo que no está rodeado, y con el cerco cerrado para. Los negocios siguen.
 - **El campamento junta** la mitad del alimento que pierde el campo, y nunca más de lo que come.
 - **Las carretas del dueño** que vuelven y lo encuentran cerrado siguen con toda la carga a otro pueblo suyo sin cerco, primero al que las mandó. Si no tiene ninguno, las captura el campamento. En los dos casos le llega un parte con lo que llevaban. Al llegar al otro pueblo, lo que pasa el tope del galpón se pierde, como con cualquier carreta.
+- **La tropa del dueño** que vuelve con carga y rompe el cerco entra con todo lo que traía.
 - **Las carretas de otro** que llegan a un pueblo cerrado quedan para el campamento: la comida a la comida, y el resto, con los animales y los [géneros](generos.md), al botín.
 - **El chasqui atrapado** le muestra al que sitia lo que llevaba, y hay que esperar una hora para mandar otro. Vale para un pedido de ayuda, una denuncia o la propuesta de un pacto: lo que llevaba se pierde, y las dos partes se enteran.
 - **El sorteo del chasqui se puede fijar solo en las pruebas,** con `DOMINIOS_CHASQUI` en `pasa` o `cae`. No hace nada sin `DOMINIOS_SUERTE`. Ninguna de las dos va a producción, y una prueba mira que no estén en la configuración.
@@ -72,7 +73,7 @@ El dueño deja dicho qué hace su guarnición cuando no está (aguantar, o salir
 
 ### Afuera
 
-El campamento come primero su alimento y después el tasajo, el que llevó y el que capturó. El tasajo que sobra vuelve como tasajo. También come de lo que le manden su dueño o quienes tienen pacto con él. Lo que manda otro cuenta en el tope diario de la [ayuda](auxilio.md). Sin comida se va el 10 % por hora. Se cansa: 2 % menos de fuerza cada 12 horas, hasta 20 %, y la mitad si no faltan vicios en su pueblo o si los capturó. La coca capturada cuenta solo donde le contaría a un pueblo.
+El campamento come primero su alimento y después el tasajo, el que llevó y el que capturó. El tasajo que sobra vuelve como tasajo. También come de lo que le manden su dueño o quienes tienen pacto con él. Lo que manda otro cuenta en el tope diario de la [ayuda](auxilio.md), igual que lo que quien sitia ya pidió y todavía espera. Esa comida llega solo al campamento al que se la mandaron: si ya no está o el pacto terminó en el camino, las carretas vuelven con todo y deja de contar. Sin comida se va el 10 % por hora. Se cansa: 2 % menos de fuerza cada 12 horas, hasta 20 %, y la mitad si no faltan vicios en su pueblo o si los capturó. La coca capturada cuenta solo donde le contaría a un pueblo.
 
 Puede asaltar cuando quiera, con todas las defensas del pueblo de siempre. Si los vence, la lealtad baja 25, sin pasar del mínimo de horas: cuanto más tarde, más adelanta la caída. Un pueblo de 60 con comida, vencido a las 40 horas, cae a las 50 y no a las 60; vencido a las 12, a las 57. Si pierde, los que quedan vuelven al campamento. Las armas de los caídos se recuperan en un asalto, y no en las peleas a campo abierto. Un asalto o una salida se anuncian y esperan a que alguien los dirija: hasta que empiezan, la tropa sigue en su lugar y pelea ahí si llega alguien. Cada campamento tiene una pelea por vez, y cada lado, una sola en espera. Lo que se anuncia después de que se cumplió el plazo de una sublevación no lo posterga. A una ciudad no la asalta la caballería sola.
 
@@ -91,7 +92,7 @@ Lo que arreglen entre ellos es de palabra. El juego solo hace cumplir quién ent
 En vez de armar el suyo, quien tiene un pacto con el que sitia puede mandarle tropa (`hace: "reforzar"`). Es como la tropa prestada a un pueblo:
 
 - Sigue siendo de quien la mandó. La hace volver cuando quiere, y vuelve sola si el pacto termina o si ese campamento se va.
-- No hace falta mandar 30. No van el caudillo, los cañones, los caballos ni los auxiliares.
+- No hace falta mandar 30. No van el caudillo, los cañones, los caballos ni los auxiliares. Si un ejército que salió a otra cosa llega con ellos, vuelve entero.
 - Come de la comida del campamento, y con hambre se va igual que los demás. Lo que llevó para el viaje queda para la vuelta.
 - Cuenta para cerrar el cerco, para no deshacerse por pocos y en todas las peleas, también en los asaltos. Cada uno tiene sus caídos, y sus heridos van a su pueblo.
 - No decide nada: no asalta, no negocia y no entra en el reparto. El pueblo es del dueño del campamento, que tiene que poner la guarnición con soldados propios.
@@ -99,7 +100,7 @@ En vez de armar el suyo, quien tiene un pacto con el que sitia puede mandarle tr
 
 ## Negociar
 
-Cada lado puede hacer una oferta cada 3 horas: una parte de la producción (hasta la mitad), un pago de una vez, o las dos cosas, por hasta 14 días. El que sitia también puede empezar, intimando la rendición. Una oferta vale 6 horas, y quien la hizo la puede retirar antes.
+Cada lado puede hacer una oferta cada 3 horas: una parte de la producción (hasta la mitad), un pago de una vez, o las dos cosas, por hasta 14 días. El que sitia también puede empezar, intimando la rendición. Una oferta vale 6 horas, y quien la hizo la puede retirar antes. Quien contesta dice cuál vio: si en el medio llegó otra, no se acepta nada y hay que mirar la nueva.
 
 La oferta llega en el momento, porque el campamento está en la puerta del pueblo. Si el otro acepta, su campamento se va, la parte se descuenta sola cada hora con las mismas cuentas del [tributo](pactos.md) y ninguno puede atacar al otro mientras dure, ni mandarle comida a los que lo sitian.
 
@@ -116,7 +117,7 @@ Además de un trato: un pacto o una tregua entre los dos, menos de 30 soldados a
 
 ## Cuando se subleva
 
-Con la lealtad en 0 el pueblo deja de obedecer por 24 horas. Sus soldados y el caudillo salen hacia otro pueblo del dueño. Si era el último, esperan afuera, y es su última oportunidad. La tropa prestada vuelve a su casa.
+Con la lealtad en 0 el pueblo deja de obedecer por 24 horas. Sus soldados y el caudillo salen hacia otro pueblo del dueño. Si era el último, esperan afuera, y es su última oportunidad. La tropa prestada vuelve a su casa, y también la que llega después a defenderlo.
 
 - **Si vencen al campamento** o se va, el pueblo vuelve a su dueño con lealtad 30.
 - **Si no,** entra el que sitia. Hace falta un obsequio (4 horas de la producción del pueblo, que tiene que salir entero de un solo pueblo suyo) y una guarnición (un soldado cada 6 vecinos, nunca menos de 15).
@@ -147,7 +148,7 @@ Es el pueblo que rinde entero, y ahí se reúne el Cabildo. Al principio es el p
 
 ## Las ciudades históricas
 
-Siguen estas mismas reglas. Son más difíciles: lealtad de base 80, un soldado cada 2 vecinos, milicia que no deserta y no se asaltan solo con caballería. Las 8 con puerto aguantan la mitad más.
+Siguen estas mismas reglas. Son más difíciles: lealtad de base 80, un soldado cada 2 vecinos, milicia que no deserta y no se asaltan solo con caballería. Los soldados prestados cuentan. Se vuelve a mirar cuando empieza el asalto: si para entonces quedó solo caballería, no hay asalto, siguen acampados y los dos lados se enteran. Las 8 con puerto aguantan la mitad más.
 
 La lista `PORTS` de `reglas/sitio.blood` es la única de puertos (regla 563). Marca con 2 los tres por donde llegan los efectos de ultramar, que son metrópolis, y con 1 los otros ocho. Un puerto de ultramar está «bloqueado» cuando el capítulo de la temporada lo dice, y entonces las armas salen más caras: ver [generos.md](generos.md). Ningún sitio lo bloquea, porque las metrópolis no se sitian.
 
@@ -227,6 +228,8 @@ Eso es un techo y no un pronóstico: la cuenta no tiene ayudas, salidas, tratos 
 - [servidor/tests/sitio-detalles.test.mjs](../servidor/tests/sitio-detalles.test.mjs): el caudillo herido, las ciudades, lo que lleva la tropa, los asaltos y la capital.
 - [servidor/tests/sitio-comida.test.mjs](../servidor/tests/sitio-comida.test.mjs): el alimento y el tasajo de la tropa, del campamento y del pueblo.
 - [servidor/tests/sitio-refuerzo.test.mjs](../servidor/tests/sitio-refuerzo.test.mjs): la tropa que refuerza el campamento de un pactado.
+- [servidor/tests/sitio-prestados.test.mjs](../servidor/tests/sitio-prestados.test.mjs): el caudillo que no se presta, el asalto que se queda sin infantería, la ayuda que llega tarde y la carga que entra.
+- [servidor/tests/sitio-cupo.test.mjs](../servidor/tests/sitio-cupo.test.mjs): la comida para un campamento y el tope diario de la ayuda.
 - [servidor/tests/ciudad-suelta.test.mjs](../servidor/tests/ciudad-suelta.test.mjs): la milicia de una ciudad sin dueño.
 - [servidor/tests/sitio-muralla.test.mjs](../servidor/tests/sitio-muralla.test.mjs): los cañones contra la muralla, la zanja y las brechas que esperan a que se vayan.
 - [juego/tests/sitio.test.js](../juego/tests/sitio.test.js): las pantallas.
