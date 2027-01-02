@@ -5,7 +5,7 @@ rama que tengas abierta, con una copia del Mundo 1 o con un país inventado,
 adelanta el reloj y lo llena de caudillos simulados que juegan con las mismas
 órdenes que la gente. Es una herramienta nuestra: nada de esto cambia el juego.
 
-Hay cuatro formas de usarlo:
+Las formas de usarlo:
 
 - **Una temporada simulada**, para medir: `simulacion/temporada.mjs`.
 - **Cuándo termina todo un jugador dedicado**, con un código y con otro:
@@ -73,7 +73,7 @@ las horas que pasan. Sin `--dias` juega hasta el final de la temporada.
 | `--semilla N` | Solo esa suerte |
 | `--sin a,b` / `--con a,b` | Sin esas conductas, o solo con esas |
 | `--conducta archivo` | Suma una conducta que no está en la carpeta |
-| `--revision FECHA` | Desde cuándo vale la revisión general (`DOMINIOS_REVISION`) |
+| `--revision FECHA` | Desde cuándo vale la revisión general (`DOMINIOS_REVISION`), o `copia` para que empiece con la copia |
 | `--ritmo` | La gente de la copia entra tan seguido como entró de verdad, no deja de jugar y no llega nadie |
 | `--guardar` | Deja el mundo para abrirlo después en el navegador |
 | `--detalle` | Suma cuánto tardó cada orden |
@@ -98,7 +98,8 @@ en la copia se les da la clase según los minutos que jugaron.
 
 Todos construyen, mejoran, entrenan, conchaban y cuidan la comida. Encima, cada uno
 saca por sorteo sus **conductas**, que están en `simulacion/conductas/`: saquea,
-ataca ciudades, comercia, funda, cobra peaje, socorre a un amigo, espía y pacta.
+ataca ciudades, comercia, funda, cobra peaje, socorre a un amigo, espía, pacta y vive de los
+géneros.
 
 Una conducta que usa una orden que el servidor todavía no tiene queda afuera sola, y
 el informe lo dice. Cuando esa pieza se una, entra sola.
@@ -149,8 +150,7 @@ export default {
 };
 ```
 
-Faltan las de **géneros**, **oficios** y **viajes cortados**, que se escriben cuando esas
-piezas estén unidas. Después de escribir una se le agrega su tabla en `simulacion/informe.mjs`. Lo que el servidor ya
+Falta la de **viajes cortados**. Después de escribir una se le agrega su tabla en `simulacion/informe.mjs`. Lo que el servidor ya
 cuenta en `annal`, la tabla de las métricas del panel, aparece solo.
 
 ## Leer el informe
@@ -181,20 +181,35 @@ pasar.
 
 ```sh
 node simulacion/dedicado.mjs --codigo origin/main --nombre hoy
-node simulacion/dedicado.mjs --nombre revision
+node simulacion/dedicado.mjs --revision --nombre revision
 node simulacion/dedicado.mjs --ver hoy,revision
 ```
 
 Mide la economía sola: si un cambio hace el juego más fácil o más difícil. Pone a unos
 caudillos nuevos que entran 12 o 5 veces por día, no faltan nunca y construyen todo lo que
 se puede, en las mismas provincias que la gente de la copia. Dice qué día se quedan sin nada
-para hacer, cuándo llegan a la mitad y cuánto da su pueblo por hora.
+para hacer, cuándo llegan a la mitad, cuánto da su pueblo por hora y cuántas obras mayores
+llevan hechas. «Todo» son los diez niveles de siempre: las mayores no entran en la temporada.
 
 La gente de la copia que sigue jugando está, porque lo que le toca a una provincia puede
 depender de cuántos viven ahí, pero no hace nada y nadie ataca a nadie. Por eso terminan
 antes que una persona: sirve la diferencia entre dos códigos, no el día exacto. `--codigo`
-corre con el código de cualquier commit; la misma copia, los mismos caudillos y las mismas
+corre con el código de cualquier commit, `--revision` arranca la revisión con la copia y
+`--solos` les quita los géneros de otras regiones y las obras mayores; la misma copia, los mismos caudillos y las mismas
 horas.
+
+Para las obras mayores, `--perfiles` reparte a esos caudillos en tres: economía empieza por
+el mercado, guerra por el cuartel y defensa por la zanja. Dice qué día empieza cada uno la
+primera, cuántos edificios completa, qué géneros esperó y cuánto oro juntó. `--abasto` supone
+que siempre hay quien venda lo que falta, para saber el máximo posible, y `--sin-mayores` es
+la misma temporada sin ellas, para restar.
+
+```sh
+node simulacion/dedicado.mjs --revision --perfiles --parte 4 --nombre perfiles
+node simulacion/dedicado.mjs --revision --perfiles --parte 4 --abasto --nombre abasto
+node simulacion/dedicado.mjs --revision --perfiles --parte 4 --sin-mayores --nombre sin
+node simulacion/dedicado.mjs --ver perfiles,abasto,sin
+```
 
 ## El ensayo del día del cambio
 
@@ -209,6 +224,47 @@ termina con error.
 
 Un ❌ no siempre es una falla: si la revisión cambia algo a propósito, hay que mirarlo
 y anotarlo.
+
+Con `--sin-fecha` la revisión todavía no tiene día: la parte nueva tiene que estar apagada.
+Prueba a hacer una obra mayor, secar tasajo, vender en una metrópoli, ofrecer géneros y
+pactar, y marca con ❌ lo que igual se puede.
+
+Con `--horas 76` pasan también los tres días de preparación: después de eso la facción ya
+no protege.
+
+## Lo que le cuesta al servidor
+
+```sh
+node simulacion/filas.mjs
+```
+
+Carga la copia en el mismo programa que usa Cloudflare, sin salir de la máquina, con el
+código de antes, y sobre esos datos abre el de la rama. Dice cuánto tarda la primera
+respuesta, cuántas filas lee al abrir y cuántas lee un pedido del pueblo y del mapa. Las
+filas son las que cobra Cloudflare. Los tiempos dependen de la máquina.
+
+## Los géneros con la copia
+
+```sh
+node simulacion/generos.mjs
+```
+
+La foto del momento en que empieza la revisión: cuántos pueblos activos tienen un vicio a
+mano, a qué distancia del puerto están, cuánto más caro les sale un fusil y cuántos caudillos
+gobernaban una metrópoli.
+
+## Todo junto
+
+```sh
+node simulacion/conjunto.mjs
+node simulacion/conjunto.mjs --solo generos,fecha,cambio,filas
+```
+
+Corre, de a una, todas las mediciones de la revisión contra lo que está publicado: los
+géneros, el ensayo sin fecha y con 76 horas, las filas, la lealtad a cuatro semanas con el ritmo real y la
+temporada de los dedicados con el código de hoy, con la revisión y con la revisión sin comprar
+géneros ni hacer obras mayores. Las obras mayores van aparte, por perfil. Tarda unas tres horas y deja todo en `conjunto.md`, en la carpeta de los resultados.
+Las cuatro primeras tardan pocos minutos.
 
 ## Abrirlo en el navegador
 
@@ -256,6 +312,7 @@ Al terminar se borran el Worker y la base.
 | `simulacion/mundo.mjs` | El servidor de verdad adentro de Node, con su reloj |
 | `simulacion/copia.mjs`, `molde.mjs` | Abren una copia con el código que la hizo |
 | `simulacion/jugadores.mjs` | Las clases y lo que hace todo el mundo |
+| `simulacion/conjunto.mjs` | Todas las mediciones, una atrás de otra |
 | `simulacion/conductas/`, `medidas/` | Una conducta o una medida por archivo |
 | `simulacion/sin-nombres.mjs` | Tapa los nombres en lo que contesta el servidor |
 | `servidor/prueba/` | La puerta con llave y el reloj del mundo en Cloudflare |
