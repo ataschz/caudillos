@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules } from "./past.mjs";
+import { past, rules, still } from "./past.mjs";
 
 // Field guns on the compiled worker: they are ordered in the park, go with an
 // army and end up with whoever wins.
@@ -119,7 +119,7 @@ async function orders(t) {
   assert.equal(answer.status, 409);
   assert.ok(answer.data.error.includes("parque de artillería"));
   await close();
-  await write([park(1), goods]);
+  await write([park(1), goods, [still(), []]]);
   const world = await alive({ DOMINIOS_PRISA: "3000" });
   for (const count of [0, -1, 1.5, "1", 2]) {
     const bad = await world.play(0, { count, op: "piezas", town: 1 });
@@ -135,7 +135,7 @@ async function orders(t) {
   assert.equal(mouths - before.mouths, rule(311));
   for (const r of [1, 2, 3, 4]) {
     const paid = before.res[r] - res[r];
-    assert.ok(Math.abs(paid - rule(8, 3.5, r)) < 60, `${r}: ${paid}`);
+    assert.ok(Math.abs(paid - rule(8, 3.5, r)) < 1, `${r}: ${paid}`);
   }
   // The one on its way takes the place.
   answer = await world.play(0, { count: 1, op: "piezas", town: 1 });

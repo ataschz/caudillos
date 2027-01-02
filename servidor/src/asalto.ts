@@ -904,10 +904,13 @@ export class Assaults {
     const hurt =
       attacker && m["carry"](attacker, battle, lost, outcome.won, now);
     const riders = Math.min(lost[2], hurt?.n ?? 0);
-    const horses = m["roundUp"](alone.battle, undefined, alone.outcome, {
-      horses: 0,
-      riders,
-    });
+    const horses = m["roundUp"](
+      alone.battle,
+      undefined,
+      alone.outcome,
+      { horses: 0, riders },
+      now
+    );
     const allied = m["muchObliged"](battle, outcome, now);
     const common = {
       ...m["tale"](battle, outcome, fight, undefined),

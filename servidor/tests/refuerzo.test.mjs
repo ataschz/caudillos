@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules, ways } from "./past.mjs";
+import { later, past, rules, ways } from "./past.mjs";
 
 const HASTE = 700;
 const DAY = 86_400_000;
@@ -107,10 +107,10 @@ const troopsOf = (state, id) => state.towns.find((x) => x.id === id).troops;
 test("Soldiers sent to another town can turn round halfway", async (t) => {
   const { ask, edit, still } = await open(t);
   let state = await ask(0, send());
-  // They set out two seconds ago and have a long way left, on any machine.
+  // They set out a minute ago and have a long way left, on any machine.
   const start = Date.now();
   await edit(
-    `UPDATE march SET depart=${start - 2000}, arrive=${start + 120_000}`
+    `UPDATE march SET depart=${start - 60_000}, arrive=${start + 120_000}`
   );
   state = await ask(0, { op: "estado" });
   const [out] = state.marches;
@@ -133,6 +133,7 @@ test("Soldiers sent to another town can turn round halfway", async (t) => {
   // Neither the one that is gone nor the one that is back turn round again.
   await ask(0, recall(out.id), "ya llegó");
   await ask(0, recall(back.id), "Ya están volviendo");
+  await edit(later(back.arrive - Date.now()));
   state = await still();
   assert.deepEqual(troopsOf(state, 1), [20, 10, 5, 1, 0]);
   assert.deepEqual(troopsOf(state, 2), [2, 0, 0, 0, 0]);
@@ -155,11 +156,63 @@ test("Soldiers sent to another town can turn round halfway", async (t) => {
   assert.equal(state.hero.home, 1);
 });
 
+test("Whoever comes for a town may think better of it", async (t) => {
+  const { ask, edit, still } = await open(t);
+  const [x, y] = away;
+  const start = Date.now();
+  await edit(
+    [
+      "INSERT OR REPLACE INTO known (owner,data) VALUES ('persona-0',?)",
+      [
+        JSON.stringify({
+          news: [],
+          posts: {},
+          towns: {
+            [`${x},${y}`]: {
+              at: start,
+              what: [3, x, y, 0, 3, "Pueblo 3", "Persona1", 12, 0],
+            },
+          },
+        }),
+      ],
+    ],
+    `UPDATE player SET shield=${start + DAY} WHERE id='persona-0'`
+  );
+  let state = await ask(0, send({ kind: "ataque", troops: [4, 1, 0], x, y }));
+  const [sent] = state.marches;
+  const { mouths } = state.towns[0];
+  const now = Date.now();
+  await edit(
+    `UPDATE march SET depart=${now - 60_000}, arrive=${now + 120_000}`
+  );
+  assert.equal((await ask(1, { op: "estado" })).threats[0].id, sent.id);
+  await ask(1, recall(sent.id), "no es tuya");
+  state = await ask(0, recall(sent.id));
+  assert.equal(state.marches.length, 1);
+  const [back] = state.marches;
+  assert.equal(back.kind, "vuelta");
+  assert.deepEqual(back.troops, [4, 1, 0, 0, 0]);
+  assert.equal(state.towns[0].mouths, mouths);
+  assert.equal(state.hero.home, 0);
+  // The protection it cost does not come back.
+  assert.ok(state.shield <= state.now);
+  await ask(0, recall(back.id), "Ya están volviendo");
+  const calm = await ask(1, { op: "estado" });
+  assert.deepEqual([calm.threats, calm.battles], [[], []]);
+  await edit(later(back.arrive - Date.now()));
+  state = await still();
+  assert.deepEqual(troopsOf(state, 1), [20, 10, 5, 1, 0]);
+  assert.equal(state.hero.home, 1);
+  assert.deepEqual(state.reports, []);
+  await ask(0, recall(sent.id), "ya llegó");
+});
+
 test("Two orders at once turn them round only once", async (t) => {
-  const { ask, still } = await open(t);
+  const { ask, edit, still } = await open(t);
   let state = await ask(0, send({ hero: false, troops: [1, 0, 0] }));
   const [{ id }] = state.marches;
-  await sleep(300);
+  const now = Date.now();
+  await edit(`UPDATE march SET depart=${now - 2000}, arrive=${now + 120_000}`);
   const tries = await Promise.allSettled(
     [0, 1, 2].map(() => ask(0, recall(id)))
   );

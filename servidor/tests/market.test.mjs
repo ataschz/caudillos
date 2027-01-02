@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dry, past, rules } from "./past.mjs";
+import { dry, landed, past, rules } from "./past.mjs";
 
 const NEW = "virreinato-2";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -47,10 +47,12 @@ const town = (id, owner, [x, y], market = 3, more = {}) => [
 ];
 
 async function open(t, factions, rows, haste) {
-  const { alive } = await past(t, { factions, rows, world: NEW });
-  const { ask: raw, play } = await alive({ DOMINIOS_PRISA: String(haste) });
+  const { alive, write } = await past(t, { factions, rows, world: NEW });
+  const pace = { DOMINIOS_PRISA: String(haste) };
+  let world = await alive(pace);
+  const raw = (...order) => world.ask(...order);
   const ask = async (n, order, refused) => {
-    const { data, status } = await play(n, order);
+    const { data, status } = await world.play(n, order);
     if (refused) {
       assert.equal(status, 409, JSON.stringify(order));
       assert.ok(data.error.includes(refused), data.error);
@@ -70,11 +72,25 @@ async function open(t, factions, rows, haste) {
     }
     return assert.fail(`Waited too long for ${what}`);
   };
+  /** Every load gets to where it is going, whatever the clock says, and so does
+   * whoever turns round there. */
+  const arrive = async (n) => {
+    for (let trip = 0; trip < 3; trip++) {
+      await world.close();
+      await write([[landed(), []]]);
+      world = await alive(pace);
+      const state = await look(n);
+      if (!(state.incoming.length || state.marches.length)) {
+        return state;
+      }
+    }
+    return assert.fail("Somebody is still on the road");
+  };
   const annals = async () => {
     const { data } = await raw("censo", { since: "2000-01-01" });
     return Object.fromEntries(data.annals.map((a) => [a.what, a.n]));
   };
-  return { annals, ask, look, raw, wait };
+  return { annals, arrive, ask, look, raw, wait };
 }
 /** Wood for hides, unless told otherwise. */
 const offer = (from, more = {}) => ({
@@ -93,7 +109,7 @@ test("Two caudillos trade", async (t) => {
   assert.ok(far > near);
   const [a, b, c] = row(0, near, far);
   // 0 and 2 share a faction. 1 has another one and a small market besides.
-  const { annals, ask, look, raw, wait } = await open(
+  const { annals, arrive, ask, look, raw } = await open(
     t,
     [2, 3, 2],
     [
@@ -106,7 +122,7 @@ test("Two caudillos trade", async (t) => {
       // From here the town of a friend is in sight.
       town(6, 0, [c[0], c[1] - 3], 0),
     ],
-    6000
+    1
   );
 
   // What cannot be offered.
@@ -159,7 +175,7 @@ test("Two caudillos trade", async (t) => {
     y: a[1],
   };
   assert.deepEqual(mine, { ...seen, mine: true, takers: [] });
-  assert.equal(mine.until - state.now, (48 * 3_600_000) / 6000);
+  assert.equal(mine.until - state.now, 48 * 3_600_000);
   // The small market of the same person does not count.
   assert.deepEqual((await look(1)).offers, [
     { ...seen, mine: false, takers: [2] },
@@ -214,7 +230,7 @@ test("Two caudillos trade", async (t) => {
   );
 
   // Delivered on both sides, over the limit of the store if need be.
-  state = await wait(0, (s) => !(s.incoming.length || s.marches.length));
+  state = await arrive(0);
   assert.deepEqual(state.towns[0].res, [
     PLENTY,
     PLENTY - 300,
@@ -230,7 +246,7 @@ test("Two caudillos trade", async (t) => {
     place: "Pueblo 1",
     user: "Persona1",
   });
-  state = await wait(1, (s) => !(s.incoming.length || s.marches.length));
+  state = await look(1);
   assert.deepEqual(state.towns[0].res, [
     PLENTY,
     PLENTY + 300,
@@ -410,12 +426,11 @@ test("Offers that nobody takes come back", async (t) => {
 
 test("Somebody leaves in the middle of their deals", async (t) => {
   const [a, b, c] = row(0, 3, 6);
-  const { ask, look, raw, wait } = await open(
+  const { arrive, ask, look, raw } = await open(
     t,
     [2, 3, 4],
     [town(1, 0, a), town(2, 1, b), town(3, 2, c)],
-    // Slow enough for the loads to be on the road for a few seconds.
-    rule(12, 0, 3, 0) * rule(602, 2)
+    1
   );
   const [{ id }] = (await ask(0, offer(1))).offers;
   await ask(1, { offer: id, op: "aceptar", town: 2 });
@@ -433,7 +448,7 @@ test("Somebody leaves in the middle of their deals", async (t) => {
   assert.equal(state.towns[0].res[1], PLENTY - 300);
   assert.equal(state.incoming[0].user, "Persona1");
   // And what was on its way to them turns round.
-  state = await wait(0, (s) => !(s.incoming.length || s.marches.length));
+  state = await arrive(0);
   assert.deepEqual(state.towns[0].res, [
     PLENTY,
     PLENTY,

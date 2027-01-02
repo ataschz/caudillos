@@ -81,6 +81,16 @@ export const settled = () => Date.now() + 24 * HOUR;
 /** What the towns have stands still, however long a test takes: only an order, or
  * whoever gets there, changes it. */
 export const still = () => `UPDATE town SET at=${settled()}`;
+/** Whoever is on the way has been there for some time more, and so have the
+ * orders that go after them. */
+export const later = (ms) => [
+  `UPDATE march SET depart=depart-?1, arrive=arrive-?1,
+   trip=iif(json_extract(trip,'$.word') IS NULL, trip, json_set(trip,'$.word.at',json_extract(trip,'$.word.at')-?1))`,
+  [ms],
+];
+/** Whoever is on the way gets there now, having walked all of it. */
+export const landed = () =>
+  `UPDATE march SET depart=depart+${Date.now()}-arrive, arrive=${Date.now()}`;
 /** And this looks twice at something that happened until now, with the same
  * hours each time: if the clock struck in between, it looks again. */
 export async function sameHour(look) {

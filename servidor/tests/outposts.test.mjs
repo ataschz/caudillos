@@ -361,6 +361,26 @@ test("Whoever was told to come back does so at once", async (t) => {
   assert.equal(state.reports[0].place, "Pueblo 1");
 });
 
+test("Carts without a town pay until the revision, and then no more", async (t) => {
+  for (const [env, loot, paid] of [
+    [{}, [900, 0, 0, 360, 7], 1],
+    [revised(100), [1000, 0, 0, 400, 7], 0],
+  ]) {
+    const { ask, edit, post, still, wait } = await open(t, [2, 3, 3], [], env);
+    await ask(1, { faccion: [0, 0], op: "reglas", post, resto: [10, 2] });
+    await ask(0, send());
+    // They lose the town that they left while they are on their way.
+    const now = Date.now();
+    await edit("UPDATE town SET owner='persona-2' WHERE id=1", [
+      "UPDATE march SET depart=?, arrive=?",
+      [now + 2000, now + 8000],
+    ]);
+    const { reports } = await wait(0, still);
+    assert.deepEqual(reports.find((r) => r.kind === "comercio").loot, loot);
+    assert.equal(reports.filter((r) => r.kind === "peaje").length, paid);
+  }
+});
+
 test("An army can force its way through", async (t) => {
   const { ask, still, wait } = await open(t);
   // Something in the chest first.

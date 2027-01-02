@@ -1,6 +1,6 @@
 // A small world with fog: a few towns in a row and somebody who looks around.
 import assert from "node:assert/strict";
-import { dry, past, rules } from "./past.mjs";
+import { dry, landed, past, rules } from "./past.mjs";
 
 const NEW = "virreinato-2";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -82,6 +82,18 @@ export async function open(t, { env = {}, factions, haste, riders = 0, rows }) {
     await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
     await wake(speed);
   };
+  /** Everybody gets to where they are going, and whoever leaves from there as
+   * well, until something is so. Nobody waits for the clock. */
+  const arrive = async (n, what) => {
+    for (let turn = 0; turn < 6; turn++) {
+      await edit([landed()]);
+      const state = await look(n);
+      if (what(state)) {
+        return state;
+      }
+    }
+    return assert.fail(`They got there, but never ${what}`);
+  };
   await wake();
   await world.play(0, { op: "estado" });
   if (riders) {
@@ -94,7 +106,7 @@ export async function open(t, { env = {}, factions, haste, riders = 0, rows }) {
     ]);
   }
   const raw = (...args) => world.ask(...args);
-  return { ask, edit, look, raw, wait };
+  return { arrive, ask, edit, look, raw, wait };
 }
 
 export const at = ({ map }, [x, y]) =>

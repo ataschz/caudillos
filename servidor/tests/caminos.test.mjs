@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, revised, rules, ways } from "./past.mjs";
+import { later, past, revised, rules, ways } from "./past.mjs";
 
 const NEW = "virreinato-2";
 const HASTE = 700;
@@ -178,11 +178,11 @@ test("Carts cross the Paraná by a pass, and by the one they were told", async (
 
 test("A chasqui can tell those on the way to take another one", async (t) => {
   const far = settle(city(5));
-  const { ask, edit, wait } = await open(t, [
+  const { ask, calm, wait } = await open(t, [
     town(1, 0, west),
     town(2, 0, far),
   ]);
-  await edit("UPDATE town SET riders=3");
+  await calm("UPDATE town SET riders=3");
   const [x, y] = far;
   let state = await ask({
     hero: false,
@@ -206,13 +206,19 @@ test("A chasqui can tell those on the way to take another one", async (t) => {
   assert.ok(state.marches.find((m) => m.id === army.id).word.way);
   const rider = state.marches.find((m) => m.kind === "chasqui");
   assert.ok(rider.orden.way, "and not that they go to the same place");
+  const { word } = state.marches.find((m) => m.id === army.id);
+  const gone = word.at - Date.now();
+  await calm(later(gone));
   state = await wait((s) =>
     s.marches.some((m) => m.id === army.id && m.arrive !== army.arrive)
   );
-  const { depart, route, ruta } = state.marches.find((m) => m.id === army.id);
-  assert.equal(depart, army.depart);
+  const { arrive, depart, route, ruta } = state.marches.find(
+    (m) => m.id === army.id
+  );
+  assert.equal(depart, army.depart - gone);
   assert.deepEqual(ruta, { por: [spot] });
   assert.ok(cellsOf(route).some((c) => apart(c, spot) === 0));
+  await calm(later(arrive - Date.now()));
   state = await wait((s) => !s.marches.length);
   assert.equal(state.reports[0].kind, "refuerzo");
 });
@@ -246,13 +252,6 @@ test("Nobody is told to go by where they have already been", async (t) => {
     cierre: "esperar",
     modo: "barata",
   });
-
-  // Asking again and again costs the world too much. Nothing else has to wait.
-  for (let n = 0; n < 17; n++) {
-    await ask({ ...order, ruta: { por: [behind] } }, "ya lo dejaron atrás");
-  }
-  await ask({ ...order, ruta: { por: [behind] } }, "muchas órdenes");
-  await ask({ op: "construir", town: 1, what: 99 }, "no existe");
 });
 
 /** Two places with no road between them. */

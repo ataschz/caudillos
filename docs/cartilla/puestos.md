@@ -44,6 +44,8 @@ Va sobre un camino, y vos decidís qué hace: **deja pasar**, **cobra peaje** o 
 
 {rige revision} Con los [géneros](generos) es igual.
 
+{rige revision} Vale el peaje de cuando salieron, aunque el dueño lo suba después. Y en un día nadie le deja a otro más de lo que le puede dar de [ayuda](ayuda): pasado eso, cruza gratis. Está en [los pasos](pasos).
+
 **No pagan:** los chasquis, quien vuelve a su casa, las carretas vacías, los malones, los bandoleros, los recién llegados y quien ya pagó {regla(60, 5) | letras} en el mismo viaje. El puesto muestra los últimos que pasaron y qué pagaron.
 
 ## Palabras
