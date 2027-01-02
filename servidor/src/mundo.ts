@@ -358,7 +358,7 @@ import {
 } from "./rutas";
 import { FELL, type Hurt, rescued, WARDS, Wards } from "./salud";
 import { Droughts } from "./sequias";
-import { SIEGES } from "./sitio";
+import { PAID, SIEGES } from "./sitio";
 import { tablesOf } from "./tablas";
 import { LUSH, type Storm, Storms, treads } from "./temporales";
 import type { Removal } from "./traslado";
@@ -826,7 +826,7 @@ export interface Battle {
 /** Something that lasts a while: smugglers, a drought, the wells against it or
  * an offer in a market, whose level is the town it is meant for, 0 if it is
  * for anybody or KIN if it is only for the faction of whoever makes it. */
-interface Happening {
+export interface Happening {
   id: number;
   kind:
     | "amago"
@@ -1727,6 +1727,7 @@ export class Mundo {
       pass?: Pass;
       seat: Seat;
       since: string;
+      until: number;
     },
     now: number
   ) {
@@ -1764,6 +1765,8 @@ export class Mundo {
         };
       case "salir":
         return this.distrust(body.id);
+      case "apartar":
+        return this.sieges.setAside(body.id, body.until, now);
       case "entrar":
         return this.enter(this.asHere(body.seat), body.id, now);
       case "resultado":
@@ -1789,7 +1792,12 @@ export class Mundo {
           this.grow(town as Town, now)
         );
       case "pactos":
-        return { pacts: this.embassy.among(body.ids) };
+        return {
+          pacts: [
+            ...this.embassy.among(body.ids),
+            ...this.sieges.parley.among(body.ids, now),
+          ],
+        };
       case "traspasos":
         return { swaps: this.sieges.conquest.swaps() };
       case "galpones":
@@ -1954,6 +1962,7 @@ export class Mundo {
       ["post", "passed", PASSED],
       ["job", "sola", ALONE],
       ["espera", "before", QUICK],
+      ["rescate", "total", PAID],
     ]) {
       if (!this.hasColumn(table, name)) {
         this.sql.exec(`ALTER TABLE ${table} ADD COLUMN ${column}`);
@@ -6347,7 +6356,8 @@ export class Mundo {
       );
     }
     const to = this.friendly(player, x, y, now);
-    if (!this.volunteers.isOpen(to.owner)) {
+    const isCalled = this.sieges.isCalled(to.id, player.id);
+    if (!(isCalled || this.volunteers.isOpen(to.owner))) {
       refuse("Ese caudillo no recibe tropa que no pidió.");
     }
     const stop = this.volunteers.objection(player.id, to, now);
@@ -6411,9 +6421,11 @@ export class Mundo {
   }
 
   /** Whether somebody may defend the towns of somebody else: those of their
-   * faction, and whoever they have a pact with. */
-  private helps(a: Player, b: Player) {
+   * faction, and whoever they have a pact with. To a besieged town may also go
+   * whoever was asked for help from there. */
+  private helps(a: Player, b: Player, town = 0) {
     return (
+      this.sieges.isCalled(town, a.id) ||
       a.leader.faction === b.leader.faction ||
       this.embassy.pacts.have(a.id, b.id)
     );
@@ -6428,7 +6440,8 @@ export class Mundo {
       this.spot(player, x, y, now) !== "";
     const town = isCell ? this.townAt(x, y) : undefined;
     const host = this.player(town?.owner ?? null);
-    if (!(town && host) || host.id === player.id || !this.helps(player, host)) {
+    const mayHelp = host && this.helps(player, host, town?.id);
+    if (!(town && host) || host.id === player.id || !mayHelp) {
       return refuse(
         begunAt(this.env, now)
           ? "Ahí no conocés ningún pueblo de tu facción ni de alguien con quien tengas un pacto."
@@ -6496,7 +6509,8 @@ export class Mundo {
     const host = this.player(target?.owner ?? null);
     const { gift } = march.trip;
     const { food = 0, offered: isOffered } = march.trip;
-    if (!(target && host) || host.id !== gift || !this.helps(player, host)) {
+    const mayHelp = host && this.helps(player, host, target?.id);
+    if (!(target && host) || host.id !== gift || !mayHelp) {
       this.report(player.id, now, {
         kind: "auxilio",
         place: march.name,
@@ -6596,11 +6610,12 @@ export class Mundo {
     }
     const lender = this.player(guest.owner);
     const host = this.player(town.owner);
-    if (!(lender && host && this.helps(lender, host))) {
+    if (!(lender && host && this.helps(lender, host, town.id))) {
       return "bando";
     }
     if (offered(guest)) {
-      if (!this.volunteers.isOpen(town.owner)) {
+      const isCalled = this.sieges.isCalled(town.id, guest.owner);
+      if (!(isCalled || this.volunteers.isOpen(town.owner))) {
         return "tranquera";
       }
       if (now >= guest.until) {
@@ -7242,7 +7257,7 @@ export class Mundo {
     if (known.id === player.id) {
       refuse("Ese asentamiento es tuyo.");
     }
-    const kin = this.bond(player, known, now) !== "";
+    const kin = this.isKin(player, known, now);
     if (manner === "visitar") {
       if (!this.glances.receives(known.id, player.id, kin)) {
         refuse(`${known.user} no recibe visitas.`);
@@ -7320,6 +7335,12 @@ export class Mundo {
     this.track(id);
   }
 
+  /** Whether somebody is on the side of somebody else. Those who only agreed not
+   * to fight for some days are not. */
+  private isKin(a: Player, b: Player, now: number) {
+    return !["", "tregua"].includes(this.bond(a, b, now));
+  }
+
   /** What they get to see, and what the owner hears about it. */
   private peek(
     march: March,
@@ -7332,7 +7353,7 @@ export class Mundo {
     const tell = (kind: "intruso" | "visitante") =>
       this.report(host.id, now, { kind, place: town.name, user: guest.user });
     if (manner === "visitar") {
-      const kin = this.bond(guest, host, now) !== "";
+      const kin = this.isKin(guest, host, now);
       if (!this.glances.receives(host.id, guest.id, kin)) {
         return { why: "cerrado" };
       }
@@ -10616,6 +10637,7 @@ export class Mundo {
         },
         live: (town, now) => this.live(town, now),
         makes: (owner) => this.made(owner),
+        open: (town) => !this.sieges.isShut(town.id),
         part: (a, b, now) => {
           this.recallFrom(a, b, "pacto", now);
           this.recallFrom(b, a, "pacto", now);
@@ -10645,8 +10667,15 @@ export class Mundo {
               );
             }
           }
-          const count = Number(isFree);
-          this.gallopTo(player, town, goal, false, now, { carta, count });
+          const from = this.sieges.parley.sends(player, town, goal, carta, now);
+          if (!from) {
+            this.embassy.lost(id, carta);
+            return;
+          }
+          const count = Number(
+            isFree && (from.id === town.id || this.freeAt(id, from, now) > 0)
+          );
+          this.gallopTo(player, from, goal, false, now, { carta, count });
         },
         space: (town) => this.space(town),
         stand: (a, b, now) => {
@@ -11430,6 +11459,7 @@ export class Mundo {
       refuse("Ya están volviendo.");
     }
     if (isCart) {
+      this.sieges.parley.turnBack(march);
       if (!march.origin) {
         refuse("Esa carga no salió de un pueblo: tiene que llegar.");
       }
@@ -11656,7 +11686,8 @@ export class Mundo {
       play,
       battle.id
     );
-    if (!(play || (mine ? battle.foeplay : battle.play))) {
+    const waits = this.sieges.fights.isPatient(battle, now);
+    if (!(play || waits || (mine ? battle.foeplay : battle.play))) {
       this.decide(battle.id, now);
     }
   }
@@ -13084,8 +13115,8 @@ export class Mundo {
   }
 
   private raid(player: Player, town: Town, now: number) {
-    // Warriors do not go near so many soldiers.
-    if (this.sieges.isBesieged(town.id)) {
+    // Nobody gets through a closed circle.
+    if (this.sieges.isShut(town.id)) {
       return false;
     }
     if (this.heading(town.x, town.y).some((m) => outsider(m.owner))) {

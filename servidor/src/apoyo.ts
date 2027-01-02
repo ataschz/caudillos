@@ -294,9 +294,34 @@ export class Support<T extends Place> {
         id
       );
     }
+    this.ungrant(to, n, at);
+  }
+
+  /** Something that nobody asked for, and counts for that day like the rest. */
+  grant(owner: string, n: number, now: number) {
+    const { makes, player, refuse } = this.host;
+    const { left } = this.left(owner, [], makes(owner), now);
+    if (n > left) {
+      const user = player(owner)?.user ?? "";
+      refuse(
+        left
+          ? `Por hoy a ${user} se le pueden mandar hasta ${left} más.`
+          : `Por hoy ${user} ya recibió toda la ayuda que se puede.`
+      );
+    }
+    this.host.write(
+      "INSERT INTO apoyo (owner,at,n) VALUES (?,?,?)",
+      owner,
+      now,
+      n
+    );
+  }
+
+  /** And it did not get there. */
+  ungrant(owner: string, n: number, at: number) {
     this.host.write(
       "DELETE FROM apoyo WHERE rowid=(SELECT rowid FROM apoyo WHERE owner=? AND at=? AND n=? LIMIT 1)",
-      to,
+      owner,
       at,
       n
     );

@@ -878,6 +878,15 @@ const changeRooms = (env: Bindings, id: string) =>
 export const expel = (env: Bindings, id: string) =>
   Promise.all([leaveWorlds(env, id), changeRooms(env, id)]);
 
+/** Tells the worlds until when an account cannot play, or 0 if it can, so that
+ * nobody besieges who cannot defend themselves. */
+export const setAside = async (env: Bindings, id: string, until: number) =>
+  Promise.all(
+    (await opened(env)).map((realm) =>
+      world(env, "apartar", { id, until }, realm).catch(() => undefined)
+    )
+  );
+
 /** The faction of the account, which duels and practices use, is the one of the
  * first world. The world has just said that this one is good. */
 async function follow(

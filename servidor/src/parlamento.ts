@@ -5,7 +5,8 @@ import { wholeLoad } from "./establo";
 import { vicesIn, vicesOf } from "./generos";
 import { vaultOf } from "./mayores";
 import { rule } from "./motor";
-import type { Goods, Mundo, Player, Town } from "./mundo";
+import type { Goods, March, Mundo, Player, Town } from "./mundo";
+import { type Eye, sees } from "./niebla";
 import type { Letter } from "./pactos";
 import { appetite } from "./provisiones";
 import {
@@ -17,6 +18,7 @@ import {
   PAUSE,
   type Siege,
   SLIPS,
+  STANDS,
   soldiers,
   TALKS,
   WARY,
@@ -96,6 +98,8 @@ export class Parley {
         return this.accept(player, order, now);
       case "rechazar":
         return this.decline(player, order, now);
+      case "retirar":
+        return this.withdraw(player, order, now);
       case "pedir":
         return this.ask(player, this.townOf(player, order), order, now);
       case "vianda":
@@ -350,9 +354,32 @@ export class Parley {
     }
   }
 
-  private pending(player: Player, id: unknown) {
+  /** The offer on the table of a camp, while it stands. */
+  private standing({ trip: { deal } }: Camp, now: number) {
+    return deal && deal.at + this.siege.hours(number(STANDS)) > now
+      ? deal
+      : undefined;
+  }
+
+  /** Whoever made an offer thinks better of it. */
+  private withdraw(
+    player: Player,
+    { camp: id }: Record<string, unknown>,
+    now: number
+  ) {
+    const { camp, inside, isInside, outside, town } = this.sides(player, id);
+    if (this.standing(camp, now)?.inside !== isInside) {
+      this.m.refuse("Esa oferta ya no está.");
+    }
+    const { deal: _, ...trip } = camp.trip;
+    this.siege.book.store({ ...camp, trip });
+    const other = isInside ? outside : inside;
+    this.siege.tell(other.id, now, "retiro", town, { user: player.user });
+  }
+
+  private pending(player: Player, id: unknown, now: number) {
     const sides = this.sides(player, id);
-    const { deal } = sides.camp.trip;
+    const deal = this.standing(sides.camp, now);
     return deal && deal.inside !== sides.isInside
       ? { ...sides, deal }
       : this.m.refuse("Esa oferta ya no está.");
@@ -364,13 +391,13 @@ export class Parley {
     now: number
   ) {
     const { m } = this;
-    const { camp, deal, inside, outside, town } = this.pending(player, id);
+    const { camp, deal, inside, outside, town } = this.pending(player, id, now);
     this.calm(town.id);
     m["settle"](town, now);
     this.mayPay(camp, inside, outside, deal, now);
     this.canPay(town, deal);
     if (sum(deal.paid)) {
-      this.siege.book.pays(inside.id, outside.id, now);
+      this.siege.book.pays(inside.id, outside.id, sum(deal.paid), now);
     }
     town.res = town.res.map((n, r) => n - deal.paid[r]) as Goods;
     m["store"](town);
@@ -437,7 +464,11 @@ export class Parley {
     { camp: id }: Record<string, unknown>,
     now: number
   ) {
-    const { camp, inside, isInside, outside, town } = this.pending(player, id);
+    const { camp, inside, isInside, outside, town } = this.pending(
+      player,
+      id,
+      now
+    );
     const { deal: _, ...trip } = camp.trip;
     this.siege.book.store({ ...camp, trip });
     const other = isInside ? outside : inside;
@@ -460,14 +491,16 @@ export class Parley {
     if (siege?.stage !== "cerco") {
       return m.refuse("Ese pueblo no está sitiado.");
     }
-    const { closed, quiet = 0 } = siege.state;
-    if (closed && quiet > now) {
-      return m.refuse(
-        `Atraparon al último chasqui y están atentos. Probá en ${this.siege.left(quiet - now)}.`
-      );
-    }
+    this.allowRider(town, now);
     if (who?.id === player.id) {
       return m.refuse("Ese sos vos.");
+    }
+    const again =
+      this.askedAt(player.id, who?.id) + this.siege.hours(number(TALKS));
+    if (again > now) {
+      return m.refuse(
+        `Hace poco le pediste ayuda a ${who?.user}. Podés insistir en ${this.siege.left(again - now)}.`
+      );
     }
     const isAsked = m["marchesOf"](player.id).some(
       ({ trip: { carta } }) =>
@@ -511,32 +544,107 @@ export class Parley {
       comida: Math.floor(town.res[FOOD]),
       lealtad: Math.round(town.mood.value ?? 0),
     };
-    if (closed && Math.random() >= number(SLIPS)) {
-      this.siege.book.keep({
-        ...siege,
-        state: { ...siege.state, quiet: now + this.siege.hours(number(WARY)) },
-      });
-      for (const { owner } of camps) {
-        this.siege.tell(owner, now, "interceptado", town, {
-          parte,
-          user: who.user,
-        });
-      }
-      this.siege.tell(player.id, now, "atrapado", town, { user: who.user });
-      m["note"]("sitio:chasqui:atrapado", now);
+    const letter: Letter = {
+      parte,
+      town: town.id,
+      what: "auxilio",
+      who: who.id,
+    };
+    if (this.catches(player, town, letter, now)) {
       return;
     }
-    const letter = { parte, town: town.id, what: "auxilio", who: who.id };
     world.ride(player, town, goal, letter, now, true);
+    const { state } = this.siege.book.of(town.id) ?? siege;
+    this.siege.book.keep({
+      ...siege,
+      state: { ...state, asked: { ...state.asked, [who.id]: now } },
+    });
     this.siege.tell(player.id, now, "pedido", town, { user: who.user });
     m["note"]("sitio:chasqui", now);
   }
 
-  /** The chasqui got there. */
+  /** When somebody last asked another one for help, from any town. */
+  private askedAt(owner: string, who = "") {
+    return Math.max(
+      Number.NEGATIVE_INFINITY,
+      ...this.siege.book
+        .list()
+        .filter(({ state }) => state.place?.host === owner)
+        .map(({ state }) => state.asked?.[who] ?? Number.NEGATIVE_INFINITY)
+    );
+  }
+
+  /** Once they have caught a chasqui, those outside are on the watch. */
+  private allowRider({ id }: Town, now: number) {
+    const { closed, quiet = 0 } = this.siege.book.of(id)?.state ?? {};
+    if (closed && quiet > now) {
+      this.m.refuse(
+        `Atraparon al último chasqui y están atentos. Probá en ${this.siege.left(quiet - now)}.`
+      );
+    }
+  }
+
+  /** Another town from where a chasqui can go out without being seen. */
+  private openTown(owner: string, goal: { x: number; y: number }) {
+    return this.m["townsOf"](owner)
+      .filter((t) => !this.siege.isShut(t.id))
+      .sort(
+        (a, b) =>
+          Math.hypot(a.x - goal.x, a.y - goal.y) -
+          Math.hypot(b.x - goal.x, b.y - goal.y)
+      )[0];
+  }
+
+  /** From where a chasqui leaves with a letter about a pact, or nothing if he
+   * was caught on the way out of a closed town. */
+  sends(
+    player: Player,
+    town: Town,
+    goal: { x: number; y: number },
+    letter: Letter,
+    now: number
+  ) {
+    if (letter.what === "auxilio" || !this.siege.isShut(town.id)) {
+      return town;
+    }
+    // Whoever ends a pact does not choose the town.
+    const other =
+      letter.what === "denuncia" ? this.openTown(player.id, goal) : undefined;
+    if (other) {
+      return other;
+    }
+    this.allowRider(town, now);
+    return this.catches(player, town, letter, now) ? undefined : town;
+  }
+
+  /** Through a closed circle only some of them get out. */
+  private catches(player: Player, town: Town, letter: Letter, now: number) {
+    const siege = this.siege.book.of(town.id);
+    if (!siege?.state.closed || Math.random() < number(SLIPS)) {
+      return false;
+    }
+    const quiet = now + this.siege.hours(number(WARY));
+    this.siege.book.keep({ ...siege, state: { ...siege.state, quiet } });
+    const { parte, what, who } = letter;
+    const user = this.siege.nameOf(who);
+    for (const { owner } of this.siege.besiegers(town.id)) {
+      this.siege.tell(owner, now, "interceptado", town, { parte, user, what });
+    }
+    this.siege.tell(player.id, now, "atrapado", town, { user });
+    this.m["note"]("sitio:chasqui:atrapado", now);
+    return true;
+  }
+
+  /** The chasqui got there. Whoever was asked may go in while the siege lasts. */
   plead(from: string, { parte, town: id, who }: Letter, now: number) {
     const town = this.m["town"](id ?? 0);
+    const siege = this.siege.book.of(id ?? 0);
     if (town?.owner !== from) {
       return;
+    }
+    if (siege?.stage === "cerco") {
+      const called = [...new Set([...(siege.state.called ?? []), who])];
+      this.siege.book.keep({ ...siege, state: { ...siege.state, called } });
     }
     const user = this.siege.nameOf(from);
     this.siege.tell(who, now, "auxilio", town, { parte, user });
@@ -582,6 +690,9 @@ export class Parley {
     if (food > town.res[FOOD]) {
       m.refuse("No tenés tanto alimento en ese pueblo.");
     }
+    if (camp.owner !== player.id) {
+      m["support"].grant(camp.owner, food, now);
+    }
     m["pay"](town, [food, 0, 0, 0, 0]);
     m["store"](town);
     m["depart"](
@@ -595,7 +706,12 @@ export class Parley {
         origin: town.id,
         owner: player.id,
         play: 0,
-        trip: { cerco: { hace: "vianda" } },
+        trip: {
+          cerco: {
+            hace: "vianda",
+            of: camp.owner === player.id ? undefined : camp.owner,
+          },
+        },
         troops: army([]),
         x: goal.x,
         y: goal.y,
@@ -603,6 +719,13 @@ export class Parley {
       rule(12, 0, player.leader.faction, 0),
       now
     );
+  }
+
+  /** Food that will not get to the camp of a friend does not count as help. */
+  turnBack({ depart, loot, trip: { cerco } }: March) {
+    if (cerco?.hace === "vianda" && cerco.of) {
+      this.m["support"].ungrant(cerco.of, loot[FOOD], depart);
+    }
   }
 
   // What is seen ------------------------------------------------------------------------
@@ -626,29 +749,45 @@ export class Parley {
     const { book } = this.siege;
     const { pacts } = this.m["embassy"];
     return book.list().flatMap((siege): object[] => {
-      const town = this.m["town"](siege.town);
-      if (!town || siege.stage === "libre") {
+      const { stage, state, town: id } = siege;
+      if (stage === "libre") {
         return [];
       }
-      const camps = book.around(town.id);
-      const isOwner = town.owner === player.id;
+      // Most of them are nothing to do with whoever asks, so the town is not read
+      // until it is known that it matters.
+      const host = state.place?.host;
+      const camps = book.around(id);
       const mine = camps.find((c) => c.owner === player.id);
-      const isGuest = this.m["lent"]
-        .in(town.id)
-        .some((g) => g.owner === player.id);
-      if (isOwner || mine) {
-        return [this.show(siege, town, camps, player, { isOwner, mine }, now)];
+      const isOwner = host === player.id;
+      const isCalled = this.siege.isCalled(id, player.id);
+      const isFriend =
+        isCalled ||
+        pacts.have(host ?? "", player.id) ||
+        this.m["lent"].in(id).some((g) => g.owner === player.id);
+      const town = isOwner || mine || isFriend ? this.m["town"](id) : undefined;
+      if (!town) {
+        return [];
       }
-      return isGuest || pacts.have(town.owner, player.id)
-        ? [this.brief(siege, town)]
-        : [];
+      return isOwner || mine
+        ? [this.show(siege, town, camps, player, { isOwner, mine }, now)]
+        : [this.brief(siege, town, isCalled)];
     });
+  }
+
+  /** Whether somebody can count the soldiers who are in a place, as with any
+   * army: from a mangrullo, or because their allies tell them. */
+  private counts(player: Player, { x, y }: { x: number; y: number }) {
+    return sees(this.m["eyes"](player.id, undefined, true), x, y);
   }
 
   /** What whoever helps the besieged knows of it: that there is a siege, whose,
    * and how many they are in all. The rest is theirs to tell. Those who have a
    * pact with a besieger know nothing but what their own map shows. */
-  private brief(siege: Siege, { city, id, name, owner, x, y }: Town) {
+  private brief(
+    siege: Siege,
+    { city, id, name, owner, x, y }: Town,
+    isCalled: boolean
+  ) {
     const camps = this.siege.besiegers(id);
     return {
       amigo: true,
@@ -658,6 +797,8 @@ export class Parley {
       desde: siege.since,
       dueno: this.siege.nameOf(owner),
       etapa: siege.stage,
+      // Whether they were asked for help, and may go in.
+      llamado: isCalled || undefined,
       place: name,
       propio: false,
       quienes: camps.map((c) => this.siege.nameOf(c.owner)),
@@ -697,6 +838,7 @@ export class Parley {
     const value = this.valueOf(town, now);
     const holds = this.atLeast(siege, town, now);
     const waiting = fights.waiting(town.id);
+    const counts = !isOwner || this.counts(player, town);
     const camping = mine && !mine.trip.thrown ? mine : undefined;
     return {
       // Days that it holds out: 0, 1 or 2 and more. The hour, only its caudillo
@@ -710,7 +852,7 @@ export class Parley {
       cae: isOwner ? holds : undefined,
       camps: camps
         .filter((c) => !c.trip.thrown || c.owner === player.id)
-        .map((c) => this.tent(c, town, { isOwner, player }, now)),
+        .map((c) => this.tent(c, town, { counts, isOwner, player }, now)),
       cerrado: closed,
       city: town.city,
       consigna: isOwner ? this.siege.book.standing(town.id) : undefined,
@@ -751,9 +893,14 @@ export class Parley {
   private tent(
     camp: Camp,
     town: Town,
-    { isOwner, player }: { isOwner: boolean; player: Player },
+    {
+      counts,
+      isOwner,
+      player,
+    }: { counts: boolean; isOwner: boolean; player: Player },
     now: number
   ) {
+    const deal = this.standing(camp, now);
     const { hero, id, origin, owner, trip, troops, waits } = camp;
     const isMine = owner === player.id;
     const chief = this.m["player"](owner);
@@ -779,12 +926,13 @@ export class Parley {
       mio: isMine,
       // Offers are between the two of them.
       oferta:
-        isParty && trip.deal
+        isParty && deal
           ? {
-              dias: trip.deal.days,
-              mia: trip.deal.inside === isOwner,
-              pago: trip.deal.paid,
-              parte: trip.deal.share,
+              dias: deal.days,
+              hasta: deal.at + this.siege.hours(number(STANDS)),
+              mia: deal.inside === isOwner,
+              pago: deal.paid,
+              parte: deal.share,
             }
           : undefined,
       // How much may be paid at once, and when or why not.
@@ -793,7 +941,10 @@ export class Parley {
           ? this.ransom(camp, inside, chief, now)
           : undefined,
       puede: isParty ? (trip.talks?.[Number(isOwner)] ?? 0) : undefined,
-      troops,
+      // Those inside see how many they are, and what they are only if somebody
+      // can count them.
+      tropa: soldiers(troops),
+      troops: isMine || counts ? troops : undefined,
       user: chief?.user,
       vicios: isMine
         ? Math.max(home ? vicesOf(home) : 0, vicesIn(trip.wares ?? []))
@@ -827,15 +978,53 @@ export class Parley {
       });
   }
 
+  /** What some accounts agreed on to end a siege and what was paid for it, for
+   * the team to see who gives in to themselves. */
+  among(ids: string[], now: number) {
+    const some = new Set(ids);
+    const paid = new Map(
+      this.siege.book.payments(ids).map((p) => [`${p.a} ${p.b}`, p])
+    );
+    const { tributes } = this.m["embassy"];
+    const agreed = ids.flatMap((id) =>
+      this.siege.book
+        .trucesOf(id, now)
+        .filter(({ who }) => id < who && some.has(who))
+        .map(({ who }) => `${id} ${who}`)
+    );
+    return [...new Set([...agreed, ...paid.keys()])].map((pair) => {
+      const [a, b] = pair.split(" ");
+      const gives = tributes.between(a, b, YIELDED);
+      return {
+        a,
+        b,
+        siege: Math.floor(paid.get(pair)?.total ?? 0),
+        since: paid.get(pair)?.at ?? gives?.since ?? now,
+        tribute: gives && {
+          payer: gives.payer,
+          share: gives.share,
+          took: Math.floor(sum(gives.took)),
+        },
+      };
+    });
+  }
+
   /** Every siege and every town on its own, for the map of whoever sees them:
    * town, stage, whether it is closed, until when, and for a free town the
    * soldiers and the goods that it asks for. */
-  marks(player: Player, sees: (x: number, y: number) => boolean) {
+  marks(player: Player, isSeen: (x: number, y: number) => boolean) {
+    let eyes: Eye[] | undefined;
     return this.siege.book.list().flatMap((siege) => {
-      const town = this.m["town"](siege.town);
-      if (!(town && sees(town.x, town.y))) {
+      const { place } = siege.state;
+      const town =
+        place && isSeen(place.x, place.y)
+          ? this.m["town"](siege.town)
+          : undefined;
+      if (!town) {
         return [];
       }
+      eyes ??= this.m["eyes"](player.id, undefined, true);
+      const isCounted = sees(eyes, town.x, town.y);
       const isFree = siege.stage === "libre";
       const camps = this.siege.besiegers(town.id);
       return [
@@ -845,7 +1034,9 @@ export class Parley {
           guarnicion: isFree ? this.siege.conquest.keepers(town) : undefined,
           obsequio: isFree ? this.siege.conquest.gift(town, player) : undefined,
           quienes: camps.map((c) => this.siege.nameOf(c.owner)),
-          tropa: camps.reduce((n, c) => n + soldiers(c.troops), 0),
+          tropa: isCounted
+            ? camps.reduce((n, c) => n + soldiers(c.troops), 0)
+            : undefined,
           town: town.id,
           until: siege.until || undefined,
         },

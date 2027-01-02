@@ -4,7 +4,7 @@ import { type Army, army } from "./artilleria";
 import type { Asedio } from "./asedio";
 import { raze, wallsOf } from "./mayores";
 import { rule } from "./motor";
-import type { Goods, Mundo, Player, Town } from "./mundo";
+import type { Goods, Happening, Mundo, Player, Town } from "./mundo";
 import { headcount } from "./poblacion";
 import {
   AS_IF,
@@ -47,7 +47,13 @@ export class Conquest {
   }
 
   /** Soldiers that whoever goes in has to leave in it. */
-  keepers = (town: Town) => rule(560, Math.floor(town.people * number(REMAIN)));
+  keepers = (town: Town) =>
+    rule(560, Math.floor(town.people * this.remain(town)));
+
+  /** The part of its people who stay when it changes hands. Those of a town that
+   * nobody rules left when it was let go. */
+  private readonly remain = ({ city, owner }: Town) =>
+    owner || city ? number(REMAIN) : 1;
 
   /** Somebody goes in, if they can pay for it and have whom to leave. Tells what
    * is missing if they do not. */
@@ -64,6 +70,7 @@ export class Conquest {
     const price = this.gift(town, player);
     const purse = this.m["townsOf"](player.id)
       .sort((a, b) => Number(b.id === origin) - Number(a.id === origin))
+      .filter((t) => !this.siege.isBesieged(t.id))
       .map((t) => this.m["settle"](t, now))
       .find((t) => price.every((n, r) => t.res[r] >= n));
     if (!purse) {
@@ -102,6 +109,7 @@ export class Conquest {
         forage: 0,
         force: 0,
         need: 0,
+        place: { host: null, x: town.x, y: town.y },
         told: [],
         worn: 0,
       },
@@ -145,6 +153,11 @@ export class Conquest {
     const { siege: _, ...mood } = town.mood;
     town.mood = { ...mood, tended: now, value: number(CALMED) };
     m["store"](town);
+    const chief = m["player"](town.owner);
+    if (chief && !chief.home && !this.siege.isOut(chief.id)) {
+      // He was healing when they lost it, and had no other bed.
+      m["storeHero"]({ ...chief, home: town.id }, now);
+    }
     book.end(town.id);
     for (const camp of camps.filter((c) => c.trip.thrown)) {
       book.strike(camp.id);
@@ -221,6 +234,13 @@ export class Conquest {
     m["leaveUndone"](chief?.id ?? null, town, now);
     m["sql"].exec("DELETE FROM job WHERE town=?", id);
     m["sql"].exec("DELETE FROM happening WHERE kind='trato' AND town=?", id);
+    for (const offer of m["rows"]<Happening>(
+      "SELECT * FROM happening WHERE kind='oferta' AND level=?",
+      id
+    )) {
+      // What others offered was for whoever ruled it.
+      m["expire"](offer, now);
+    }
     m["waiting"].forget(id);
     m["smithy"].empty(id);
     m["wards"].empty(id);
@@ -241,7 +261,7 @@ export class Conquest {
     now: number
   ) {
     // Half of its people do not want to live there any more.
-    const part = number(REMAIN);
+    const part = this.remain(town);
     town.folk = town.folk.map((n) => Math.floor(n * part));
     town.people = headcount(town.folk);
     const guns = heir ? whole(town) : army([0, 0, 0]);
@@ -287,7 +307,8 @@ export class Conquest {
     if (heir) {
       m["embassy"].fell(chief.id, now);
     }
-    if (!m["townsOf"](chief.id).some((t) => !t.city)) {
+    // Whoever is out already leaves the cities, one by one.
+    if (!(town.city || m["townsOf"](chief.id).some((t) => !t.city))) {
       this.expel(chief, foe, town, now);
     }
   }
@@ -365,15 +386,15 @@ export class Conquest {
     }
   }
 
+  private readonly since = (id: number) => this.siege.book.takenAt(id) ?? 0;
+
   private inherit(owner: string, now: number) {
     const { m } = this;
     if (!this.capitalOf(owner)) {
       const [next] = m["townsOf"](owner)
         .filter((t) => !t.city)
-        .sort(
-          (a, b) =>
-            (m["roots"].of(a.id)?.rank ?? 0) - (m["roots"].of(b.id)?.rank ?? 0)
-        );
+        // The one that has been theirs for longer.
+        .sort((a, b) => this.since(a.id) - this.since(b.id) || a.id - b.id);
       if (!next) {
         return;
       }
@@ -423,20 +444,20 @@ export class Conquest {
     m["note"]("capital", now);
   }
 
-  /** Towns that went from hand to hand between the same two people, by name, for
+  /** Towns that went from hand to hand between the same people, by name, for
    * the team to look at. */
   swaps() {
     const { nameOf } = this.siege;
-    return this.siege.book.swaps().flatMap(({ both, list }) => {
-      const between = both.map(nameOf);
+    return this.siege.book.swaps().flatMap(({ list, who }) => {
+      const between = who.map(nameOf);
       return between.every(Boolean)
         ? [
             {
               between,
-              towns: list.map(({ at, name, winner }) => ({
+              towns: list.map(({ at, name, to }) => ({
                 at,
                 name,
-                winner: nameOf(winner),
+                winner: nameOf(to),
               })),
             },
           ]

@@ -73,6 +73,10 @@ export class Assaults {
   /** Whether they are fighting there at this moment. */
   isOn = (town: number) => this.of(town).some((b) => b.since > 0);
 
+  /** Whoever defends a town always has time to walk in, whatever the others say. */
+  isPatient = ({ trip, until }: Battle, now: number) =>
+    trip.campo?.hace === "asalto" && until > now;
+
   /** What was announced in a siege and did not begin. */
   waiting(town: number) {
     const all = this.of(town).filter((b) => !b.since);
@@ -309,10 +313,13 @@ export class Assaults {
     if (outcome.won && stood) {
       // Whoever saw the last defenders fall has little to hope for.
       this.m["settle"](town, now);
+      const before = town.mood.value ?? 0;
       town.mood = shaken(town.mood, number(BLOW), now, this.m["tempo"]);
       this.m["store"](town);
-      this.siege.tell(town.owner, now, "golpe", town, { side: 1 });
-      this.siege.tell(attacker.id, now, "golpe", town, { side: 0 });
+      // A siege that has just begun may hold part of it back.
+      const fell = Math.round(before - (town.mood.value ?? 0));
+      this.siege.tell(town.owner, now, "golpe", town, { fell, side: 1 });
+      this.siege.tell(attacker.id, now, "golpe", town, { fell, side: 0 });
       const siege = this.siege.book.of(town.id);
       if (siege) {
         const state = { ...siege.state, stormed: true };

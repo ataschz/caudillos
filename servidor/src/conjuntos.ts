@@ -17,6 +17,9 @@ export interface Shared {
 export interface Signed {
   a: string;
   b: string;
+  /** Goods that one paid the other to end a siege, if it is about one and not a
+   * pact. */
+  siege?: number;
   since: number;
   tribute?: { payer: string; share: number; took: number };
 }
@@ -44,8 +47,9 @@ export function together(rows: Shared[], pacts: Signed[]) {
     kind,
     pacts: pacts
       .filter(({ a, b }) => names.has(a) && names.has(b))
-      .map(({ a, b, since, tribute }) => ({
+      .map(({ a, b, siege, since, tribute }) => ({
         between: [names.get(a), names.get(b)],
+        siege,
         since,
         tribute: tribute && { ...tribute, payer: names.get(tribute.payer) },
       })),
