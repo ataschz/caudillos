@@ -94,7 +94,8 @@ test("A whole siege goes by the roads and the passes", async (t) => {
       const [army] = sent.marches;
       assert.ok(isByPass(army.route), JSON.stringify(army.route));
       const { cost } = way(home, target, [], 1);
-      const least = cost * rule(12, 2, 2, 0) * 1000;
+      // Lancers ride since the units began.
+      const least = cost * rule(684, 2, 2, 0) * 1000;
       assert.ok(
         army.arrive - army.depart >= least - 5,
         `${army.arrive} ${least}`

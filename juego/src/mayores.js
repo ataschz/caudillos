@@ -61,7 +61,7 @@ const TELLS = {
   14: (_, k) =>
     `Mantiene ${many(k[0], "cañón más", "cañones más")}, y los cañones tardan ${percent(k[1])} menos en el camino`,
   20: (_, k) =>
-    `Lugar para ${k[0]} más de cada animal, y los jinetes que salen de acá tardan ${percent(k[1])} menos`,
+    `Lugar para ${k[0]} más de cada animal, y la tropa a caballo que sale de acá tarda ${percent(k[1])} menos`,
   21: (_, k) =>
     `Una muralla de adobe: para cercar este pueblo hacen falta ${percent(k[0])} más soldados`,
   22: (_, k) => `Este oficio rinde ${percent(k[0])} más`,

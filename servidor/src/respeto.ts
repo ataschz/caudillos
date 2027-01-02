@@ -1,5 +1,6 @@
 import { rule, type Troops } from "./motor";
 import type { Host } from "./pueblos";
+import { split } from "./unidades";
 
 // The respect of each caudillo and the people who follow them for it: their
 // party. While it is in a town its people are among the soldiers there, so they
@@ -275,9 +276,10 @@ export class Renown {
   }
 
   /** After a battle, or when soldiers left: a fair share of those who were
-   * there, and never more than there are now. */
-  cut(owner: string, before: number[], after: number[]) {
+   * there, and never more than there are now. Nobody of a unit is of a party. */
+  cut(owner: string, were: number[], are: number[]) {
     const fame = this.read(owner);
+    const [before, after] = [split(were), split(are)];
     const now = troops(fame.men);
     const left = now.map((n, k) =>
       Math.min(after[k], Math.round((n * after[k]) / Math.max(1, before[k])))

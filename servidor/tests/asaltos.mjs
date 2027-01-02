@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { open, pact, RICH, still, town } from "./cerco.mjs";
 import { seat } from "./past.mjs";
+import { host } from "./unidades.mjs";
 
 // An assault by somebody who was lent soldiers, for the tests that count them
 // all. Whoever leads it brings their caudillo, guns, riders on lent horses and
@@ -11,6 +12,20 @@ const FACTIONS = [2, 3, 1, 4];
 export const LED = [100, 40, 30, 0, 3];
 export const LENT = [150, 60, 45, 0, 0];
 export const INSIDE = [80, 40, 20, 0, 2];
+// The same with the eleven units: as many of each as of no other, and different
+// for each caudillo, so that nobody may take the place of another one.
+const units = (from, [lancers, rifles, riders, guns]) =>
+  host(
+    [lancers, rifles, riders],
+    Object.fromEntries(
+      Array.from({ length: 11 }, (_, n) => [20 + n, from + 2 * n])
+    )
+  ).map((n, k) => (k === 4 ? guns : n));
+export const UNITS = {
+  inside: units(3, [8, 6, 4, 2]),
+  led: units(4, [20, 15, 7, 3]),
+  others: units(5, [31, 17, 9, 0]),
+};
 /** What those who lead it have besides soldiers. */
 export const WITH = { allied: 12, horses: 5, mounts: 10 };
 export const rows = [
@@ -79,7 +94,8 @@ export function census(tables) {
       return;
     }
     const { allied = 0, horses = 0, mounts = 0 } = trip;
-    const more = [...troops, hero, allied, horses + mounts];
+    const men = NOBODY.map((_, k) => troops[k] ?? 0);
+    const more = [...men, hero, allied, horses + mounts];
     all[owner] = plus(all[owner] ?? more.map(() => 0), more, sign);
   };
   for (const { herd, owner, troops } of towns) {
@@ -103,8 +119,8 @@ export function census(tables) {
       continue;
     }
     if (b.town) {
-      const [foot, guns] = [JSON.parse(b.foe).slice(0, 3), trip.guns ?? 0];
-      add(b.foeowner, [...foot, 0, guns]);
+      const foe = JSON.parse(b.foe);
+      add(b.foeowner, [...foe.slice(0, 3), 0, trip.guns ?? 0, ...foe.slice(5)]);
     }
     // Those who were lent are still counted in their own camp.
     for (const { troops } of trip.campo?.band ?? []) {
@@ -113,17 +129,26 @@ export function census(tables) {
   }
   return all;
 }
-const NOBODY = [0, 0, 0, 0, 0];
+// The three arms, carts, guns and the eleven units.
+const NOBODY = new Array(16).fill(0);
 export const without = (all, gone) =>
   Object.fromEntries(
     Object.entries(all).filter(([who]) => !gone.includes(Number(who.at(-1))))
   );
 
 /** A siege with soldiers of a friend, in which an hour takes an hour. It may be
- * of a city that somebody rules. */
+ * of a city that somebody rules, and each of them may bring others. */
 export async function world(
   t,
-  { also = [], city, more = [], own = WITH } = {}
+  {
+    also = [],
+    city,
+    inside = INSIDE,
+    led = LED,
+    more = [],
+    others = LENT,
+    own = WITH,
+  } = {}
 ) {
   const all = await open(t, {
     factions: FACTIONS,
@@ -139,13 +164,13 @@ export async function world(
   await edit(
     pact(0, 2),
     siege(place.id, place),
-    camp(place.id, 0, LED, own, 1),
+    camp(place.id, 0, led, own, 1),
     ...riders(0, WITH.allied),
     "UPDATE player SET home=0 WHERE id='persona-0'",
-    camp(place.id, 2, LENT, lent),
+    camp(place.id, 2, others, lent),
     [
       "UPDATE town SET owner='persona-1', troops=? WHERE id=?",
-      [json(INSIDE), place.id],
+      [json(inside), place.id],
     ],
     still(place.id, 90),
     ...more

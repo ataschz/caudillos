@@ -9,6 +9,7 @@ import {
   rows,
   sent,
   siege,
+  UNITS,
   world,
 } from "./asaltos.mjs";
 import { arriving, nearest, rule } from "./cerco.mjs";
@@ -39,6 +40,37 @@ for (const [who, name] of [
     assert.deepEqual(await count(), before);
     await leave(who);
     await settled(before, who);
+  });
+}
+
+for (const [who, name] of [
+  [0, "whoever leads it"],
+  [1, "whoever is inside"],
+  [2, "whoever lent soldiers"],
+]) {
+  test(`An assault of the eleven units, and ${name} leaves the game`, async (t) => {
+    const { begin, count, leave, settled, storm, tables } = await world(
+      t,
+      UNITS
+    );
+    const before = await count();
+    await storm();
+    assert.deepEqual(sent(await begin(0)), plus(UNITS.led, UNITS.others));
+    assert.deepEqual(await count(), before);
+    await leave(who);
+    if (who === 2) {
+      // And then whoever is inside too, so that there is no winner either.
+      await leave(1);
+    }
+    const gone = who === 2 ? [1, 2] : [who];
+    await settled(before, ...gone);
+    // Each one is in the town they came from, next to those who stayed there.
+    const { town: towns } = await tables();
+    const went = { 0: UNITS.led, 2: UNITS.others };
+    for (const n of [0, 2].filter((k) => !gone.includes(k))) {
+      const home = JSON.parse(towns.find((c) => c.id === n + 1).troops);
+      assert.deepEqual(home, plus(went[n], rows[n][1].troops));
+    }
   });
 }
 

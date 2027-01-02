@@ -30,3 +30,22 @@ test("Se elige cuál, y la ficha muestra la que tiene", () => {
 test("Con un servidor de antes no se ofrece", () => {
   assert(!page(undefined).includes("medal"));
 });
+test("A los de una unidad no los cuenta dos veces", () => {
+  const army = [30, 20, 10, 0, 2];
+  const some = [5, 0, 0, 7, 0, 0, 0, 9, 0, 0, 0];
+  const shown = (troops) =>
+    sheetPage(
+      undefined,
+      {
+        player: {
+          name: "Rosa",
+          chief: null,
+          towns: [{ name: "Luján", people: 90, res: [], troops, works: [] }],
+        },
+      },
+      { today: "2026-12-30", players: [] },
+    ).match(/· (\S+) en tropas/)[1];
+  assert.equal(shown(army), "62");
+  assert.equal(shown([...army, ...some]), "62");
+  assert.equal(shown([3, 0, 0]), "3");
+});

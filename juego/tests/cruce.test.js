@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { crossroads } from "../src/cruce.js";
+import { attach } from "../src/unidades.js";
 
 const state = {};
 const subject = crossroads({
@@ -85,4 +86,30 @@ test("Al elegir una columna podés salir desde una guardia libre", () => {
   assert.match(html, /data-salida="9"/);
   assert.doesNotMatch(html, /data-salida="1[012]"/);
   assert.match(html, /Dejá al menos un soldado.*Quedan 123.*sin comida/s);
+});
+
+test("De una guardia con unidades se elige cuántos van de cada una", () => {
+  const draft = { salida8_1: 1, salida8_u6: 1, salida8_u7: 5 };
+  const units = Array.from({ length: 11 }, (_, n) => ({ 6: 2, 7: 1 })[n] ?? 0);
+  const post = { food: 9, id: 8, kind: 2, name: "El paso", x: 1, y: 1 };
+  const own = crossroads({
+    state: () => ({
+      cruce: {},
+      posts: [{ ...post, troops: attach([0, 5, 0], units) }],
+    }),
+    country: () => ({
+      armies: [[3, 1, 1, 1, 0, 1, 1, "Alguien", null, 999, "ataque"]],
+    }),
+    draft: () => draft,
+    town: () => ({ name: "Casa" }),
+    troops: () => "",
+    rule: () => 2,
+  });
+  const html = own.challenge("3");
+  assert.match(html, /Infantes montados.*salida8_u6.*de 2/s);
+  assert.match(html, /salida8_1.*de 2.*salida8_u7.*de 1/s);
+  const { troops, unidades } = own.detached(8);
+  assert.deepEqual([...troops], [0, 3, 0]);
+  assert.deepEqual([unidades[6], unidades[7]], [1, 1]);
+  assert.deepEqual(own.detached(77), { troops: [0, 0, 0] });
 });

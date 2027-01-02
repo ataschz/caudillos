@@ -39,7 +39,7 @@ const STEEPER: f64 = 4.0
 /// riflemen.
 fn bane(k: f64) -> f64 { if k == 2.0 { 3.0 } else if k == 3.0 { 4.0 } else { 2.0 } }
 /// Whoever fights with what the smithy made: neither neighbours nor guns.
-fn regular(w: [f64], i: u64) -> bool { soldier(w,i) && !militia(w,i) && w[i] != 3.5 }
+fn regular(w: [f64], i: u64) -> bool { soldier(w,i) && !militia(w,i) && w[i] != 3.5 && !raw(w,i) }
 /// How a blow of i on j changes for what both carry. In a battle nobody gathers,
 /// so the purse of each side, slots 0 and 1, holds its arms and its clothing.
 fn wield(w: [f64], i: u64, j: u64) -> f64 {
@@ -101,6 +101,37 @@ test "Gear is of no use against the troop that beats each one" {
         }
         i += 24
     }
+}
+test "The last level of a great smithy is for the line and its units, not for the militia" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    aux[IDS] = battleground(1.0)+1280.0
+    for side in 0..2u64 { aux[IDS+1+side*6] = 2.0 }
+    for v in 1..SORTS+1 { levy_of(mut aux,IDS+1,v,1.0) }
+    for k in 0..3u64 { aux[IDS+10+k] = 1.0 }
+    deploy(mut w,aux)
+    let seen: f64 = 0.0
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        let j: u64 = 32
+        while j < w[0].to_u64() {
+            // Against his own arm nobody beats nobody, and only the gear counts.
+            if soldier(w,i) && soldier(w,j) && w[i+1] == 0.0 && w[j+1] == 1.0 && w[i] == w[j] {
+                let taught = LOOSELY[kind_of(w,i)] == 0.0
+                let arms = base(0.0)
+                w[arms] = MASTERLY
+                assert wield(w,i,j) == (if taught { 1.0+ARMED*MASTERLY } else { 1.0 })
+                w[arms] = 0.0
+                w[arms+1] = MASTERLY
+                assert wield(w,j,i) == (if taught { 1.0-CLAD*MASTERLY } else { 1.0 })
+                w[arms+1] = 0.0
+                seen += 1.0
+            }
+            j += 24
+        }
+        i += 24
+    }
+    assert seen == SORTS.to_f64()
 }
 test "On paper gear helps between equals and never turns the triangle around" {
     let many = [20.0f64,19.0f64,8.0f64]

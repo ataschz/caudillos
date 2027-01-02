@@ -14,6 +14,7 @@ import { jerkyBack } from "./generos";
 import { rule } from "./motor";
 import type { March, Player, Post, Town } from "./mundo";
 import { appetite, leftover, salted } from "./provisiones";
+import { add, count, spared, tidy } from "./unidades";
 
 export interface Supplies {
   changedRoad?: number;
@@ -220,10 +221,10 @@ export function deliverFood(w: World, cart: March, now: number) {
 
 // Only count deaths from hunger, even if a fight follows the delivery.
 export function recordHunger(m: March, fed: March) {
-  if (m.trip.offered && fed.troops.some((n, i) => n < m.troops[i])) {
-    fed.trip.starved = m.troops.map(
-      (n, i) => n - fed.troops[i] + (m.trip.starved?.[i] ?? 0)
-    );
+  if (m.trip.offered && count(fed.troops) < count(m.troops)) {
+    const dead = spared(m.troops, fed.troops);
+    const { starved } = m.trip;
+    fed.trip.starved = tidy(starved ? add(dead, starved) : dead);
   }
 }
 

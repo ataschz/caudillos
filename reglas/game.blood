@@ -253,6 +253,8 @@ fn quarry(mut w: [f64], i: u64, target: u64, reach: f64) -> u64 {
 /// and for three more he only strikes who comes within reach.
 fn onward(mut w: [f64], i: u64, target: u64, reach: f64) -> u64 {
     let j = target
+    // Whoever had not fought for a while comes fresh to the first one he sees.
+    let clock = if reformed(w) && rested(w,i) { -BREATHER-0.01 } else { 0.0 }
     if j != 0 && w[j] < 5.0 {
         let d = distance(w,i,j)
         let away = (w[j+2]-w[i+2])*w[j+14]+(w[j+3]-w[i+3])*w[j+15]
@@ -263,7 +265,7 @@ fn onward(mut w: [f64], i: u64, target: u64, reach: f64) -> u64 {
     let blind = j == 0 && w[i+10] <= -4.0 && w[i+10] > -7.0
     let foe = closest(w,i,if blind { reach } else { SIGHT },ANYWHERE)
     if foe == 0 { return j }
-    if j == 0 && w[i+10] < 0.0 { w[i+10] = 0.0 }
+    if j == 0 && w[i+10] < 0.0 { w[i+10] = clock }
     foe
 }
 /// Changes the posture. Who is standing takes his place there.
@@ -419,7 +421,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
                 }
             } else if !job && w[i+10] <= 0.0 {
                 let power: f64 = if k == 1.0 { 4.0 } else if k == 2.0 { 17.0 } else if k == 3.0 { 13.0 } else if k == 4.0 { 26.0 } else if k == 8.0 { 21.0 } else { 9.0 }
-                if (k == 4.0 && civ == 0.0) || (k == 3.0 && civ == 1.0) { power *= 1.35 }
+                if (k == 4.0 && civ == 0.0) || (k == 3.0 && civ == 1.0) { power *= birthright(w,k) }
                 if w[h+5] == 2.0 { power *= 1.2 }
                 if k == 2.0 && militia(w,i) { power *= FIERCE }
                 if light(w,i) { power *= LANCE }
@@ -427,6 +429,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
                 if w[j] == STAKES { power *= chop(k) }
                 else if !ranged { power *= footed(w,i) }
                 power *= edge(k,w[j])*exposure(w,j,k,d)*wield(w,i,j)
+                if mobile && k > 1.0 && reformed(w) { power *= prowess(w,i,j) }
                 // Battles between armies are fought at a pace a person can lead.
                 if battle(w) { power *= 0.6 }
                 if ranged { shoot(mut w,i,j,power*plunge(w,i,j)*cover(w,i,j),d) } else { w[j+4] -= power }
@@ -451,7 +454,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
         let along = cadence(w,i)
         if along > 0.0 && along < speed { speed = along }
         if hilly(w) { speed *= climb(w,i,dx/d,dz/d) }
-        let pace: f64 = if among(w,i) { hinder(k) } else { 1.0 }
+        let pace: f64 = if among(w,i) { thicket_pace(w,i) } else { 1.0 }
         if dug_in(w) { pace = std.num.min(pace,trudge(w,i)) }
         speed *= pace
         vx = speed*dx/d

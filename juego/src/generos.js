@@ -43,9 +43,14 @@ export const depotOf = (t) => t.wares ?? NONE;
 
 /** How much a great city close by helps a town with one thing. */
 export const helped = (rule, t, perk) => helpWith(rule, t.region?.help, perk);
-/** How much cheaper it makes one kind of troop. */
+/** How much cheaper it makes one kind of troop. Units count as their arm too. */
 export const lessFor = (rule, t, kind) =>
-  Math.max(0, ...cheaperWith(rule, kind).map((perk) => helped(rule, t, perk)));
+  Math.max(
+    0,
+    ...cheaperWith(rule, kind, rule(670, kind)).map((perk) =>
+      helped(rule, t, perk),
+    ),
+  );
 /** Of one of them, as it is now. A full store keeps what it has. */
 export function wareNow(t, which, { cap, now, pace }) {
   const had = depotOf(t).stock[which] ?? 0,
@@ -259,7 +264,7 @@ export function regional(on) {
         ? `<p>Por ${clockTag(free)} nadie te pide ropa ni efectos: podés jugar como siempre.</p>`
         : "";
     return `<div class="step"><span>Puerto más a mano<small>${blocked ? "El tuyo está bloqueado: este queda más lejos." : "Por ahí llegan los efectos de ultramar."}</small></span><b>${on.city(port)}, a ${fmt(Math.round(cells))} leguas de camino</b></div>
-      <div class="step"><span>Armas sin efectos<small>Fusileros, cañones y mejoras de la herrería.</small></span><b>${far >= 0.005 ? `${percent(far)} más caras` : "Al precio de siempre"}</b></div>${week}`;
+      <div class="step"><span>Armas sin efectos<small>La tropa con fusil, los cañones y las mejoras de la herrería. La milicia no paga.</small></span><b>${far >= 0.005 ? `${percent(far)} más caras` : "Al precio de siempre"}</b></div>${week}`;
   }
   /** What the army asks for because it has nothing to wear. */
   const bare = (t) =>

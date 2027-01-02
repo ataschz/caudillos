@@ -160,6 +160,12 @@ export function sieges(on) {
         ${radio("vecino", "pelea", on.draft.vecino ?? "pacto", "Pelearle el lugar")}</fieldset>${few}`;
     return { html, stop: !!few || lacks };
   }
+  /** Cavalry does not hold the streets of an old city. The infantry that goes on
+   * horseback gets off for it, and lancers do not. */
+  const onlyRiders = (city, ...armies) =>
+    !!city &&
+    sum(armies.map((a) => sum(a.slice(0, 3)))) > 0 &&
+    !armies.some((a) => a[1] || a[CANNONS]);
   const PLAIN = {
     /** Whether they may have to fight on getting there. */
     fights: true,
@@ -208,8 +214,14 @@ export function sieges(on) {
         : "";
     const out = { ...PLAIN, hace: what, html: pick };
     if (what === "sitiar") {
-      const more = stay(t, party, seconds, here, siege && lending(siege));
-      out.supplies = more.html;
+      const lent = siege && lending(siege),
+        more = stay(t, party, seconds, here, lent),
+        there = [here, lent].flatMap((c) => (c?.troops ? [c.troops] : []));
+      out.supplies = `${
+        onlyRiders(city, party.troops, ...there)
+          ? '<p class="why">La caballería sola no cierra el cerco de una ciudad ni la asalta, y los lanceros van a caballo. Sumá fusileros, infantes montados o cañones.</p>'
+          : ""
+      }${more.html}`;
       out.fights = (on.draft.vecino ?? "pacto") !== "pacto";
       out.stop = more.stop;
       out.label = here ? "Mandar refuerzos" : "Salir a sitiar";
@@ -525,14 +537,14 @@ export function sieges(on) {
     if (s.asalto)
       return '<p class="why">Ya hay un asalto en marcha: esperá a que se decida.</p>';
     // Those that friends lent go too.
-    const riders =
-      s.city &&
-      ![mine, ...band(mine, s)].some(
-        ({ troops: t }) => t[0] + t[1] + (t[CANNONS] ?? 0),
-      );
+    const riders = onlyRiders(
+      s.city,
+      mine.troops,
+      ...band(mine, s).map((c) => c.troops),
+    );
     return tuck("asaltar", "Asaltar el pueblo", () =>
       riders
-        ? `<p>Una ciudad no se asalta solo con caballería.</p>${button("ver", "Cerrar")}`
+        ? `<p>La caballería sola no asalta una ciudad, y los lanceros van a caballo. Mandales fusileros, infantes montados o cañones.</p>${button("ver", "Cerrar")}`
         : `<form data-form="cerco" data-que="asaltar" data-camp="${mine.id}" class="army"><h3>Asaltar el pueblo</h3><p>Pelean contra todos los que están adentro y sus defensas. Si los vencen, la lealtad baja ${n(14)}. Si pierden, los que queden vuelven al campamento.</p>${mine.hero ? `<label class="check"><input type="checkbox" name="hero" ${on.draft.hero ? "checked" : ""}><span>Va tu caudillo</span></label>` : ""}${on.stance()}<button class="go">Asaltar</button>${button("ver", "Ahora no")}</form>`,
     );
   }
@@ -1035,8 +1047,8 @@ export function sieges(on) {
     retiro: () => "Ya no se puede aceptar. Podés hacer otra.",
     sinasalto: (r) =>
       r.side
-        ? `A ${safe(r.user)} le quedaba solo caballería, y así no se asalta una ciudad.`
-        : "Quedaba solo caballería, y así no se asalta una ciudad. Siguen acampados.",
+        ? `A ${safe(r.user)} le quedaba solo caballería en condiciones de pelear, y así no se asalta una ciudad.`
+        : "Quedaba solo caballería en condiciones de pelear, y así no se asalta una ciudad. Siguen acampados. Llevá más infantería o cañones.",
     sitiado: ({ many }) =>
       `${many ? `Acamparon ${people(many)}. ` : ""}Pedí ayuda, negociá o salí a pelear.`,
     sublevado: (r) =>

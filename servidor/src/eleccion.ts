@@ -2,6 +2,7 @@ import type { Army } from "./artilleria";
 import type { Herd } from "./establo";
 import { type Folk, headcount, joined } from "./poblacion";
 import type { Host } from "./pueblos";
+import { add } from "./unidades";
 
 // Whoever founded several towns while it only took a cart keeps one of them, and
 // the rest are left behind as ruins. They have some days to choose which, and
@@ -118,7 +119,7 @@ export const merged = (stays: Side, goes: Side, move: Move): Side => ({
   herd: { ...stays.herd, ...herded(stays.herd, move.herd) },
   mouths: stays.mouths + goes.mouths,
   res: stays.res.map((v, r) => v + move.res[r]),
-  troops: stays.troops.map((n, k) => n + move.troops[k]) as Army,
+  troops: add(stays.troops, move.troops),
 });
 /** Several moves told as one. */
 export const both = (a: Move, b: Move): Move => ({
@@ -129,7 +130,7 @@ export const both = (a: Move, b: Move): Move => ({
     res: a.left.res.map((v, r) => v + b.left.res[r]),
   },
   res: a.res.map((v, r) => v + b.res[r]),
-  troops: a.troops.map((n, k) => n + b.troops[k]),
+  troops: add(a.troops, b.troops),
 });
 
 /** The one that stays if nobody says anything: the one with the most levels, and

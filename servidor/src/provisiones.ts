@@ -1,11 +1,12 @@
+import { FIRST_UNIT } from "../../reglas/unidades.js";
 import { kindOf, teams } from "./artilleria";
 import { rule } from "./motor";
+import { count, sum } from "./unidades";
 
 // What an expedition carries to eat. Only those who go far to attack somebody
 // load anything: the others live off their town, as everybody did before. The
 // sums are in reglas/provisiones.blood, which the browser reads too.
 const HOUR = 3_600_000;
-const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
 /** What goes with an army besides what it takes from others. */
 export interface Load {
@@ -37,7 +38,7 @@ const RIDER = 4;
 const fodder = (horses: number) => horses * (rule(7, RIDER) - rule(7, FOOT));
 /** And its people, those on horseback too. */
 const rations = (troops: number[], guests: number) =>
-  total(troops.map((n, i) => n * rule(7, kindOf(i)))) -
+  sum(troops.slice(0, FIRST_UNIT).map((n, i) => n * rule(7, kindOf(i)))) -
   fodder(troops[RIDER - 2] ?? 0) +
   guests * rule(7, FOOT);
 /** Food that an army goes through in an hour. Whoever else has to be fed on the
@@ -61,7 +62,7 @@ export function outfit(
 ): Load {
   const each = appetite(troops, others);
   const extra = more
-    ? rule(290, appetite([], { guests: rule(294, total(troops)) }), hours / 2)
+    ? rule(290, appetite([], { guests: rule(294, count(troops)) }), hours / 2)
     : 0;
   if (!each || (hours <= rule(292) && !extra)) {
     return { light: true, mules: teams(troops) || undefined };

@@ -5,7 +5,20 @@ import { setTimeout as wait } from "node:timers/promises";
 import { catchUp, roomFor, SUPPLY_CART } from "../../reglas/viveres.js";
 import { town } from "./niebla.mjs";
 import { past, revised, rules, ways } from "./past.mjs";
+import {
+  all,
+  CAZADOR,
+  GAUCHO,
+  GRANADERO,
+  groups,
+  host,
+  MILITIA,
+  plus,
+} from "./unidades.mjs";
 
+const { deliverFood, recordHunger, spareFood } = await import(
+  "../src/viveres.ts"
+);
 const rule = await rules();
 const path = await ways();
 const hour = 3_600_000;
@@ -176,6 +189,65 @@ test("Desde el día del cambio la carreta alcanza solo a la tropa propia y vuelv
   assert.ok(!end.marches.some((m) => m.kind === "abasto"));
 });
 
+test("Ni la columna ni la escolta pierden sus unidades por los víveres", async (t) => {
+  const column = host([2, 3, 1], { [GAUCHO]: 4, [GRANADERO]: 2, [MILITIA]: 6 });
+  // Nobody common stays at home, so the escort is of the units.
+  const home = host([0, 0, 0], { [CAZADOR]: 5, [MILITIA]: 7 });
+  const { ask, edit, saved } = await prepare(t, 1, [
+    ["UPDATE town SET troops=? WHERE id=1", [JSON.stringify(home)]],
+    [
+      "UPDATE march SET troops=?, trip=? WHERE id=1",
+      [JSON.stringify(column), JSON.stringify({ food: 10, mules: 9 })],
+    ],
+  ]);
+  const count = async () => {
+    const { march, town: towns } = await saved();
+    const of = (ids) => march.filter((m) => ids(m)).map((m) => m.troops);
+    return {
+      cart: all(of((m) => m.id > 5)),
+      column: all(of((m) => m.id === 1)),
+      home: all([towns.find((x) => x.id === 1).troops]),
+    };
+  };
+  await ask({ ...send, escolta: [4, 3, 0] });
+  const going = await count();
+  assert.deepEqual(
+    going.cart,
+    groups(host([0, 0, 0], { [CAZADOR]: 3, [MILITIA]: 4 }))
+  );
+  assert.deepEqual(plus(going.home, going.cart), groups(home));
+  await edit([
+    "UPDATE march SET arrive=? WHERE kind='abasto'",
+    [Date.now() + 1500],
+  ]);
+  await wait(2000);
+  const fed = (await ask()).marches.find((m) => m.id === 1);
+  assert.ok(fed.viveres.food > 10, JSON.stringify(fed.viveres));
+  await edit(["UPDATE march SET arrive=? WHERE id>5", [Date.now() - 1]]);
+  await ask();
+  const end = await count();
+  assert.deepEqual(end.column, groups(column));
+  assert.deepEqual(plus(end.home, end.cart), groups(home));
+});
+
+test("Los que se murieron de hambre quedan anotados por lo que eran", () => {
+  const troops = host([4, 4, 4], { [CAZADOR]: 6, [MILITIA]: 8 });
+  const left = host([2, 3, 4], { [CAZADOR]: 5, [MILITIA]: 6 });
+  const fed = { troops: left, trip: {} };
+  recordHunger({ troops, trip: { offered: true } }, fed);
+  assert.deepEqual(
+    plus(groups(left), groups(fed.trip.starved)),
+    groups(troops)
+  );
+  // All of the units are dead, so the list of who is left is a short one.
+  const last = { troops: [2, 3, 4, 0, 0], trip: {} };
+  recordHunger({ troops: left, trip: { ...fed.trip, offered: true } }, last);
+  assert.deepEqual(
+    plus(groups(last.troops), groups(last.trip.starved)),
+    groups(troops)
+  );
+});
+
 test("Si la columna cambia de camino, la carreta trae todo de vuelta y avisa", async (t) => {
   const { ask, edit } = await prepare(t);
   const sent = await ask({ ...send, town: 3 });
@@ -197,8 +269,6 @@ test("Si la columna cambia de camino, la carreta trae todo de vuelta y avisa", a
   );
   assert.ok(end.reports.some((r) => r.text?.includes("Cambió el camino")));
 });
-
-const { deliverFood, spareFood } = await import("../src/viveres.ts");
 
 test("Si ya llegaron, salieron del camino o se demoraron, nadie se queda con los víveres", () => {
   const now = Date.now();

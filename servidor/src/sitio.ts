@@ -3,6 +3,7 @@ import type { Army } from "./artilleria";
 import { larder } from "./generos";
 import { type Kit, rule } from "./motor";
 import type { Host } from "./pueblos";
+import { portion, written } from "./unidades";
 
 // What the world keeps of a siege: the town, who camps around it and with what,
 // what they offered each other, and what is left when it is over. Everything
@@ -170,7 +171,7 @@ type Raw<T, K extends keyof T> = Omit<T, K> & Record<K, string>;
 
 /** Soldiers that go to fight, of all those in a camp. Guns go as they are. */
 export const fresh = (troops: Army, tired: number) =>
-  troops.map((n, k) => (k < 3 ? Math.floor(n * (1 - tired)) : n)) as Army;
+  portion(troops, 1 - tired);
 export const soldiers = (troops: number[]) => troops[0] + troops[1] + troops[2];
 /** Whether a camp is of somebody who decides in the siege. */
 export const leads = ({ trip }: Pick<Camp, "trip">) => !trip.under;
@@ -288,7 +289,7 @@ export class Sieges {
       town,
       owner,
       origin,
-      JSON.stringify(camp.troops),
+      written(camp.troops),
       hero,
       food,
       at,
@@ -305,7 +306,7 @@ export class Sieges {
     this.host.write(
       "UPDATE campamento SET origin=?, troops=?, hero=?, food=?, at=?, loot=?, waits=?, trip=? WHERE id=?",
       camp.origin,
-      JSON.stringify(camp.troops),
+      written(camp.troops),
       camp.hero,
       camp.food,
       camp.at,

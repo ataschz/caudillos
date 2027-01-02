@@ -2,8 +2,9 @@
 // docs/cartilla, already as html (tools/cartilla.mjs), with every number still
 // between braces: here the rules are asked for it. So the book cannot say a
 // number that the game does not use. How a page is written: docs/cartilla/LEEME.md.
+import { NAMED } from "../../reglas/unidades.js";
 import { safe } from "./game.js";
-import { ruled, visible, waiting } from "./rige.js";
+import { marked, ruled, visible, waiting } from "./rige.js";
 import { OWN, WORKS } from "./situacion.js";
 
 const TROOPS = { lancero: 2, fusilero: 3, canon: 3.5, jinete: 4 };
@@ -277,15 +278,23 @@ export function reader({
       throw new Error(`No se conoce «${name}()»`);
     },
   };
-  /** What a work costs at a level, or a soldier, who has none. */
+  /** What a work costs at a level, or a soldier, who has none. Those come from no
+   * land in particular: without a place, horses cost what they do anywhere. The
+   * server charges by other prices from the revision on, so both are written. */
   function price(what, level) {
-    const each = WARES.map((name, r) => [
-      level ? rule(1, what, level, r) : rule(8, what, r, own.faccion),
-      name,
-    ]);
-    return and(
-      each.filter(([n]) => n > 0).map(([n, r]) => `${figure(n)} de ${r}`),
-    );
+    const say = (cost) =>
+      and(
+        WARES.map((name, r) => [cost(r), name])
+          .filter(([n]) => n > 0)
+          .map(([n, name]) => `${figure(n)} de ${name}`),
+      );
+    if (level) return say((r) => rule(1, what, level, r));
+    const now = say((r) => rule(673, what, r, own.faccion, -1, -1)),
+      // The units have no older price: there were none.
+      before = what < NAMED && say((r) => rule(8, what, r, own.faccion));
+    return !before || before === now
+      ? now
+      : `<span${marked("hasta", "revision")}>${before}</span><span${marked("rige", "revision")}>${now}</span>`;
   }
   const count = (text) => parse(text)(on);
 

@@ -121,7 +121,7 @@ fn trudge(w: [f64], i: u64) -> f64 {
     let f = footing(w[i+2],w[i+3])
     if f == 0 { return 1.0 }
     if f == 2 { return GATEWAY-NARROWER*std.num.min(TOP,w[19]) }
-    (if w[i] == 4.0 { SUNK_HORSE } else if gun(w,i) { SUNK_GUN } else { SUNK_FOOT })-DEEPER*std.num.min(PALISADE-1.0,w[19])
+    (if on_horse(w,i) { SUNK_HORSE } else if gun(w,i) { SUNK_GUN } else { SUNK_FOOT })-DEEPER*std.num.min(PALISADE-1.0,w[19])
 }
 
 /// Digs the ditch and raises the stakes that a level gives.
@@ -532,6 +532,16 @@ test "A ditch slows the attacker, the rider most, and not whoever lives there" {
     let horse = trudge(w,i)
     w[i] = CANNON
     assert horse < foot && trudge(w,i) < foot && foot < 0.6
+    // Where the lancers ride, they sink as any horse, and the neighbours do not.
+    w[i] = 2.0
+    let ground = w[28]
+    w[28] = ground+1280.0
+    assert trudge(w,i) == horse
+    w[i+11] = LEVY
+    assert trudge(w,i) == foot
+    w[28] = ground
+    w[i+11] = 0.0
+    w[i] = CANNON
     assert footed(w,i) < 1.0
     w[i] = 4.0
     w[i+1] = 1.0
