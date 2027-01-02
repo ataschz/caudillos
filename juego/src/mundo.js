@@ -187,6 +187,7 @@ import { council } from "./cabildo.js";
 import { choosing, ruinAt } from "./eleccion.js";
 import { commerce } from "./comercio.js";
 import { cities } from "./ciudades.js";
+import { loyalty, zeal } from "./lealtad.js";
 import { ranks, spareRanks } from "./limite.js";
 import { homebound, isCart, recallable, stores } from "./reservas.js";
 import { faceOf, marks, sorted, wayOf } from "./rumbo.js";
@@ -1124,6 +1125,14 @@ export function realm({
     where: (x, y) => where(x, y),
   });
   // The indigenous nations, the same way.
+  const heart = loyalty({
+    draft: () => draft,
+    fmt,
+    pace,
+    plural,
+    rule: () => rule,
+    span,
+  });
   const home = household({
     clockTag,
     day: () => age()?.day,
@@ -1131,6 +1140,7 @@ export function realm({
     fmt,
     goods: GOODS,
     has: (t, r) => has(t, r),
+    heart,
     icon: icon(Users, 18),
     now,
     pace,
@@ -1294,6 +1304,7 @@ export function realm({
     priceTag,
     safe,
     short,
+    shy: (t) => heart.shy(t),
     span,
     tile,
   };
@@ -2330,9 +2341,12 @@ export function realm({
       if (!mineral(kind)) return Math.round(base * reaped(sums, t, levels));
       // Preview a paused pit with its crew back at work.
       const active = { ...t, levels, minas: { ...t.minas, [n]: [0, 0] } };
-      const { share, hands } = sums(active);
+      const { share, hands, zeal: will } = sums(active);
       return (
-        base * share * (1 + rule(86, hands[kind], jobsFor(rule, active, kind)))
+        base *
+        share *
+        will *
+        (1 + rule(86, hands[kind], jobsFor(rule, active, kind)))
       );
     };
     const effect = (l) => {
@@ -2396,7 +2410,7 @@ export function realm({
         ? `<details class="tuck upgrade" data-fold="ampliar" ${draft.ampliar ? "open" : ""}><summary>Ampliar al nivel ${next}<small>${lacking}</small></summary>${action}</details>`
         : action;
     return `<header>${tile(face, me().faction)}<div><h2>${name}</h2><small>${level ? "Nivel " + level + ". " : ""}${about}</small></div></header>
-      ${level && !over && !mineral(kind) ? `<div class="step"><span>Hoy${kind >= 0 && reaped(sums, t) < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level))}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
+      ${level && !over && !mineral(kind) ? `<div class="step"><span>Hoy${kind >= 0 && sums(t).share < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level) * zeal(rule, t))}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
       ${pits.panel(t, n, kind, gives)}
       ${kind >= 0 && !level ? `<p class="epoca">${LYING[kind]}</p>` : ""}
       ${kind >= 0 ? settling.reason(t) + kindred(t, kind) : ""}
@@ -3710,6 +3724,7 @@ export function realm({
     );
     return `${part(truce.line)}${[...attempt(perils, []), ...matters()].join("")}${part(() => advice(t))}
       ${lines.some(Boolean) ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
+      ${part(() => heart.section(t))}
       ${part(() => traffic())}
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${part(() => care.beds(t))}${part(() => arrivals(t))}${part(transfer)}</section>
       ${part(() => mounted.list(t))}${part(() => allies.list(t))}
@@ -5023,7 +5038,7 @@ export function realm({
         b.textContent = `${fmt(folks)}/${fmt(t.room)}`;
         small.textContent = lacking ? want : "gente";
         el.classList.toggle("lacking", lacking > 0);
-        el.dataset.tip = `Gente: ${fmt(folks)}, hay lugar para ${fmt(t.room)}\n${lacking ? `${want[0].toUpperCase() + want.slice(1)} ${lacking === 1 ? "peón" : "peones"}: el pueblo rinde menos\n` : ""}${fmt(s.idle)} sin tarea\n${fmt(recruitable(rule, t, 2))} hombres para reclutar\n${fmt(t.mouths - outside(t))} de tropa${outside(t) ? `\n${fmt(outside(t))} trabajando afuera` : ""}`;
+        el.dataset.tip = `Gente: ${fmt(folks)}, hay lugar para ${fmt(t.room)}\n${lacking ? `${want[0].toUpperCase() + want.slice(1)} ${lacking === 1 ? "peón" : "peones"}: el pueblo rinde menos\n` : ""}${fmt(s.idle)} sin tarea\n${fmt(recruitable(rule, t, 2))} hombres para reclutar\n${fmt(t.mouths - outside(t))} de tropa${outside(t) ? `\n${fmt(outside(t))} trabajando afuera` : ""}${heart.tip(t)}`;
         el.setAttribute("aria-label", el.dataset.tip);
         return;
       }

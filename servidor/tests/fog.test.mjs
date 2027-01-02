@@ -49,7 +49,10 @@ test("What nobody has seen is not in the answer", async (t) => {
     for (const name of ["Persona2", "Persona3", "Pueblo 3", "Pueblo 4"]) {
       assert.ok(!text.includes(name), name);
     }
-    assert.ok(!text.includes(String(c)), "not even the place");
+    // The numbers of their own loyalty may look like a place.
+    const towns = state.towns?.map(({ loyalty: _, ...rest }) => rest);
+    const plain = JSON.stringify({ ...state, towns });
+    assert.ok(!plain.includes(String(c)), "not even the place");
     assert.ok(!text.includes(String(lost)));
   };
   let state = await look(0);

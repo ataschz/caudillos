@@ -4,8 +4,10 @@ import { past, rules } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const rule = await rules();
-const near = (a, b, slack = 1) =>
-  assert.ok(Math.abs(a - b) <= slack, `${a} ${b}`);
+const near = (a, b, slack = 1, why = "") =>
+  assert.ok(Math.abs(a - b) <= slack, `${why} ${a} ${b}`);
+/** The wood that a town gives, with as loyal as it is. */
+const reaped = ({ gives, loyalty }) => gives[1] * rule(501, loyalty.value);
 /** What a store may have won besides while the machine was slow to answer. */
 const since = (then, perHour) =>
   1 + (Math.abs(perHour) * (Date.now() - then)) / HOUR;
@@ -82,7 +84,7 @@ test("Whoever was here before is told, and has some days", async (t) => {
   assert.ok(told[0].from >= from && told[0].from < from + HOUR / 4);
   for (const town of towns) {
     assert.equal(town.warm, told[0].from);
-    assert.equal(town.rates[1], town.gives[1], "Nothing is burned yet");
+    near(town.rates[1], reaped(town), undefined, "Nothing is burned yet");
   }
   // It is told only once, however many times the world wakes up.
   await edit("UPDATE town SET warm=7 WHERE id=1");
@@ -103,26 +105,22 @@ test("A big town burns wood in the winter, and a small one does not", async (t) 
   const [big, tiny] = (await look()).towns;
   const asked = rule(382, WINTER) * (big.people - rule(383));
   assert.ok(big.people > rule(383) && asked > 1);
-  near(big.rates[1], big.gives[1] - asked);
+  near(big.rates[1], reaped(big) - asked);
   near(
     big.res[1],
-    3000 + 6 * (big.gives[1] - asked),
-    since(before, big.gives[1])
+    3000 + 6 * (reaped(big) - asked),
+    since(before, reaped(big))
   );
   assert.ok(asked < 0.1 * big.gives[1], "Only a small part of what it gives");
   assert.ok(tiny.people <= rule(383));
-  assert.equal(tiny.rates[1], tiny.gives[1]);
+  near(tiny.rates[1], reaped(tiny));
   // The hours that somebody is spared are not asked for later.
   const later = Date.now();
   await edit(
     `UPDATE town SET warm=${Date.now() + HOUR}, at=${Date.now() - 6 * HOUR}, res='[3000,3000,3000,3000,3000]'`
   );
   const [spared] = (await look()).towns;
-  near(
-    spared.res[1],
-    3000 + 6 * spared.gives[1],
-    since(later, spared.gives[1])
-  );
+  near(spared.res[1], 3000 + 6 * reaped(spared), since(later, reaped(spared)));
 });
 
 test("Without wood nobody leaves, and nothing that began stops", async (t) => {
