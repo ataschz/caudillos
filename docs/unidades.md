@@ -65,7 +65,7 @@ Valen para todo el ejército de esa facción y salen de quien manda el ejército
 
 ## En el camino
 
-Fuera del camino todas las unidades tardan el doble, como cualquier tropa. Las carretas y los cañones, el triple. Los que se rezagan o se enferman siguen siendo de su unidad. Con barro, el lancero y el infante montado cuentan como gente de a caballo.
+Fuera del camino todas las unidades tardan el doble, como cualquier tropa. Las carretas y los cañones, el triple. Los que se rezagan o se enferman siguen siendo de su unidad. Con barro, todos los de lanza y el infante montado cuentan como gente de a caballo.
 
 ## Los precios según el lugar
 
@@ -92,6 +92,22 @@ Lo que sigue vale para la línea común y las unidades que llevan. Montoneros, l
 - **Ropa de todos los días:** un tejido por soldado cada 5 días, también el granadero. La milicia trae la suya: no gasta ni pide más sueldo. Lo cuenta `clothed`, en casa y afuera.
 - **Armas de los caídos:** la herrería recompone las de los muertos propios y quien gana se lleva el 30 % de las del otro, contadas con `firearms`. Entran las de blandengues, infantes, cazadores y granaderos. Las de la milicia no le sirven a nadie. Los heridos y los que se vuelven a juntar conservan la suya.
 - **Ayuda de una metrópoli:** la rebaja de fusileros, jinetes o cañones vale para toda la familia.
+
+## Con las obras mayores
+
+Las [obras mayores](obras-mayores.md) alcanzan a las unidades así:
+
+| Edificio    | A quién le sirve                                                                                                        |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Cuartel     | A todas: otra tanda a la vez y de 6 a 30 % menos de tiempo, sea de línea, de milicia o de la tierra                     |
+| Herrería    | El cuarto nivel de una mejora, como los otros tres, sirve a la línea y a las unidades que no son tropa suelta           |
+| Parque      | A los cañones, vayan con quien vayan: el ejército sigue yendo al paso del más lento                                     |
+| Establo     | A todos los que van a caballo: lanceros, jinetes, milicia a caballo, infantes montados y fusileros con caballo prestado |
+| Comandancia | Suma de 4 a 20 lugares en la partida. Son soldados comunes y ninguna unidad ocupa su lugar                              |
+
+Tropa suelta es la milicia, los montoneros, los llaneros y los gauchos: no usan lo que hace la herrería.
+
+**La partida y las unidades.** Los de la partida se cuentan entre los comunes de su familia. Una salida sin el caudillo no se los lleva, aunque sobre milicia con lanza para tapar el hueco. Después de una batalla quedan a lo sumo tantos como comunes haya.
 
 ## Lo que queda listo para otras piezas
 

@@ -9,6 +9,8 @@ namespace dominios
 
 const CRAFTS: u64 = 5
 const GRADES: f64 = 3.0
+/// One more that a great smithy can teach, one improvement for each great work.
+const MASTERLY: f64 = 4.0
 /// What each level adds to the blows, and what it spares of the ones received.
 const ARMED: f64 = 0.03
 const CLAD: f64 = 0.03
@@ -20,9 +22,9 @@ const GEAR: f64 = 0.017
 /// of the defence.
 const KIT: u64 = 35
 /// Level of the smithy that each level of an improvement asks for.
-const FORGE: [f64; 3] = [1.0,4.0,7.0]
+const FORGE: [f64; 4] = [1.0,4.0,7.0,10.0]
 /// Hours that each level takes.
-const TOIL: [f64; 3] = [4.0,12.0,24.0]
+const TOIL: [f64; 4] = [4.0,12.0,24.0,48.0]
 /// Price of the first level of each, in food, wood, gold, stone and hides.
 const CRAFT: [f64; 25] = [
     0.0,150.0,200.0,150.0,0.0,
@@ -55,17 +57,18 @@ fn geared(aux: [f64], s: u64, beaten: f64) -> f64 {
 }
 
 /// 260: price of a level of improvement a in resource c; 261: its seconds; 262:
-/// level of the smithy it asks for; 263: how many levels there are; 264: what the
+/// level of the smithy it asks for; 263: how many levels there are, or with a = 1
+/// the last one of a great smithy; 264: what the
 /// level of tool b adds to good a at level c; 265: what level b does: 0 arms, 1
 /// clothing, 2 tools, as a part.
 fn craft(op: u32, a: f64, b: f64, c: f64) -> f64 {
-    if op == 263 { return GRADES }
+    if op == 263 { return if a == 1.0 { MASTERLY } else { GRADES } }
     if op == 264 {
         let tool: f64 = if a == 0.0 { 2.0 } else if a == 1.0 { 3.0 } else if a == 2.0 || a == 3.0 { 4.0 } else { -1.0 }
         return if tool == b { TOOL*c } else { 0.0 }
     }
     if op == 265 { return if a == 0.0 { ARMED*b } else if a == 1.0 { CLAD*b } else { TOOL*b } }
-    if !(a >= 0.0 && a < CRAFTS.to_f64() && b >= 1.0 && b <= GRADES) { return -1.0 }
+    if !(a >= 0.0 && a < CRAFTS.to_f64() && b >= 1.0 && b <= MASTERLY) { return -1.0 }
     if op == 260 { return tidy(CRAFT[a.to_u64()*5+c.to_u64()%5]*power(STEEPER,b-1.0),10.0) }
     if op == 261 { return TOIL[b.to_u64()-1]*3600.0 }
     if op == 262 { return FORGE[b.to_u64()-1] }
@@ -88,16 +91,47 @@ test "Gear is of no use against the troop that beats each one" {
                 assert wield(w,i,j) == 1.0
                 let mine = base(w[i+1])
                 let theirs = base(w[j+1])
-                w[mine] = GRADES
-                assert wield(w,i,j) == (if bane(w[i]) == w[j] { 1.0 } else { 1.0+ARMED*GRADES })
+                w[mine] = MASTERLY
+                assert wield(w,i,j) == (if bane(w[i]) == w[j] { 1.0 } else { 1.0+ARMED*MASTERLY })
                 w[mine] = 0.0
-                w[theirs+1] = GRADES
-                assert wield(w,i,j) == (if bane(w[j]) == w[i] { 1.0 } else { 1.0-CLAD*GRADES })
+                w[theirs+1] = MASTERLY
+                assert wield(w,i,j) == (if bane(w[j]) == w[i] { 1.0 } else { 1.0-CLAD*MASTERLY })
             }
             j += 24
         }
         i += 24
     }
+}
+test "The last level of a great smithy is for the line and its units, not for the militia" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    aux[IDS] = battleground(1.0)+1280.0
+    for side in 0..2u64 { aux[IDS+1+side*6] = 2.0 }
+    for v in 1..SORTS+1 { levy_of(mut aux,IDS+1,v,1.0) }
+    for k in 0..3u64 { aux[IDS+10+k] = 1.0 }
+    deploy(mut w,aux)
+    let seen: f64 = 0.0
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        let j: u64 = 32
+        while j < w[0].to_u64() {
+            // Against his own arm nobody beats nobody, and only the gear counts.
+            if soldier(w,i) && soldier(w,j) && w[i+1] == 0.0 && w[j+1] == 1.0 && w[i] == w[j] {
+                let taught = LOOSELY[kind_of(w,i)] == 0.0
+                let arms = base(0.0)
+                w[arms] = MASTERLY
+                assert wield(w,i,j) == (if taught { 1.0+ARMED*MASTERLY } else { 1.0 })
+                w[arms] = 0.0
+                w[arms+1] = MASTERLY
+                assert wield(w,j,i) == (if taught { 1.0-CLAD*MASTERLY } else { 1.0 })
+                w[arms+1] = 0.0
+                seen += 1.0
+            }
+            j += 24
+        }
+        i += 24
+    }
+    assert seen == SORTS.to_f64()
 }
 test "On paper gear helps between equals and never turns the triangle around" {
     let many = [20.0f64,19.0f64,8.0f64]
@@ -108,14 +142,14 @@ test "On paper gear helps between equals and never turns the triangle around" {
             let aux = Vec.filled<f64>(9600,0.0)
             aux[IDS+(if flip == 0 { 4 } else { 10 })+k] = many[k]
             aux[IDS+(if flip == 0 { 10 } else { 4 })+foe] = many[foe]
-            for n in 0..2u64 { aux[IDS+KIT+(if flip == 0 { 2 } else { 0 })+n] = GRADES }
+            for n in 0..2u64 { aux[IDS+KIT+(if flip == 0 { 2 } else { 0 })+n] = MASTERLY }
             assert reckon(mut aux,0.5,0.5,0.5) == (if flip == 0 { 1.0 } else { 0.0 })
         }
         // The best is worth about a tenth more men, and not a fifth.
         let aux = Vec.filled<f64>(9600,0.0)
         aux[IDS+4+k] = 40.0
-        aux[IDS+KIT] = GRADES
-        aux[IDS+KIT+1] = GRADES
+        aux[IDS+KIT] = MASTERLY
+        aux[IDS+KIT+1] = MASTERLY
         aux[IDS+10+k] = 41.0
         let geared = might(aux,IDS+1,IDS+7)
         assert geared > might(aux,IDS+7,IDS+1)
@@ -126,7 +160,7 @@ test "On paper gear helps between equals and never turns the triangle around" {
 test "Every improvement costs more than the last and none is out of reach" {
     for a in 0..CRAFTS {
         let what = a.to_f64()
-        for n in 1..4u64 {
+        for n in 1..5u64 {
             let level = n.to_f64()
             let all: f64 = 0.0
             for r in 0..5u64 {
@@ -138,11 +172,11 @@ test "Every improvement costs more than the last and none is out of reach" {
             assert all > 0.0 && craft(261,what,level,0.0) >= 3600.0
             assert craft(262,what,level,0.0) <= TOP
         }
-        assert craft(260,what,GRADES+1.0,0.0) == -1.0 && craft(260,what,0.0,0.0) == -1.0
+        assert craft(260,what,MASTERLY+1.0,0.0) == -1.0 && craft(260,what,0.0,0.0) == -1.0
     }
     // Tools give less than a crew of hired hands, and nothing for the hides.
     assert craft(264,0.0,2.0,3.0) == 3.0*TOOL && craft(264,2.0,4.0,1.0) == TOOL && craft(264,3.0,4.0,1.0) == TOOL
     for a in 0..CRAFTS { assert craft(264,4.0,a.to_f64(),3.0) == 0.0 }
     for r in 0..5u64 { assert craft(264,r.to_f64(),0.0,3.0) == 0.0 && craft(264,r.to_f64(),1.0,3.0) == 0.0 }
-    assert craft(264,0.0,3.0,3.0) == 0.0 && GRADES*TOOL < HIRED
+    assert craft(264,0.0,3.0,3.0) == 0.0 && MASTERLY*TOOL < HIRED
 }

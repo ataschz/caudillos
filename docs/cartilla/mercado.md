@@ -3,7 +3,7 @@ titulo: El mercado
 grupo: comercio
 orden: 10
 resumen: Cambiar una cosa por otra en tu propio pueblo.
-buscar: cambiar, comercio, vender, comprar, tasa, carretas, intercambio, cambiar piedra por oro, recursos
+buscar: cambiar, comercio, vender, comprar, tasa, carretas, intercambio, cambiar piedra por oro, recursos, vender cueros, vender madera
 ---
 
 ## Qué es
@@ -33,6 +33,16 @@ Acá se cambian los recursos de siempre. Los [géneros](generos), como la yerba 
 :::
 
 El [almacén](negocios) mejora el cambio, y algunas [metrópolis](metropolis) también, si tu pueblo está cerca. Nunca pasa de {100 * codigo(reglas/epoca, FAIR)}.
+
+Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones. El cambio queda como en el nivel {regla(725, 2)} y crece lo demás:
+
+::: niveles 1 5
+
+| Nivel               | Lugares más para [negocios](negocios) | Leguas más para los [tratos](tratos) | Carga más en las carretas   |
+| ------------------- | ------------------------------------- | ------------------------------------ | --------------------------- |
+| {regla(725, 2) + n} | {regla(724, mercado, n, 0)}           | {regla(724, mercado, n, 1)}          | {regla(724, mercado, n, 2)} |
+
+:::
 
 ::: tuyo
 Tu mercado da {100 * regla(20, nivel(mercado))} por cada {fijo 100}.

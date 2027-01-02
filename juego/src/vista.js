@@ -27,7 +27,7 @@ export const later = (t, { site, level, trade }, doing = []) => ({
     levels: t.levels.with(site, level),
     shops:
       trade && STALLS.includes(site)
-        ? (t.shops ?? STALLS.map(() => 0)).with(stallAt(site), trade)
+        ? STALLS.map((_, n) => t.shops?.[n] ?? 0).with(stallAt(site), trade)
         : t.shops,
   },
   doing: doing.filter((n) => n !== site),

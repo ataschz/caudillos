@@ -3,7 +3,7 @@ titulo: Peones, conchabados y sueldos
 grupo: gente
 orden: 20
 resumen: Quién trabaja cada obra, cuánto cobra y qué pasa si falta gente u oro.
-buscar: peón, trabajadores, salario, pagar, oro baja, conchabar, faltan peones, desempleo, impuestos
+buscar: peón, trabajadores, salario, pagar, oro baja, conchabar, faltan peones, desempleo, impuestos, desertar, desertores, se va la tropa, se van los soldados
 ---
 
 ## Qué es

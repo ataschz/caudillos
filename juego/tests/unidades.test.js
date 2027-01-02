@@ -20,6 +20,7 @@ import {
   sealOf,
   shrink,
   told,
+  treadOf,
   units as panels,
   unpack,
 } from "../src/unidades.js";
@@ -150,6 +151,14 @@ test("Se elige a cada uno, y nunca más de los que hay", () => {
     troops: [0, 0, 0],
     units: some({ 20: 6 }),
   });
+});
+test("Todo el que va a caballo cuenta como jinete en el camino", () => {
+  const riding = [2, 3, 4, ...KINDS].filter((k) => treadOf(k) === 4);
+  assert.deepEqual(riding, [
+    2,
+    4,
+    ...KINDS.filter((k) => armOf(k) !== 3 || k === 26),
+  ]);
 });
 test("La milicia no cobra", () => {
   const wage = rule(87, 2);

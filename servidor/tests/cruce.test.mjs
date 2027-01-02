@@ -780,7 +780,8 @@ test("Si dispersan a los que iban sin pedido no pasan hambre en la vuelta", asyn
     t,
     [
       ride(1, "refuerzo", {
-        troops: arm(40),
+        // On foot: whoever rides may turn on those who harass them.
+        troops: [0, 40, 0, 0, 0],
         loot: empty,
         depart: Date.now() - 90_000,
       }),
@@ -796,7 +797,7 @@ test("Si dispersan a los que iban sin pedido no pasan hambre en la vuelta", asyn
   await edit([
     ["UPDATE march SET depart=? WHERE id=?", [Date.now() - 13 * hour, back.id]],
   ]);
-  assert.equal((await ask(1)).marches[0].troops[0], 40);
+  assert.equal((await ask(1)).marches[0].troops[1], 40);
 });
 
 const { Guards } = await import("../src/cruce-chasquis.ts");

@@ -15,7 +15,7 @@ import { headcount } from "./poblacion";
 import { appetite, outfit } from "./provisiones";
 import { readWay } from "./rutas";
 import { type Hurt, rescued } from "./salud";
-import { creedOf, drawn, fighters, less, sum, unitsOf } from "./unidades";
+import { creedOf, fighters, less, sum, unitsOf } from "./unidades";
 
 const HOUR = 3_600_000;
 /** The place of the militia with guns, among the units. */
@@ -106,6 +106,7 @@ interface World extends MailWorld {
     now: number
   ) => number;
   pact: (a: string, b: string) => boolean;
+  picked: (town: Town, order: { troops: unknown }) => Army;
   prepare: (m: March, now: number) => March;
   saddle: (town: Town, troops: Army, n: unknown) => number;
   save: (m: March) => void;
@@ -396,11 +397,7 @@ export class Crossings {
     ) {
       return this.w.refuse("Elegí la escolta.");
     }
-    const going = drawn(town.troops, choice);
-    if (!going) {
-      return this.w.refuse("No tenés tantas tropas ahí.");
-    }
-    const troops = army(going);
+    const troops = this.w.picked(town, { troops: choice });
     this.w.spare(town, troops);
     return troops;
   }
@@ -826,7 +823,7 @@ export class Crossings {
       this.w.report(
         m.owner,
         now,
-        `Bajas en el cruce: ${sum(losses)}. Heridos que vuelven: ${hurt?.n ?? 0}.${loose ? ` Milicianos que se dispersaron y se juntan otra vez: ${loose.n}.` : ""}`
+        `Bajas en el cruce: ${sum(losses)}. Heridos que vuelven: ${hurt?.n ?? 0}.${loose ? ` Dispersos que se juntan otra vez: ${loose.n}.` : ""}`
       );
     };
     aftermath(

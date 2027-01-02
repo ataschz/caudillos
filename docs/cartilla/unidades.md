@@ -1,8 +1,8 @@
 ---
 titulo: Milicia, línea y unidades de cada tierra
 grupo: tropa
-resumen: Cada tierra tiene su unidad, la milicia sale barata y cada facción pelea a su manera.
-buscar: lancero, fusilero, jinete, blandengues, montoneros, correntinos, infantes montados, cazadores, llaneros, granaderos, gauchos, milicia, doctrina, triángulo, contra
+resumen: Cada tierra tiene su unidad, y la milicia sale barata.
+buscar: lancero, fusilero, jinete, blandengues, montoneros, correntinos, infantes montados, cazadores, llaneros, granaderos, gauchos, milicia, triángulo, contra
 ---
 
 ## Qué es
@@ -16,7 +16,7 @@ Hay {fijo dos} calidades de tropa:
 
 Además, **cada tierra tiene su unidad**. La recluta cualquiera que tenga un pueblo ahí, sea de la facción que sea. Si tomás un pueblo en otra tierra, ahí podés reclutar la de esa tierra.
 
-Y **cada facción tiene una manera de pelear**, que vale para toda su tropa.
+Y cada facción pelea [a su manera](doctrinas).
 
 ## Cómo hago
 
@@ -77,16 +77,6 @@ A quién le gana y con quién pierde cada una:
 | Granaderos a caballo | Fusileros que no cerraron filas                         | Lanceros, y fusileros en fila cerrada                                                   |
 | Gauchos              | Fusileros en el monte, y ahí no les ceden a los jinetes | Lanceros y, en campo abierto, jinetes de línea                                          |
 
-La manera de pelear de cada facción:
-
-| Facción                | Manera                | Qué hace                                                                                                                                                                                    |
-| ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unitarios porteños     | El puerto             | Las armas de fuego y los cañones cuestan un {1 - regla(686, 4) \| %} menos                                                                                                                  |
-| Liga del Interior      | Las {fijo tres} armas | Con lanceros, fusileros y jinetes juntos, al menos un {regla(686, 5) \| %} de cada uno, todos pegan un {regla(686, 0) - 1 \| %} más. Los que siguen intactos, otro {regla(686, 1) - 1 \| %} |
-| Federales bonaerenses  | Veteranos             | La línea aguanta un {regla(686, 2) - 1 \| %} más, y se van menos cuando falta comida o sueldo                                                                                               |
-| Federales del Litoral  | La montonera          | De la milicia que cae se vuelve a juntar el {regla(680, 1, 3) \| %}, y de la línea el {regla(680, 0, 3) \| %}                                                                               |
-| Federales del Interior | Caballos de remonta   | La tropa montada marcha un {regla(686, 7) - 1 \| %} más rápido y cada carga descansada pega un {regla(686, 3) - 1 \| %} más                                                                 |
-
 | Qué                                            | Cuánto                   |
 | ---------------------------------------------- | ------------------------ |
 | Milicia que se vuelve a juntar después de caer | {regla(680, 1, 2) \| %}  |
@@ -104,7 +94,6 @@ Los jinetes cuestan un {1 - regla(678, 129, 185) | %} menos en la pampa, el Lito
 - **Milicia:** los que se juntan para pelear y después se vuelven a su casa.
 - **Fila cerrada:** la tropa formada hombro con hombro. Aguanta mejor la carga de la caballería.
 - **Montonera:** gente a caballo que ataca, se dispersa y se vuelve a juntar.
-- **Remonta:** los caballos de repuesto.
 
 ## De dónde sale
 

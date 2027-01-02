@@ -40,12 +40,22 @@ Por hora y por cada nivel:
 | Platería   | {codigo(reglas/negocios, SILVER) \| por hora} de oro por cada vecino que pase de {regla(309)}                                | En un pueblo grande. Pide la {pide comandancia regla(304, 6)} |
 | Almacén    | {codigo(reglas/negocios, GOODS) \| por hora} de oro, un cambio mejor en el mercado y tratos más lejos                        | Si comerciás mucho                                            |
 
-| Qué                                          | Cuánto                                                                                                                                               |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lugares                                      | Uno cada {codigo(reglas/negocios, STEP)} niveles de mercado, hasta {codigo(reglas/negocios, PITCHES)}                                                |
-| El primer nivel cuesta                       | {codigo(reglas/negocios, PREMISES, 0)} de alimento, {codigo(reglas/negocios, PREMISES, 1)} de madera y {codigo(reglas/negocios, PREMISES, 2)} de oro |
-| Vecinos que ocupa                            | {regla(307)} por nivel                                                                                                                               |
-| Oro que deja de esconder el [galpón](galpon) | {1 - regla(306, 1) \| %} por nivel                                                                                                                   |
+| Qué                                          | Cuánto                                                                                                                                                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lugares                                      | Uno cada {codigo(reglas/negocios, STEP)} niveles de mercado, hasta {codigo(reglas/negocios, PITCHES)}. Con las [obras mayores](obras-mayores) del mercado, hasta {codigo(reglas/negocios, PITCHES) + regla(724, mercado, 5, 0)} |
+| El primer nivel cuesta                       | {codigo(reglas/negocios, PREMISES, 0)} de alimento, {codigo(reglas/negocios, PREMISES, 1)} de madera y {codigo(reglas/negocios, PREMISES, 2)} de oro                                                                            |
+| Vecinos que ocupa                            | {regla(307)} por nivel                                                                                                                                                                                                          |
+| Oro que deja de esconder el [galpón](galpon) | {1 - regla(306, 1) \| %} por nivel                                                                                                                                                                                              |
+
+Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones. Con la misma gente adentro:
+
+::: niveles 1 5
+
+| Nivel               | Cualquier negocio rinde más |
+| ------------------- | --------------------------- |
+| {regla(725, 2) + n} | {regla(724, 30, n, 0) \| %} |
+
+:::
 
 ## Palabras
 

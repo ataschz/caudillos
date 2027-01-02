@@ -1,5 +1,6 @@
 import { rule, type Troops } from "./motor";
 import type { Host } from "./pueblos";
+import { split } from "./unidades";
 
 // The respect of each caudillo and the people who follow them for it: their
 // party. While it is in a town its people are among the soldiers there, so they
@@ -76,9 +77,12 @@ export class Renown {
   private readonly host: Host;
   private readonly known = new Map<string, Fame>();
   private readonly fought = new Map<string, [number, number]>();
+  private readonly quarters: (owner: string) => number;
 
-  constructor(host: Host) {
+  /** `quarters` tells how many more fit in the party of somebody. */
+  constructor(host: Host, quarters: (owner: string) => number = () => 0) {
     this.host = host;
+    this.quarters = quarters;
   }
 
   /** What was undone must not be remembered. */
@@ -226,8 +230,11 @@ export class Renown {
   }
 
   /** How many more could follow somebody. */
-  private room(fame: Fame) {
-    return Math.max(0, rule(232, rule(230, fame.value)) - total(fame.men));
+  private room(owner: string, fame: Fame) {
+    return Math.max(
+      0,
+      rule(232, rule(230, fame.value)) + this.quarters(owner) - total(fame.men)
+    );
   }
 
   /** They set out behind their caudillo. */
@@ -269,9 +276,10 @@ export class Renown {
   }
 
   /** After a battle, or when soldiers left: a fair share of those who were
-   * there, and never more than there are now. */
-  cut(owner: string, before: number[], after: number[]) {
+   * there, and never more than there are now. Nobody of a unit is of a party. */
+  cut(owner: string, were: number[], are: number[]) {
     const fame = this.read(owner);
+    const [before, after] = [split(were), split(are)];
     const now = troops(fame.men);
     const left = now.map((n, k) =>
       Math.min(after[k], Math.round((n * after[k]) / Math.max(1, before[k])))
@@ -292,7 +300,7 @@ export class Renown {
   recruit(owner: string, level: number, together: boolean, now: number) {
     const fame = this.fame(owner, now);
     const apart = total(fame.men) > 0 && !together;
-    const many = Math.min(rule(239, level), this.room(fame));
+    const many = Math.min(rule(239, level), this.room(owner, fame));
     if (apart || !(fame.open && many)) {
       return 0;
     }
@@ -314,7 +322,7 @@ export class Renown {
     if (fame.asked > now) {
       return "Ya invitaste gente hace poco.";
     }
-    const many = Math.min(rule(240, GUEST.many), this.room(fame));
+    const many = Math.min(rule(240, GUEST.many), this.room(owner, fame));
     return many
       ? { food: many * rule(240, GUEST.food), many }
       : "En tu partida no entra más gente.";

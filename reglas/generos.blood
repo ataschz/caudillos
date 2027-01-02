@@ -81,7 +81,7 @@ const COVETED: f64 = 5.0
 /// Firearms that go with each soldier and with a gun, in units from overseas.
 fn firearms(k: f64) -> f64 { let v = sort_of(k); if v > 0 { SHOULDERED[v] } else if k == 3.0 { 1.0 } else if k == CANNON { 10.0 } else { 0.0 } }
 /// And what each level of an improvement of the smithy takes.
-const REFIT: [f64; 3] = [5.0,20.0,80.0]
+const REFIT: [f64; 4] = [5.0,20.0,80.0,160.0]
 
 /// A town as `live` reads it, after everything else: how much there is of each;
 /// what the craft gives an hour with everybody in it, of which ware and how many
@@ -178,7 +178,7 @@ fn wares(op: u32, a: f64, b: f64) -> f64 {
     if op == 634 { return surcharge(a,b) }
     if op == 635 { return bareback(a) }
     if op == 636 { return firearms(a) }
-    if op == 637 { return if a >= 1.0 && a <= GRADES { REFIT[a.to_u64()-1] } else { 0.0 } }
+    if op == 637 { return if a >= 1.0 && a <= MASTERLY { REFIT[a.to_u64()-1] } else { 0.0 } }
     if op == 638 { return MENDED*std.num.max(0.0,std.num.min(TOP,a)) }
     if op == 639 {
         let told: [f64; 8] = [SMOKERS,CLOTH_LASTS,SHAMED,DRIED,FILLING,UNASKED,SEIZED_ARMS,COVETED]

@@ -12,7 +12,7 @@ Al fundar elegís un bando y queda para toda la temporada. Te da una ventaja, de
 
 **Tu facción no te protege**: un compañero te puede atacar y vos a él. Para no pelearse, hagan un [pacto](pactos).
 
-Cada facción tiene además su [manera de pelear](unidades), que vale para toda su tropa.
+Cada facción tiene además su [manera de pelear](doctrinas), que vale para toda su tropa.
 
 ## Cómo hago
 
@@ -41,7 +41,7 @@ Cada facción tiene además su [manera de pelear](unidades), que vale para toda 
 | Unitarios porteños     | El puerto: armas de fuego y cañones más baratos                                    |
 | Liga del Interior      | Las {fijo tres} armas: todos pegan más si van lanceros, fusileros y jinetes juntos |
 
-Cuánto es cada cosa está en [Milicia, línea y unidades](unidades).
+Cuánto es cada cosa está en [Cómo pelea cada facción](doctrinas).
 
 Si las provincias de tu facción se llenan, se abren las vecinas. Después podés [fundar](fundar) en cualquier lado.
 

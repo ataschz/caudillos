@@ -32,6 +32,16 @@ La [milicia](unidades) es distinta: muchos de los que caen solo se dispersan. Es
 
 El primer nivel cuesta {precio(hospital, 1)}. Algunas [metrópolis](metropolis) lo hacen curar antes, si tu pueblo está cerca.
 
+Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones. Salvan cada vez a más:
+
+::: niveles 1 5
+
+| Nivel               | Defendiendo su pueblo           | Lo mismo, con capilla           | Lejos, y ganan                  | Lejos, y pierden                |
+| ------------------- | ------------------------------- | ------------------------------- | ------------------------------- | ------------------------------- |
+| {regla(725, 2) + n} | {regla(266, 10 + n, 0, 0) \| %} | {regla(266, 10 + n, 1, 0) \| %} | {regla(266, 10 + n, 0, 1) \| %} | {regla(266, 10 + n, 0, 2) \| %} |
+
+:::
+
 ::: tuyo
 Hoy se salva el {regla(266, nivel(hospital), 0, 0) | %} de los que caen en tu pueblo, y tardan {regla(267, nivel(hospital)) / 3600 | horas}.
 

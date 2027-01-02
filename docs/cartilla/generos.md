@@ -3,7 +3,7 @@ titulo: Los géneros de cada región
 grupo: comercio
 orden: 15
 resumen: Lo que se hace en cada tierra, para qué sirve y cómo se consigue lo de las demás.
-buscar: tabaco, aguardiente, yerba, coca, tejidos, tasajo, efectos de ultramar, oficio, tabacal, telar, bodega, yerbal, cocal, vicios, ropa, fusiles, puerto, recargo
+buscar: tabaco, aguardiente, yerba, coca, tejidos, tasajo, efectos de ultramar, oficio, tabacal, telar, bodega, yerbal, cocal, vicios, ropa, fusiles, puerto, recargo, región, provincia, qué da cada región, qué se hace en cada provincia, litoral, cuyo, alto perú, paraguay, ponchos, charque, vestir a la tropa, fusileros más caros, cañones más caros
 ---
 
 ## Qué es
@@ -54,15 +54,15 @@ Ninguno es obligatorio. Sin vicios no baja nada, y sin ropa ni efectos se paga u
 
 El primer nivel cuesta {precio(oficio, 1)}. Como todo lo demás, rinde según la [lealtad](lealtad).
 
-| Qué se gasta                                      | Cuánto                                                              |
-| ------------------------------------------------- | ------------------------------------------------------------------- |
-| De cada vicio, por hora, cada {fijo cien} vecinos | {100 / regla(639, 0) \| por hora}                                   |
-| Un tejido le dura a un soldado                    | {regla(639, 1) \| horas}                                            |
-| Sueldo de más sin ropa                            | {regla(639, 2) \| %}                                                |
-| Un recluta de línea sin tejidos cuesta            | {regla(635, 0) \| %} más                                            |
-| Un fusilero, un cañón                             | {regla(636, fusilero)} y {regla(636, canon)} de efectos             |
-| Cada nivel de una mejora de la herrería           | {regla(637, 1)}, {regla(637, 2)} y {regla(637, 3)} de efectos       |
-| Un tasajo                                         | Sale de {regla(639, 3)} de alimento y alimenta como {regla(639, 4)} |
+| Qué se gasta                                      | Cuánto                                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| De cada vicio, por hora, cada {fijo cien} vecinos | {100 / regla(639, 0) \| por hora}                                                          |
+| Un tejido le dura a un soldado                    | {regla(639, 1) \| horas}                                                                   |
+| Sueldo de más sin ropa                            | {regla(639, 2) \| %}                                                                       |
+| Un recluta de línea sin tejidos cuesta            | {regla(635, 0) \| %} más                                                                   |
+| Un fusilero, un cañón                             | {regla(636, fusilero)} y {regla(636, canon)} de efectos                                    |
+| Cada nivel de una mejora de la herrería           | {regla(637, 1)}, {regla(637, 2)} y {regla(637, 3)} de efectos, y {regla(637, 4)} el cuarto |
+| Un tasajo                                         | Sale de {regla(639, 3)} de alimento y alimenta como {regla(639, 4)}                        |
 
 | Qué                                                                                 | Cuánto                                                                                              |
 | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |

@@ -633,6 +633,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 520 && op < 530 { return droughts(op,a,b,c,d) }
     // Works that wait for their turn: see obras.blood.
     if op >= 470 && op < 475 { return works_queue(op,a,b) }
+    // Levels 11 to 15 of every building: see mayores.blood.
+    if op >= 720 && op < 740 { return grand(op,a,b,c) }
     // How loyal each town is.
     if op >= 500 && op < 520 { return loyalty(op,a,b,c) }
     // What each region makes and the cities where it is changed: see generos.blood

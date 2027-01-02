@@ -367,6 +367,100 @@ test("A battle that had begun goes on with its rules", async (t) => {
   assert.equal(old[0], now[0] - 1280);
 });
 
+test("The great works count for the units as for anybody", async (t) => {
+  const GREAT = 5;
+  // The stable is the work 20, at the place 32.
+  const [BARRACKS, STABLE] = [7, 20];
+  const gift = (work) => rule(724, work, GREAT, 1);
+  const grand = { [BARRACKS]: GREAT, 32: GREAT };
+  const [home, twin] = [near(CORDOBA), near(CORDOBA, 8)];
+  const army = [30, 9, 9, 0, 0, ...some({ [CAZADOR]: 9, [MILITIA + 2]: 9 })];
+  const levels = new Array(34).fill(10);
+  const { ask, edit, look } = await open(t, {
+    rows: [town(1, 0, home, [0, 0, 0, 0]), town(2, 0, twin, [0, 0, 0, 0])],
+  });
+  await edit(
+    ["UPDATE town SET troops=?", [JSON.stringify(army)]],
+    ["UPDATE town SET levels=?", [JSON.stringify(levels)]],
+    ["UPDATE town SET grand=? WHERE id=1", [JSON.stringify(grand)]]
+  );
+  // Two batches at once, of the line and of the militia, and both in less time.
+  const batch = (what, id) => ask({ count: 2, op: "entrenar", town: id, what });
+  for (const id of [1, 2]) {
+    await batch(CAZADOR, id);
+    await batch(MILITIA, id);
+  }
+  const state = await look();
+  const [great, plain] = [1, 2].map((id) =>
+    here(state, id).jobs.filter((j) => j.kind === "tropa")
+  );
+  const began = ([a, b]) => b.done - b.each - (a.done - a.each);
+  assert.ok(Math.abs(began(great)) < 5000, `${began(great)}`);
+  assert.ok(began(plain) > plain[0].each, `${began(plain)}`);
+  for (const [n, job] of great.entries()) {
+    const part = job.each / plain[n].each;
+    assert.ok(Math.abs(part - (1 - gift(BARRACKS))) < 0.01, `${part}`);
+  }
+  // Whoever goes on horseback leaves a great stable sooner, and who walks not.
+  const lasts = async (from, unidades, troops) => {
+    const to = from === 1 ? twin : home;
+    const sent = await ask({
+      ...{ hero: false, kind: "refuerzo", op: "marchar", play: false },
+      ...{ town: from, troops, unidades, x: to[0], y: to[1] },
+    });
+    const march = sent.marches.at(-1);
+    await ask({ march: march.id, op: "volver" });
+    return march.arrive - march.depart;
+  };
+  for (const [who, troops, sooner] of [
+    [some({ [CAZADOR]: 2 }), [0, 2, 0], 0],
+    [some({ [MILITIA + 2]: 2 }), [0, 0, 2], gift(STABLE)],
+    [some({}), [2, 0, 0], gift(STABLE)],
+  ]) {
+    const part = (await lasts(1, who, troops)) / (await lasts(2, who, troops));
+    assert.ok(Math.abs(part - (1 - sooner)) < 0.02, `${troops}: ${part}`);
+  }
+});
+
+test("A big party goes with its caudillo and leaves the units alone", async (t) => {
+  const [home, other] = [near(CORDOBA), near(CORDOBA, 8)];
+  const PARTY = 30;
+  const army = [40, 6, 8, 0, 0, ...some({ [CAZADOR]: 6, [MILITIA]: 8 })];
+  const { ask, edit, hurry, look, wait } = await open(t, {
+    rows: [town(1, 0, home, [0, 0, 0, 0]), town(2, 0, other, [0, 0, 0, 0])],
+  });
+  await edit(
+    ["UPDATE town SET troops=? WHERE id=1", [JSON.stringify(army)]],
+    "UPDATE player SET home=1, healed=0 WHERE id=(SELECT owner FROM town WHERE id=1)",
+    [
+      "INSERT OR REPLACE INTO respeto (owner,value,best,at,room,fights,men,town,open,asked,gone) VALUES ((SELECT owner FROM town WHERE id=1),90,90,?,6,3,?,1,1,0,'[]')",
+      [Date.now(), JSON.stringify({ 0: PARTY - 3, 1: 3 })],
+    ]
+  );
+  const go = (troops, unidades, hero) => ({
+    ...{ hero, kind: "refuerzo", op: "marchar", play: false, town: 1 },
+    ...{ troops, unidades, x: other[0], y: other[1] },
+  });
+  // Of forty lancers, 27 are of the party and eight of the militia.
+  await ask(go([6, 0, 0], some({}), false), "partida");
+  const [first] = (await ask(go([7, 0, 0], undefined, false))).marches;
+  assert.deepEqual(first.troops.slice(5), some({ [MILITIA]: 2 }));
+  await ask({ march: first.id, op: "volver" });
+  await hurry();
+  await wait((s) => !s.marches.length);
+  assert.deepEqual(here(await look()).troops, army);
+
+  const going = some({ [CAZADOR]: 4, [MILITIA]: 5 });
+  const [march] = (await ask(go([7, 4, 1], going, true))).marches;
+  assert.deepEqual(march.troops, [34, 4, 4, 0, 0, ...going]);
+  const left = [6, 2, 4, 0, 0, ...some({ [CAZADOR]: 2, [MILITIA]: 3 })];
+  assert.deepEqual(here(await look()).troops, left);
+  await hurry();
+  const state = await wait((s) => !s.marches.length);
+  assert.deepEqual(here(state, 2).troops, [34, 4, 4, 0, 0, ...going]);
+  assert.deepEqual(here(state).troops, left);
+});
+
 test("An army with units adds up, and keeps everybody", () => {
   const army = [10, 6, 4, 0, 0, ...some({ [CAZADOR]: 6, [MILITIA]: 3 })];
   assert.equal(units.sum(army), 20);

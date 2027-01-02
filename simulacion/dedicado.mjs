@@ -1,0 +1,248 @@
+// When does somebody who plays a lot finish building everything? In the world of
+// the copy, with its people around, and with the code of any commit.
+//
+//   node simulacion/dedicado.mjs --codigo <commit> --nombre hoy
+//   node simulacion/dedicado.mjs --nombre revision
+//   node simulacion/dedicado.mjs --ver hoy,revision
+//
+// --cuantos N  how many of each kind (8)
+// --dias N     the rest of the season unless told otherwise
+//
+// The people of the copy who still play only come in every other day and do
+// nothing: they are there because what falls on a province may depend on how
+// many live in it. So nobody attacks anybody: it measures the economy alone.
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { RESULTS, WORLDS } from "./carpetas.mjs";
+import { codeOf, lastCopy, readCopy, settle } from "./copia.mjs";
+
+const args = process.argv.slice(2);
+const value = (name, other) =>
+  args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : other;
+const KINDS = { mucho: 12, bastante: 5 },
+  name = value("nombre", "sin-nombre").replace(/[^\w-]/g, "-"),
+  fileOf = (n) => join(RESULTS, `dedicado_${n}.json`);
+
+if (value("ver")) {
+  show(value("ver").split(","));
+  process.exit();
+}
+if (value("codigo")) {
+  // The same again, with the code of that commit.
+  const rest = args.filter(
+    (a, n) => a !== "--codigo" && args[n - 1] !== "--codigo",
+  );
+  execFileSync(
+    process.execPath,
+    ["--no-warnings", fileURLToPath(import.meta.url), ...rest],
+    {
+      env: { ...process.env, REPO: codeOf(value("codigo")) },
+      stdio: "inherit",
+    },
+  );
+  process.exit();
+}
+
+const { clock, DAY, HOUR, PLACES, province, rule, seed, STALLS, stopwatch } =
+  await import("./mundo.mjs");
+const { world, workAt } = await import("./mundo.mjs");
+const { CLASSES, Player, sum, sums } = await import("./jugadores.mjs");
+const copy = readCopy(lastCopy(value("copia"))),
+  many = Number(value("cuantos", 8)),
+  number = Number(value("semilla", 1)),
+  rnd = seed(number * 313),
+  took = stopwatch();
+mkdirSync(WORLDS, { recursive: true, mode: 0o700 });
+mkdirSync(RESULTS, { recursive: true, mode: 0o700 });
+const file = join(WORLDS, `dedicado-${name}.sqlite`);
+clock.now = copy.at;
+// Whoever does nothing has nothing on the road either: only time is spent there.
+for (const table of ["convoy", "faena", "march", "post", "veta"])
+  copy.tables[table] = [];
+settle(copy, file, value("antes", "b5b761fb"));
+const w = world({ brisk: true, file, random: number });
+await w.ask("caudillos");
+
+const visits = new Map(copy.visits.map((v) => [v.id, v]));
+const people = w.all("SELECT * FROM player"),
+  plays = (p) => (visits.get(p.id)?.last ?? 0) > copy.at - 2 * DAY;
+await w.without(people.filter((p) => !plays(p)));
+/** Whoever is going to do something, and when. */
+const turns = people.filter(plays).map((row) => {
+  const ask = w.seat(row.id, JSON.parse(row.leader), row.user);
+  const turn = { at: copy.at + rnd() * 2 * DAY };
+  turn.go = async () => {
+    await ask("estado", {});
+    turn.at += 2 * DAY;
+  };
+  return turn;
+});
+
+/** What it cost to make a town as it is. */
+const costOf = (t) =>
+  sum(
+    t.levels.flatMap((level, n) =>
+      Array.from({ length: PLACES[n] ? level : 0 }, (_, k) =>
+        sum(
+          [0, 1, 2, 3, 4].map((r) =>
+            STALLS.includes(n)
+              ? rule(301, 0, k + 1, r)
+              : rule(1, workAt(n, t.land), k + 1, r),
+          ),
+        ),
+      ),
+    ),
+  );
+// Where the people are, so that they live under the same sky as the rest.
+const lands = w
+  .all("SELECT x, y FROM town WHERE owner IS NOT NULL AND city=0")
+  .map((t) => province(t.x, t.y));
+const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
+  Array.from({ length: many }, (_, n) => {
+    const p = new Player(w, `sim-${kind}-${n}`, {
+      kind: "fuerte",
+      leader: {
+        emblem: 0,
+        faction: n % 5,
+        first: "Sim",
+        last: "Uno",
+        portrait: 0,
+        skill: 1,
+      },
+      rnd: seed(number * 1000 + n * 17 + times),
+      taste: "parejo",
+    });
+    p.class = { ...CLASSES.fuerte, skip: 0, visits: times };
+    p.hours = Array.from({ length: times }, (_, k) =>
+      Math.floor(8 + ((k + 0.5) * 16) / times),
+    );
+    p.home = lands[Math.floor(rnd() * lands.length)];
+    Object.assign(p, { label: kind, log: [], made: 0, seen: clock.now });
+    const turn = { at: p.next(copy.at) };
+    turn.go = async () => {
+      await p.visit();
+      const t = p.towns[0];
+      if (t) {
+        const all = sums(t);
+        p.made += (sum(all.gross) * (clock.now - p.seen)) / HOUR;
+        p.gross = sum(all.gross);
+        p.land ??= province(t.x, t.y);
+        p.cost = costOf(t);
+        p.levels = sum(t.levels);
+        const busy = t.espera || t.jobs.some((j) => j.kind === "obra");
+        if (!(busy || p.options(t).length)) p.end ??= clock.now;
+      }
+      p.seen = clock.now;
+      turn.at = p.next();
+    };
+    turns.push(turn);
+    return p;
+  }),
+);
+
+const [{ start }] = w.all("SELECT start FROM era");
+const days = Math.min(
+  Number(value("dias", 90)),
+  Math.floor((start + 90 * DAY - copy.at) / DAY),
+);
+let dry = 0,
+  hours = 0;
+for (let d = 1; d <= days; d++) {
+  const end = copy.at + d * DAY;
+  for (let h = 1; h <= 24; h++) {
+    const to = copy.at + (d - 1) * DAY + h * HOUR;
+    for (;;) {
+      const next = turns.reduce((a, b) => (b.at < a.at ? b : a));
+      if (next.at > to) break;
+      await w.until(next.at);
+      await next.go();
+    }
+    await w.until(to);
+    const now = new Set(
+      w
+        .all("SELECT province FROM happening WHERE kind='sequia'")
+        .map((o) => o.province),
+    );
+    for (const p of dedicated) {
+      if (p.land === undefined) continue;
+      hours++;
+      dry += Number(now.has(p.land));
+    }
+  }
+  clock.now = end;
+  w.save();
+  for (const p of dedicated)
+    p.log.push([p.levels ?? 0, p.cost ?? 0, p.gross ?? 0, p.made]);
+  const done = dedicated.every((p) => p.end);
+  if (d % 5 === 0 || d === days || done) {
+    const out = {
+      desde: (copy.at - start) / DAY,
+      dias: d,
+      fallas: w.faults.total,
+      gente: turns.length - dedicated.length,
+      jugadores: dedicated.map((p) => ({
+        clase: p.label,
+        dias: p.log,
+        fin: p.end && (p.end - copy.at) / DAY,
+      })),
+      seco: dry / hours,
+      segundos: Math.round(took() / 1000),
+    };
+    writeFileSync(fileOf(name), JSON.stringify(out), { mode: 0o600 });
+    console.log(
+      `${name}: día ${d} de ${days}, ${out.segundos} s, ${out.fallas} fallas, terminaron ${dedicated.filter((p) => p.end).length} de ${dedicated.length}`,
+    );
+    // There is nothing left to see.
+    if (done) break;
+  }
+}
+w.close();
+rmSync(file, { force: true });
+
+/** The table of some of these, side by side. */
+function show(names) {
+  const runs = names.map((n) => JSON.parse(readFileSync(fileOf(n), "utf8")));
+  const mean = (l) => l.reduce((a, b) => a + b, 0) / (l.length || 1);
+  const text = (n, more = 0) =>
+    n.toLocaleString("es-AR", { maximumFractionDigits: more });
+  const row = (label, of) =>
+    console.log(`| ${label} | ${runs.map(of).join(" | ")} |`);
+  row("", (_, n) => names[n]);
+  row("---", () => "---:");
+  row("Días jugados", (r) => r.dias);
+  row("Caudillos alrededor", (r) => r.gente);
+  row("Tiempo con sequía", (r) => `${text(100 * r.seco, 1)} %`);
+  for (const [kind, times] of Object.entries(KINDS)) {
+    const of = (r) => r.jugadores.filter((p) => p.clase === kind);
+    const tops = runs.flatMap((r) => of(r).map((p) => p.dias.at(-1)[1]));
+    const most = Math.max(...tops);
+    const label = `${times} visitas por día`;
+    row(`${label}: terminan todo, día de su partida`, (r) => {
+      const ends = of(r).map((p) => p.fin);
+      const done = ends.filter(Boolean);
+      return done.length
+        ? `${text(mean(done), 1)} (${done.length} de ${ends.length})`
+        : `ninguno de ${ends.length}`;
+    });
+    for (const part of [0.25, 0.5, 0.75, 0.9])
+      row(`${label}: ${100 * part} % de todo lo que cuesta`, (r) => {
+        const at = of(r).map(
+          (p) => p.dias.findIndex((d) => d[1] >= part * most) + 1,
+        );
+        return at.every(Boolean)
+          ? text(mean(at), 1)
+          : `${at.filter(Boolean).length} de ${at.length} llegan`;
+      });
+    for (const d of [10, 20, 40, 60, 85])
+      row(`${label}: da por hora, día ${d}`, (r) =>
+        r.dias < d ? "–" : text(mean(of(r).map((p) => p.dias[d - 1][2]))),
+      );
+    const until = Math.min(...runs.map((r) => r.dias));
+    row(`${label}: juntó hasta el día ${until}`, (r) =>
+      text(mean(of(r).map((p) => p.dias[until - 1][3]))),
+    );
+  }
+  row("Errores del servidor", (r) => r.fallas);
+}

@@ -9,6 +9,7 @@ import { rule } from "./motor";
 // one is worth, costs and does is in reglas/unidades.blood.
 
 const ARMS = 3;
+export const MOUNTED_INFANTRY = 26;
 const SORTS = ARMY - FIRST_UNIT;
 const places = (count: number) => Array.from({ length: count }, (_, n) => n);
 const ALL = places(SORTS);
@@ -146,6 +147,10 @@ export const wages = (troops: number[]) =>
 export const forNothing = (troops: number[]) =>
   reckoned(troops.slice(0, FIRST_UNIT), (kind) => rule(685, kind)) -
   wages(troops);
+/** Whether a kind goes on horseback: every lancer does, those of the units too,
+ * and the infantry that only gets off to fight. */
+export const rides = (kind: number) =>
+  kind === MOUNTED_INFANTRY || [2, 4].includes(rule(670, kind));
 /** Horses that come from the herd of the town and go back to it. */
 export const herded = (troops: number[]) =>
   reckoned(fighters(troops), (kind) => rule(676, kind));
@@ -182,11 +187,13 @@ export const foreign = (kind: number, land: number) =>
     : undefined;
 
 /** Which soldiers go, out of those at home. Without saying it, the common ones
- * go first. Gives nothing when there are not so many. */
+ * go first, but for the `kept`, who only go with their caudillo. Gives nothing
+ * when there are not so many. */
 export function drawn(
   home: number[],
   wanted: number[],
-  units?: unknown
+  units?: unknown,
+  kept: number[] = []
 ): number[] | undefined {
   const here = unitsOf(home) ?? ALL.map(() => 0);
   const common = split(home).slice(0, ARMS);
@@ -206,7 +213,10 @@ export function drawn(
   } else if (units === undefined) {
     going = here.map((many, unit) => {
       const arm = armOf(unit);
-      const some = Math.min(many, Math.max(0, rest[arm] - common[arm]));
+      const some = Math.min(
+        many,
+        Math.max(0, rest[arm] - common[arm] + (kept[arm] ?? 0))
+      );
       rest[arm] -= some;
       return some;
     });

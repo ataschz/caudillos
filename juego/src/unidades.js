@@ -66,7 +66,7 @@ export const kindsIn = (troops) => [
 export const onFoot = (troops) =>
   groups(troops).find(({ k }) => k === 3)?.n ?? 0;
 /** As whom each one treads the mud: see treads in servidor/src/temporales.ts. */
-export const treadOf = (k) => (k === 2 || k === 26 ? 4 : armOf(k));
+export const treadOf = (k) => (k === 26 || armOf(k) === 2 ? 4 : armOf(k));
 /** What one costs in a town, of each good. */
 export const priceOf = (rule, kind, faction, { x, y }) =>
   [0, 1, 2, 3, 4].map((r) => rule(673, kind, r, faction, x, y));

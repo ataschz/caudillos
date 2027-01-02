@@ -7,7 +7,7 @@ import { safe } from "./game.js";
 import { FAIR } from "./crisis.js";
 import { BEASTS, drove, HORSE, MULE } from "./establo.js";
 import { pick, wording } from "./cambio.js";
-import { crammed } from "./mercado.js";
+import { crammed, fleetOf } from "./mercado.js";
 import { RUNGS, TYPICAL } from "./trato.js";
 
 const SHOP = 9,
@@ -62,7 +62,7 @@ export function commerce(on) {
       : on.rule(205, value);
   const percent = (city, value) => Math.round(rateOf(city, value) * 100);
   /** What all the carts of a market take. */
-  const fleet = (t) => on.fleet?.(t) ?? on.rule(21, t.levels[SHOP]);
+  const fleet = (t) => on.fleet?.(t) ?? fleetOf(on.rule, t);
   const seconds = (city) => on.travel([0], ...spot(city));
   const shopless = (t) =>
     t.levels[SHOP] ? "" : `${safe(t.name)} no tiene mercado ni carretas.`;

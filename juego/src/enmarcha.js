@@ -1,8 +1,12 @@
 // Everything that goes on and what is left of it, for all the towns at once, and
 // the log of what began and ended. It only tells what the server already knows:
 // nothing is ordered from here. See docs/registro.md.
+import { raisedAt } from "../../reglas/mayores.js";
+import { levelAt } from "./mayores.js";
 import { craftName } from "./mejoras.js";
 import { armOf } from "./unidades.js";
+
+const BARRACKS = 7;
 
 /** What a building makes one after the other, so that only the first goes on.
  * Works have their own turns: two at once, and not of the same place. */
@@ -10,20 +14,26 @@ export const lined = (t, kinds) =>
   t.jobs.filter((j) => kinds.includes(j.kind)).sort((a, b) => a.id - b.id);
 /** When the last of an order is ready. */
 export const endOf = (j) => j.done + (j.qty - 1) * j.each;
+/** Batches of troops that a town trains at the same time. */
+const rows = (t, kind) => (kind === "tropa" && raisedAt(t, BARRACKS) ? 2 : 1);
 /** Whether something else of the same line has to end before. */
 export const behind = (t, j) =>
-  t.jobs.some(
+  t.jobs.filter(
     (o) =>
       o.kind === j.kind &&
       o.id < j.id &&
       (j.kind !== "obra" || o.what === j.what),
-  );
+  ).length >= rows(t, j.kind);
+/** What raises a level of a building: its last ones have a list of their own. */
+export const isWork = (j) => j.kind === "obra" || j.kind === "mayor";
 /** The level that a work brings, after those of the same place before it. */
-const levelOf = (t, { id = Infinity, what }) =>
-  t.levels[what] +
-  1 +
-  t.jobs.filter((o) => o.kind === "obra" && o.what === what && o.id < id)
-    .length;
+const levelOf = (t, { id = Infinity, kind, what }) =>
+  kind === "mayor"
+    ? levelAt(t, what) + 1
+    : t.levels[what] +
+      1 +
+      t.jobs.filter((o) => o.kind === "obra" && o.what === what && o.id < id)
+        .length;
 /** The things that go on now, for the number of the button. */
 export const running = ({ marches, towns }) =>
   marches.length +
@@ -100,9 +110,9 @@ export function agenda(on) {
     return {
       at: endOf(j),
       face,
-      name: j.kind === "obra" ? `${name}, nivel ${levelOf(t, j)}` : name,
+      name: isWork(j) ? `${name}, nivel ${levelOf(t, j)}` : name,
       notes: [...notes, turn(t, j), j.sola ? "Empezó sola" : ""],
-      time: j.kind === "obra" ? workTag(endOf(j)) : clockTag(endOf(j)),
+      time: isWork(j) ? workTag(endOf(j)) : clockTag(endOf(j)),
     };
   };
   const soonest = (list) => list.sort((a, b) => a.at - b.at);
@@ -122,7 +132,7 @@ export function agenda(on) {
   function works({ towns }) {
     const rows = soonest(
       towns.flatMap((t) =>
-        lined(t, ["obra", "mejora"]).map((j) => ({
+        lined(t, ["obra", "mayor", "mejora"]).map((j) => ({
           ...task(t, j, [place(t)]),
           goes: door(t, on.siteOf(j)),
         })),
@@ -196,7 +206,7 @@ export function agenda(on) {
   function told(e) {
     if (e.group === "march")
       return [tile(on.faceOf({ ...e, kind: e.type })), safe(tripName(e))];
-    if (e.type === "obra")
+    if (e.type === "obra" || e.type === "mayor")
       return [icons.work, `${safe(e.name ?? "Obra")}, nivel ${e.level}`];
     if (e.type === "mejora")
       return [tile("herreria"), `Mejora: ${craftName(e.what).toLowerCase()}`];

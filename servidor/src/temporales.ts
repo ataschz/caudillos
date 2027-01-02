@@ -1,10 +1,10 @@
 import { kindOf } from "./artilleria";
 import type { Trip } from "./camino";
-import { everyoneRides, MOUNTED_INFANTRY } from "./montados";
+import { everyoneRides } from "./montados";
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
 import { peopled, pick } from "./sequias";
-import { kindsIn } from "./unidades";
+import { kindsIn, rides } from "./unidades";
 
 // Storms: now and then it rains for days over one province. Its roads turn to
 // mud, its fords grow, and whoever leaves a town gets there later; the grass and
@@ -16,7 +16,6 @@ const [LASTS, LEAST, WHIM] = [0, 1, 2];
 const RIVER = 1;
 const RIDDEN = 4;
 const FOOT = 3;
-const LANCER = 2;
 const CARTS = 0;
 export const LUSH = () => rule(486);
 
@@ -117,11 +116,8 @@ export function treads(
   { crew, hero, mounts }: { crew?: unknown; hero: boolean; mounts?: number }
 ) {
   const ridden = everyoneRides(troops, mounts);
-  // Mounted infantry treads like the riders.
   const kinds = kindsIn(troops).map((k) =>
-    k === LANCER || k === MOUNTED_INFANTRY || (ridden && k === FOOT)
-      ? RIDDEN
-      : rule(670, k)
+    rides(k) || (ridden && k === FOOT) ? RIDDEN : rule(670, k)
   );
   return [
     ...kinds,

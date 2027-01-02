@@ -1,6 +1,6 @@
 import { type Drove, lendHerd } from "./establo";
 import { type Outcome, rule } from "./motor";
-import { fighters, reckoned, recruitPrice } from "./unidades";
+import { fighters, MOUNTED_INFANTRY, reckoned, recruitPrice } from "./unidades";
 
 // Soldiers of the line who take horses of the herd for an errand. Whoever fights
 // on horseback and how well is said in reglas/montados.blood, which the browser
@@ -16,7 +16,6 @@ const onFoot = (troops: number[]) =>
   troops[RIFLES] -
   reckoned(troops, (kind) => Number(rule(670, kind) === 3 && kind !== 3));
 /** Infantry that goes on horses of its own. */
-export const MOUNTED_INFANTRY = 26;
 /** How many would be left behind by horsemen: the militia and the chasseurs never
  * take horses of the herd. */
 export const walkers = (troops: number[], mounts = 0) =>

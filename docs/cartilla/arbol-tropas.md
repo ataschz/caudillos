@@ -3,7 +3,7 @@ titulo: Árbol de tropas
 grupo: arboles
 orden: 20
 resumen: Qué soldados hay, qué pide cada uno y quién le gana a quién.
-buscar: soldados, ejército, lancero, fusilero, jinete, cañón, triángulo, requisitos, milicia, blandengues, montoneros, granaderos, gauchos
+buscar: soldados, ejército, lancero, fusilero, jinete, cañón, triángulo, requisitos, milicia, blandengues, montoneros, granaderos, gauchos, mejor tropa, qué tropa conviene
 ---
 
 ## Qué es
@@ -48,12 +48,19 @@ Cada familia viene en **línea** y en [milicia](unidades), y cada tierra suma un
     - [Granaderos a caballo](unidades), en Mendoza y San Juan
 - {Pide herreria 1}
   - [Vecinos con lanza](vecinos): defienden su pueblo y nada más
+  - [Sus mejoras](herreria) sirven a la línea y a las [unidades](unidades), menos milicia, montoneros, llaneros y gauchos
 - {Pide parque 1}
   - [Cañón](canones): rompe edificios. Para salir pide mulas del [establo](establo)
 - Un tratado con una nación
   - [Auxiliares](auxiliares): jinetes que te manda
 - Tu caudillo
   - [La partida](respeto): pide {regla(231, 1)} de respeto
+- Las [obras mayores](obras-mayores), con el edificio en {regla(725, 2)}
+  - [Cuartel](tropa): {regla(724, cuartel, 1, 0) + 1 | letras} tandas a la vez, de línea, de milicia o de tu tierra, y en menos tiempo
+  - [Herrería](herreria): hasta {regla(724, herreria, 5, 0)} mejoras llegan al nivel {regla(263, 1)}
+  - [Parque](canones): hasta {regla(724, parque, 5, 0)} cañones más, y marchan más rápido
+  - [Establo](establo): toda la tropa a caballo marcha más rápido
+  - [Comandancia](respeto): hasta {regla(724, comandancia, 5, 0)} lugares más en la partida
 
 :::
 
