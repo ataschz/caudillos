@@ -1233,6 +1233,23 @@ export class Chart {
     c.lineWidth = 2;
     c.stroke();
   }
+  /** Two rings, one through the other, over the towns of whoever has a pact with
+   * this caudillo. Nobody else sees them. */
+  bond(x, y, r) {
+    const { c } = this;
+    for (const [width, colour] of [
+      [r * 0.95, "#1b1712"],
+      [r * 0.45, "#ffd257"],
+    ]) {
+      c.lineWidth = width;
+      c.strokeStyle = colour;
+      for (const side of [-0.62, 0.62]) {
+        c.beginPath();
+        c.arc(x + side * r, y, r, 0, Math.PI * 2);
+        c.stroke();
+      }
+    }
+  }
   settlement(t, s) {
     const [x, y] = this.screen(t.x + 0.5, t.y + 0.5);
     if (x < -80 || y < -80 || x > innerWidth + 80 || y > innerHeight + 80)
@@ -1251,6 +1268,8 @@ export class Chart {
     if (t.city) this.icon("comandancia", skin, x, y, size);
     else this.hamlet(look, skin, x, y, size);
     c.globalAlpha = 1;
+    if (t.friend)
+      this.bond(x - size * 0.34, y - size * 0.34, clamp(size * 0.13, 3.5, 7));
     this.solid.push({
       of: t.id,
       box: [x - size * 0.4, y - size * 0.4, x + size * 0.4, y + size * 0.3],

@@ -4640,7 +4640,7 @@ button.line b {
   outline-offset: -3px;
 }
 /* What somebody asked for, inside the message that shows it. */
-#talk .aid {
+:is(#talk, #board) .aid {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
@@ -4652,29 +4652,29 @@ button.line b {
   background: var(--panel);
   cursor: default;
 }
-#talk .aid.over {
+:is(#talk, #board) .aid.over {
   opacity: 0.65;
 }
-#talk .aid > div {
+:is(#talk, #board) .aid > div {
   flex: 1 1 170px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-#talk .aid b {
+:is(#talk, #board) .aid b {
   margin: 0;
 }
-#talk .aid small {
+:is(#talk, #board) .aid small {
   display: block;
   color: var(--apagado);
 }
-#talk .aid > div > i {
+:is(#talk, #board) .aid > div > i {
   display: block;
   height: 5px;
   margin: 5px 0;
   background: linear-gradient(#a98647, #a98647) 0 / calc(var(--va) * 100%) 100%
     no-repeat var(--hueco);
 }
-#talk .aid button {
+:is(#talk, #board) .aid button {
   flex: none;
   min-height: 40px;
   padding: 4px 16px;
@@ -4682,24 +4682,24 @@ button.line b {
   border: 1px solid var(--linea);
   border-radius: 3px;
 }
-#talk .aid .yes {
+:is(#talk, #board) .aid .yes {
   background: var(--hueso);
   color: var(--tinta);
   font-weight: 700;
 }
-#talk .sheet .plea {
+:is(#talk .sheet, #board) .plea {
   display: block;
 }
-#talk .sheet .plea label {
+:is(#talk .sheet, #board) .plea label {
   padding: 5px 0;
   cursor: default;
 }
-#talk .plea label span {
+:is(#talk, #board) .plea label span {
   flex: none;
   width: 62px;
   color: var(--apagado);
 }
-#talk .plea :is(select, input) {
+:is(#talk, #board) .plea :is(select, input) {
   flex: 1;
   min-width: 0;
   height: 42px;
@@ -4709,19 +4709,19 @@ button.line b {
   border: 1px solid var(--linea);
   border-radius: 3px;
 }
-#talk .plea.troops label span {
+:is(#talk, #board) .plea.troops label span {
   width: 76px;
 }
-#talk .plea label i {
+:is(#talk, #board) .plea label i {
   flex: none;
   min-width: 52px;
   font-style: normal;
   color: var(--apagado);
 }
-#talk .plea > button {
+:is(#talk, #board) .plea > button {
   min-height: 42px;
 }
-#talk .plea .why {
+:is(#talk, #board) .plea .why {
   margin: 8px 0 12px;
   color: var(--apagado);
   font-size: 13px;

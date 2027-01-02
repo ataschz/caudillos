@@ -119,6 +119,12 @@ export function objection({
   return "";
 }
 
+/** What a chasqui takes to another caudillo. */
+const LETTERS = {
+  denuncia: (user) => `Le avisa a ${user} que el pacto termina`,
+  propuesta: (user) => `Lleva tu propuesta de pacto a ${user}`,
+};
+
 /** The panels. `on` gives what the rest of the board already knows how to do. */
 export function outposts(on) {
   const { fmt, span, tile, plural } = on;
@@ -301,7 +307,9 @@ export function outposts(on) {
       called = m.x === m.fx && m.y === m.fy && !m.orden,
       back = called || on.now() > (m.depart + m.arrive) / 2,
       many = m.jinetes > 1,
-      { what, how } = m.mira
+      { what, how } = m.carta
+        ? { what: "Chasqui", how: LETTERS[m.carta.que]?.(safe(m.carta.user)) ?? "Lleva un pedido de ayuda" }
+        : m.mira
         ? on.glances.errand(m)
         : m.orden
           ? {
@@ -322,9 +330,11 @@ export function outposts(on) {
           ? `${many ? "Vuelven" : "Vuelve"} sin haber llegado`
           : !back
             ? how
-            : m.orden
-              ? "Vuelve de llevar una orden"
-              : `${many ? "Vuelven" : "Vuelve"} con noticias`,
+            : m.carta
+              ? "Vuelve de llevar tu mensaje"
+              : m.orden
+                ? "Vuelve de llevar una orden"
+                : `${many ? "Vuelven" : "Vuelve"} con noticias`,
     };
   }
   /** A line about a chasqui on his way, with what can be asked of him. With
@@ -338,7 +348,7 @@ export function outposts(on) {
           ? `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Cortar el correo: ${title}">Cortar el correo</button></div>`
           : back
             ? ""
-            : `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Que vuelva: ${title}">Que vuelva</button></div>${m.orden ? '<p class="why">Si lo hacés volver, la orden se cancela.</p>' : ""}`
+            : `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Que vuelva: ${title}">Que vuelva</button></div>${m.orden ? '<p class="why">Si lo hacés volver, la orden se cancela.</p>' : m.carta ? '<p class="why">Si lo hacés volver, el mensaje no llega.</p>' : ""}`
     }</div>`;
   }
 
@@ -541,6 +551,7 @@ export function outposts(on) {
         ${salvo.map((o, n) => row(safe(o.user), `salvo.${n}.pago`, o.pago, `<button type="button" class="quiet" data-deals="${n}">Quitar</button>`)).join("")}
         </tbody></table>
         <div class="named"><input name="guest" type="text" maxlength="24" placeholder="Trato aparte con…" value="${safe(draft.guest ?? "")}" aria-label="Nombre de otra persona"><button type="button" class="quiet" data-deals="add">Agregar</button></div>
+        ${on.state.pactos ? "<p>Con quien tengas un pacto pasa gratis, salvo que le pongas un trato aparte.</p>" : ""}
         <p>Las carretas dejan parte de la carga. Los ejércitos pagan en oro por cada soldado.</p>
         <p>Nunca pagan los chasquis, quienes vuelven a su casa, las carretas vacías, los malones y bandoleros, quien recién llega al juego ni quien ya pagó dos peajes en el viaje.</p>
         <p>Se cobra a ${on.rule(57)} leguas o menos. Tu guardia ve hasta ${on.rule(53, PUESTO)}: a quien rodea el puesto lo ves pasar cerca, pero no paga.</p>
@@ -620,7 +631,6 @@ export function outposts(on) {
   };
   /** Somebody else's. */
   function theirs({ kind, x, y, faction, name, user, at, fee }) {
-    const friend = faction === on.me().faction;
     return `${on.head(
       FACES[kind],
       faction >= 0 ? faction : 11,
@@ -629,7 +639,7 @@ export function outposts(on) {
     )}
       ${at ? stale(at) : `<p>Hay soldados de guardia. ${kind === PUESTO ? "Paran a quien pase por el camino." : "Ven a todo el que pasa cerca."}</p>`}
       ${fee ? `<div class="step"><span>Tus carretas</span><b>${toll(fee[0], true)}</b></div><div class="step"><span>Tus ejércitos</span><b>${toll(fee[1], false)}</b></div>` : ""}
-      ${friend ? "<p>Es de tu facción. No se atacan entre ustedes.</p>" : on.road(x, y) + on.army(x, y, "ataque")}
+      ${on.gate(user, faction, () => on.road(x, y) + on.army(x, y, "ataque"))}
       ${at ? scout(x, y) : ""}`;
   }
   const stale = (at) =>
@@ -686,13 +696,25 @@ export function outposts(on) {
         repetir: draft.refill ?? post.refill > 0,
       };
   }
+  /** What becomes of whatever a chasqui was taking. */
+  function called(id) {
+    const { carta, orden } = on.state.marches.find((m) => m.id === id) ?? {};
+    if (orden) return "El chasqui vuelve y la orden queda cancelada.";
+    return carta ? "El chasqui vuelve sin dar tu mensaje." : "Le avisamos.";
+  }
   /** What a button asks for, or nothing if it was only about the panel. */
   function press({ detour, divert, ride, way, whistle, pack }, cell) {
     const t = on.town(),
       { draft } = on;
     if (divert)
       return [
-        { op: "desviar", march: Number(divert), x: cell[0], y: cell[1] },
+        {
+          op: "desviar",
+          march: Number(divert),
+          x: cell[0],
+          y: cell[1],
+          ...(draft.traicion && { traicion: true }),
+        },
         "Salió un chasqui con la orden.",
       ];
     if (detour) {
@@ -722,9 +744,7 @@ export function outposts(on) {
     if (whistle)
       return [
         { op: "volver", march: Number(whistle) },
-        on.state.marches.some((m) => m.orden && m.id === Number(whistle))
-          ? "El chasqui vuelve y la orden queda cancelada."
-          : "Le avisamos.",
+        called(Number(whistle)),
       ];
     if (pack === "ask" || pack === "0") {
       draft.pack = pack === "ask";

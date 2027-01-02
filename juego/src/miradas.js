@@ -109,6 +109,8 @@ export function glances(on) {
 
   const WHY = {
     cerrado: (r) => `${safe(r.user)} no recibe visitas.`,
+    pacto: (r) =>
+      `Tenés un pacto con ${safe(r.user)}: no se espían. El chasqui se volvió.`,
     descubierto: (r) =>
       `No averiguaste nada, y ${safe(r.user)} sabe que fuiste vos.`,
     nadie: (r) => `Ya no es de ${safe(r.user) || "quien vos creías"}.`,
@@ -147,6 +149,11 @@ export function glances(on) {
     return `<details class="tuck" data-fold="recuerdo" ${on.draft.recuerdo ? "open" : ""}><summary>${r.manner === VISIT ? "Tu última visita" : "Lo que espiaste"}, ${ago(on.now() - r.when)}</summary>${picture(r)}</details>`;
   }
 
+  /** The pacts that a spy heard of, which may not be all of them. */
+  const friends = ({ pactos, user }) =>
+    pactos?.length
+      ? `<p><b>${safe(user)} tiene un pacto con ${pactos.map(safe).join(", ")}.</b> Puede tener otros.</p>`
+      : "";
   const mine = (r) => `${r.n > 1 ? "tus chasquis" : "tu chasqui"}`;
   function headline(r) {
     if (r.kind === "intruso")
@@ -167,16 +174,23 @@ export function glances(on) {
     if (r.kind === "visitante")
       return `<p>Vio tus edificios y sus niveles. No vio tu tropa ni tus recursos.</p><button class="quiet" data-doors="ver">Elegir quién te visita</button>`;
     if (r.kind !== "mirada") return;
-    return `${r.why ? `<p>${WHY[r.why]?.(r) ?? ""}</p>` : `<p>Así estaba a las ${on.hour(r.when)}${r.user ? `, de ${safe(r.user)}` : ""}. Desde entonces puede haber cambiado.</p>${picture(r)}`}<button class="quiet" data-go="${r.x},${r.y}">Ver en el mapa</button>`;
+    return `${r.why ? `<p>${WHY[r.why]?.(r) ?? ""}</p>` : `<p>Así estaba a las ${on.hour(r.when)}${r.user ? `, de ${safe(r.user)}` : ""}. Desde entonces puede haber cambiado.</p>${friends(r)}${picture(r)}`}<button class="quiet" data-go="${r.x},${r.y}">Ver en el mapa</button>`;
   }
 
+  /** Who visits without being named: a faction, only until the revision opens. */
+  const circle = () =>
+    on.opened?.()
+      ? "Con quienes tenés un pacto y la Coalición"
+      : on.pacts?.()
+        ? "Los de tu facción, tus pactos y la Coalición"
+        : "Los de tu facción y la Coalición";
   /** Who may come to visit, in the page of the posta. */
   function guests() {
     const { aliados, salvo } = doors();
     if (!salvo) return "";
     return `<details class="tuck" data-fold="puerta" ${on.draft.puerta ? "open" : ""}><summary>Quién puede visitarte</summary>
       <p>Una visita ve tus edificios y sus niveles, nunca tu tropa ni tus recursos. Te enterás de cada una.</p>
-      <label class="check"><input type="checkbox" data-doors="aliados" ${aliados ? "checked" : ""}><span>Los de tu facción y la Coalición</span></label>
+      <label class="check"><input type="checkbox" data-doors="aliados" ${aliados ? "checked" : ""}><span>${circle()}</span></label>
       ${salvo.map((user, n) => `<div class="named"><span>${safe(user)}</span><button type="button" class="quiet" data-doors="${n}">Quitar</button></div>`).join("")}
       <div class="named"><input name="visita" type="text" maxlength="24" placeholder="También puede…" value="${safe(on.draft.visita ?? "")}" aria-label="Nombre de otra persona"><button type="button" class="quiet" data-doors="add">Agregar</button></div></details>`;
   }

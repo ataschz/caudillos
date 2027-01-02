@@ -12,6 +12,7 @@ import {
   Flag,
   Hammer,
   Hourglass,
+  Handshake,
   Landmark,
   Lock,
   Map as MapIcon,
@@ -195,6 +196,7 @@ import { peoples } from "./pueblos.js";
 import { crossroads } from "./cruce.js";
 import { encounters, strength } from "./encuentro.js";
 import { support } from "./apoyo.js";
+import { diplomacy } from "./pactos.js";
 import { alone, auxiliaries, camped } from "./auxiliares.js";
 import { crowd, guests, sendBack, turnBack } from "./auxilio.js";
 import { agenda, running } from "./enmarcha.js";
@@ -806,6 +808,8 @@ export function realm({
     if (!first) announce(state, fresh);
     state = fresh;
     help.learn(fresh.tarjetas, pedidos);
+    help.learn(fresh.pactos?.pedidos);
+    pacts.learn(fresh);
     offset = fresh.now - Date.now();
     if (fresh.map) {
       country = { ...fresh.map, now: fresh.now };
@@ -902,6 +906,7 @@ export function realm({
       ...state.towns.flatMap((t) => (t.dry ? [t.dry] : [])),
       ...(storm() ? [storm().until] : []),
       ...(state.eleccion ? [state.eleccion.until] : []),
+      ...(state.pactos?.peligros ?? []).map((m) => m.arrive),
     ].filter((t) => t > now() - 5000);
     const next = Math.min(...events) - now() + 400;
     timer = setTimeout(poll, clamp(next, 1500, 30_000));
@@ -956,6 +961,36 @@ export function realm({
     state: () => state,
     store: () => shelf(accounts.realm.id, undefined, accounts.realm.season),
   });
+  // Who has given their word to whom, and what nobody may do meanwhile.
+  const pacts = diplomacy({
+    get draft() {
+      return draft;
+    },
+    get rule() {
+      return rule;
+    },
+    get state() {
+      return state;
+    },
+    clockTag,
+    day,
+    faction: () => me().faction,
+    fmt,
+    give: (key) => help.give(key),
+    icon: icon(Handshake, 18),
+    loot: (goods) => loot(goods),
+    now,
+    places: (user) => known().filter((p) => p.user === user),
+    plural,
+    request: (key) => help.card(key),
+    safe,
+    side: (faction) => civs[faction]?.[0] ?? "Sin facción",
+    span,
+    sworn: (user) => sworn(user),
+    tile,
+    traitors: () => country.traidores,
+    travel: (kinds, x, y, t) => travel(kinds, x, y, false, t),
+  });
   // Chasquis and mangrullos: their panels know the board through this.
   const usual = habits();
   const sly = glances({
@@ -972,6 +1007,8 @@ export function realm({
     fmt,
     hour: (at) => hour(at),
     now,
+    opened: () => pacts.opened(),
+    pacts: () => pacts.started(),
     plural,
     tile,
     works: WORKS,
@@ -1049,6 +1086,7 @@ export function realm({
     carts: (t) => room(rule, t, SHOP),
     clockTag,
     fmt,
+    gate: (...a) => pacts.gate(...a),
     going,
     heading: () => heading,
     known: () =>
@@ -1111,6 +1149,7 @@ export function realm({
     day: (at) => day(at),
     fmt,
     found: () => country.vetas ?? [],
+    gate: (...a) => pacts.gate(...a),
     going,
     head: (...a) => head(...a),
     known: () => camp.known(),
@@ -1453,7 +1492,8 @@ export function realm({
     face: () => decorated(accounts.player.user, portrait(me().portrait)),
     fmt,
     leader: () => `${me().first} ${me().last}`,
-    merit: () => merit(accounts.player.user),
+    merit: () =>
+      merit(accounts.player.user) + pacts.brand(accounts.player.user),
     now,
     pace,
     plural,
@@ -1603,6 +1643,7 @@ export function realm({
       turmoil,
       trades,
       election,
+      pacts,
     ],
   });
 
@@ -3025,10 +3066,7 @@ export function realm({
           : "") +
         (mine || at < 0
           ? ""
-          : parish.sacred(
-              id,
-              user && faction !== me().faction && !sworn(user),
-            ));
+          : parish.sacred(id, user && !pacts.bond(user, faction)));
       const title = mine?.name ?? name;
       const top =
         head(
@@ -3037,7 +3075,9 @@ export function realm({
           title,
           `${owner} ${where(x, y)}`,
           user,
-        ) + merit(user);
+        ) +
+        merit(user) +
+        (mine ? "" : pacts.brand(user));
       const note = user && !mine ? letter(user, faction) : "";
       const dealer =
         user &&
@@ -3058,23 +3098,33 @@ export function realm({
         : "";
       if (mine)
         return `${top}${info}${id === town().id ? '<button class="go" data-tab="pueblo">Ver el pueblo</button>' : `<button class="go" data-visit="${id}">Ir a ${safe(title)}</button>${road(x, y)}${army(x, y, "refuerzo")}${carts(x, y)}`}`;
-      const ally = faction === me().faction || sworn(user);
+      // Whoever rules a place may be somebody that nobody here may attack.
+      const bond = pacts.bond(user, faction),
+        ally = !!bond,
+        mate = pacts.helps(user, faction);
       const news = camp.scout(x, y, { ally, near: !at, sheltered, user });
-      if (faction === me().faction)
-        return `${top}${info}<p>Es de tu facción. No se atacan entre ustedes.</p>${user ? defend(x, y) : ""}${barter}${note}${news}`;
-      if (sworn(user))
-        return `${top}${info}<p>Está con vos en la Coalición. No se atacan entre ustedes.</p>${barter}${note}${news}`;
+      const treaty = pacts.card(user),
+        attack = () => army(x, y, "ataque");
+      if (bond)
+        return `${top}${info}${treaty}${pacts.gate(user, faction, () => road(x, y) + attack())}${mate && !draft.traicion ? defend(x, y) : ""}${barter}${note}${news}`;
       if (sheltered && !city && !at)
-        return `${top}${road(x, y)}<p>Está bajo protección de recién llegado. Todavía no se puede atacar.</p>${barter}${note}${news}`;
+        return `${top}${road(x, y)}<p>Está bajo protección de recién llegado. Todavía no se puede atacar.</p>${treaty}${mate ? defend(x, y) : ""}${barter}${note}${news}`;
       return (
         top +
         road(x, y) +
         info +
+        treaty +
         news +
         barter +
         note +
         (city ? "" : reason(PLUNDER, { x, y })) +
-        army(x, y, "ataque")
+        // A mate of the faction may be defended, and nothing else stops a fight.
+        (mate
+          ? choices([
+              ["defender", "Mandar a defender", () => defend(x, y)],
+              ["ataque", "Atacar", attack],
+            ])
+          : attack())
       );
     }
     if (parish.at(x, y)) return parish.place([x, y]);
@@ -3534,6 +3584,7 @@ export function realm({
     add(() => cross.letters());
     add(election.card);
     add(truce.card);
+    for (const alarm of pacts.alarms()) add(alarm);
     for (const d of state.deals) add(() => bargain(d));
     for (const o of proposals(offers(), state.towns)) add(() => proposed(o));
     add(() => assembly.hearing(t));
@@ -3733,6 +3784,7 @@ export function realm({
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${part(() => care.beds(t))}${part(() => arrivals(t))}${part(transfer)}</section>
       ${part(() => mounted.list(t))}${part(() => allies.list(t))}
       ${part(() => depot.brief())}
+      ${part(pacts.brief)}
       ${part(() => lodes.list())}${part(() => camp.list())}${part(() => folk.list())}${part(() => parish.list())}
       <section><h3>Tierra de ${safe(t.name)}</h3><div class="ground">${KINDS.map(
         ({ face, many }, kind) => {
@@ -3947,17 +3999,20 @@ export function realm({
               ? depot.everything()
               : focus?.chief
                 ? fame.card()
-                : focus?.nation
-                  ? folk.card(focus.nation)
-                  : focus?.church
-                    ? parish.home()
-                    : focus?.mission
-                      ? parish.card(focus.mission)
-                      : focus?.rider
-                        ? meetings.card(focus.rider)
-                        : focus?.cell
-                          ? cell(focus.cell) + meetings.crossing(...focus.cell)
-                          : overview();
+                : focus?.pacts && pacts.started()
+                  ? pacts.panel()
+                  : focus?.nation
+                    ? folk.card(focus.nation)
+                    : focus?.church
+                      ? parish.home()
+                      : focus?.mission
+                        ? parish.card(focus.mission)
+                        : focus?.rider
+                          ? meetings.card(focus.rider)
+                          : focus?.cell
+                            ? cell(focus.cell) +
+                              meetings.crossing(...focus.cell)
+                            : overview();
   }
   /** The whole board, as text. */
   function whole() {
@@ -4013,6 +4068,12 @@ export function realm({
           ),
       );
     }
+    // What is sent to whoever asked for it, in the panel of the pacts.
+    if (e.target.form?.dataset.do === "mandar") {
+      help.choose(e.target);
+      if (name === "from") show();
+      return;
+    }
     if (dataset.stance) {
       send({
         op: "postura",
@@ -4033,7 +4094,7 @@ export function realm({
       return send({ op: "tranquera", abierta: checked }, () =>
         notice(
           checked
-            ? "Los de tu facción pueden mandarte tropa."
+            ? `${pacts.started() ? "Los de tu facción y tus pactos" : "Los de tu facción"} pueden mandarte tropa.`
             : "Ya no recibís tropa que no pediste.",
         ),
       );
@@ -4071,7 +4132,7 @@ export function realm({
       draft[name] = Math.max(0, Math.floor(value) || 0);
     else if (name === "play") draft.play = value === "1";
     else if (
-      /^(province|give|take|amount|brazos|every|leva|beast|heads|sto|oto|mto|ogiven?|oask(ed)?|guns)$/.test(
+      /^(province|give|take|amount|brazos|every|leva|beast|heads|sto|oto|mto|ogiven?|oask(ed)?|guns|parte)$/.test(
         name,
       ) ||
       (name[0] === "n" && name.length === 2)
@@ -4090,7 +4151,7 @@ export function realm({
     }
     // Travel time depends on who goes and where.
     if (
-      /^(t\d|guns|hero|horses|partida|auxiliares|demas|food|racion|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take)$/.test(
+      /^(t\d|guns|hero|horses|partida|auxiliares|demas|food|racion|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take|parte)$/.test(
         name,
       )
     )
@@ -4140,6 +4201,16 @@ export function realm({
   }
   board.onsubmit = (e) => {
     e.preventDefault();
+    if (e.target.dataset.do === "mandar")
+      return void help
+        .help(draft.dar, e.target.elements.n?.value)
+        .then(({ done, said, stop }) => {
+          if (stop) return notice(stop, 4000);
+          if (!done) return;
+          delete draft.dar;
+          show();
+          notice(said ?? "Salieron las carretas.");
+        });
     const kind = e.target.dataset.form,
       t = town(),
       [x, y] = focus?.cell ?? [];
@@ -4386,6 +4457,7 @@ export function realm({
         // Families who go to settle were not asked about the outposts.
         paso: kind === "fundar" ? draft.pass : usual.pass(draft),
         demas: !!draft.demas,
+        ...(kind === "ataque" && pacts.betrayal()),
       },
       () => {
         if (kind !== "fundar") usual.sent(draft, kind === "ataque");
@@ -4538,6 +4610,26 @@ export function realm({
         chart.go(seen.x, seen.y);
         look({ cell: [seen.x, seen.y] });
       } else look({ mission: id });
+    } else if (d.pact) {
+      if (d.pact === "ver") return look({ pacts: true });
+      const order = pacts.press(d);
+      if (!order) {
+        show();
+        // Who is near is only asked for when somebody wants to know.
+        if (d.pact === "amparo")
+          ask({ op: "estado", protectores: true }, true).catch((err) =>
+            notice(err.message, 4000),
+          );
+        return;
+      }
+      send(order[0], () => {
+        for (const key of ["pactar", "denuncia", "parte"]) delete draft[key];
+        show();
+        notice(order[1]);
+      });
+    } else if (d.give) {
+      draft.dar = d.give;
+      show();
     } else if (d.raze) {
       draft.raze = Number(d.raze);
       show();
@@ -4932,6 +5024,7 @@ export function realm({
         turmoil.detail(r) ||
         trades.detail(r) ||
         election.detail(r) ||
+        pacts.detail(r) ||
         `${r.troops && sum(r.troops) ? party(r.troops) : ""}${loot(r.loot)}`
       );
     const row = (name, before, after, hero, fell) =>
@@ -4957,12 +5050,14 @@ export function realm({
   // Whole screen ------------------------------------------------------------------
   function charted() {
     if (!chart || !state) return;
-    const own = new Set(state.towns.map((t) => t.id));
+    const own = new Set(state.towns.map((t) => t.id)),
+      mates = pacts.mates();
     const towns = country.towns
       .filter((t) => !own.has(t[0]))
-      .map(([id, x, y, city, faction, name, , size, , at = 0]) => ({
+      .map(([id, x, y, city, faction, name, user, size, , at = 0]) => ({
         id,
         at,
+        friend: mates.has(user),
         x,
         y,
         city,

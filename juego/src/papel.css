@@ -228,7 +228,7 @@
 .troop > [role="group"] button,
 .trades button,
 #talk :is(.acts, .muted, .invited, .sure, .ends) button:not(.plain, .yes),
-#talk .aid button:not(.yes),
+:is(#talk, #board) .aid button:not(.yes),
 #join-room button,
 #news-back,
 .send a,
@@ -242,7 +242,7 @@
 .troop > [role="group"] button:hover,
 .trades button:hover:not(:disabled, [aria-pressed="true"]),
 #talk :is(.acts, .muted, .invited, .sure, .ends) button:not(.plain, .yes):hover,
-#talk .aid button:not(.yes):hover,
+:is(#talk, #board) .aid button:not(.yes):hover,
 #join-room button:hover,
 #news-back:hover:enabled,
 .send a:hover,
@@ -390,7 +390,7 @@
 #tarjeta .go,
 #dialog button.primary:enabled:not(#close),
 #talk form button:enabled:last-child,
-#talk .aid .yes {
+:is(#talk, #board) .aid .yes {
   --hueso: var(--marfil);
   --apagado: #dcc79c;
   --sobre: #efd9a8;
