@@ -49,6 +49,20 @@ const PARTS = {
     ],
     ["informe", `${name}-ritmo`],
   ],
+  cuanto: [["sitios"]],
+  ciudades: [["sitios", "--ciudades", "--antes", before, ...copy]],
+  sitios: [
+    [
+      "temporada",
+      ...(copy.length ? copy : ["--copia"]),
+      ..."--parte 3 --dias 24 --llegan 0 --revision copia".split(" "),
+      "--antes",
+      before,
+      "--nombre",
+      `${name}-sitios`,
+    ],
+    ["informe", `${name}-sitios`],
+  ],
   // Somebody who plays a lot, somebody who plays quite a bit and a casual one,
   // until the last day, and what each thing of the revision weighs in it.
   economia: [

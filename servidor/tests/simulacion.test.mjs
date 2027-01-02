@@ -41,6 +41,7 @@ const SOMEBODY = /Inventado|sim-\d/;
 const FINE = /✅ \| El servidor no tuvo errores/;
 const EQUAL = /\*\*Es igual\.\*\*/;
 const DIFFERENT = /\*\*No es igual\.\*\*/;
+const TAKEN = /^\| Chico .*?\| (\S+) h \| (\S+) h \| (\S+) h \| sí \|$/gm;
 const NOTHING = /No se conectó a nada/;
 
 before(() =>
@@ -105,6 +106,18 @@ test("a new world with the revision goes on for a week", async () => {
   deepEqual(end.fallas, {});
   deepEqual(end.faltan, {});
   equal(end.dias.length, 7);
+});
+
+test("a town under siege rises and changes hands, and it takes days", async () => {
+  const text = await tool("sitios", "--pueblo", "Chico");
+  const hours = [...text.matchAll(TAKEN)].map((row) =>
+    row.slice(1).map((n) => Number(n.replace(",", ".")))
+  );
+  equal(hours.length, 6);
+  for (const [shut, rose, taken] of hours) {
+    ok(shut < 2);
+    ok(rose >= 24 && taken >= rose + 24);
+  }
 });
 
 test("the copy is not read unless somebody asks for it", async () => {

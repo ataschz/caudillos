@@ -252,6 +252,104 @@ if (loyal.some((l) => l.length)) {
   }
 } else section("Lealtad", "Este servidor todavía no la tiene.");
 
+const middle = (list) =>
+  [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
+for (const { name, seeds } of runs) {
+  const last = seeds.map((s) => s.dias.at(-1).sitios).filter(Boolean);
+  const all = last.flatMap((s) => s.sitios);
+  if (!all.length) continue;
+  const towns = all.filter((s) => !s.ciudad);
+  const count = (list, how) => show(list.filter((s) => s.como === how).length);
+  const time = (list, k) => {
+    const l = list.map((s) => s[k]).filter((n) => n !== undefined);
+    return l.length
+      ? `${show(middle(l))} (de ${show(Math.min(...l))} a ${show(Math.max(...l))})`
+      : "–";
+  };
+  const groups = [
+    ["Hasta 150 vecinos", towns.filter((s) => s.gente <= 150)],
+    ["De 151 a 400", towns.filter((s) => s.gente > 150 && s.gente <= 400)],
+    ["Más de 400", towns.filter((s) => s.gente > 400)],
+    ["De quien juega", towns.filter((s) => s.activo)],
+    ["De quien dejó de jugar", towns.filter((s) => !s.activo)],
+    ["Ciudades", all.filter((s) => s.ciudad)],
+  ];
+  section(
+    many ? `Sitios: ${name}` : "Sitios",
+    `Horas de reloj desde que acampan: la del medio, y entre qué dos números. Suma ${seeds.length > 1 ? `${seeds.length} semillas` : "una semilla"}, sin multiplicar por la parte que juega (una de cada ${seeds[0].parte}).`,
+    table(
+      [
+        "Pueblos",
+        "Sitios",
+        "Tomados",
+        "Libres",
+        "Recuperados",
+        "Levantados",
+        "Siguen",
+        "Hasta cerrar",
+        "Hasta sublevarse",
+        "Hasta cambiar de dueño",
+      ],
+      groups.map(([what, l]) => [
+        what,
+        show(l.length),
+        count(l, "tomado"),
+        count(l, "libre"),
+        count(l, "recuperado"),
+        count(l, "levantado"),
+        count(l, "sigue"),
+        time(l, "cierra"),
+        time(l, "alza"),
+        time(
+          l.filter((s) => s.como === "tomado"),
+          "termina",
+        ),
+      ]),
+    ),
+  );
+  const outs = last.flatMap((s) => s.afuera);
+  const until = Math.max(
+    ...last.flatMap((s) => s.sitios.map((c) => c.empieza)),
+  );
+  const weeks = [
+    [0, 3],
+    [3, 7],
+    [7, 14],
+    [14, 21],
+    [21, 999],
+  ].filter(([from]) => from <= until);
+  section(
+    many ? `Quedan sin nada: ${name}` : "Quedan sin nada",
+    table(
+      [
+        "Días desde que se puede sitiar",
+        "Sitios que empiezan",
+        "Pueblos tomados",
+        "Quedan sin ningún pueblo",
+        "De ellos, seguían jugando",
+      ],
+      weeks.map(([from, to]) => {
+        const within = (d) => d >= from && d < to;
+        const gone = outs.filter((o) => within(o.dia));
+        return [
+          to > 99 ? `${from} o más` : `${from} a ${to}`,
+          show(towns.filter((s) => within(s.empieza)).length),
+          show(
+            towns.filter(
+              (s) => s.como === "tomado" && within(s.empieza + s.termina / 24),
+            ).length,
+          ),
+          show(gone.length),
+          show(gone.filter((o) => o.activo).length),
+        ];
+      }),
+    ),
+    outs.length
+      ? `El primero que seguía jugando queda afuera ${show(Math.min(...outs.filter((o) => o.activo).map((o) => o.dia)))} días después de que se puede sitiar. Se cerraron ${show(sum(last.map((s) => s.tratos)))} tratos.`
+      : `Nadie quedó afuera. Se cerraron ${show(sum(last.map((s) => s.tratos)))} tratos.`,
+  );
+}
+
 const goods = [
   ...new Set(
     runs.flatMap(({ seeds }) =>
