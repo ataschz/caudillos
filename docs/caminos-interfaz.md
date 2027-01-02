@@ -58,17 +58,18 @@ Para cambiarle el camino a una marcha: `this.recount(march, now)` antes, guardar
 
 - `rule(600, x, y)`: qué paso hay en una celda, 0 si ninguno.
 - `rule(601, x, y, u, v)`: qué hay entre dos celdas que se tocan: 0 nada, 1 un río grande, 2 la cordillera.
+- `rule(609, x, y, u, v)`: 1 si se puede pasar a pie de una celda a la de al lado.
 - `wild(route)`: qué parte del tiempo, de 0 a 1, va fuera del camino.
 - `juego/src/pasos.js` tiene la lista con los nombres, para el mapa: `[x, y, clase, nombre, río]`.
 
 ## Enganches en `mundo.ts`
 
-| Dónde                           | Qué                                                                                                                                                           |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `treadOf(march)`                | Si va de a pie, con carretas o es un malón.                                                                                                                   |
-| `voyage(march, now)`            | Lo que se le pasa a `travel`: qué rodea, por dónde pasa y quién es. Úsenla para recalcular cualquier viaje en marcha: saltea los lugares por los que ya pasó. |
-| `depart(march, ...)`            | Calcula la ruta al salir y la guarda. Una marcha nueva solo tiene que poner `...readWay(order)` en su `trip`.                                                 |
-| `divert`, `turn`                | El chasqui que le cambia el destino a un ejército, y el ejército que dobla.                                                                                   |
-| `gate`, `sidestep`              | Alguien llega a un puesto que no lo deja pasar.                                                                                                               |
-| `undone(trip)`                  | El mismo viaje sin la ruta elegida, para la vuelta.                                                                                                           |
-| `alliesOf(id)`, en `aliados.ts` | Con quién tiene pacto. Hoy no devuelve a nadie: la completa la pieza de pactos.                                                                               |
+| Dónde                           | Qué                                                                                                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `treadOf(march)`                | Si va de a pie, con carretas o es un malón.                                                                                                                      |
+| `voyage(march, now)`            | Lo que se le pasa a `travel`: qué rodea, por dónde pasa y quién es. Úsenla para recalcular cualquier viaje en marcha: saltea los lugares por los que ya pasó.    |
+| `depart(march, ...)`            | Calcula la ruta al salir y la guarda. Una marcha nueva solo tiene que poner `...readWay(order)` en su `trip`.                                                    |
+| `divert`, `reorder`, `turn`     | El chasqui que les cambia el destino o la ruta a los que están en camino, y la marcha que dobla. Con el mismo destino y otra `ruta` sirve también para carretas. |
+| `gate`, `sidestep`              | Alguien llega a un puesto que no lo deja pasar.                                                                                                                  |
+| `undone(trip)`                  | El mismo viaje sin la ruta elegida, para la vuelta.                                                                                                              |
+| `alliesOf(id)`, en `aliados.ts` | Con quién tiene pacto. Hoy no devuelve a nadie: la completa la pieza de pactos.                                                                                  |

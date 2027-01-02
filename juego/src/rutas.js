@@ -15,7 +15,7 @@ export const MODES = {
   aliada: "Por tierra de aliados",
 };
 const SHUT = {
-  otra: "Buscan otro camino, y si no hay vuelven",
+  otra: "Toman otro, o vuelven",
   esperar: "Esperan hasta que abran",
   volver: "Vuelven",
 };

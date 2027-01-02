@@ -46,7 +46,7 @@ const town = (id, owner, more = {}) => [
   },
 ];
 
-async function open(t, factions, rows, haste = 60) {
+async function open(t, factions, rows, haste = 150) {
   const { alive, write } = await past(t, { factions, rows, world: NEW });
   const wake = async () => {
     const {
