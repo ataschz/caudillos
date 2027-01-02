@@ -40,7 +40,7 @@ import { boxes, listing } from "./casillas.js";
 import { banner, shield } from "./caudillo.js";
 import { FEET, pathfinder, stopAt, stops, WHEELS } from "./caminos.js";
 import { Talk } from "./charla.js";
-import { civs, clamp, Game, safe, skills, wares } from "./game.js";
+import { civs, clamp, Game, safe, skills, unitName, wares } from "./game.js";
 import { dateOf, dayOf } from "./cronica.js";
 import {
   because,
@@ -169,7 +169,9 @@ import {
   armOf,
   attach,
   chosen as picked,
-  isUnit,
+  hasBegun,
+  keep,
+  paceIn,
   priceOf,
   reserve,
   shrink,
@@ -692,7 +694,7 @@ export function realm({
     const slow = Math.max(
       ...kinds.map(
         (k) =>
-          rule(isUnit(k) ? 684 : 12, k, me().faction, guide) *
+          paceIn(rule, k, me().faction, guide) *
           (1 - spared(t, k)),
       ),
     );
@@ -811,7 +813,8 @@ export function realm({
         : row(march([2], x, y), "Lo que tardarían unos lanceros.");
     // Everyone goes at the pace of the slowest.
     const [slow] = there.sort(
-      (a, b) => rule(12, b, me().faction, 0) - rule(12, a, me().faction, 0),
+      (a, b) =>
+        paceIn(rule, b, me().faction, 0) - paceIn(rule, a, me().faction, 0),
     );
     const riders =
       slow !== 4 && there.includes(4)
@@ -890,6 +893,7 @@ export function realm({
     if (from !== accounts.place) return state;
     const first = !state;
     unpack(fresh);
+    keep(fresh);
     if (!first) announce(state, fresh);
     state = fresh;
     help.learn(fresh.tarjetas, pedidos);
@@ -2722,7 +2726,7 @@ export function realm({
       ${later}
       ${recruits.length ? reason(TRAINING, t) : ""}
       ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${home.serving(t)}.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>${force.panel(t)}${ranksOf.doctrine()}${ranksOf.haul(t)}` : ""}
-      ${n === BARRACKS && level ? "<h3>De línea</h3>" : ""}
+      ${n === BARRACKS && level && hasBegun() ? "<h3>De línea</h3>" : ""}
       ${recruits.map((k) => recruit(t, k)).join("")}
       ${n === BARRACKS && level ? levies(t) : ""}
       ${n === BARRACKS && level ? cavalry.school(t) : ""}
@@ -2809,6 +2813,7 @@ export function realm({
   }
   /** The unit of the land, and the militia. */
   function levies(t) {
+    if (!hasBegun()) return "";
     const [home, ...militia] = ranksOf.offered(land(t.x, t.y)),
       card = (k) =>
         ranksOf.card(t, k, {
@@ -2825,7 +2830,7 @@ export function realm({
   function recruit(t, k) {
     const need = rule(10, k),
       level = t.levels[BARRACKS],
-      label = TROOPS[k];
+      label = hasBegun() ? TROOPS[k] : unitName(k, me().faction);
     if (level < need)
       return `<section class="recruit off">${tile(FACES[k], me().faction)}<div><h3>${label}</h3><small>Con el cuartel en nivel ${need}</small></div>${matchup(k)}</section>`;
     const { max, price, rifles, seconds } = training(t, k);

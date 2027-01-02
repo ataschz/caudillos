@@ -241,10 +241,11 @@ export function reader({ pages, rule, paces = [1], mine = null }) {
       throw new Error(`No se conoce «${name}()»`);
     },
   };
-  /** What a work costs at a level, or a soldier, who has none. */
+  /** What a work costs at a level, or a soldier, who has none. Those come from no
+   * land in particular: without a place, horses cost what they do anywhere. */
   function price(what, level) {
     const each = WARES.map((name, r) => [
-      level ? rule(1, what, level, r) : rule(8, what, r, own.faccion),
+      level ? rule(1, what, level, r) : rule(673, what, r, own.faccion, -1, -1),
       name,
     ]);
     return and(

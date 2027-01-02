@@ -4,14 +4,21 @@
 import { less, more } from "./cuenta.js";
 import { GUNS } from "./artilleria.js";
 import { herdOf, STABLE } from "./establo.js";
-import { groups, kindsIn, onFoot, priceOf, reserve } from "./unidades.js";
+import {
+  groups,
+  hasBegun,
+  kindsIn,
+  onFoot,
+  priceOf,
+  reserve,
+} from "./unidades.js";
 
 const LANCER = 2;
 const RIFLEMAN = 3;
 const RIDER = 4;
 
 /** How many horses go with some soldiers, out of the ones that were asked for.
- * Riders and lancers have their own. */
+ * Riders have their own, and so do lancers since the revision. */
 export const saddled = (t, troops, asked = 0) =>
   Math.max(0, Math.min(asked, herdOf(t).horses, onFoot(troops)));
 /** The kinds that set the pace. Whoever rides is no slower than a rider. */
@@ -19,7 +26,9 @@ export const paceOf = (troops, mounts) => {
   const ridden = mounts > 0 && mounts >= onFoot(troops);
   return [
     ...new Set(
-      kindsIn(troops).map((k) => (ridden && k === RIFLEMAN ? RIDER : k)),
+      kindsIn(troops).map((k) =>
+        ridden && (k === RIFLEMAN || k === LANCER) ? RIDER : k,
+      ),
     ),
   ];
 };
@@ -28,7 +37,7 @@ export const lesson = (rule, what, faction, barracks, town) => {
   const now = priceOf(rule, LANCER, faction, town);
   return {
     price: priceOf(rule, what, faction, town).map((v, r) =>
-      Math.max(0, v - now[r]),
+      hasBegun() ? Math.max(0, v - now[r]) : rule(321, what, r, faction),
     ),
     seconds: rule(322, what, barracks),
   };
@@ -40,16 +49,52 @@ export function horsemen(on) {
 
   const shooters = (n) => plural(n, "fusilero", "fusileros");
 
+  // Until the revision lancers walk, and mount first when there are horses.
+  /** Lancers and riflemen, in words, without the kind that has nobody. */
+  const named = ([lancers, riflemen]) =>
+    [lancers && some(lancers), riflemen && shooters(riflemen)]
+      .filter(Boolean)
+      .join(" y ");
+  const mounted = ([lancers, riflemen], mounts) => {
+    const ride = on.rule(323, lancers, mounts);
+    return [ride, Math.min(riflemen, mounts - ride)];
+  };
+  /** Everybody on horseback. Riders are told apart: they have their own. */
+  const saddles = (troops, mounts) =>
+    `A caballo: ${[
+      named(mounted(troops, mounts)),
+      troops[RIDER - 2] &&
+        `${plural(troops[RIDER - 2], "jinete", "jinetes")} con caballo propio`,
+    ]
+      .filter(Boolean)
+      .join(", más ")}`;
+  function before(all, mounts, attack) {
+    const [ride, behind] = mounted(all, mounts);
+    if (!mounts)
+      return `<p class="riding">${all[GUNS] ? "Con cañones, los caballos no apuran la marcha." : `${all[RIDER - 2] ? "Los jinetes tienen caballo propio. " : ""}Con un caballo para cada uno de a pie, van más rápido.`}</p>`;
+    const pace =
+      mounts >= onFoot(all)
+        ? `Van todos a caballo, al paso de los ${all[GUNS] ? "cañones" : "jinetes"}.`
+        : `${saddles(all, mounts)}. A pie: ${named([all[0] - ride, all[1] - behind])}. Van al paso de los ${all[GUNS] ? "cañones" : "de a pie"}.`;
+    const fight = [
+      ride &&
+        "Los lanceros montados pelean a caballo: mejor contra fusileros, peor contra lanceros.",
+      behind > 0 && "Los fusileros se bajan para pelear.",
+    ].filter(Boolean);
+    return `<p class="riding"><b>${pace}</b>${attack ? ` ${fight.join(" ")}` : ""}</p>`;
+  }
+
   /** The row of the horses in the form of an army, and what it means. */
   function row(t, { all, mounts }, attack = false) {
     const { horses } = herdOf(t),
       foot = onFoot(all);
-    // Without riflemen at home there is nobody to ride them.
+    // Without anybody on foot at home there is nobody to ride them.
     if (!(horses && onFoot(t.troops))) return "";
     const shown = foot ? mounts : Math.min(on.draft.horses, horses);
     return `<label>${tile("caballo")}<span>Caballos</span><input type="number" name="horses" min="0" max="${horses}" value="${shown}"><button type="button" data-horses="${horses}">de ${fmt(horses)}</button></label>${foot ? told(all, mounts, attack) : ""}`;
   }
   function told(all, mounts, attack) {
+    if (!hasBegun()) return before(all, mounts, attack);
     const foot = onFoot(all),
       // Some of a unit walk too, and nobody can lend them a horse.
       slow = all[GUNS] || groups(all).some(({ k }) => k === 21 || k === 27);
@@ -118,7 +163,10 @@ export function horsemen(on) {
     if (!montados) return "";
     const loose = Math.max(0, montados - onFoot(troops));
     return `<small>${[
-      loose < montados && `A caballo: ${shooters(montados - loose)}`,
+      loose < montados &&
+        (hasBegun()
+          ? `A caballo: ${shooters(montados - loose)}`
+          : saddles(troops, montados)),
       loose && plural(loose, "caballo suelto", "caballos sueltos"),
     ]
       .filter(Boolean)

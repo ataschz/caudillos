@@ -165,9 +165,8 @@ fn burden(k: f64) -> f64 { if k == CANNON { 0.0 } else if k == 4.0 { 75.0 } else
 /// Seconds per cell on the march. A trade cart is kind 0 and a chasqui, who
 /// changes horses at every posta, 6.
 fn march_pace(k: f64, civ: f64, guide: f64) -> f64 {
-    let v: f64 = if k == CANNON { 210.0 } else if k == 4.0 { 95.0 } else if k == 5.0 { 180.0 } else if k == 0.0 { 75.0 } else if k == 6.0 { 42.0 } else if k == 2.0 { 100.0 } else { 150.0 }
+    let v: f64 = if k == CANNON { 210.0 } else if k == 4.0 { 95.0 } else if k == 5.0 { 180.0 } else if k == 0.0 { 75.0 } else if k == 6.0 { 42.0 } else { 150.0 }
     if civ == 3.0 { v /= 1.15 }
-    if civ == 4.0 && (k == 2.0 || k == 4.0) { v /= REMOUNTED }
     if guide == 3.0 { v /= 1.1 }
     v
 }

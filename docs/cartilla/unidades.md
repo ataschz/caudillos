@@ -86,7 +86,7 @@ A quién le gana y con quién pierde cada una:
 
 **El precio cambia según dónde estás.** Los de la tabla son cerca de un puerto y con tejidos en el galpón. Lejos, los que llevan fusil o carabina cuestan más o piden [efectos de ultramar](generos): blandengues, infantes montados, cazadores y granaderos. Esos mismos y los correntinos se llevan además un [tejido](generos) cada uno, y los granaderos {regla(682, 29)}. La milicia, los montoneros, los llaneros y los gauchos traen lo suyo y no piden nada de eso.
 
-Los jinetes cuestan un {1 - regla(678, 129, 185) | %} menos en la pampa, el Litoral y la Banda Oriental, y un {regla(678, 73, 96) - 1 | %} más en el norte y la cordillera. La lanza sale lo mismo en todos lados.
+La tropa a caballo pide un {1 - regla(678, 129, 185) | %} menos de madera, oro y cueros en la pampa, el Litoral y la Banda Oriental, y un {regla(678, 73, 96) - 1 | %} más en el norte y la cordillera. El alimento no cambia. La lanza sale lo mismo en todos lados.
 
 ## Palabras
 

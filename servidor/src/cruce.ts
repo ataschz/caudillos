@@ -15,7 +15,7 @@ import { headcount } from "./poblacion";
 import { appetite, outfit } from "./provisiones";
 import { readWay } from "./rutas";
 import { type Hurt, rescued } from "./salud";
-import { creedOf, fighters, less, sum, unitsOf } from "./unidades";
+import { creedOf, fighters, herded, less, sum, unitsOf } from "./unidades";
 
 const HOUR = 3_600_000;
 /** The place of the militia with guns, among the units. */
@@ -31,6 +31,9 @@ const riders = (m: March) =>
   sum(fighters(m.troops)) -
   walkers(m.troops, m.trip.mounts) +
   (m.trip.allied ?? 0);
+/** A column can only chase when enough of it rides: a stray lancer does not. */
+const chases = (group: March[], attack: March) =>
+  sum(group.map(riders)) >= armed(attack) * rule(688);
 const civilians = (m: March) => m.trip.camp?.folk ?? m.trip.crew;
 const canFight = (m: March) => armed(m) || civilians(m) || m.troops[3];
 
@@ -521,7 +524,9 @@ export class Crossings {
       target.trip.cut &&
       this.w.marches().get(target.trip.cut.id)?.owner === player.id;
     const raid =
-      !mutual && harass && !(group.some(riders) && Math.random() < rule(585));
+      !mutual &&
+      harass &&
+      !(chases(group, attack) && Math.random() < rule(585));
     const battle = !raid && group.some(canFight);
     const scale = Math.min(
       1,
@@ -619,8 +624,9 @@ export class Crossings {
     m.trip.spoils = undefined;
     this.w.saveTown(town);
   }
+  /** Riflemen answer whoever harasses them, no matter who goes with them. */
   private volley(a: March, group: March[], now: number) {
-    if (group.some(riders) || !group.some((m) => m.troops[1])) {
+    if (!group.some((m) => m.troops[1])) {
       return 0;
     }
     const count = sum(a.troops.slice(0, 3));
@@ -805,7 +811,7 @@ export class Crossings {
         m.trip.rifles = carried - recovered || undefined;
         winner.trip.rifles = (winner.trip.rifles ?? 0) + rifles + recovered;
         winner.trip.horses =
-          (winner.trip.horses ?? 0) + rule(278, losses[2] - (saved[2] ?? 0));
+          (winner.trip.horses ?? 0) + rule(278, herded(losses) - herded(saved));
       }
       if (m.hero && !hero) {
         this.w.wounded(player, m, now);

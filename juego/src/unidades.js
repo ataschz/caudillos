@@ -12,13 +12,21 @@ const SORTS = UNITS.length;
 const MILITIA = 3; // The first ones: one for each arm.
 const none = () => new Array(SORTS).fill(0);
 const some = (list) => !!list?.some((n) => n > 0);
+/** All of this begins with the revision. Until its day the board goes on as it
+ * was: prices, pace, lent horses and who there is to recruit. */
+let begun = true;
+/** What the last thing the server sent says of that. */
+export const keep = ({ revision }) => {
+  begun = !!revision;
+};
+export const hasBegun = () => begun;
 
 /** An army with its units. Whoever only looks at the list still sees everybody,
  * each one in their arm. */
 export const attach = (troops, units) =>
   some(units) ? Object.assign([...troops], { units: [...units] }) : troops;
 const LISTS = new Set(
-  "troops sent left foe foeLeft gone away back party".split(" "),
+  "troops sent left foe foeLeft gone away back party apart".split(" "),
 );
 /** The server sends the units after the rest of an army. Here they are kept on
  * the side, so that nobody adds them twice. */
@@ -62,14 +70,24 @@ export const kindsIn = (troops) => [
   ...(troops[ARMS] ? [CART] : []),
   ...(troops[ARMS + 1] ? [CANNON] : []),
 ];
-/** Common riflemen. They are the only ones who walk and can take a horse. */
+/** Common soldiers who walk and can take a horse: riflemen, and lancers too until
+ * they had one of their own. */
 export const onFoot = (troops) =>
-  groups(troops).find(({ k }) => k === 3)?.n ?? 0;
+  groups(troops).reduce(
+    (sum, { k, n }) => (k === 3 || (k === 2 && !begun) ? sum + n : sum),
+    0,
+  );
 /** As whom each one treads the mud: see treads in servidor/src/temporales.ts. */
-export const treadOf = (k) => (k === 26 || armOf(k) === 2 ? 4 : armOf(k));
+export const treadOf = (k) =>
+  begun && (k === 26 || armOf(k) === 2) ? 4 : armOf(k);
+/** What a cell of the country takes them. */
+export const paceIn = (rule, kind, faction, guide) =>
+  rule(begun ? 684 : 12, kind, faction, guide);
 /** What one costs in a town, of each good. */
 export const priceOf = (rule, kind, faction, { x, y }) =>
-  [0, 1, 2, 3, 4].map((r) => rule(673, kind, r, faction, x, y));
+  [0, 1, 2, 3, 4].map((r) =>
+    begun ? rule(673, kind, r, faction, x, y) : rule(8, kind, r, faction),
+  );
 /** What a whole army adds up to, each one for what they are. */
 export const reckoned = (troops, each) =>
   groups(troops).reduce((sum, { k, n }) => sum + n * each(k), 0);
@@ -319,13 +337,17 @@ export function units(on) {
       .join(" ");
   };
   /** Which units a town can recruit: its own first, and then the militia. */
-  const offered = (province) => [
-    ...[native(on.rule, province)].filter(Boolean),
-    ...Array.from({ length: MILITIA }, (_, n) => NAMED + n),
-  ];
+  const offered = (province) =>
+    begun
+      ? [
+          ...[native(on.rule, province)].filter(Boolean),
+          ...Array.from({ length: MILITIA }, (_, n) => NAMED + n),
+        ]
+      : [];
   /** Why horses cost what they cost in a town. What arms cost is told with the
    * wares: see `supply` in generos.js. */
   function haul({ x, y }) {
+    if (!begun) return "";
     const horse = on.rule(678, x, y),
       said = [
         horse < 1 &&
@@ -338,7 +360,7 @@ export function units(on) {
   /** The doctrine of the house, in the barracks. */
   function doctrine() {
     const { name, says } = DOCTRINES[on.faction()] ?? {};
-    return name
+    return begun && name
       ? `<div class="step doctrine"><span>${name}<small>${says(on.rule)}</small></span></div>`
       : "";
   }

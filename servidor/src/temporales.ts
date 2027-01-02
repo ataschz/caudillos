@@ -15,6 +15,7 @@ const HOUR = 3_600_000;
 const [LASTS, LEAST, WHIM] = [0, 1, 2];
 const RIVER = 1;
 const RIDDEN = 4;
+const LANCER = 2;
 const FOOT = 3;
 const CARTS = 0;
 export const LUSH = () => rule(486);
@@ -113,11 +114,18 @@ export class Storms {
 /** Who goes in a march, as the rules of the mud call them. */
 export function treads(
   troops: number[],
-  { crew, hero, mounts }: { crew?: unknown; hero: boolean; mounts?: number }
+  {
+    crew,
+    hero,
+    mounts = 0,
+    reformed,
+  }: { crew?: unknown; hero: boolean; mounts?: number; reformed: boolean }
 ) {
-  const ridden = everyoneRides(troops, mounts);
+  const ridden = everyoneRides(troops, mounts, reformed);
   const kinds = kindsIn(troops).map((k) =>
-    rides(k) || (ridden && k === FOOT) ? RIDDEN : rule(670, k)
+    rides(k, reformed) || (ridden && (k === LANCER || k === FOOT))
+      ? RIDDEN
+      : rule(670, k)
   );
   return [
     ...kinds,

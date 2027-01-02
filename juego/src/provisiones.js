@@ -6,6 +6,7 @@ import { herdOf, STABLE } from "./establo.js";
 import { FIRST_WARE } from "./generos.js";
 import { OPENS } from "./mercado.js";
 import { JERKY } from "../../reglas/generos.js";
+import { onFoot } from "./unidades.js";
 
 const KEY = "caudillos-provisiones";
 /** Of food that one of dried meat is worth, among the rules of the wares. */
@@ -73,7 +74,7 @@ export function fewer(
         troops,
         hours,
         more,
-        Math.min(mounts, troops[1]),
+        Math.min(mounts, onFoot(troops)),
         allied,
       ),
       { food, mules } = dried ? salted(rule, load, troops) : load;

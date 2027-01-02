@@ -67,6 +67,9 @@ export const add = <T extends number[]>(a: T, b: number[]) =>
   paired(a, b, (one, other) => one + other);
 export const less = <T extends number[]>(a: T, b: number[]) =>
   paired(a, b, (one, other) => one - other);
+/** The same, when there may not be enough of some. */
+export const spared = <T extends number[]>(a: T, b: number[]) =>
+  paired(a, b, (one, other) => Math.max(0, one - other));
 
 /** The soldiers of an army, without its carts and its guns. */
 export function fighters<T extends number[] = [number, number, number]>(
@@ -149,8 +152,10 @@ export const forNothing = (troops: number[]) =>
   wages(troops);
 /** Whether a kind goes on horseback: every lancer does, those of the units too,
  * and the infantry that only gets off to fight. */
-export const rides = (kind: number) =>
-  kind === MOUNTED_INFANTRY || [2, 4].includes(rule(670, kind));
+export const rides = (kind: number, reformed: boolean) =>
+  reformed
+    ? kind === MOUNTED_INFANTRY || [2, 4].includes(rule(670, kind))
+    : kind === 4;
 /** Horses that come from the herd of the town and go back to it. */
 export const herded = (troops: number[]) =>
   reckoned(fighters(troops), (kind) => rule(676, kind));
@@ -229,14 +234,18 @@ export function drawn(
   ]);
 }
 
-/** Of those who fell, who had only scattered and will gather again. */
+/** So that a tenth of ten is one, and not a hair less. */
+const HAIR = 1e-9;
+/** Of those who fell, who had only scattered and will gather again. Nobody is
+ * made up: of a single one, none comes back. */
 export function scattered(
   fell: number[],
   faction: number
 ): [number, number, number] | undefined {
   const back = split(fell).map((n, group) =>
-    Math.round(
-      n * rule(680, Number(group >= ARMS && loose(group - ARMS)), faction)
+    Math.floor(
+      n * rule(680, Number(group >= ARMS && loose(group - ARMS)), faction) +
+        HAIR
     )
   );
   return back.some(Boolean) ? joined(back) : undefined;
@@ -244,19 +253,30 @@ export function scattered(
 /** Hours until they are home again. */
 export const regathering = () => rule(681);
 
+// All of this begins with the revision, on the day that revision.ts says. Until
+// then, and that is what `reformed` tells, everything goes on by the older rules.
+
 /** Price of a soldier in a place, next to a port and with cloth: see outfit in
  * reglas/unidades.blood. The rest is added by `recruits`, in regiones.ts. */
 export const recruitPrice = (
   kind: number,
   good: number,
   faction: number,
-  { x, y }: { x: number; y: number }
-) => rule(673, kind, good, faction, x, y);
+  { x, y }: { x: number; y: number },
+  reformed: boolean
+) =>
+  reformed
+    ? rule(673, kind, good, faction, x, y)
+    : rule(8, kind, good, faction);
 export const secondsOf = (kind: number, barracks: number) =>
   rule(674, kind, barracks);
 export const levelOf = (kind: number) => rule(675, kind);
-export const paceOf = (kind: number, faction: number, guide: number) =>
-  rule(684, kind, faction, guide);
+export const paceOf = (
+  kind: number,
+  faction: number,
+  guide: number,
+  reformed: boolean
+) => rule(reformed ? 684 : 12, kind, faction, guide);
 
 /** What goes there for a raid of a nation: all of them are light riders. */
 const RAIDERS = 9;

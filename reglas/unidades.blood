@@ -270,7 +270,8 @@ fn outfit(k: f64, r: u64, civ: f64, x: f64, y: f64) -> f64 {
     let arm = arm_of(k)
     let base = if v > 0 { OUTFIT[v*5+r] } else { recruit(k,r,civ) }
     if k == 5.0 || base == 0.0 || r == 0 { return base }
-    let firearm = arm == 3.0 || k == CANNON
+    // Whoever pays for being far from the port gains with it too.
+    let firearm = arm == 3.0 || firearms(k) > 0.0
     if firearm && civ == 0.0 { base *= WHOLESALE }
     if arm == 4.0 && x >= 0.0 { base *= horse_land(x,y) }
     tidy(base,1.0)
@@ -286,6 +287,8 @@ const RALLY: f64 = 0.5
 const RALLY_MORE: f64 = 0.65
 const RALLY_LINE: f64 = 0.12
 const REGROUP: f64 = 6.0
+/// What part of those who harass a column its riders have to be to chase them.
+const CHASE: f64 = 0.5
 fn regather(militia: bool, civ: f64) -> f64 {
     if civ == 3.0 { return if militia { RALLY_MORE } else { RALLY_LINE } }
     if militia { RALLY } else { 0.0 }
@@ -302,8 +305,16 @@ fn cloth_for(k: f64) -> f64 { let v = sort_of(k); if v > 0 { CLOTHED[v] } else i
 /// is not paid, and mounted infantry goes almost as fast as the riders.
 fn paid(k: f64) -> f64 { let v = sort_of(k); if v > 0 && LOOSELY[v] > 0.0 { 0.0 } else { wage(arm_of(k)) } }
 const NIMBLE: f64 = 110.0
+/// A lancer goes almost as fast as a rider, now that he has a horse too.
+const LANCING: f64 = 100.0
+/// Until the day of the units everybody goes as `march_pace` says.
 fn march_of(k: f64, civ: f64, guide: f64) -> f64 {
-    march_pace(arm_of(k),civ,guide)*(if sort_of(k) == INFANTE { NIMBLE/150.0 } else { 1.0 })
+    let arm = arm_of(k)
+    let v = march_pace(arm,civ,guide)
+    if arm == 2.0 { v *= LANCING/150.0 }
+    if sort_of(k) == INFANTE { v *= NIMBLE/150.0 }
+    if civ == 4.0 && (arm == 2.0 || arm == 4.0) { v /= REMOUNTED }
+    v
 }
 
 /// On paper, where nobody leads. What a man of a kind is worth next to the
@@ -408,6 +419,7 @@ fn units(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 685 { return paid(a) }
     if op == 686 { return if a == 0.0 { LEAGUE } else if a == 1.0 { UNTOUCHED } else if a == 2.0 { HARDENED } else if a == 3.0 { FRESH } else if a == 4.0 { WHOLESALE } else if a == 5.0 { TOGETHER } else if a == 6.0 { DOORSTEP } else if a == 7.0 { REMOUNTED } else if a == 8.0 { STAUNCH } else { -1.0 } }
     if op == 687 { return harries(a) }
+    if op == 688 { return CHASE }
     -1.0
 }
 
