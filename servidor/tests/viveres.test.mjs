@@ -135,10 +135,22 @@ test("Las mulas de los cañones no cargan víveres y el tasajo se cuenta por su 
   const left = each * rule(292);
   assert.equal(roomFor(rule, troops, { each, mules }, left), rule(295));
   assert.equal(
-    roomFor(rule, troops, { each, mules, dried: true }, left),
+    roomFor(rule, troops, { each, mules, dried: left }, left),
     Math.floor((rule(295) * rule(639, 3)) / rule(639, 4))
   );
   assert.equal(roomFor(rule, troops, { each, mules }, 10_000), 0);
+  // Half a mule of fresh food and a quarter of dried meat, which weighs less.
+  const half = rule(295) / 2;
+  const meat = half * rule(639, 3);
+  const both = { each, mules, dried: meat / 2 };
+  assert.equal(
+    roomFor(rule, troops, both, left + half + meat / 2),
+    Math.floor(meat / 2 / rule(639, 4))
+  );
+  assert.equal(
+    roomFor(rule, troops, { ...both, dried: meat }, left + half + meat),
+    0
+  );
 });
 
 test("Desde el día del cambio la carreta alcanza solo a la tropa propia y vuelve con lo que sobra", async (t) => {
@@ -186,7 +198,7 @@ test("Si la columna cambia de camino, la carreta trae todo de vuelta y avisa", a
   assert.ok(end.reports.some((r) => r.text?.includes("Cambió el camino")));
 });
 
-const { deliverFood } = await import("../src/viveres.ts");
+const { deliverFood, spareFood } = await import("../src/viveres.ts");
 
 test("Si ya llegaron, salieron del camino o se demoraron, nadie se queda con los víveres", () => {
   const now = Date.now();
@@ -231,7 +243,7 @@ test("Si ya llegaron, salieron del camino o se demoraron, nadie se queda con los
 test("Después de un asalto entregan solo el tasajo que quedó, sin mezclar la comida de la escolta", () => {
   const now = Date.now();
   const m = ride(1, "ataque", {
-    trip: { food: 0, mules: 1, dried: true },
+    trip: { food: 0, mules: 1, dried: 30 },
     depart: now - 1000,
   })[1];
   const cart = ride(2, "abasto", {
@@ -257,9 +269,42 @@ test("Después de un asalto entregan solo el tasajo que quedó, sin mezclar la c
     now
   );
   assert.equal(saved.trip.food, 4 * rule(639, 4));
+  assert.equal(saved.trip.dried, saved.trip.food);
   assert.equal(saved.trip.fedAt, now);
   assert.equal(cart.trip.wares[5], 0);
   assert.equal(cart.trip.food, 12);
+});
+
+test("El alimento y el tasajo de una tropa no se confunden al recibir ni al devolver", () => {
+  const now = Date.now();
+  const m = ride(1, "ataque", {
+    trip: { food: 20, mules: 9, dried: 50 },
+    depart: now,
+  })[1];
+  const cart = (dried, load) =>
+    ride(2, "abasto", {
+      x: 122,
+      y: 22,
+      trip: { follow: { id: 1, dried }, ...load.trip },
+      loot: [load.fresh ?? 0, 0, 0, 0, 0],
+    })[1];
+  const world = {
+    haste: 1,
+    marches: () => new Map([[1, m]]),
+    report: () => undefined,
+    save: () => undefined,
+  };
+  // They had eaten all the fresh food, and some of the meat.
+  deliverFood(world, cart(false, { fresh: 30 }), now);
+  assert.deepEqual([m.trip.food, m.trip.dried], [50, 20]);
+  const wares = [0, 0, 0, 0, 0, 2, 0];
+  deliverFood(world, cart(true, { trip: { wares } }), now);
+  const meat = 20 + 2 * rule(639, 4);
+  assert.deepEqual([m.trip.food, m.trip.dried], [30 + meat, meat]);
+  const spare = spareFood(m.trip);
+  assert.equal(spare.loot[0], 30);
+  assert.equal(spare.trip.wares[5], Math.floor(meat / rule(639, 4)));
+  assert.equal(spareFood({ food: 9, offered: true }), undefined);
 });
 
 test("Mandar un solo alimento a cuatrocientos lanceros no cambia lo que come el pueblo", async (t) => {

@@ -94,7 +94,8 @@ La causa 11 de la lealtad ya los cuenta, 5 puntos por cada uno y hasta 15, dentr
 ## Para el sitio
 
 - El tasajo ya se come solo cuando se acaba el alimento. `larder(town)` dice cuánto hay en total.
-- El campamento que tiene vicios se cansa la mitad: lo que llevó va en `trip.wares`, y `vicesIn(wares)` dice cuántos vicios distintos hay.
+- El campamento que tiene vicios se cansa la mitad: los de su pueblo (`vicesOf(town)`) o los que capturó, que van en `trip.wares`. También pasan por `vicesOf`, con el lugar del pueblo sitiado, para que la coca cuente solo donde le cuenta a un pueblo.
+- El tasajo de un viaje va en `trip.dried`, medido en alimento: es la parte de `trip.food` que es tasajo, y se come al final.
 - Las catorce metrópolis no se atacan ni se gobiernan: `isMetropolis(city)`.
 
 ## La distancia

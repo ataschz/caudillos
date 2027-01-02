@@ -4,11 +4,11 @@ import { BREACHES, MOAT } from "../../reglas/mayores.js";
 import {
   besiege,
   HOUR,
-  nearly,
   open,
   RICH,
   rule,
   sleep,
+  still,
   town,
 } from "./cerco.mjs";
 
@@ -34,7 +34,7 @@ test("Guns open breaches before they bring the ditch down, and nobody closes the
   await camp(
     0,
     besiege(2, [300, 0, 0], { canones: guns }),
-    nearly(2, 100),
+    still(2, 100),
     `UPDATE job SET start=${Date.now()}, done=${Date.now()}+${Math.round(HOUR)} WHERE kind='brecha'`
   );
   const theirs = (state) => state.towns.find((x) => x.id === 2);

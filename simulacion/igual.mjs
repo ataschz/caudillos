@@ -109,7 +109,8 @@ if (value("repetir")) {
         s.n++;
         if (!isNothing(v)) s.full = true;
         if (typeof v === "number") s.sum += v;
-        else s.hash.update(`${v}|`);
+        // Something empty more at the end of a list says nothing new.
+        else if (!isNothing(v)) s.hash.update(`${v}|`);
       });
       told.push({
         error: status === 200 ? undefined : String(data.error),
@@ -717,7 +718,20 @@ if (lonely.length)
     ...lonely,
     "",
   );
+const used = new Map();
+for (const { op, status } of one[0].told) {
+  const d = used.get(op) ?? [0, 0];
+  d[status === 200 ? 0 : 1]++;
+  used.set(op, d);
+}
 lines.push(
+  "## Órdenes que se compararon",
+  "",
+  [...used]
+    .sort(([, a], [, b]) => b[0] - a[0])
+    .map(([op, [good, bad]]) => `${op} ${good}${bad ? ` (y ${bad} no)` : ""}`)
+    .join(", "),
+  "",
   "## Lo que no se compara",
   "",
   "- **Las batallas y los duelos en vivo**: van turno a turno con el reloj de la máquina, no con el del mundo. Sí se compara cómo se resuelven solos.",

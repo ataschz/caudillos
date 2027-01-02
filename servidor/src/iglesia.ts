@@ -281,6 +281,21 @@ export class Church {
     this.host.write("DELETE FROM chapel WHERE town=?", town);
   }
 
+  /** Its town is of somebody else from now on, or of nobody. What was still being
+   * built is lost, and it helps the new one as much as they get on. */
+  inherit(town: number, owner: string, now: number) {
+    const chapel = this.chapel(town);
+    if (!chapel) {
+      return;
+    }
+    if (chapel.done > now) {
+      this.lose(town);
+      return;
+    }
+    this.chapels().set(town, { ...chapel, owner });
+    this.host.write("UPDATE chapel SET owner=? WHERE town=?", owner, town);
+  }
+
   /** Its town was left behind. Nobody thinks worse of anybody for that. */
   lose(town: number) {
     this.chapels().delete(town);

@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { RESULTS } from "./carpetas.mjs";
+import { isPart } from "./partes.mjs";
 
 const args = process.argv.slice(2);
 const value = (name) =>
@@ -137,6 +138,8 @@ section(
       ...last((d) => d.pueblos.mayores.libre),
     ],
     ["El que más pueblos tiene", ...last((d) => d.pueblos.mayor.pueblos)],
+    ["Su tropa", ...last((d) => d.pueblos.primero?.tropa)],
+    ["Su tropa libre", ...last((d) => d.pueblos.primero?.libre)],
     ["El que más tropa tiene", ...last((d) => d.pueblos.mayor.tropa)],
   ]),
 );
@@ -251,6 +254,282 @@ if (loyal.some((l) => l.length)) {
     );
   }
 } else section("Lealtad", "Este servidor todavía no la tiene.");
+
+/** What another town gives, and what it takes to keep it. */
+function second(name, seeds) {
+  const extras = seeds.flatMap((s) => s.dias.at(-1).guerra?.extras ?? []);
+  const groups = ["liviano", "medio", "fuerte"]
+    .flatMap((k) =>
+      ["uno", "dos", "no quiere", "quiere"].map((side) => [k, side]),
+    )
+    .map(([kind, side]) => {
+      // The last week, which is when what they have has had time to matter.
+      const all = seeds.flatMap((s) =>
+        s.dias.slice(-7).flatMap((d) => d.guerra?.[`${kind}|${side}`] ?? []),
+      );
+      const book = {};
+      for (const { cuentas } of all)
+        for (const [what, n] of Object.entries(cuentas))
+          book[what] = (book[what] ?? 0) + n;
+      const of = (k) => sum(all.map((d) => d[k] ?? 0));
+      const n = of("n");
+      return {
+        book,
+        loyal: all.flatMap((d) => d.leales ?? []).filter((v) => v >= 0),
+        n,
+        days: all.length,
+        per: (k) => of(k) / n,
+        title: `${KINDS[kind]}, ${{ uno: "un pueblo", dos: "dos o más", quiere: "sale a fundar", "no quiere": "no sale a fundar" }[side]}`,
+      };
+    })
+    .filter((g) => g.n && g.book.produce);
+  if (!groups.length) return;
+  const part =
+    (...whats) =>
+    (g) =>
+      show((100 * sum(whats.map((k) => g.book[k] ?? 0))) / g.book.produce);
+  const count = (of) => `${show(extras.filter(of).length)}`;
+  section(
+    many ? `El segundo pueblo: ${name}` : "El segundo pueblo",
+    "La última semana. Quién sale a fundar se sortea: esas dos columnas comparan gente igual, lo logren o no.",
+    table(
+      ["", ...groups.map((g) => g.title)],
+      [
+        ["Caudillos por día", (g) => show(g.n / g.days)],
+        ["Pueblos de cada uno", (g) => show(g.per("pueblos"))],
+        ["Produce cada uno por día", (g) => show(g.book.produce / g.n)],
+        ["Puntos desde que empezó", (g) => show(g.per("puntos"))],
+        ["Soldados de cada uno", (g) => show(g.per("tropa"))],
+        ["De ellos, en los otros pueblos", (g) => show(g.per("guardia"))],
+        [
+          "De cada 100 que produce, comida y sueldos de la tropa",
+          part("comida de la tropa", "sueldos de la tropa"),
+        ],
+        ["De cada 100 que produce, fundar", part("fundar")],
+        ["De cada 100 que produce, se pierde", part("se pierde")],
+        [
+          "Otros pueblos con la lealtad bajo 60",
+          (g) =>
+            g.loyal.length
+              ? `${show((100 * g.loyal.filter((v) => v < 60).length) / g.loyal.length)} %`
+              : "–",
+        ],
+      ].map(([what, of]) => [what, ...groups.map(of)]),
+    ),
+    table(
+      [
+        "Pueblos que se suman al primero",
+        "Cuántos",
+        "Los pierden",
+        "Día en que los pierden, el del medio",
+      ],
+      ["ya lo tenía", "lo fundó", "lo tomó"].map((how) => {
+        const lost = extras.filter((e) => e.origen === how && !e.sigue);
+        return [
+          how,
+          count((e) => e.origen === how),
+          `${lost.length}: ${lost.filter((e) => e.como === "se lo toman").length} tomados y ${lost.filter((e) => e.como !== "se lo toman").length} que dejan`,
+          lost.length ? show(middle(lost.map((e) => e.pierde))) : "–",
+        ];
+      }),
+    ),
+  );
+}
+/** What those who besiege spend, next to others who play as much. */
+function war(name, seeds) {
+  // Only since towns may be besieged.
+  const days = seeds.flatMap((s) => {
+    const first = s.dias.findIndex((d) =>
+      Object.keys(d.guerra ?? {}).some((k) => k.endsWith("|sitia")),
+    );
+    return first < 0 ? [] : s.dias.slice(first);
+  });
+  const groups = Object.keys(KINDS)
+    .flatMap((k) => [`${k}|sitia`, `${k}|resto`])
+    .map((k) => {
+      const all = days.flatMap((d) => d.guerra?.[k] ?? []);
+      const book = {};
+      for (const { cuentas } of all)
+        for (const [what, n] of Object.entries(cuentas))
+          book[what] = (book[what] ?? 0) + n;
+      const [kind, side] = k.split("|");
+      return {
+        book,
+        n: sum(all.map((d) => d.n)),
+        title: `${KINDS[kind]}, ${side === "sitia" ? "sitia" : "no sitia"}`,
+        troops: sum(all.map((d) => d.tropa)),
+      };
+    })
+    .filter((g) => g.n && g.book.produce);
+  if (!groups.length) return;
+  const whats = new Set(
+    groups.flatMap((g) => Object.keys(g.book)).filter(isPart),
+  );
+  const weight = (k) => sum(groups.map((g) => g.book[k] ?? 0));
+  section(
+    many ? `La guerra como gasto: ${name}` : "La guerra como gasto",
+    "Desde el primer día con sitios, de cada 100 que produce cada uno. Lo que no es una orden sale de lo que su pueblo gasta por hora.",
+    table(
+      ["", ...groups.map((g) => g.title)],
+      [
+        ["Caudillos por día", (g) => show(g.n / days.length)],
+        ["Soldados de cada uno", (g) => show(g.troops / g.n)],
+        ["Produce cada uno por día", (g) => show(g.book.produce / g.n)],
+        ...[...whats]
+          .sort((a, b) => weight(b) - weight(a))
+          .map((k) => [
+            k[0].toUpperCase() + k.slice(1),
+            (g) => show((100 * (g.book[k] ?? 0)) / g.book.produce),
+          ]),
+        [
+          "Qué tan lleno está el galpón",
+          (g) => `${show((100 * g.book.lleno) / g.book.horas)} %`,
+        ],
+      ].map(([what, of]) => [what, ...groups.map(of)]),
+    ),
+  );
+}
+const middle = (list) =>
+  [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
+for (const { name, seeds } of runs) {
+  const last = seeds.map((s) => s.dias.at(-1).sitios).filter(Boolean);
+  const all = last.flatMap((s) => s.sitios);
+  if (!all.length) continue;
+  const towns = all.filter((s) => !s.ciudad);
+  const count = (list, how) => show(list.filter((s) => s.como === how).length);
+  const time = (list, k) => {
+    const l = list.map((s) => s[k]).filter((n) => n !== undefined);
+    return l.length
+      ? `${show(middle(l))} (de ${show(Math.min(...l))} a ${show(Math.max(...l))})`
+      : "–";
+  };
+  const groups = [
+    ["Hasta 150 vecinos", towns.filter((s) => s.gente <= 150)],
+    ["De 151 a 400", towns.filter((s) => s.gente > 150 && s.gente <= 400)],
+    ["Más de 400", towns.filter((s) => s.gente > 400)],
+    ["De quien juega", towns.filter((s) => s.activo)],
+    ["De quien dejó de jugar", towns.filter((s) => !s.activo)],
+    ["Ciudades", all.filter((s) => s.ciudad)],
+  ];
+  section(
+    many ? `Sitios: ${name}` : "Sitios",
+    `Horas de reloj desde que acampan: la del medio, y entre qué dos números. Suma ${seeds.length > 1 ? `${seeds.length} semillas` : "una semilla"}, sin multiplicar por la parte que juega (una de cada ${seeds[0].parte}).`,
+    table(
+      [
+        "Pueblos",
+        "Sitios",
+        "Tomados",
+        "Libres",
+        "Recuperados",
+        "Levantados",
+        "Siguen",
+        "Soldados que acampan",
+        "Pierde quien sitia",
+        "Hasta cerrar",
+        "Hasta sublevarse",
+        "Hasta cambiar de dueño",
+      ],
+      groups.map(([what, l]) => [
+        what,
+        show(l.length),
+        count(l, "tomado"),
+        count(l, "libre"),
+        count(l, "recuperado"),
+        count(l, "levantado"),
+        count(l, "sigue"),
+        l.length ? show(middle(l.map((s) => s.acampan))) : "–",
+        l.length
+          ? `${show((100 * sum(l.map((s) => s.pierden))) / sum(l.map((s) => s.acampan)))} %`
+          : "–",
+        time(l, "cierra"),
+        time(l, "alza"),
+        time(
+          l.filter((s) => s.como === "tomado"),
+          "termina",
+        ),
+      ]),
+    ),
+  );
+  const early = (s) =>
+    s.como === "levantado" && s.hambre !== undefined && s.termina <= 12;
+  section(
+    many ? `La comida del campamento: ${name}` : "La comida del campamento",
+    table(
+      ["De los sitios que empiezan", "Cuántos"],
+      [
+        ["Pasan hambre en algún momento", (s) => s.hambre !== undefined],
+        ["Pasan hambre en las primeras 12 horas", (s) => s.hambre <= 12],
+        ["Se deshacen con hambre en las primeras 12 horas", early],
+        [
+          "Se deshacen con hambre más tarde",
+          (s) => s.como === "levantado" && s.hambre !== undefined && !early(s),
+        ],
+        ["Reciben alguna carreta", (s) => s.vianda !== undefined],
+        ["La reciben en las primeras 12 horas", (s) => s.vianda <= 12],
+      ].map(([what, of]) => [
+        what,
+        `${show(all.filter(of).length)} de ${show(all.length)}`,
+      ]),
+    ),
+    `La primera carreta llega a las ${time(
+      all.filter((s) => s.vianda !== undefined),
+      "vianda",
+    )} horas.`,
+  );
+  war(name, seeds);
+  second(name, seeds);
+  const outs = last.flatMap((s) => s.afuera);
+  const until = Math.max(
+    ...last.flatMap((s) => s.sitios.map((c) => c.empieza)),
+  );
+  const weeks = [
+    [0, 3],
+    [3, 7],
+    [7, 14],
+    [14, 21],
+    [21, 999],
+  ].filter(([from]) => from <= until);
+  const playing = outs.filter((o) => o.activo);
+  section(
+    many ? `Quedan sin nada: ${name}` : "Quedan sin nada",
+    table(
+      [
+        "Días desde que se puede sitiar",
+        "Sitios que empiezan",
+        "Pueblos tomados",
+        "Quedan sin ningún pueblo",
+        "De ellos, seguían jugando",
+        ...Object.values(KINDS),
+        "Ya no jugaban",
+      ],
+      weeks.map(([from, to]) => {
+        const within = (d) => d >= from && d < to;
+        const gone = outs.filter((o) => within(o.dia));
+        return [
+          to > 99 ? `${from} o más` : `${from} a ${to}`,
+          show(towns.filter((s) => within(s.empieza)).length),
+          show(
+            towns.filter(
+              (s) => s.como === "tomado" && within(s.empieza + s.termina / 24),
+            ).length,
+          ),
+          show(gone.length),
+          show(gone.filter((o) => o.activo).length),
+          ...Object.keys(KINDS).map((k) =>
+            show(gone.filter((o) => o.activo && o.clase === k).length),
+          ),
+          show(gone.filter((o) => !o.activo).length),
+        ];
+      }),
+    ),
+    [
+      playing.length
+        ? `El primero que seguía jugando queda afuera ${show(Math.min(...playing.map((o) => o.dia)))} días después de que se puede sitiar.`
+        : "Nadie que siguiera jugando quedó afuera.",
+      `Se cerraron ${show(sum(last.map((s) => s.tratos)))} tratos.`,
+    ].join(" "),
+  );
+}
 
 const goods = [
   ...new Set(
