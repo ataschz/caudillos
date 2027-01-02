@@ -181,10 +181,10 @@ test("Two attacks on the same outlaws take what they had once", async (t) => {
     // have a chief, whom nobody follows nor respects for it.
     await begin(
       [
-        "UPDATE battle SET since=?1, until=?1+id, foe=?2, trip=json_set(trip,'$.food',90000)",
+        "UPDATE battle SET since=?1, until=?1, foe=?2, trip=json_set(trip,'$.food',90000)",
         [now, JSON.stringify(foe)],
       ],
-      "UPDATE battle SET hero=1 WHERE id=(SELECT MAX(id) FROM battle)"
+      "UPDATE battle SET hero=1, until=until+1 WHERE id=(SELECT MAX(id) FROM battle)"
     );
     const state = await wait(0, (s) => only(s, "batalla").length === 2);
     const all = only(state, "batalla");
