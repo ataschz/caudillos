@@ -50,8 +50,9 @@ export const FIXED = {
     diez: {
       why: "los lugares de alrededor del pueblo",
       test: () =>
-        PLACES.slice(1).filter((p, n) => p?.field && !OUTER.includes(n + 1))
-          .length === 10,
+        PLACES.filter((p, n) => p && "lot" in p && !OUTER.includes(n)).length +
+          4 ===
+        10,
     },
   },
   canones: { 1: EXAMPLE, 10: EXAMPLE },

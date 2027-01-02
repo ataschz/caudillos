@@ -537,9 +537,12 @@ export function compile(id, written) {
         [, name, value] = /^(\w+):\s*(.*)$/.exec(text) ?? [];
       if (!FIELDS.includes(name)) wrong(n, `no se entiende «${text}»`);
       else page[name] = value.trim();
-      if (["titulo", "resumen"].includes(name))
-        for (const number of handwritten(value))
-          wrong(n, `«${number}» está escrito a mano`);
+      if (!["titulo", "resumen"].includes(name)) continue;
+      for (const number of handwritten(value))
+        wrong(n, `«${number}» está escrito a mano`);
+      // They are read as they are, in the cover and in a search.
+      if (/[[\]{}*]/.test(value))
+        wrong(n, `«${name}» va sin enlaces ni negritas`);
     }
   for (const name of FIELDS.slice(0, 3))
     if (!page[name]) wrong(1, `falta «${name}»`);

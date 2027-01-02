@@ -87,6 +87,10 @@ test("Un número escrito a mano no pasa", () => {
     )[0],
     /«3»/,
   );
+  assert.match(
+    wrong(sheet("Algo.").replace("De prueba.", "Mirá [esto](prueba)."))[0],
+    /«resumen» va sin enlaces/,
+  );
   assert.deepEqual(wrong(sheet("Son {fijo dos} bandos.")), []);
   assert.deepEqual(handwritten("1. Tocá el cuartel."), []);
   // History writes its years, and nothing else.

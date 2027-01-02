@@ -16,7 +16,7 @@ Si no aparece ninguna página, tampoco se le manda la lista de la guía de lo qu
 
 Si se cae una página, contesta con las demás y la vuelve a pedir la próxima vez. Solo deja de contestar si falta la principal. Si el índice que tenía guardado nombra una página que ya no está, lo lee de nuevo.
 
-Una página que no entra se corta por partes, primero conserva los números, y avisa que está cortada. Sola entra cualquiera: la más larga tiene unas 3.500 letras, y una prueba falla si alguna pasa de 5.000. Lo que se corta es la tercera o la cuarta, cuando las anteriores ya ocuparon el lugar. Por eso una tabla larga conviene en una página propia, como la de las obras mayores: otra prueba mira que llegue entera cuando preguntan por cualquier edificio.
+Una página que no entra se corta por partes, primero conserva los números, y avisa que está cortada. Sola entra cualquiera: la más larga tiene unas 4.600 letras, y una prueba falla si alguna pasa de 5.000. Lo que se corta es la tercera o la cuarta, cuando las anteriores ya ocuparon el lugar. Por eso una tabla larga conviene en una página propia, como la de las obras mayores: otra prueba mira que llegue entera cuando preguntan por cualquier edificio.
 
 ## De qué mundo son los números
 
@@ -90,6 +90,8 @@ Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `disc
 
 Sitiar un pueblo todavía no tiene página. Al sumarla hay que poner estas palabras en su `buscar`, y las preguntas en `paginas.json`: sitio, sitiar, sitiado, cerco, cercar, asedio, asediar, rodear, rendir, rendición, tomar un pueblo, socorrer, levantar el sitio. Preguntas: «¿cómo sitio un pueblo?» y «me están sitiando, ¿qué hago?».
 
+También hay que sumarla al [árbol de la guerra](cartilla/arbol-guerra.md), como una rama de «Salir a pelear» que empiece con `{rige pelea}`, y a las causas del [árbol de la lealtad](cartilla/arbol-lealtad.md).
+
 Hay que mirar que «sitio» no traiga esa página cuando alguien habla del sitio web.
 
 ## Cómo sabe si las reglas nuevas ya rigen
@@ -102,11 +104,11 @@ Se lo pregunta al servidor, en `/api/dominios/cartilla?ver=rige`. Lo decide `sta
 | `rige`    | Desde esa fecha                  | Lee las que dicen `rige: revision`. Las de `rige: pelea` todavía no         |
 | `abierta` | 72 horas después                 | Lee todas, y sabe que dentro de una misma facción ya se pueden atacar       |
 
-Cada página dice en su encabezado a qué espera: está en [LEEME.md](cartilla/LEEME.md). Hoy esperan los pactos, los géneros, las metrópolis, las dos de obras mayores (piden géneros) y salir al cruce. Cuando llegue la del sitio hay que ponerle `rige: pelea`.
+Cada página dice en su encabezado a qué espera: está en [LEEME.md](cartilla/LEEME.md). Hoy esperan la lealtad, las sequías que se anuncian, los pactos, los géneros, la ropa y las armas, las metrópolis y sus fichas, las dos de obras mayores (piden géneros), tres de los árboles y salir al cruce. De las demás, el bot lee solo los renglones que valen ese día. Cuando llegue la del sitio hay que ponerle `rige: pelea`.
 
 Como otras páginas también nombran esas cosas, el modelo recibe además la lista de lo que ya vale y de lo que todavía no. El estado se guarda un minuto. Si el servidor no responde, el bot no contesta: es mejor que dar reglas equivocadas.
 
-**La página pública no avisa.** Quien lee la cartilla sin el bot ve las reglas nuevas como si ya rigieran. Hay que decidirlo antes de publicar la revisión.
+La página pública avisa con un cartel, y le pregunta lo mismo al servidor: está en [cartilla.md](cartilla.md).
 
 ## Para reescribir la guía
 

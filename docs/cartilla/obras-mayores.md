@@ -2,7 +2,7 @@
 titulo: Las obras mayores
 grupo: pueblo
 orden: 12
-resumen: Los últimos niveles de cada edificio. Tardan días, piden [géneros de otras regiones](obras-mayores-tabla) y no alcanza la temporada para todos.
+resumen: Los últimos niveles de cada edificio. Tardan días, piden géneros de otras regiones y no alcanza la temporada para todos.
 buscar: obra mayor, maestro de obra, niveles altos, nivel máximo, subir más del 10, pasar del nivel 10, especializar, cuánto tarda una obra mayor, dos obras mayores a la vez, cancelar una obra mayor
 rige: revision
 ---

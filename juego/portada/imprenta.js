@@ -104,9 +104,18 @@ export function news(on, day, { page = "", want }) {
     ),
   });
   if (want === "buscar") return JSON.stringify(book.entries());
-  return page && !late.some(({ id }) => id === page)
-    ? null
-    : leafOf(book, page, on).body;
+  // The cover only says which pages, recipes and words there are.
+  const open = new Map(
+      begun(on.pages, () => false).map(({ id, recipes, words }) => [
+        id,
+        recipes.length + words.length,
+      ]),
+    ),
+    told = ({ id, recipes, words }) =>
+      open.get(id) === recipes.length + words.length;
+  return (page ? late.some(({ id }) => id === page) : !late.every(told))
+    ? leafOf(book, page, on).body
+    : null;
 }
 /** A page that had to wait, once it has begun in one of the worlds: nobody
  * wrote it when the site was built. `days` are the ones of each world. */

@@ -4,15 +4,17 @@ Explica cada mecánica: qué es, cómo se hace y con qué números. Está en el 
 
 ## Qué tiene
 
-| Parte             | Qué es                                                                                                                                       |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Páginas           | 63, en 12 grupos, una por archivo en `docs/cartilla`                                                                                         |
-| Árboles           | Obras, tropas y gente. En la compu se dibujan hacia la derecha, y en el teléfono son una lista con sangría                                   |
-| Cómo hago…        | 108 recetas con pasos. Dentro del juego, un botón lleva a la pantalla donde se hace                                                          |
-| Palabras          | El glosario, que se arma solo con las de cada página                                                                                         |
-| De dónde sale     | La base histórica, plegada                                                                                                                   |
-| Búsqueda          | Sin acentos ni palabras justas. Mira el título, otras palabras con las que se buscaría, las recetas y el texto                               |
-| Los «?» del juego | Los que había dicen además «Más en la cartilla». Cada obra, negocio, aviso y lugar del mapa que tiene página lleva un «?» al lado del nombre |
+| Parte             | Qué es                                                                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Páginas           | 75, en 12 grupos, una por archivo en `docs/cartilla`                                                                                                       |
+| Árboles           | Obras, tropas, gente, lealtad, géneros, ciudades, guerra y diplomacia. En la compu se dibujan hacia la derecha, y en el teléfono son una lista con sangría |
+| Cómo hago…        | 130 recetas con pasos. Dentro del juego, un botón lleva a la pantalla donde se hace                                                                        |
+| Mapa y fichas     | Qué género da cada tierra, con su mapa, y la ficha de cada metrópoli como está hoy. Se dibujan solos con las reglas: `juego/tools/laminas.mjs`             |
+| Palabras          | El glosario, que se arma solo con las de cada página                                                                                                       |
+| De dónde sale     | La base histórica, plegada                                                                                                                                 |
+| La Crónica        | Al pie de cada página, un enlace a la Crónica. Muestra hasta donde llegó la partida                                                                        |
+| Búsqueda          | Sin acentos ni palabras justas. Mira el título, otras palabras con las que se buscaría, las recetas y el texto                                             |
+| Los «?» del juego | Los que había dicen además «Más en la cartilla». Cada obra, negocio, aviso y lugar del mapa que tiene página lleva un «?» al lado del nombre               |
 
 ## Los números salen de las reglas
 
@@ -24,9 +26,11 @@ Ninguna página tiene números escritos: dice `{regla(289, 0) | horas}` y al lee
 - dice algo por hora o por día sin el filtro que lo cambia en un mundo más rápido;
 - nombra un capítulo de la Crónica que todavía no salió;
 - le pregunta a una regla que ya no da nada;
+- nombra algo de la revisión y no dice que espera;
+- tiene una receta sin un botón que lleve a donde se hace;
 - enlaza a una página que no existe o tiene un guion largo.
 
-Un número fijo, como «los dos bandos», se marca con `{fijo dos}`, y ese no lo cuida nadie. Lo que se dice con palabras, como quién le gana a quién, se controla aparte en la misma prueba. Para revisar las páginas sin correr todo: `node juego/tools/cartilla.mjs`.
+Un número fijo, como «los dos bandos», se marca con `{fijo dos}`, y va en la lista de `juego/tools/fijos.js` con qué es. Uno nuevo hace fallar la prueba, y los que se pueden comprobar en el código se comprueban. Lo que se dice con palabras, como quién le gana a quién, se controla aparte en la misma prueba. Para revisar las páginas sin correr todo: `node juego/tools/cartilla.mjs`.
 
 Si una página se rompe igual, el número que falta se lee «…» y el resto de la página anda.
 
@@ -40,7 +44,13 @@ Dentro del juego los tiempos son los del mundo que se juega, y abajo dice cuál.
 
 ## Sin sorpresas
 
-Lo que empieza más adelante en la temporada se marca con `desde` y no aparece hasta ese día en ese mundo. Ni el juego ni las páginas públicas lo llevan adentro, porque lo que se baja se puede leer. Lo tiene solo el servidor, que lo da cuando llega el día: antes responde lo mismo que si no existiera, sin decir la fecha. El sitio sabe únicamente si tiene que preguntar. Hoy ninguna página lo usa, así que no pregunta. El Restaurador y la Coalición se cuentan desde el principio porque el Marcador ya los anuncia desde el primer día.
+Lo que empieza más adelante en la temporada se marca con `desde` y no aparece hasta ese día en ese mundo. Ni el juego ni las páginas públicas lo llevan adentro, porque lo que se baja se puede leer. Lo tiene solo el servidor, que lo da cuando llega el día: antes responde lo mismo que si no existiera, sin decir la fecha. El sitio sabe únicamente si tiene que preguntar. Hoy lo usa «Las metrópolis, una por una»: cada ficha vale de una época a la siguiente, así que la página se escribe sin ninguna y el servidor da las de hoy. El Restaurador y la Coalición se cuentan desde el principio porque el Marcador ya los anuncia desde el primer día.
+
+## Lo que todavía no rige
+
+Lo que trae la revisión general se puede leer desde antes, pero nadie lo puede confundir con lo de hoy. Una página entera lleva arriba «Todavía no rige», y también al lado del nombre en la tapa y en la búsqueda. En una página de siempre, el renglón que espera no se ve hasta que empieza. Nunca dice la fecha.
+
+Quién lo decide es el servidor, con la misma fecha que usa todo el juego. Adentro del juego ya viene con el pueblo. La página pública se escribe como si nada rigiera, pregunta en `/api/dominios/cartilla?ver=rige` al abrirse y se acomoda sola, así que no hay que volver a publicar ese día. Si no le contestan, queda el cartel: avisar de más es mejor que contar una regla que no está. Cómo se marca cada cosa está en [LEEME.md](cartilla/LEEME.md).
 
 ## Cuánto pesa y qué queda sin conexión
 
@@ -58,6 +68,9 @@ Cada página tiene el suyo: `https://caudillos.xyz/cartilla/fundar`. Pegado en l
 | --------------------------- | --------------------------------------------------------------------------- |
 | `docs/cartilla/*.md`        | Las páginas                                                                 |
 | `juego/tools/cartilla.mjs`  | Las lee, avisa qué está mal y las suma al juego                             |
+| `juego/tools/laminas.mjs`   | Dibuja el mapa de las tierras y las fichas de las metrópolis                |
+| `juego/tools/fijos.js`      | Los números que ninguna regla da, uno por uno                               |
+| `juego/src/rige.js`         | Qué se lee y qué no según hasta dónde llegó la revisión                     |
 | `juego/src/hojas.js`        | Le pregunta los números a las reglas y busca                                |
 | `juego/src/cartilla.js`     | Abre los enlaces dentro del juego. Es lo único que se baja siempre          |
 | `juego/src/estante.js`      | La pantalla del juego                                                       |

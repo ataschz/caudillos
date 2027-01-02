@@ -128,7 +128,7 @@ function posts({ posts: all }) {
   if (!all) return "";
   const [have, most] = all;
   return most
-    ? `Entre todos tus pueblos podés tener ${some(most, "puesto o guardia", "puestos o guardias")}, y tenés ${have ? say(have) : "ninguno"}.`
+    ? `Entre todos tus pueblos podés tener ${some(most, "puesto o guardia", "puestos o guardias")}, y ${have ? `tenés ${say(have)}` : "todavía no tenés ninguno"}.`
     : "Con tu comandancia todavía no podés tener puestos ni guardias lejos del pueblo.";
 }
 /** Who could go out of this town now. */
@@ -138,10 +138,10 @@ function ready(town, { guarded }) {
   return `En casa ${all ? `tenés ${some(all, "soldado", "soldados")}, ${riding ? some(riding, "jinete", "jinetes") : "ninguno a caballo"}` : "no tenés soldados"}.${guarded ? " Todavía tenés la protección de bienvenida: al salir la perdés." : ""}`;
 }
 const roads = ({ free, moving }) =>
-  `${moving ? `Tenés ${some(moving, "viaje", "viajes")} en camino` : "No tenés a nadie en camino"}, y ${free ? some(free, "chasqui libre", "chasquis libres") : "ningún chasqui libre"} en este pueblo para cambiarles el rumbo.`;
+  `${moving ? `Tenés ${some(moving, "viaje", "viajes")} en camino` : "No tenés a nadie en camino"}, y ${free ? `hay ${some(free, "chasqui libre", "chasquis libres")}` : "no hay ningún chasqui libre"} en este pueblo para cambiarles el rumbo.`;
 const pacts = ({ pacts: all }) =>
   all
-    ? `Tenés ${all.have ? some(all.have, "pacto", "pactos") : "ningún pacto"}, de ${say(all.most)} que podés tener.${all.asked ? ` Te ${all.asked === 1 ? "espera una propuesta" : "esperan propuestas"} sin contestar.` : ""}`
+    ? `${all.have ? `Tenés ${some(all.have, "pacto", "pactos")}` : "No tenés ningún pacto"}, de ${say(all.most)} que podés tener.${all.asked ? ` Te ${all.asked === 1 ? "espera una propuesta" : "esperan propuestas"} sin contestar.` : ""}`
     : "";
 
 /** What the pages may ask for, each one a phrase, with nothing to say until the

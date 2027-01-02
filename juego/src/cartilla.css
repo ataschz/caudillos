@@ -177,7 +177,8 @@
   .hojas .arbol li > span {
     flex: 0 0 auto;
     width: fit-content;
-    max-width: 220px;
+    /* Four of them fit in a row, with their lines. */
+    max-width: 200px;
     margin: 4px 0;
     padding: 6px 11px;
     border: 1px solid var(--linea);
@@ -209,6 +210,10 @@
     left: 0;
     width: 18px;
   }
+  /* A branch that waits is hidden: no line goes to it. */
+  .hojas .arbol ul ul:not(:has(> li:not([hidden])))::before {
+    display: none;
+  }
   /* The trunk, from the first branch to the last. */
   .hojas .arbol ul ul > li::after {
     content: "";
@@ -218,13 +223,19 @@
     left: 0;
     border-left: 2px solid var(--linea);
   }
-  .hojas .arbol ul ul > li:first-child::after {
+  .hojas .arbol ul ul > li:nth-child(1 of :not([hidden]))::after {
     top: 50%;
   }
-  .hojas .arbol ul ul > li:last-child::after {
+  .hojas .arbol ul ul > li:nth-last-child(1 of :not([hidden]))::after {
     bottom: 50%;
   }
-  .hojas .arbol ul ul > li:only-child::after {
+  .hojas
+    .arbol
+    ul
+    ul
+    > li:nth-child(1 of :not([hidden])):nth-last-child(
+      1 of :not([hidden])
+    )::after {
     display: none;
   }
 }

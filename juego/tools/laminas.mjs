@@ -156,10 +156,41 @@ export function regionMap(rule, names) {
       says = names[land];
     return `<path class="${g < 0 ? "nada" : `g${g}`}" d="${path(land)}"><title>${says}${g < 0 ? "" : `: ${WARES[g].name}`}</title></path>`;
   });
-  const words = lands.flatMap((land) => {
-    const g = ware(land);
-    if (g < 0) return [];
-    const [x, y] = heart(at, land, cols, rows);
+  // The lands of the same ware that touch share one word, in the one where it
+  // fits best: a word in each is written over the next one.
+  const hearts = new Map(
+      lands
+        .filter((land) => ware(land) >= 0)
+        .map((land) => [land, heart(at, land, cols, rows)]),
+    ),
+    touch = (a, b) =>
+      grid.some(
+        (land, i) =>
+          land === a &&
+          [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ].some(
+            ([x, y]) => at((i % cols) + x, Math.floor(i / cols) + y) === b,
+          ),
+      ),
+    seen = new Set();
+  const words = [...hearts.keys()].flatMap((first) => {
+    if (seen.has(first)) return [];
+    const g = ware(first),
+      group = [first];
+    seen.add(first);
+    for (const a of group)
+      for (const b of hearts.keys())
+        if (!seen.has(b) && ware(b) === g && touch(a, b)) {
+          seen.add(b);
+          group.push(b);
+        }
+    const [x, y] = group
+      .map((land) => hearts.get(land))
+      .reduce((a, b) => (b[2] > a[2] ? b : a));
     return [`<text x="${x}" y="${y + 1}">${upper(WARES[g].name)}</text>`];
   });
   return `<svg class="regiones" viewBox="${left} ${top} ${right - left} ${bottom - top}" role="img" aria-label="Mapa de lo que se hace en cada tierra. Es lo mismo que dice la lista.">${shapes.join("")}${words.join("")}</svg>`;
