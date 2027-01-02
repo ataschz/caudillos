@@ -188,9 +188,7 @@ async function pair(t) {
     y: cells[1][1],
   });
   assert.equal(state.tropa.used, 70);
-  state = await edit(
-    "UPDATE march SET depart=depart-90000000, arrive=depart-1"
-  );
+  state = await edit("UPDATE march SET depart=depart-2000, arrive=depart-1");
   assert.equal(state.towns[1].troops[0], 70);
   assert.equal(state.tropa.used, 70);
   // The men came back to the first one, but there is no place for them all.

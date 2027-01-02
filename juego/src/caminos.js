@@ -1,35 +1,68 @@
 // The ways across the country: the same search the server does, so what the map
 // shows before sending somebody is what they will do.
 import { start } from "./motor.js";
-import { lines, stops } from "./postas.js";
+import { passes } from "./pasos.js";
+import { lines, stops as houses } from "./postas.js";
 
-const ZONES = 282_720,
-  TRAIL = 282_920,
-  SIZE = 290_000,
+const ZONES = 339_264,
+  SHY = 340_000,
+  TRAIL = 340_800,
+  SIZE = 348_000,
+  MOST_ZONES = 300,
   COLS = 228,
   WHOLE = 10_000;
 
-/** Finds ways with the rules of the world: `find(from, to)` gives the cost, in
- * cells of open ground, and the turns as [x, y, share]*. */
+/** Who goes, which is what leaving the road costs. */
+export const WARRIORS = 0,
+  FEET = 1,
+  WHEELS = 2;
+
+/** Finds ways with the rules of the world: `find(from, to, voyage)` gives the
+ * cost, in cells of open ground, and the turns as [x, y, share]*. The voyage is
+ * the same as in servidor/src/camino.ts: whom to go around, whom to keep off,
+ * where to go by and who goes. */
 export function pathfinder(module) {
   const blood = start(module),
     page = blood.memory.grow(Math.ceil((SIZE * 8) / 65_536)) * 65_536,
     known = new Map();
-  return (from, to, around = []) => {
-    const key = [from, to, around].join(";");
-    if (known.has(key)) return known.get(key);
-    const b = new Float64Array(blood.memory.buffer, page, SIZE);
-    b.set([around.length, ...around.flat()], ZONES);
-    const cost = Math.max(0, blood.way(page, SIZE, ...from, ...to));
-    const route = [];
-    for (let n = 0; n < b[TRAIL]; n++) {
-      const cell = b[TRAIL + 1 + n * 2];
-      route.push(
-        cell % COLS,
-        Math.floor(cell / COLS),
-        Math.round((b[TRAIL + 2 + n * 2] / (cost || 1)) * WHOLE),
-      );
+  /** Every cell and what it cost, through all the stops, or nothing. */
+  const legs = (stops, { around = [], shy = [], who = FEET }) => {
+    const b = new Float64Array(blood.memory.buffer, page, SIZE),
+      steps = [];
+    for (let n = 1; n < stops.length; n++) {
+      for (const [start, all] of [
+        [ZONES, around],
+        [SHY, shy],
+      ]) {
+        const list = all.slice(0, MOST_ZONES);
+        b.set([list.length, ...list.flat()], start);
+      }
+      blood.way(page, SIZE, ...stops[n - 1], ...stops[n], who);
+      if (!b[TRAIL]) return [];
+      const before = steps.at(-1)?.[2] ?? 0;
+      for (let k = n > 1 ? 1 : 0; k < b[TRAIL]; k++) {
+        const cell = b[TRAIL + 1 + k * 2];
+        steps.push([
+          cell % COLS,
+          Math.floor(cell / COLS),
+          before + b[TRAIL + 2 + k * 2],
+        ]);
+      }
     }
+    return steps;
+  };
+  return (from, to, voyage = {}) => {
+    const { around = [], shy = [], via = [], who = FEET } = voyage;
+    const key = [from, to, who, via, around, shy].map(String).join("|");
+    if (known.has(key)) return known.get(key);
+    let steps = legs([from, ...via, to], voyage);
+    if (!steps.length) steps = legs([from, to], { who: WARRIORS });
+    const cost = steps.at(-1)?.[2] ?? 0,
+      route = steps.flatMap(([x, y, spent]) => [
+        x,
+        y,
+        Math.round((spent / (cost || 1)) * WHOLE),
+      ]);
     if (known.size > 60) known.delete(known.keys().next().value);
     const found = { cost, route };
     known.set(key, found);
@@ -64,9 +97,45 @@ export const roads = lines.map(([x, y, steps]) => {
   return cells;
 });
 
-export const STOPS = ["Posta", "Vado", "Paso"];
-export { stops };
-export const stopAt = (x, y) => stops.find((s) => s[0] === x && s[1] === y);
+/** What each kind of pass of the rules is among the stops of the map. */
+const KINDS = [0, 1, 3, 4, 2];
+/** Everything with a name on the ways: column, row, kind and name, and the river
+ * if it crosses one. Kinds: 0 posta, 1 ford, 2 mountain pass, 3 canoes, 4
+ * bridge. */
+export const stops = [
+  ...houses.filter(([x, y]) => !passes.some((p) => p[0] === x && p[1] === y)),
+  ...passes.map(([x, y, kind, name, river]) => [
+    x,
+    y,
+    KINDS[kind],
+    name,
+    kind === 4 ? "" : river,
+  ]),
+];
+const places = new Map(stops.map((s) => [s[0] + s[1] * COLS, s]));
+export const stopAt = (x, y) => places.get(x + y * COLS);
+
+/** The passes that a way goes through, as stops, in order. The way has to be
+ * one that `find` gave, cell by cell. */
+export function crossings(rule, { route }) {
+  const list = [];
+  for (let n = 3; n < route.length; n += 3) {
+    const [a, b, , x, y] = route.slice(n - 3, n + 3);
+    if (!rule(601, a, b, x, y)) continue;
+    const stop = rule(600, a, b) ? stopAt(a, b) : stopAt(x, y);
+    if (stop && list.at(-1) !== stop) list.push(stop);
+  }
+  return list;
+}
+/** How much of the time, from 0 to 1, a way goes off the roads. */
+export function wild(rule, { route }) {
+  let out = 0;
+  for (let n = 3; n < route.length; n += 3) {
+    const [a, b, from, x, y, to] = route.slice(n - 3, n + 3);
+    out += ((to - from) * (2 - rule(58, a, b) - rule(58, x, y))) / 2;
+  }
+  return out / WHOLE;
+}
 
 const WATCH = 2.01; // an outpost stops whoever gets this close
 /** Share of a way at which it gets to an outpost, or -1. Whoever leaves from

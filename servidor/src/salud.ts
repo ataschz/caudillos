@@ -115,6 +115,16 @@ export class Wards {
     return { n, until };
   }
 
+  /** Soldiers who fell ill on the way. All of them get there. */
+  ill(town: number, sick: number[], level: number, road: number, now: number) {
+    this.admit(
+      town,
+      sick.slice(0, 3) as Troops,
+      0,
+      this.stay(level, now, road)
+    );
+  }
+
   /** Neighbours who fell at their own door. */
   neighbours(
     town: number,

@@ -6104,6 +6104,58 @@ details.pass summary {
   color: var(--apagado);
   cursor: pointer;
 }
+/* By which way they go */
+.lanes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lanes legend {
+  padding: 0;
+  font-weight: 700;
+}
+.army .lanes label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 0;
+}
+.lanes span {
+  flex: 1;
+  min-width: 0;
+}
+.lanes b {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lanes small {
+  display: block;
+  color: var(--apagado);
+}
+.vias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0;
+}
+.vias button {
+  min-height: 40px;
+}
+.vias select,
+.route .shut select {
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+}
+.army .route .shut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
 .stance.pass {
   display: flex;
   flex-wrap: wrap;

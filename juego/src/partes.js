@@ -103,6 +103,7 @@ export function reports({ provinces, safe, tellers }) {
       vencida: `Nadie tomó tu trato. Lo que ofrecías volvió a ${place}.`,
       refuerzo: `Llegaron refuerzos a ${place}`,
       retirada: `Quien atacaba ${place} se retiró. Tu tropa vuelve entera a su puesto`,
+      rezagados: `Por ir fuera del camino ${r.lost + r.ill === 1 ? "se quedó atrás 1 soldado" : `se quedaron atrás ${r.lost + r.ill} soldados`}${r.place ? `, rumbo a ${place}` : ""}`,
       sobra: `En ${place} no llegaron a pelear todos. Los que esperaban en la reserva salieron y vuelven enteros`,
       tarde: r.place
         ? `Tu tropa llegó tarde a ${place} y vuelve entera`
