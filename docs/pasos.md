@@ -111,7 +111,20 @@ Nada de esto existe hasta `DOMINIOS_REVISION`. Se publica antes y el juego sigue
 
 El parte que cuenta por dónde van los envíos sale una sola vez, cuando empieza la revisión.
 
-Tres cosas mínimas cambian desde que se publica: 8 campamentos de bandoleros estaban sobre un paso y no están más, el mapa ya dibuja los 219 pasos, y a nadie le toca empezar encima de uno. Además, las cargas sin pueblo ya no se pierden.
+- Los 8 campamentos de bandoleros que están sobre un paso siguen ahí, se puede fundar o empezar encima de uno, y los malones y los contrabandistas salen de donde salían.
+- El mapa muestra las 71 paradas de siempre, con sus nombres.
+
+Celda por celda, los campamentos, los lugares para fundar, las vetas y los escondites dan lo mismo que con las reglas de `main`. Solo cambia una cosa desde que se publica: las cargas sin pueblo ya no se pierden.
+
+### Lo que ya está sobre un paso ese día
+
+- **Un campamento de bandoleros** no está más: no se lo puede atacar de nuevo, y el paso se puede tomar. Las vetas del lugar no cambian.
+- **Quien ya había salido a atacarlo** lo encuentra, pelea y se lleva su botín. Una batalla que empezó o que espera sigue hasta el final. Si en el medio llegó una guardia, no se pelea con ella: la tropa vuelve entera con el parte de que no había nadie. Cambiar de ruta después de la fecha cuenta como salir de nuevo.
+- **Un pueblo** se queda, también si las familias salieron antes y llegan después. Mientras esté, nadie puede tomar ese paso, así que se cruza gratis.
+- **Un puesto** se queda con su gente y sus víveres, y desde ese día tiene el paso.
+- **Un malón en marcha** sigue: su lugar de salida no importa más. Los próximos salen de otro lado.
+- **Unos contrabandistas que esperan** se quedan hasta que se les vence el trato.
+- **Las misiones** no se mueven nunca.
 
 ## Lo que ya estaba
 

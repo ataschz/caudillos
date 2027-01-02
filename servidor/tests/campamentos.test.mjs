@@ -106,3 +106,19 @@ test("A town founded on a pass the day before stays there", async (t) => {
   assert.equal(back.posts.length, 0);
   assert.equal(back.towns[0].troops[0], 60);
 });
+
+test("A battle that waits for its chief goes on after that day", async (t) => {
+  const { ask, begin, edit, wait } = await open(t, place, { env: TOMORROW });
+  await ask(0, { ...attack, play: true });
+  const { battles } = await wait(0, (s) => s.battles.length);
+  await begin("UPDATE battle SET until=until+600000");
+  let state = await ask(0, { op: "estado" });
+  assert.deepEqual(
+    state.battles.map(({ id }) => id),
+    battles.map(({ id }) => id)
+  );
+  // Nobody comes to lead it.
+  await edit("UPDATE battle SET until=0");
+  state = await wait(0, told("batalla"));
+  assert.equal(only(state, "vacio").length, 0);
+});

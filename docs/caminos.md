@@ -106,7 +106,7 @@ Buscar una ruta es lo más caro que puede pedir un jugador. Por eso el servidor 
 - **Los envíos programados** siguen, también los que traen cosas de una casa de comercio. El próximo viaje sale por la ruta nueva. Ninguno se corta, pero casi todos tardan más, y las carretas quedan ocupadas más tiempo. Ese día cada dueño recibe un parte con el camino nuevo y lo que tarda cada uno.
 - **Un envío no sale si el anterior sigue en viaje.** Espera a la próxima salida, y avisa una sola vez. De los 43 de la copia, 6 tardan más que su propia frecuencia.
 - **Pueblos a los dos lados de un río:** siguen unidos por el paso más cercano.
-- **Bandoleros:** ocho campamentos estaban sobre un paso y desaparecen. Quien iba para ahí vuelve con todo.
+- **Bandoleros:** ocho campamentos estaban sobre un paso y se van. Quien ya iba para ahí los encuentra y pelea: ver [pasos.md](pasos.md).
 - **Pueblos y puestos encima de un paso** (3 y 3) se quedan.
 
 ## Dónde me aparté del plan
