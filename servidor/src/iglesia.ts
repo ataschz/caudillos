@@ -63,7 +63,7 @@ function beside(spot: Place, [ax, ay, bx, by]: number[]) {
 }
 
 /** The closest cell to its historic place where a mission fits. The same world
- * always gives the same answer. */
+ * always gives the same answer, before and after the revision of 2027. */
 export function settleDown(
   [cx, cy]: [number, number],
   taken: (x: number, y: number) => boolean,
@@ -88,7 +88,7 @@ export function settleDown(
       x > 0 &&
       y > 0 &&
       rule(13, x, y) % 32 > 0 &&
-      !rule(15, x, y) &&
+      !rule(15, x, y, 1) &&
       !city(x, y) &&
       !taken(x, y) &&
       camps.every((way) => beside({ x, y }, way) > ROOM) &&

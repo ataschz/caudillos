@@ -154,16 +154,19 @@ export class Chart {
     [this.cols, this.rows] = [rule(23, 0), rule(23, 1)];
     this.land = [];
     this.kinds = [];
+    this.haunts = [];
     this.bands = [];
+    this.stops = stops;
     const sums = [];
     for (let y = 0; y < this.rows; y++)
       for (let x = 0; x < this.cols; x++) {
         const code = rule(13, x, y),
           p = code % 32,
-          level = rule(15, x, y);
+          level = rule(15, x, y, 1);
         this.land.push(p);
         this.kinds.push(p ? (code >> 5) % 4 : 0);
-        if (level) this.bands.push([x, y, level]);
+        // Some are on a pass, until the revision of 2027.
+        if (level) this.haunts.push([x, y, level, rule(15, x, y)]);
         const s = (sums[p] ??= [0, 0, 0]);
         s[0] += x + 0.5;
         s[1] += y + 0.5;
@@ -363,7 +366,7 @@ export class Chart {
       ...this.camps.map((p) => [p.x, p.y, 0.9]),
       ...this.missions.map((p) => [p.x, p.y, 0.9]),
       ...(this.scale > 9 ? this.bands : []).map(([a, b]) => [a, b, 1.3]),
-      ...(this.scale > STAGES ? stops : []).map(([a, b]) => [a, b, 1.2]),
+      ...(this.scale > STAGES ? this.stops : []).map(([a, b]) => [a, b, 1.2]),
       ...(this.scale > RICH ? this.rich : []).map(([a, b]) => [a, b, 1.3]),
     ];
     for (const [a, b, weight] of marks) {
@@ -403,7 +406,11 @@ export class Chart {
     sieges = [],
     sight = null,
     storm,
+    isRevised = false,
   }) {
+    this.bands = this.haunts.filter(([, , , stays]) => stays || !isRevised);
+    const haunted = new Set(this.bands.map(([x, y]) => `${x},${y}`));
+    this.stops = stops.filter(([x, y]) => !haunted.has(`${x},${y}`));
     this.deals = deals;
     this.dry = new Set(dry.map(([p]) => p));
     this.drying = new Set(drying.map(([p]) => p));
@@ -991,7 +998,7 @@ export class Chart {
     const { c } = this,
       { innerWidth, innerHeight } = window,
       r = clamp(s * 0.67, 6, upTo(14, s));
-    for (const [x, y, kind, name] of stops) {
+    for (const [x, y, kind, name] of this.stops) {
       const [a, b] = this.screen(x + 0.5, y + 0.5);
       if (a < -60 || b < -20 || a > innerWidth + 60 || b > innerHeight + 20)
         continue;

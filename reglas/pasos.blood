@@ -155,3 +155,20 @@ test "Half of whoever forces a pass begins on the other bank, and it costs" {
         aux[IDS+4] = 20.0
     }
 }
+test "Only the outlaws who were on a pass leave, and nobody else comes" {
+    let left: u64 = 0
+    for y in 0..ROWS {
+        for x in 0..COLS {
+            let a = x.to_f64()
+            let b = y.to_f64()
+            let then = band(a,b,true)
+            let now = band(a,b,false)
+            if then != now {
+                assert now == 0.0 && pass_at(a,b) > 0
+                left += 1
+            }
+            assert !(clearing(a,b) && !vacant(a,b,true))
+        }
+    }
+    assert left == 8
+}

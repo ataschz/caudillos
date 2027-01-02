@@ -103,7 +103,7 @@ test "Every mission has land of its own" {
         let x = mission(k,0.0)
         let y = mission(k,1.0)
         assert tract(x,y)%32 > 0
-        assert city(x,y) == 0.0 && band(x,y) == 0.0
+        assert city(x,y) == 0.0 && band(x,y,true) == 0.0
         // Neither on a camp of the nations nor in its way.
         for c in 0..29u64 {
             for t in 0..25u64 {

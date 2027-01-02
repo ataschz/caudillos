@@ -1135,21 +1135,24 @@ interface Meadow {
   x: number;
   y: number;
 }
-let everyMeadow: Meadow[] | undefined;
-/** Every cell of the provinces where a town fits. The land never changes. */
-const meadows = () => {
-  if (!everyMeadow) {
+const everyMeadow: Meadow[][] = [];
+/** Every cell of the provinces where a town fits, as it is now or, in 1, as it was
+ * until the revision, when it could also be on a pass. */
+const meadows = (before: number) => {
+  let list = everyMeadow[before];
+  if (!list) {
     const [cols, rows] = [rule(23, 0), rule(23, 1)];
-    everyMeadow = [];
+    list = [];
+    everyMeadow[before] = list;
     for (let cell = 0; cell < cols * rows; cell++) {
       const [x, y] = [cell % cols, Math.floor(cell / cols)];
       const land = province(x, y);
-      if (land > 0 && land < EMPIRE && rule(24, x, y)) {
-        everyMeadow.push({ cell, land, x, y });
+      if (land > 0 && land < EMPIRE && rule(24, x, y, before)) {
+        list.push({ cell, land, x, y });
       }
     }
   }
-  return everyMeadow;
+  return list;
 };
 let everyBorder: Map<number, Set<number>> | undefined;
 /** The provinces next to each one. */
@@ -1520,12 +1523,6 @@ const veiled = ([id, x, y, city, , name]: Place) => [
   0,
   -1,
 ];
-
-/** Why nobody can be fought where a camp of outlaws used to be. */
-const sacked = (x: number, y: number) =>
-  rule(15, x, y)
-    ? "Ese campamento ya lo saquearon. Los bandoleros van a volver."
-    : "";
 
 export class Mundo {
   private readonly ctx: DurableObjectState;
@@ -2198,6 +2195,14 @@ export class Mundo {
   /** Whether the day of the revision of 2027 has come. Until then rivers were
    * crossed anywhere, nobody was slower off the road and nobody held a pass: see
    * docs/caminos.md. */
+  /** What the rules are told of the land: 1 until the revision, and then 0. */
+  private isOld(now = Date.now()) {
+    return Number(this.reformed(now) === undefined);
+  }
+  /** The rule that finds a place to hide. */
+  private hiding(now: number) {
+    return this.isOld(now) ? 617 : 42;
+  }
   private get isReformed() {
     return this.reformed(Date.now()) !== undefined;
   }
@@ -4434,7 +4439,7 @@ export class Mundo {
    * may begin. */
   private vacancies() {
     const taken = this.occupied();
-    const free = meadows().filter(({ x, y }) => !taken(x, y));
+    const free = meadows(this.isOld()).filter(({ x, y }) => !taken(x, y));
     const roomy = new Set(free.map(({ land }) => land));
     return {
       free,
@@ -4488,6 +4493,7 @@ export class Mundo {
       return;
     }
     const [cols, rows] = [rule(23, 0), rule(23, 1)];
+    const old = this.isOld();
     const taken = this.occupied();
     let spot: [number, number, number] | undefined;
     for (let y = home.y - NEARBY; y <= home.y + NEARBY; y++) {
@@ -4498,7 +4504,7 @@ export class Mundo {
           continue;
         }
         const land = province(x, y);
-        if (land > 0 && land < EMPIRE && rule(24, x, y) && !taken(x, y)) {
+        if (land > 0 && land < EMPIRE && rule(24, x, y, old) && !taken(x, y)) {
           spot = [far, x, y];
         }
       }
@@ -8552,7 +8558,9 @@ export class Mundo {
 
   /** Land where something can stand, whoever rules it. */
   private firm(x: number, y: number) {
-    return province(x, y) > 0 && !rule(14, x, y) && !rule(15, x, y);
+    return (
+      province(x, y) > 0 && !rule(14, x, y) && !rule(15, x, y, this.isOld())
+    );
   }
 
   private empty(x: number, y: number) {
@@ -9991,8 +9999,10 @@ export class Mundo {
     this.storePost(post);
   }
 
-  /** Who can be fought on an open cell. Smugglers only wait for their client. */
-  private bandAt(x: number, y: number, now: number, client = "") {
+  /** Who can be fought on an open cell. Smugglers only wait for their client. The
+   * outlaws who were on a pass are gone since the revision, but not for whoever
+   * had left before: `since` is when they did. */
+  private bandAt(x: number, y: number, now: number, client = "", since = now) {
     const [cart] = this.rows<Happening>(
       "SELECT * FROM happening WHERE kind='trato' AND owner=? AND x=? AND y=?",
       client,
@@ -10002,7 +10012,7 @@ export class Mundo {
     if (cart) {
       return cart.level;
     }
-    const level = rule(15, x, y);
+    const level = rule(15, x, y, this.isOld(since));
     const gone = this.rows(
       "SELECT 1 FROM band WHERE x=? AND y=? AND until>?",
       x,
@@ -10402,7 +10412,8 @@ export class Mundo {
     const known = this.spot(player, x, y, now);
     if (!(band || rule(14, x, y) || known)) {
       refuse(
-        sacked(x, y) || "Ahí no ves a nadie. Mandá a mirar antes de atacar."
+        this.sacked(x, y) ||
+          "Ahí no ves a nadie. Mandá a mirar antes de atacar."
       );
     }
     if ((target ?? post)?.owner === player.id) {
@@ -10410,7 +10421,7 @@ export class Mundo {
     }
     if (known === "live") {
       if (!(target || post || band)) {
-        refuse(sacked(x, y) || "Ahí no hay a quién atacar.");
+        refuse(this.sacked(x, y) || "Ahí no hay a quién atacar.");
       }
       const foe = this.player((target ?? post)?.owner ?? null);
       if (!foe) {
@@ -10523,6 +10534,13 @@ export class Mundo {
     }
   }
 
+  /** Why nobody can be fought where a camp of outlaws used to be. */
+  private sacked(x: number, y: number) {
+    return rule(15, x, y, this.isOld())
+      ? "Ese campamento ya lo saquearon. Los bandoleros van a volver."
+      : "";
+  }
+
   /** Whether some more soldiers fit in a post. */
   private room(post: Post, troops: Army, hero: boolean) {
     if (hero) {
@@ -10561,7 +10579,7 @@ export class Mundo {
       refuse("Encima de un paso no se puede fundar. Al lado, sí.");
     }
     // Neighbours that nobody has seen are a surprise for later.
-    const isFree = rule(24, x, y, Number(!this.isReformed));
+    const isFree = rule(24, x, y, this.isOld(now));
     if (!isFree || this.neighbours(player, x, y, now)) {
       refuse("Ahí no se puede fundar. Buscá un lugar libre, sin vecinos.");
     }
@@ -12452,6 +12470,18 @@ export class Mundo {
     return this.bond(foe, player, now) || (isNew ? "nuevo" : "");
   }
 
+  /** Who is there when an attack arrives on open land. Whoever went against the
+   * outlaws of a pass does not fight the guard that took their place. */
+  private waitingFor(march: March, target: Town | undefined, now: number) {
+    const { depart, owner, x, y } = march;
+    if (target) {
+      return { band: 0 };
+    }
+    const band = this.bandAt(x, y, now, owner, depart);
+    const post = this.postAt(x, y);
+    return post && band && rule(15, x, y, 1) ? { band: 0 } : { band, post };
+  }
+
   private siege(
     player: Player,
     march: March,
@@ -12472,8 +12502,7 @@ export class Mundo {
       this.goHome(player, march, march.troops, march.loot, now);
       return;
     }
-    const band = target ? 0 : this.bandAt(march.x, march.y, now, player.id);
-    const post = target ? undefined : this.postAt(march.x, march.y);
+    const { band, post } = this.waitingFor(march, target, now);
     if (!(target || band || post)) {
       this.report(player.id, now, { kind: "vacio", x: march.x, y: march.y });
       this.goHome(player, march, march.troops, march.loot, now);
@@ -12760,8 +12789,9 @@ export class Mundo {
     return post ? this.posts().get(post) : undefined;
   }
 
+  /** Whoever found them fights them, even if by now they would not be there. */
   private outlaws({ foeowner, x, y }: Battle) {
-    return outsider(foeowner) ? Number(foeowner?.slice(2)) : rule(15, x, y);
+    return outsider(foeowner) ? Number(foeowner?.slice(2)) : rule(15, x, y, 1);
   }
 
   /** Everybody defends: first the soldiers of the town, and then each of those who
@@ -13721,7 +13751,14 @@ export class Mundo {
 
   /** Whether they wait for outlaws of a cell where the rules have none now. */
   private isPointless({ foeowner, post, since, town, trip, x, y }: Battle) {
-    return !(since || town || post || foeowner || trip.prey || rule(15, x, y));
+    return !(
+      since ||
+      town ||
+      post ||
+      foeowner ||
+      trip.prey ||
+      rule(15, x, y, 1)
+    );
   }
 
   /** Armies still waiting outside a city meet its new owner. */
@@ -14083,7 +14120,7 @@ export class Mundo {
       }
     }
     const cols = rule(23, 0);
-    const cell = rule(42, town.x, town.y, 8, 14, Math.random());
+    const cell = rule(this.hiding(now), town.x, town.y, 8, 14, Math.random());
     if (cell < 0) {
       return false;
     }
@@ -14712,10 +14749,10 @@ export class Mundo {
   }
 
   /** A cell close to a town where smugglers would wait. */
-  private cove({ x: tx, y: ty }: Pick<Town, "x" | "y">) {
+  private cove({ x: tx, y: ty }: Pick<Town, "x" | "y">, now: number) {
     const cols = rule(23, 0);
     for (let n = 0; n < 12; n++) {
-      const cell = rule(42, tx, ty, 3, 6, Math.random());
+      const cell = rule(this.hiding(now), tx, ty, 3, 6, Math.random());
       const [x, y] = [cell % cols, Math.floor(cell / cols)];
       if (cell >= 0 && !this.crowded(x, y)) {
         return { x, y };
@@ -14729,7 +14766,7 @@ export class Mundo {
       return;
     }
     this.settle(town, now);
-    const spot = this.cove(town);
+    const spot = this.cove(town, now);
     if (!spot) {
       return;
     }
@@ -16061,7 +16098,7 @@ export class Mundo {
     const isFree =
       natural(x, rule(23, 0) - 1) &&
       natural(y, rule(23, 1) - 1) &&
-      rule(24, x, y) === 1 &&
+      rule(24, x, y, this.isOld(now)) === 1 &&
       !homeland(x, y) &&
       !this.occupied()(x, y) &&
       !this.heading(x, y).some((m) => m.kind === "ataque");
@@ -16100,7 +16137,7 @@ export class Mundo {
       "SELECT * FROM happening WHERE town=? AND kind='trato'",
       town.id
     )) {
-      const spot = this.cove({ x, y });
+      const spot = this.cove({ x, y }, now);
       if (spot) {
         this.sql.exec(
           "UPDATE happening SET x=?, y=? WHERE id=?",

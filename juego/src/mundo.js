@@ -1442,6 +1442,7 @@ export function realm({
     horses: (t) => cavalry.row(t, going(t), true),
     now,
     pace,
+    revised: () => pacts.started(),
     plural,
     priceTag,
     short,
@@ -3355,6 +3356,8 @@ export function realm({
       ["cerco", "Atacar el cerco", () => army(a, b, "ataque")],
     ]);
   }
+  /** What the rules are told of the land: 1 until the revision, and then 0. */
+  const old = () => Number(!pacts.started());
   const lookout = (x, y) => [
     "mangrullo",
     "Mangrullo",
@@ -3390,8 +3393,10 @@ export function realm({
     const mine = state.towns.find((t) => t.x === x && t.y === y),
       other = country.towns.find((t) => t[1] === x && t[2] === y),
       p = land(x, y),
-      level = other ? 0 : rule(15, x, y),
-      wiped = country.cleared.some(([a, b]) => a === x && b === y);
+      level = other ? 0 : rule(15, x, y, old()),
+      wiped =
+        rule(15, x, y, old()) > 0 &&
+        country.cleared.some(([a, b]) => a === x && b === y);
     if (other || mine) {
       const seen = other ?? [
           mine.id,
@@ -3524,13 +3529,13 @@ export function realm({
       return head("", 0, "Fuera del territorio", "Acá no llega el virreinato.");
     if (
       folk.camps().some((c) => c.x === x && c.y === y) ||
-      (!rule(24, x, y, 1) && !wiped && folk.whose(x, y))
+      (!rule(24, x, y, old() || 2) && !wiped && folk.whose(x, y))
     )
       return folk.place(
         [x, y],
         halt + choices([scouting(x, y), lookout(x, y), ...barrier(x, y)]),
       );
-    if (!rule(24, x, y, Number(!pacts.started())))
+    if (!rule(24, x, y, old()))
       return `${head(
         "",
         0,
@@ -3668,13 +3673,13 @@ export function realm({
     return `${attack ? camp.redirect(x, y) : ""}<form data-form="${kind}" class="army"><h3>${attack ? "Atacar" : "Mandar tropa"} desde ${safe(t.name)}${bookLink(task && task.hace !== "atacar" ? "sitio" : attack ? "provisiones" : "atacar")}</h3>
       ${task ? task.html : ""}
       ${muster(t)}${rides ? cavalry.row(t, chosen, attack) : ""}
-      ${rule(15, x, y) && !rule(14, x, y) ? "" : guns.hitch(t)}
+      ${rule(15, x, y, old()) && !rule(14, x, y) ? "" : guns.hitch(t)}
       ${commander(t)}${rides ? mounted.along(t, own, attack) : ""}
       ${kinds.length ? camp.passage(false) : ""}
       ${state.cruce ? `<label class="check"><input type="checkbox" name="volver" ${draft.volver ? "checked" : ""}><span>Volver si les salen al cruce</span></label>` : ""}
       ${attack && task?.fights !== false ? stance("play", usual.play(draft)) + grove(x, y) : ""}
       ${task ? task.supplies : ""}
-      ${attack && state.shield > now() && !rule(15, x, y) ? '<p class="why">Si atacás a otra persona se termina tu protección de recién llegado.</p>' : ""}
+      ${attack && state.shield > now() && !rule(15, x, y, old()) ? '<p class="why">Si atacás a otra persona se termina tu protección de recién llegado.</p>' : ""}
       ${to && !attack ? burden(to, t) : ""}
       ${attack ? trades.warning(x, y) : ""}
       ${html}
@@ -5588,6 +5593,7 @@ export function realm({
     chart.update({
       towns,
       cleared: country.cleared,
+      isRevised: pacts.started(),
       marches: [
         ...state.marches,
         ...(state.incoming ?? []).map((m) => ({ ...m, kind: "venta" })),

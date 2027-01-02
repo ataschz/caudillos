@@ -394,7 +394,7 @@ test "Every city is on a road and the roads are the best way" {
     for n in 0..STOPS {
         let x = STOP_X[n].to_f64()
         let y = STOP_Y[n].to_f64()
-        assert road(x,y) && halt(x,y,false) > 0.0 && band(x,y) == 0.0
+        assert road(x,y) && halt(x,y,false) > 0.0 && band(x,y,false) == 0.0
     }
     // Buenos Aires to Córdoba, almost all of it on the Camino Real.
     let cost = way(mut b,CITY_X[0].to_f64(),CITY_Y[0].to_f64(),CITY_X[4].to_f64(),CITY_Y[4].to_f64(),1.0)
