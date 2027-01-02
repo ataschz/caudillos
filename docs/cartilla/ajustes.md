@@ -16,13 +16,13 @@ Tu cuenta sirve para todos los mundos. Al crearla te muestra una sola vez un **c
 
 ### Cómo recibir avisos en el celular
 
-1. En el menú, tocá **Avisos en el celular**.
+1. En el menú, tocá **Avisos en el celular**. {ir menu}
 2. En un iPhone, primero agregá el juego a la pantalla de inicio y abrilo desde ahí.
 3. Elegí de qué querés enterarte: ataques, obras o galpones llenos.
 
 ### Cómo hacer que ande más fluido
 
-1. En el menú, abrí **Ajustes**.
+1. En el menú, abrí **Ajustes**. {ir menu}
 2. En gráficos, elegí **Mínimos**.
 3. Si algo se ve raro, tocá **Recargar el juego**.
 

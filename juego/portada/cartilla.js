@@ -36,6 +36,18 @@ export function worlds(
   ].map((w) => ({ ...w, rest }));
 }
 
+/** How far the revision is known to have got when the site is built, by the date
+ * of the settings. After that, whoever reads asks the server. */
+export function stageAt(
+  settings = readFileSync(at("../../servidor/wrangler.jsonc"), "utf8"),
+  now = Date.now(),
+) {
+  const date = Date.parse(
+    /"DOMINIOS_REVISION":\s*"([^"]*)"/.exec(settings)?.[1] ?? "",
+  );
+  return date <= now ? "rige" : "no";
+}
+
 /** Everything to publish, by the name of its file. `keep` puts one in the site
  * and says where it is. */
 export function site(
@@ -47,6 +59,7 @@ export function site(
     rule = rulebook(
       new WebAssembly.Module(readFileSync(at("../../reglas/engine.wasm"))),
     ),
+    stage = stageAt(),
   } = {},
 ) {
   const { leaves, search } = printed({
@@ -54,6 +67,7 @@ export function site(
       pages: bound(all),
       places,
       rule,
+      stage,
     }),
     on = {
       file: keep(search),

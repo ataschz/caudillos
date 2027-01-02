@@ -75,15 +75,16 @@ Entre llaves va una cuenta y, después de una barra, cómo se dice. Dentro de un
 - **Los tiempos** (`segundos`, `minutos`, `horas`, `dias`) se acortan solos en un mundo más rápido. Si el tuyo no cambia con el mundo, agregale `fijos`: `{regla(441, 1) | horas fijos}`.
 - **Lo que se da, se come o se paga por hora o por día** va con `| por hora` o `| por día`: `{regla(3, 0, 1) | por hora} por hora`. En un mundo al doble de velocidad se lee el doble, que es lo que entra de verdad. El filtro cambia el número y no escribe las palabras: esas van aparte. Con otra forma de decirlo se juntan: `{regla(7) | % por hora}`. Lo que va por el reloj de verdad en todos los mundos, como un sitio, lleva `| por hora fija`. Si falta, la prueba avisa. No va en lo que es una proporción, como «10 % más».
 - **Un número que `regla` no da** se lee del código: `{codigo(servidor/apoyo, MOST)}` busca `const MOST = ...` en `servidor/src/apoyo.ts`. Con `juego/` busca en `juego/src`, y con `reglas/` en los archivos de Blood: `codigo(reglas/lomas, PLUNGE)`. Si es una lista, se agrega el lugar: `codigo(servidor/apoyo, LIST, 2)`. Los tiempos del servidor están en milisegundos y se dicen con `ms`.
-- **Un número que no es una regla** se marca: «los `{fijo dos}` bandos». Las palabras como «dos», «mitad», «docena» o «media hora» también cuentan como números. Adentro de las llaves tampoco vale una cuenta que no le pregunte nada a nadie, como `{min(50)}`.
+- **Un número que no es una regla** se marca: «los `{fijo dos}` bandos». Además va en la lista de [juego/tools/fijos.js](../../juego/tools/fijos.js), con qué es: uno nuevo que no esté ahí hace fallar una prueba. Las palabras como «dos», «mitad», «docena» o «media hora» también cuentan como números. Adentro de las llaves tampoco vale una cuenta que no le pregunte nada a nadie, como `{min(50)}`.
 
 ## Lo que mira tu pueblo
 
 - `{pide mercado 4}` se lee «mercado en nivel 4». Con la cuenta abierta, al lado dice si lo tenés o cuánto te falta. En vez del 4 puede ir una cuenta: `{pide cuartel regla(10, jinete)}`.
-- `{ir cuartel}` es un botón que lleva a esa pantalla. Solo aparece dentro del juego. Sirven las obras y, además, `mapa`, `pueblo`, `charla`, `marcador` y `caudillo`.
+- `{ir cuartel}` es un botón que lleva a esa pantalla. Solo aparece dentro del juego. Sirven las obras y, además, `mapa`, `pueblo`, `charla`, `marcador`, `caudillo`, `cronica`, `menu` y `practica`. **Cada receta lleva uno**, o un `{pide …}`: si se hace en un lugar adonde no se puede ir, se anota en la prueba.
 - Lo que va entre `::: tuyo` y `:::` solo se ve con la cuenta abierta, y habla de tu pueblo. Ahí `nivel(mercado)` es el nivel que tenés. Hay también:
   - `centro(chacra)`: el nivel de la chacra del centro. De las chacras, los aserraderos, las minas y las canteras puede haber varias, y `nivel` dice la mejor. Fijate cuál mira el servidor, y que el texto diga cuál es.
   - `negocios`: los niveles de todos tus negocios sumados.
+  - Frases ya armadas, que van solas: `{mi_lealtad}`, `{mi_tropa}`, `{mis_generos}`, `{mis_ciudades}`, `{mis_mayores}`, `{mis_pactos}`, `{mis_puestos}` y `{mis_viajes}`. Si no hay nada que decir, el cuadro no aparece.
 
 ```
 ::: tuyo
@@ -111,6 +112,8 @@ Un árbol es una lista con sangría. En la compu se ve como árbol y en el telé
 :::
 ```
 
+Lo que se dibuja solo con las reglas va vacío, sin escribir nada adentro: `::: regiones` es el mapa de lo que da cada tierra, con su lista, y `::: metropolis`, la ficha de cada metrópoli según la época. En una frase, `{tierras tabaco}` dice dónde se hace un género.
+
 Una tabla con un renglón por nivel: `n` va del primero al último.
 
 ```
@@ -135,12 +138,34 @@ Si la página entera tiene que esperar, va arriba: `desde: regla(72, 12)`.
 
 Hasta ese día no viaja en el juego ni en las páginas públicas: lo tiene solo el servidor, que responde como si no existiera. Otra página no la puede enlazar si no es adentro de un `desde`, porque el enlace ya la nombra. Ojo con lo que no se puede tapar: esta carpeta está en un repositorio público.
 
-**Lo que espera a la revisión general** se marca arriba, y se puede leer igual:
+Lo que **deja** de valer un día va entre `::: hasta regla(72, 12)` y `:::`. Con `::: hasta 0` se lee solo mientras el servidor no contestó, por ejemplo sin conexión.
+
+**Lo que espera a la revisión general** se puede leer igual, pero avisa que todavía no rige. Si es la página entera, va arriba:
 
 - `rige: revision` si vale desde la fecha de `DOMINIOS_REVISION`, como los pactos o los géneros.
 - `rige: pelea` si vale desde las 72 horas siguientes, cuando se abre la pelea dentro de la facción, como salir al cruce.
 
-Hasta entonces el bot de Discord no lee esa página, y si le preguntan dice que hoy no está. Lo que no espera a esa fecha no lleva nada.
+Hasta entonces la página lleva arriba un cartel, «Todavía no rige», y el bot de Discord no la lee. El cartel no dice la fecha, y ninguna página tiene que decirla.
+
+Si es una parte de una página de siempre, se marca al principio del renglón. Hasta ese momento no se ve:
+
+```
+{rige revision} Con quien tenés un [pacto](pactos) es igual.
+
+{hasta pelea} Con tu facción no te peleás.
+
+- {rige revision} Un renglón de una lista, con lo que cuelga de él
+
+| Qué | Cuánto |
+| --- | --- |
+| {rige revision} Un renglón de una tabla | {regla(531, 0)} |
+
+### {rige pelea} Cómo detener un chasqui
+```
+
+`hasta` es lo contrario: se lee hasta que empieza. En el encabezado de una tabla, la marca vale para toda la tabla.
+
+Una prueba avisa si una página nombra algo de la revisión, o le pregunta a una de sus reglas, y no dice a qué espera. Las palabras y las reglas que mira están en `NEWS`, en `juego/tools/cartilla.mjs`: **una mecánica nueva de la revisión se suma ahí**. Lo que no espera a esa fecha no lleva nada.
 
 **Tampoco se adelanta la Crónica.** «De dónde sale» no nombra un hecho que es el título de un capítulo, ni su fecha: se cuenta en general. Hay una prueba que mira los títulos.
 

@@ -21,7 +21,7 @@ const opened = (env: Bindings, now: number) =>
   seasons(env, now)
     .map((all) => all.at(-1) as Realm)
     .filter((realm) => isOpen(realm, now));
-const book = (realms: Realm[]) => ({
+const book = (realms: Realm[], stage: ReturnType<typeof stageOf>) => ({
   groups: GROUPS,
   pages: PAGES,
   places: realms.map(({ haste, id, name, opens }) => ({
@@ -31,6 +31,7 @@ const book = (realms: Realm[]) => ({
     since: opens,
   })),
   rule,
+  stage,
 });
 
 /** /api/dominios/cartilla?mundo=uno&ver=hojas, for the game, or ver=hoja, with
@@ -54,7 +55,7 @@ export function leaflet({ searchParams }: URL, env: Bindings): Response {
   const realm = realms.find(({ id }) => id === searchParams.get("mundo"));
   const text =
     realm &&
-    news(book(realms), dayIn(realm, now), {
+    news(book(realms, stageOf(env, now)), dayIn(realm, now), {
       page: searchParams.get("pagina") ?? "",
       want,
     });
@@ -83,7 +84,7 @@ export function arrivedPage(pathname: string, env: Bindings): string | null {
   const realms = opened(env, now);
   return latePage(
     SHEET,
-    book(realms),
+    book(realms, stageOf(env, now)),
     realms.map((realm) => dayIn(realm, now)),
     id
   );

@@ -21,18 +21,18 @@ Lo que se escribe no comparte la vista del mapa: si viste algo, contalo.
 
 ### Cómo silenciar o denunciar a alguien
 
-1. Tocá uno de sus mensajes.
+1. Tocá uno de sus mensajes. {ir charla}
 2. Elegí **Silenciar** para no verlo más, o **Denunciar** para que lo mire el equipo.
 
 ### Cómo mandarle una idea o un error al equipo
 
-1. Tocá la lamparita de la charla.
+1. Tocá la lamparita de la charla. {ir charla}
 2. Elegí **Idea** o **Error** y contá qué pasó, en qué aparato y qué estabas haciendo.
 
 ### Cómo pasarle una página de la Cartilla a otro
 
 1. Abrí la página y tocá **Copiar enlace**.
-2. Pegá el enlace en la charla. Quien lo toca la abre sin salir del juego.
+2. Pegá el enlace en la charla. Quien lo toca la abre sin salir del juego. {ir charla}
 
 ## Números
 

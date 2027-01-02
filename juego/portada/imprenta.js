@@ -12,13 +12,22 @@ const quoted = (text) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll('"', "&quot;");
-const bookOf = ({ pages, places, rule }) =>
-  reader({ pages, rule, paces: places.map((w) => w.pace) });
+/** What waits for the revision goes along, hidden or with its sign: the page may
+ * be read when that has changed (lector.js). Nobody knows that the rules count
+ * until somebody says so. */
+const bookOf = ({ pages, places, rule, stage = "no" }) =>
+  reader({
+    both: true,
+    paces: places.map((w) => w.pace),
+    pages,
+    rule,
+    stage,
+  });
 
 /** One page of a book, or its cover if `id` is empty. */
 function leafOf(book, id, { groups, places }) {
   const page = id && book.page(id),
-    times = `<p class="tiempos">Los tiempos son los de <span data-mundo>${places[0].name}</span>.</p>`;
+    times = `<p class="tiempos">Los tiempos son los de <span data-mundo>${places[0].name}</span>.</p><p class="tiempos">La historia de esta temporada la cuenta la Crónica, adentro del juego. <a href="/login?cronica">Leer la Crónica</a></p>`;
   return page
     ? {
         path: `/cartilla/${id}`,
@@ -95,9 +104,18 @@ export function news(on, day, { page = "", want }) {
     ),
   });
   if (want === "buscar") return JSON.stringify(book.entries());
-  return page && !late.some(({ id }) => id === page)
-    ? null
-    : leafOf(book, page, on).body;
+  // The cover only says which pages, recipes and words there are.
+  const open = new Map(
+      begun(on.pages, () => false).map(({ id, recipes, words }) => [
+        id,
+        recipes.length + words.length,
+      ]),
+    ),
+    told = ({ id, recipes, words }) =>
+      open.get(id) === recipes.length + words.length;
+  return (page ? late.some(({ id }) => id === page) : !late.every(told))
+    ? leafOf(book, page, on).body
+    : null;
 }
 /** A page that had to wait, once it has begun in one of the worlds: nobody
  * wrote it when the site was built. `days` are the ones of each world. */

@@ -22,15 +22,15 @@ Comen de lo que les dejaste. Sin comida, vuelven.
 
 ## Números
 
-| Qué                            | Cuánto                                                                            |
-| ------------------------------ | --------------------------------------------------------------------------------- |
-| Cuesta                         | {regla(54, 1, madera)} de madera, más la comida                                   |
-| Soldados                       | De {regla(55, 1, 0)} a {regla(55, 1, 1)}                                          |
-| Comida que guarda              | Hasta {regla(55, 1, 3)}                                                           |
-| Ve                             | {regla(53, 1)} casilleros                                                         |
-| Lejos de tu pueblo             | Hasta {regla(55, 1, 4)}                                                           |
-| Cuántos podés tener por pueblo | Uno cada {fijo dos} niveles de comandancia: {regla(56, 1, 10)} en nivel {fijo 10} |
-| Vacío, queda en pie            | {codigo(servidor/mundo, RUIN) \| ms}                                              |
+| Qué                            | Cuánto                                                                                                   |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Cuesta                         | {regla(54, 1, madera)} de madera, más la comida                                                          |
+| Soldados                       | De {regla(55, 1, 0)} a {regla(55, 1, 1)}                                                                 |
+| Comida que guarda              | Hasta {regla(55, 1, 3)}                                                                                  |
+| Ve                             | {regla(53, 1)} casilleros                                                                                |
+| Lejos de tu pueblo             | Hasta {regla(55, 1, 4)}                                                                                  |
+| Cuántos podés tener por pueblo | Uno cada {10 / regla(56, 1, 10) \| letras} niveles de comandancia: {regla(56, 1, 10)} en nivel {fijo 10} |
+| Vacío, queda en pie            | {codigo(servidor/mundo, RUIN) \| ms}                                                                     |
 
 ::: tuyo
 Con tu comandancia podés tener {regla(56, 1, nivel(comandancia))}.

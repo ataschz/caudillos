@@ -1,13 +1,18 @@
 // The cover of the Cartilla, the same in the game and in its public pages: what
 // there is, in folds, so that on a phone it is read at a glance.
 import { safe } from "./game.js";
+import { badge, marked } from "./rige.js";
 
 const link = (id, text) =>
   `<a href="/cartilla/${id}" data-cartilla="${id}">${text}</a>`;
 const entry = (page) =>
-  `<li>${link(page.id, `<b>${page.titulo}</b><small>${page.resumen}</small>`)}</li>`;
+  `<li>${link(page.id, `<b>${page.titulo}</b><small>${page.resumen}</small>${badge(page.rige)}`)}</li>`;
 const fold = (name, inside, id) =>
   `<details class="tuck"${id ? ` id="${id}"` : ""}><summary>${name}</summary>${inside}</details>`;
+
+/** One that waits alone, in a page that counts, is not there until then. */
+const how = ({ id, mark, page, title }) =>
+  `<li${mark ? marked(...mark) : ""}>${link(`${page.id}#${id}`, `${safe(title)}${badge(page.rige)}`)}</li>`;
 
 /** What a search gives. */
 export const hits = (found) =>
@@ -29,19 +34,21 @@ export function cover(book, groups) {
         : fold(name, list, id);
     })
     .join("");
-  const how = groups
+  const steps = groups
     .map(([id, name]) => {
       const own = recipes.filter(({ page }) => page.grupo === id);
       return own.length
-        ? `<h3>${name}</h3><ul>${own.map((r) => `<li>${link(`${r.page.id}#${r.id}`, safe(r.title))}</li>`).join("")}</ul>`
+        ? `<h3>${name}</h3><ul>${own.map(how).join("")}</ul>`
         : "";
     })
     .join("");
   const glossary = words
     .map(
       (w) =>
-        `<dt>${safe(w.word)}</dt><dd>${w.html} ${link(w.page.id, "Ver más")}</dd>`,
+        `<dt>${safe(w.word)}</dt><dd>${w.html} ${link(w.page.id, "Ver más")}${badge(w.page.rige)}</dd>`,
     )
     .join("");
-  return `${themes}${fold("Cómo hago…", `<div class="recetas">${how}</div>`, "como")}${fold("Palabras", `<dl>${glossary}</dl>`, "palabras")}`;
+  return book.shown(
+    `${themes}${fold("Cómo hago…", `<div class="recetas">${steps}</div>`, "como")}${fold("Palabras", `<dl>${glossary}</dl>`, "palabras")}`,
+  );
 }

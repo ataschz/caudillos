@@ -3,10 +3,11 @@
 // are from each thing. It comes in its own file, the first time it is opened.
 import { Link, List, ChevronLeft } from "lucide";
 import { GROUPS, MORE, PAGES } from "virtual:cartilla";
-import { reader, search, together } from "./hojas.js";
+import { DOORS, reader, search, together } from "./hojas.js";
 import { cover, hits } from "./indice.js";
 import { safe } from "./game.js";
 import { pageIn } from "./cartilla.js";
+import { known } from "./rige.js";
 import "./cartilla.css";
 
 /** The pages that there are in a world today. What begins during the season is
@@ -25,6 +26,26 @@ export async function pagesIn(realm, more = MORE) {
   }
 }
 
+/** How far the revision got. The world being played already knows, by what it
+ * says of it, and otherwise the server is asked. Without an answer nothing of
+ * it counts: a sign too many is better than a rule that is not there. */
+export async function stageOf(revision, now = Date.now()) {
+  if (revision !== undefined)
+    return !revision ? "no" : revision.abre <= now ? "abierta" : "rige";
+  try {
+    const answer = await fetch("/api/dominios/cartilla?ver=rige", {
+        signal: AbortSignal.timeout(5000),
+      }),
+      { estado } = await answer.json();
+    return known(estado) ? estado : "no";
+  } catch {
+    return "no";
+  }
+}
+
+/** Where the history behind it all is told, up to where it got. */
+const CHRONICLE = `<p class="tiempos">La historia de esta temporada la cuenta la Crónica. <button type="button" class="ir" data-ir="cronica">${DOORS.cronica}</button></p>`;
+
 export function shelf({
   address,
   back,
@@ -37,16 +58,17 @@ export function shelf({
   read,
   rule,
   sheet,
+  stage,
   title,
   world,
 }) {
-  const book = reader({ pages, rule, paces: [pace], mine }),
+  const book = reader({ pages, rule, paces: [pace], mine, stage }),
     // The pages they came through, to go back one by one.
     trail = [];
   let entries,
     wanted = "";
   const dialog = () => document.querySelector("#dialog");
-  const times = `<p class="tiempos">Los tiempos son los de ${safe(world)}.${mine?.town ? ` Lo que tenés y lo que te falta es de ${safe(mine.town)}.` : ""}</p>`;
+  const times = `<p class="tiempos">Los tiempos son los de ${safe(world)}.${mine?.town ? ` Lo que tenés y lo que te falta es de ${safe(mine.town)}.` : ""}</p>${mine ? CHRONICLE : ""}`;
 
   function show(to) {
     const [id, part] = to.split("#"),
@@ -96,7 +118,7 @@ export function shelf({
       const some = wanted.trim();
       all.hidden = !!some;
       found.innerHTML = some
-        ? hits(search((entries ??= book.entries()), some))
+        ? book.shown(hits(search((entries ??= book.entries()), some)))
         : "";
     };
     box.oninput = look;
@@ -135,8 +157,10 @@ export function shelf({
         notice(link, 8000);
       }
     };
-    if (part)
-      document.getElementById(part)?.scrollIntoView({ block: "center" });
+    const spot = part && document.getElementById(part),
+      fold = spot?.closest("details");
+    if (fold) fold.open = true;
+    spot?.scrollIntoView({ block: "center" });
   }
   return { open };
 }
