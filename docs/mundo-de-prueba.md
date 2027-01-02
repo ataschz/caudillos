@@ -198,6 +198,19 @@ corre con el código de cualquier commit, `--revision` arranca la revisión con 
 `--solos` les quita los géneros de otras regiones y las obras mayores; la misma copia, los mismos caudillos y las mismas
 horas.
 
+Para las obras mayores, `--perfiles` reparte a esos caudillos en tres: economía empieza por
+el mercado, guerra por el cuartel y defensa por la zanja. Dice qué día empieza cada uno la
+primera, cuántos edificios completa, qué géneros esperó y cuánto oro juntó. `--abasto` supone
+que siempre hay quien venda lo que falta, para saber el máximo posible, y `--sin-mayores` es
+la misma temporada sin ellas, para restar.
+
+```sh
+node simulacion/dedicado.mjs --revision --perfiles --parte 4 --nombre perfiles
+node simulacion/dedicado.mjs --revision --perfiles --parte 4 --abasto --nombre abasto
+node simulacion/dedicado.mjs --revision --perfiles --parte 4 --sin-mayores --nombre sin
+node simulacion/dedicado.mjs --ver perfiles,abasto,sin
+```
+
 ## El ensayo del día del cambio
 
 ```sh
@@ -211,6 +224,10 @@ termina con error.
 
 Un ❌ no siempre es una falla: si la revisión cambia algo a propósito, hay que mirarlo
 y anotarlo.
+
+Con `--sin-fecha` la revisión todavía no tiene día: la parte nueva tiene que estar apagada.
+Prueba a hacer una obra mayor, secar tasajo, vender en una metrópoli, ofrecer géneros y
+pactar, y marca con ❌ lo que igual se puede.
 
 Con `--horas 76` pasan también los tres días de preparación: después de eso la facción ya
 no protege.
@@ -240,14 +257,14 @@ gobernaban una metrópoli.
 
 ```sh
 node simulacion/conjunto.mjs
-node simulacion/conjunto.mjs --solo generos,cambio,filas
+node simulacion/conjunto.mjs --solo generos,fecha,cambio,filas
 ```
 
 Corre, de a una, todas las mediciones de la revisión contra lo que está publicado: los
-géneros, el ensayo con 76 horas, las filas, la lealtad a cuatro semanas con el ritmo real y la
+géneros, el ensayo sin fecha y con 76 horas, las filas, la lealtad a cuatro semanas con el ritmo real y la
 temporada de los dedicados con el código de hoy, con la revisión y con la revisión sin comprar
-géneros ni hacer obras mayores. Tarda unas dos horas y deja todo en `conjunto.md`, en la carpeta de los resultados.
-Las tres primeras tardan pocos minutos.
+géneros ni hacer obras mayores. Las obras mayores van aparte, por perfil. Tarda unas tres horas y deja todo en `conjunto.md`, en la carpeta de los resultados.
+Las cuatro primeras tardan pocos minutos.
 
 ## Abrirlo en el navegador
 

@@ -3,7 +3,7 @@
 // and leaves what it says in a file of the results.
 //
 //   node simulacion/conjunto.mjs
-//   node simulacion/conjunto.mjs --solo generos,cambio,filas
+//   node simulacion/conjunto.mjs --solo generos,fecha,cambio,filas
 //
 // --antes R   the code to compare with (origin/main)
 // --copia F   another copy
@@ -24,6 +24,9 @@ const before = value("antes", "origin/main"),
 /** Each part, with the tools that it runs. What the last one says is kept. */
 const PARTS = {
   generos: [["generos", "--antes", before, ...copy]],
+  fecha: [
+    ["cambio", "--antes", before, "--sin-fecha", "--horas", "4", ...copy],
+  ],
   cambio: [["cambio", "--antes", before, "--horas", "76", ...copy]],
   filas: [["filas", "--antes", before, ...copy]],
   lealtad: [
@@ -53,6 +56,25 @@ const PARTS = {
       `${name}-${what}`,
     ]),
     ["dedicado", "--ver", `${name}-hoy,${name}-revision,${name}-solos`],
+  ],
+  mayores: [
+    ...[["con"], ["abasto", "--abasto"], ["sin", "--sin-mayores"]].map(
+      ([what, ...more]) => [
+        "dedicado",
+        "--antes",
+        before,
+        ...copy,
+        ..."--revision --perfiles --parte 4 --cuantos 6".split(" "),
+        ...more,
+        "--nombre",
+        `${name}-mayores-${what}`,
+      ],
+    ),
+    [
+      "dedicado",
+      "--ver",
+      ["con", "abasto", "sin"].map((w) => `${name}-mayores-${w}`).join(),
+    ],
   ],
 };
 const only = value("solo", Object.keys(PARTS).join()).split(",");
