@@ -4,6 +4,7 @@ import { bale, COCA, JERKY, noWares, TOBACCO } from "../../reglas/generos.js";
 import {
   besiege,
   HOUR,
+  march,
   nearly,
   open,
   RICH,
@@ -150,4 +151,42 @@ test("What a camp took is worth there what it is to any town", async (t) => {
   // Nobody chews coca on the plains.
   assert.equal(await vices(bale(COCA, 500)), 0);
   assert.equal(await vices(bale(TOBACCO, 1)), 1);
+});
+
+test("Whoever goes for a circle turns back without enough to eat", async (t) => {
+  const { ask, camp, edit, until } = await open(t, {
+    rows: [
+      town(1, 0, [200, 0, 0, 0], RICH),
+      town(2, 1, [30, 0, 0, 0], RICH),
+      town(5, 2, [200, 0, 0, 0], RICH),
+    ],
+  });
+  await camp(0, besiege(2, [180, 0, 0]), nearly(2, 90));
+  const sent = await ask(2, {
+    ...march(2, [150, 0, 0]),
+    demas: true,
+    sitio: { hace: "romper" },
+    town: 5,
+  });
+  const [{ viveres }] = sent.marches;
+  assert.ok(viveres.food > 0);
+  // The way gets longer, and somebody took what they had.
+  const now = Date.now();
+  await edit(
+    [
+      "UPDATE march SET depart=?, arrive=?, trip=json_set(trip,'$.food',5,'$.word',json(?))",
+      [
+        now,
+        now + 30_000,
+        JSON.stringify({ at: now + 1000, x: besiege(2).x, y: besiege(2).y }),
+      ],
+    ],
+    nearly(2, 90)
+  );
+  const back = await until(2, (s) =>
+    s.reports.some((r) => r.kind === "sinviveres")
+  );
+  assert.ok(back.marches.every((m) => m.kind === "vuelta"));
+  // Nobody fought, and the siege goes on.
+  assert.equal(mine(await ask(0)).troops[0], 180);
 });

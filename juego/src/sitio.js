@@ -6,7 +6,9 @@ import { ask, bookLink, points } from "./ayuda.js";
 import { safe as plain } from "./game.js";
 import { isMetropolis } from "../../reglas/metropolis.js";
 import { herdOf } from "./establo.js";
-import { DRIED, appetite, outfit, salted } from "./provisiones.js";
+import { FIRST_WARE } from "./generos.js";
+import { DRIED, FILLING, appetite, outfit, salted } from "./provisiones.js";
+import { JERKY } from "../../reglas/generos.js";
 
 const FOOD = 0,
   CANNONS = 4;
@@ -421,9 +423,23 @@ export function sieges(on) {
     s.consigna
       ? `<section><h3>Cuando no estás</h3><p>Tu guarnición:</p>${either("sally", s.consigna.sally, "Aguanta adentro", "Sale si son menos", s.town)}<p>La tropa tuya que vuelve y encuentra el cerco:</p>${either("aside", s.consigna.aside, "Pelea para entrar", "Va a otro pueblo", s.town)}</section>`
       : "";
+  /** Once a battle has begun nobody else gets into it. */
+  const busy = (s) =>
+    s.peleando
+      ? '<p class="why">Están peleando.</p>'
+      : s.rencilla
+        ? `<p class="why">${s.propio ? "Los de afuera están por pelear entre ellos. Todavía podés salir." : "Están por pelear entre los que sitian."}</p>`
+        : "";
+  /** What there is to eat in a town, the dried meat too. */
+  function pantry(t) {
+    const food = Math.floor(on.has(t, FOOD)),
+      dried = Math.floor(on.has(t, FIRST_WARE + JERKY) || 0),
+      fills = on.rule(639, FILLING);
+    return `<div class="step"><span>Comida adentro<small>${dried ? `${fmt(food)} de alimento y ${fmt(dried)} de tasajo, que alimenta como ${fmt(dried * fills)}` : "Alimento. El tasajo también cuenta"}</small></span><b>${fmt(food + dried * fills)}</b></div>`;
+  }
   function inside(s) {
     const t = on.state.towns.find((o) => o.id === s.town);
-    return `${s.peleando ? '<p class="why">Están peleando.</p>' : ""}<section><h3>Afuera</h3>${s.camps.map((c) => tent(c, s)).join("")}</section>
+    return `${t && s.etapa === "cerco" ? pantry(t) : ""}${busy(s)}<section><h3>Afuera</h3>${s.camps.map((c) => tent(c, s)).join("")}</section>
       <section><h3>Qué podés hacer</h3><div class="doings">${s.peleando ? "" : goOut(s, t)}${s.etapa === "cerco" ? plea(s) : ""}</div></section>${absence(s)}`;
   }
 
@@ -458,7 +474,7 @@ export function sieges(on) {
     });
   }
   function storm(mine, s) {
-    if (s.etapa !== "cerco" || s.peleando) return "";
+    if (s.etapa !== "cerco" || busy(s)) return "";
     if (s.asalto)
       return '<p class="why">Ya hay un asalto en marcha: esperá a que se decida.</p>';
     const riders =
@@ -479,7 +495,7 @@ export function sieges(on) {
   };
   /** Somebody else who is out there with me. */
   function fellow(c, s) {
-    if (c.mio || c.afuera || s.peleando) return "";
+    if (c.mio || c.afuera || busy(s)) return "";
     const fight =
       on.draft.tienda === `pelear${c.id}`
         ? `<div class="recall"><p>${c.espera ? "" : "Si tenían un pacto, se rompe. "}Mientras pelean, el cerco queda abierto.</p>${button("pelear", "Sí, pelear", { contra: c.id, kind: "go" })}${button("ver", "Mejor no")}</div>`
@@ -492,7 +508,7 @@ export function sieges(on) {
     const others = s.camps.filter((c) => c !== mine);
     return `<section><h3>Tu campamento</h3>${on.party(mine.troops)}${mine.espera ? `<p class="why">Esperan a que los que llegaron antes acepten un pacto. Quedan ${clockTag(mine.espera)}</p>` : ""}${provisions(mine)}${weary(mine)}${mine.loot && sum(mine.loot) ? `<p>Capturaron:</p>${on.loot(mine.loot)}` : ""}</section>
       ${s.etapa === "cerco" && s.dueno && !mine.espera ? `<section><h3>Negociar</h3>${talks(mine, s)}</section>` : ""}
-      <section><h3>Qué podés hacer</h3><div class="doings">${mine.espera ? "" : storm(mine, s)}${feed(mine, s)}${s.peleando ? '<p class="why">Están peleando.</p>' : quit(mine, s)}</div></section>
+      <section><h3>Qué podés hacer</h3><div class="doings">${mine.espera ? "" : storm(mine, s)}${feed(mine, s)}${busy(s) || quit(mine, s)}</div></section>
       ${others.length ? `<section><h3>También están</h3>${others.map((c) => tent(c, s) + fellow(c, s)).join("")}</section>` : ""}
       ${mine.espera ? "" : price(s, mine)}`;
   }
@@ -508,7 +524,7 @@ export function sieges(on) {
         ],
         [
           "Cerrado",
-          `No entra ni sale nada y la lealtad baja ${told(3).toLocaleString("es-AR")} por hora. Sin comida adentro, ${times(told(8))} más rápido.`,
+          `No entra ni sale nada y la lealtad baja ${told(3).toLocaleString("es-AR")} por hora. Sin alimento ni tasajo adentro, ${times(told(8))} más rápido.`,
         ],
         [
           "Abierto",
@@ -615,11 +631,11 @@ export function sieges(on) {
     if (!now?.town || towns.filter((o) => !o.city).length < 2) return "";
     if (now.town === t.id)
       return `<section><h3>Capital${bookLink("capital")}</h3><p>${safe(t.name)} es tu capital y rinde entera. Tus otros pueblos rinden menos.</p></section>`;
-    if (t.city) return "";
+    // Nobody moves it until there are sieges.
+    if (t.city || !open()) return "";
     const old = towns.find((o) => o.id === now.town),
-      stop = !open()
-        ? `Se puede mudar desde que se abren los sitios. Falta ${clockTag(on.state.revision?.abre)}`
-        : now.desde > on.now()
+      stop =
+        now.desde > on.now()
           ? `Podés volver a mudarla en ${clockTag(now.desde)}`
           : hero.home !== t.id
             ? "Para mudarla, tu caudillo tiene que estar acá."
@@ -856,7 +872,7 @@ export function sieges(on) {
     atrapado: () => "Leyeron lo que llevaba. Podés mandar otro.",
     auxilio: ({ parte }) =>
       parte
-        ? `Afuera hay ${people(parte.afuera)} y el cerco está ${parte.cerrado ? "cerrado" : "abierto"}. Le quedan ${fmt(parte.lealtad)} de lealtad y ${fmt(parte.comida)} de alimento. Podés mandarle tropa o atacar el cerco.`
+        ? `Afuera hay ${people(parte.afuera)} y el cerco está ${parte.cerrado ? "cerrado" : "abierto"}. Le quedan ${fmt(parte.lealtad)} de lealtad y ${fmt(parte.comida)} de comida, contando el tasajo. Podés mandarle tropa o atacar el cerco.`
         : "",
     bond: ({ reason }) =>
       `${{ apartado: "Su dueño no puede jugar por unos días", paz: "La guerra terminó" }[reason] ?? "Ya no pueden atacar a su dueño"}. Vuelven a casa.`,
@@ -877,7 +893,7 @@ export function sieges(on) {
     hambre: () =>
       `Se va el ${percent(on.rule(559))} por hora. Mandales comida o levantá el sitio.`,
     interceptado: ({ parte, user, what }) =>
-      `${{ denuncia: "Le avisaba que terminaba un pacto a", propuesta: "Le proponía un pacto a" }[what] ?? "Iba a pedirle ayuda a"} ${safe(user)}.${parte ? ` Dice que les quedan ${fmt(parte.lealtad)} de lealtad y ${fmt(parte.comida)} de alimento.` : ""}`,
+      `${{ denuncia: "Le avisaba que terminaba un pacto a", propuesta: "Le proponía un pacto a" }[what] ?? "Iba a pedirle ayuda a"} ${safe(user)}.${parte ? ` Dice que les quedan ${fmt(parte.lealtad)} de lealtad y ${fmt(parte.comida)} de comida.` : ""}`,
     intimacion: (r) =>
       `Pide ${deal(r, true)}Podés aceptar, rechazar o contestar con otra oferta.`,
     lealtad: (r) =>

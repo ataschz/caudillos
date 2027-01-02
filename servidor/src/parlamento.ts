@@ -862,12 +862,14 @@ export class Parley {
       // Only its caudillo knows the number. The others know how it looks.
       lealtad: isOwner ? value : undefined,
       obsequio: camping && conquest.gift(town, player),
-      peleando: waiting.feud || fights.isOn(town.id),
+      peleando: fights.isOn(town.id),
       // When another chasqui can try to get through.
       pide: isOwner && closed && quiet > now ? quiet : undefined,
       place: town.name,
       propio: isOwner,
       reparto: shared,
+      // Those outside are about to fight each other.
+      rencilla: waiting.feud || undefined,
       salen: waiting.relief.length > 0 || undefined,
       tono: rule(505, value),
       town: town.id,

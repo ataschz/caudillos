@@ -602,7 +602,7 @@ test("La capital se muda con el caudillo ahí y con una confirmación", () => {
   });
   // The server does not let anybody do it before there are sieges.
   const early = board({ capital, hero: { home: 2 }, open: false });
-  assert.match(early.capital(town(2)), /disabled.*desde que se abren/s);
+  assert.equal(early.capital(town(2)), "");
   // Nobody with a single town has to think about it.
   assert.equal(board({ capital, towns: [town(1)] }).capital(town(1)), "");
 });
