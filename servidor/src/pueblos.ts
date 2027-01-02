@@ -101,6 +101,9 @@ export interface Watcher extends Place {
 }
 /** What the nations need from the world. */
 export interface Host {
+  /** Before somebody is respected more or less. The town where they live feels
+   * it. */
+  famed?: (owner: string, now: number) => void;
   haste: number;
   /** Before somebody is thought of in another way. What went by until then went
    * by with their old name. */

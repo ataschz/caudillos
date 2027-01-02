@@ -920,24 +920,26 @@ export class Commerce<T extends Market> {
   }
 
   /** Empty carts go for what a house has made, once or every few hours. */
+  /** It tells whether anything changed. */
   fetch(owner: string, town: T, order: Order, pass: string, now: number) {
     this.inTime(now);
     const house = this.mine(owner, order, now);
+    const free = this.world.carts(town);
     const { every } = order;
     if (every !== undefined) {
       if (every !== 0 && !EVERY.some((n) => n === every)) {
         this.world.refuse("Elegí cada cuánto ir.");
       }
+      const same = every === house.every && (!every || house.town === town.id);
       const next = every ? now : 0;
       Object.assign(house, { every, next, pass, town: town.id, why: "" });
       this.save(house);
       if (every) {
         this.load(house, now);
       }
-      return;
+      return !same || this.world.carts(town) < free;
     }
     const has = this.expected(house, town, now);
-    const free = this.world.carts(town);
     if (has < rule(171)) {
       this.world.refuse(`Esperá a que junte por lo menos ${rule(171)}.`);
     }
@@ -953,6 +955,7 @@ export class Commerce<T extends Market> {
       { pass },
       now
     );
+    return true;
   }
 
   /** Whoever opened it leaves. Nobody gives them back what it cost. */

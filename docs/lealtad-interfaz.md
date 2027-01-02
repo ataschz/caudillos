@@ -1,6 +1,6 @@
 # La lealtad, para quien programa otra pieza
 
-Qué es y cuánto vale cada cosa está en [lealtad.md](lealtad.md). Las cuentas están en `reglas/lealtad.blood` (reglas 500 a 509) y lo que recuerda el servidor, en `servidor/src/lealtad.ts`.
+Qué es y cuánto vale cada cosa está en [lealtad.md](lealtad.md). Las cuentas están en `reglas/lealtad.blood` (reglas 500 a 510) y lo que recuerda el servidor, en `servidor/src/lealtad.ts`.
 
 ## Dónde se guarda
 
@@ -51,7 +51,7 @@ Que la lealtad llegue a 0 no avisa a nadie: la hora se saca de `value` y `grip`,
 
 1. En `reglas/lealtad.blood`: un número nuevo en `cause(k, v, w)` y `CAUSES` con uno más. Las causas que dependen de la hora (las que cambian solas) van además en `ponder`. Con más de 15 causas hay que correr las salidas: `REASONS` empieza en 157 y `LIFE` es 172, también en `motor.ts` y en `juego/src/poblacion.js`.
 2. En `servidor/src/lealtad.ts`: su nombre en `CAUSE` y, si dura hasta que alguien haga algo, una fila en `lasting` y su dato en `Lasting`.
-3. En `mundo.ts`, `causes()`: de dónde sale ese dato.
+3. En `mundo.ts`, `causes()`: de dónde sale ese dato. Antes de que cambie, `this.catchUp(id, now)` pone al día el pueblo; si no, el cambio se aplica también a las horas que ya pasaron. Si cambia solo, a una hora que nadie vigila, va además en `unchanged()`.
 4. En `juego/src/lealtad.js`: cómo se llama y qué puede hacer el jugador.
 
 **Vicios:** la causa 11 ya existe y vale 5 por cada uno, hasta 3. `vicesOf(town)` en `lealtad.ts` hoy devuelve 0: la función que los cuente va en `causes()`, en `vices:`.
@@ -64,11 +64,15 @@ Que la lealtad llegue a 0 no avisa a nadie: la hora se saca de `value` y `grip`,
 | `tempo`                            | El ritmo del mundo, que piden las funciones de arriba.                                                  |
 | `causes`, `place`, `heart`         | Lo que mueve la lealtad de un pueblo y no cambia solo; qué número de pueblo es; lo que leen las reglas. |
 | `grow`                             | La calcula y la deja en `town.mood.value`.                                                              |
-| `lookAfter`, llamada en `obey`     | Cada orden aceptada atiende el pueblo. Las que no cuentan están en `cares`.                             |
+| `unchanged`, llamada en `grow`     | Parte la cuenta cuando se termina la capilla o baja el respeto.                                         |
+| `storeHero`, `famed`               | Ponen al día el pueblo donde vive el caudillo antes de que se mude o cambie su respeto.                 |
+| `lookAfter`, llamada en `obey`     | Atiende el pueblo que pasó por `mine()`, si la orden cambió algo.                                       |
 | `train`                            | La leva de muchachos.                                                                                   |
 | `summon`                           | Cuántos vecinos salen con las lanzas (regla 502).                                                       |
-| `afterDefence`                     | Defensa ganada o saqueo.                                                                                |
+| `takeIn`                           | Defensa ganada, si el ataque fue serio (regla 510), o saqueo.                                           |
 | `abandon`                          | Pone al día los otros pueblos, que dejan de contar uno.                                                 |
+
+**Una orden nueva de un pueblo** lo atiende sola si usa `mine()` en `obey`. Si puede salir bien y dejar todo igual, que devuelva si cambió algo y va en `isDone`. Las que nunca cuentan están en `cares`.
 
 Quien le cambie el dueño a un pueblo tiene que poner al día **antes** todos los pueblos de los dos caudillos (`this.renamed(id, now)`), porque cambia cuántos tiene cada uno.
 
@@ -76,4 +80,4 @@ Y después del cambio, `this.holdings.clear()`: el servidor recuerda qué pueblo
 
 ## Las ciudades históricas
 
-Hoy no cuentan: `grow` las saltea con `|| town.city`. Para sumarlas alcanza con sacar eso ahí, en `takeHeart`, en `lookAfter` y en `afterDefence`. Su base de 80 ya sale de `seatOf(town.city)`.
+Hoy no cuentan: `grow` las saltea con `|| town.city`. Para sumarlas alcanza con sacar eso ahí, en `unchanged`, en `takeHeart`, en `lookAfter` y en `takeIn`. Su base de 80 ya sale de `seatOf(town.city)`.

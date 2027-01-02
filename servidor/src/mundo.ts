@@ -128,6 +128,7 @@ import { SMITHY, Smithy, type Toll } from "./herreria";
 import { Church, FAITHFUL, type Mission } from "./iglesia";
 import {
   attacked,
+  CAUSE,
   type Cause,
   cares,
   type Loyalty,
@@ -137,7 +138,9 @@ import {
   type Pace,
   reasons,
   seatOf,
+  serious,
   slotsOf,
+  steady,
   vicesOf,
 } from "./lealtad";
 import { crowded, muster } from "./limite";
@@ -1331,6 +1334,7 @@ export class Mundo {
     this.omens = [...(env.DOMINIOS_SUERTE ?? "")].map(Number).filter(Boolean);
     this.sql.exec(SCHEMA);
     const host: Host = {
+      famed: (owner, now) => this.catchUp(this.player(owner)?.home ?? 0, now),
       haste: this.haste,
       rows: (query, ...values) => this.rows(query, ...values),
       write: (query, ...values) => {
@@ -1664,7 +1668,14 @@ export class Mundo {
     }
   }
 
-  private storeHero({ healed, home, id, shield }: Player) {
+  private storeHero({ healed, home, id, shield }: Player, now: number) {
+    const before = this.player(id)?.home ?? 0;
+    if (before !== home) {
+      // Neither the town they leave nor the one they get to had them until now
+      // as it will from now on.
+      this.catchUp(before, now);
+      this.catchUp(home, now);
+    }
     this.sql.exec(
       "UPDATE player SET home=?, healed=?, shield=? WHERE id=?",
       home,
@@ -2469,9 +2480,30 @@ export class Mundo {
       chapel: draw[1] > 0,
       drought: this.droughts.parches(town),
       friends: sum(this.lent.in(town.id).map((g) => sum(g.troops))),
-      leader: home === town.id ? this.renown.view(id, at).value : undefined,
+      leader: home === town.id ? this.renown.value(id, at) : undefined,
       nth: this.place(town),
       vices: vicesOf(town),
+    });
+  }
+
+  /** Until when a town goes on with the same causes, no later than a moment. A
+   * chapel is finished and the respect of its caudillo fades with nobody there
+   * to see it, and neither counts for the hours before. */
+  private unchanged(town: Town, { home, id }: Player, at: number) {
+    const isHome = home === town.id;
+    if (
+      this.heartless ||
+      town.city ||
+      !(isHome || this.church.chapel(town.id))
+    ) {
+      return at;
+    }
+    return steady(Math.min(town.at + 1, at), at, (when) => {
+      const chapel = Number(this.church.helps(town.id, when));
+      const esteem = isHome
+        ? rule(500, CAUSE.leader, this.renown.value(id, when))
+        : 0;
+      return `${chapel} ${esteem}`;
     });
   }
 
@@ -2498,19 +2530,10 @@ export class Mundo {
     return slotsOf(town.mood, causes, at, this.tempo, seatOf(town.city));
   }
 
-  /** Somebody gave an order, and looked after the town where it was given. */
-  private lookAfter(
-    owner: string,
-    { op, town: where }: Record<string, unknown>,
-    now: number
-  ) {
-    if (!cares(op)) {
-      return;
-    }
-    // The neighbours only bring their affairs to the first one.
-    const id = op === "cabildo" ? this.seat(this.townsOf(owner))?.id : where;
-    const town = natural(id, 1e9) ? this.town(id) : undefined;
-    if (town && town.owner === owner && !town.city) {
+  /** Somebody did something in a town of theirs, and looked after it. */
+  private lookAfter(id: number, now: number) {
+    const town = this.town(id);
+    if (town && !town.city) {
       // Until now it was forgotten for as long as it was.
       this.settle(town, now);
       town.mood = { ...town.mood, tended: now };
@@ -2523,7 +2546,12 @@ export class Mundo {
   private grow(town: Town, at: number): Growth {
     const player = this.player(town.owner);
     // Split where the slope changes, even when nobody visited.
-    const end = player ? nextFloor(town, this.haste, this.legacyMines) : at;
+    const end = player
+      ? Math.min(
+          nextFloor(town, this.haste, this.legacyMines),
+          this.unchanged(town, player, at)
+        )
+      : at;
     if (end < at) {
       const before = this.grow(town, end);
       const after = this.grow(town, at);
@@ -2748,6 +2776,14 @@ export class Mundo {
     const town = this.town(id);
     if (town) {
       this.settle(town, at);
+    }
+  }
+
+  /** Before something changes that moves the loyalty of a town. */
+  private catchUp(id: number, now: number) {
+    const town = id ? this.town(id) : undefined;
+    if (town && town.at < now) {
+      this.settle(town, now);
     }
   }
 
@@ -3150,6 +3186,7 @@ export class Mundo {
     }
   }
 
+  /** It tells whether anything changed, as the other orders that may not. */
   private pauseMine(town: Town, order: Record<string, unknown>) {
     const { what, paused } = order;
     if (
@@ -3158,9 +3195,10 @@ export class Mundo {
     ) {
       return refuse("Elegí una mina o cantera construida.");
     }
-    const [wear, told] = town.dug[what] ?? [0, 0];
+    const [wear, told, was = false] = town.dug[what] ?? [0, 0];
     town.dug[what] = [wear, told, paused];
     this.store(town);
+    return was !== paused;
   }
 
   private obey(
@@ -3171,11 +3209,18 @@ export class Mundo {
   ) {
     const { id } = seat;
     const player = this.player(id) ?? refuse("No encontramos a tu caudillo.");
+    // The town where something is done. What the page says in an order that is
+    // not about any of them does not count.
+    let where = 0;
+    // An order can be fine and leave everything as it was.
+    let isDone = true;
     const mine = () => {
       const town = natural(order.town, 1e9) ? this.town(order.town) : undefined;
-      return town && town.owner === id
-        ? this.settle(town, now)
-        : refuse("Ese asentamiento no es tuyo.");
+      if (town?.owner !== id) {
+        return refuse("Ese asentamiento no es tuyo.");
+      }
+      where = town.id;
+      return this.settle(town, now);
     };
     switch (order.op) {
       case "estado":
@@ -3187,7 +3232,7 @@ export class Mundo {
         this.firstTown(player, order, now, host);
         break;
       case "pausarmina":
-        this.pauseMine(mine(), order);
+        isDone = this.pauseMine(mine(), order);
         break;
       case "construir":
         this.build(mine(), order, now);
@@ -3199,7 +3244,7 @@ export class Mundo {
         this.stopWork(mine(), order.obra, now);
         break;
       case "negocio":
-        this.keepShop(mine(), order);
+        isDone = this.keepShop(mine(), order);
         break;
       case "entrenar":
         this.train(player, mine(), order, now);
@@ -3212,10 +3257,10 @@ export class Mundo {
         break;
       case "criar":
       case "faenar":
-        this.breed(mine(), order);
+        isDone = this.breed(mine(), order);
         break;
       case "conchabar":
-        this.employ(mine(), order);
+        isDone = this.employ(mine(), order);
         break;
       case "marchar":
         this.sendOff(player, mine(), order, now);
@@ -3245,7 +3290,13 @@ export class Mundo {
         this.commerce.open(id, mine(), order, now);
         break;
       case "acopiar":
-        this.commerce.fetch(id, mine(), order, readPass(order.paso), now);
+        isDone = this.commerce.fetch(
+          id,
+          mine(),
+          order,
+          readPass(order.paso),
+          now
+        );
         break;
       case "cerrarcasa":
         this.commerce.leave(id, order, now);
@@ -3326,7 +3377,8 @@ export class Mundo {
         this.worship(player, mine(), order, now);
         break;
       case "cabildo":
-        this.resolve(player, order, now);
+        // The neighbours only bring their affairs to the first one.
+        where = this.resolve(player, order, now);
         break;
       case "partida":
         this.lead(player, order, now);
@@ -3365,7 +3417,7 @@ export class Mundo {
         this.dispatchCrew(player, mine(), order, now);
         break;
       case "abastecer":
-        this.provision(player, mine(), order, now);
+        isDone = this.provision(player, mine(), order, now);
         break;
       case "reglas":
         this.decree(player, order, now);
@@ -3388,7 +3440,9 @@ export class Mundo {
     if (order.op !== "estado" && order.op !== "leer") {
       const { kind, op } = order;
       deed(this.sql, id, String(op === "marchar" ? kind : op), now);
-      this.lookAfter(id, order, now);
+      if (where && isDone && cares(op)) {
+        this.lookAfter(where, now);
+      }
     }
     this.see(seat, now, order.en);
     this.notice(id, now);
@@ -3570,12 +3624,15 @@ export class Mundo {
     const [x, y] = this.firstPlace(player, order, now, host);
     const { id } = this.found(player.id, name, x, y, { first: true, now });
     this.report(player.id, now, { kind: "llegada", place: name, troops: BAND });
-    this.storeHero({
-      ...player,
-      healed: 0,
-      home: id,
-      shield: now + Math.round(SHIELD / this.haste),
-    });
+    this.storeHero(
+      {
+        ...player,
+        healed: 0,
+        home: id,
+        shield: now + Math.round(SHIELD / this.haste),
+      },
+      now
+    );
   }
 
   /** Next to their friend, close to their faction or in the province that they
@@ -3774,6 +3831,7 @@ export class Mundo {
       JSON.stringify(folk),
       now + Math.round((novice() * HOUR) / this.haste)
     );
+    this.holdings.delete(owner);
     this.picture = undefined;
     this.choices.clear(x, y);
     return { id, land };
@@ -4063,6 +4121,7 @@ export class Mundo {
     }
     const place = STALLS[stall];
     const trade = tradeAt(town.shops, place);
+    const before = town.shops[stall];
     if (que === "abrir" || que === "cerrar") {
       town.shops[stall] = que === "abrir" ? trade : -trade;
     } else if (que === "dejar") {
@@ -4078,6 +4137,7 @@ export class Mundo {
       return outdated();
     }
     this.store(town);
+    return que === "dejar" || town.shops[stall] !== (before ?? 0);
   }
 
   /** Settlements a caudillo may hold, cities aside. */
@@ -4361,7 +4421,8 @@ export class Mundo {
     );
   }
 
-  /** An answer to the neighbours. Nothing of it can be taken back. */
+  /** An answer to the neighbours. Nothing of it can be taken back. It tells the
+   * town where it was. */
   private resolve(player: Player, order: Record<string, unknown>, now: number) {
     const town = this.seat(this.townsOf(player.id));
     if (!town) {
@@ -4404,6 +4465,7 @@ export class Mundo {
       this.renown.earn(player.id, "alms", now, favour.fame);
     }
     this.note("cabildo", now);
+    return town.id;
   }
 
   /** The work that takes the longest ends before, and those waiting for it. */
@@ -4455,14 +4517,17 @@ export class Mundo {
         return refuse("No tenés tantos animales.");
       }
       this.stow(town, add(only(0, meat), only(HIDES, meat)));
-      return;
+      return true;
     }
     if (!town.levels[STABLE]) {
       refuse("Para criar hace falta un Establo.");
     }
-    town.herd.plan =
+    const plan =
       readPlan(order.plan) ?? refuse("Elegí para qué son las crías.");
+    const before = town.herd.plan;
+    town.herd.plan = plan;
     this.store(town);
+    return plan.some((part, n) => part !== before[n]);
   }
 
   /** How many hands are wanted for one of the goods. */
@@ -4481,8 +4546,10 @@ export class Mundo {
           : "Primero hace falta una obra que lo produzca."
       );
     }
+    const before = town.hands[good];
     town.hands[good] = count;
     this.store(town);
+    return count !== before;
   }
 
   /** Seconds per cell of an army, some of whom may ride horses of the herd. It
@@ -7221,18 +7288,21 @@ export class Mundo {
     if (!natural(food, rule(55, post.kind, 3))) {
       return refuse(`Entran hasta ${rule(55, post.kind, 3)} de alimento.`);
     }
+    const before = [post.refill, post.town];
     if (typeof order.repetir === "boolean") {
       post.refill = order.repetir ? food : 0;
       post.town = town.id;
       this.storePost(post);
     }
-    if (order.ya !== false) {
+    const sends = order.ya !== false;
+    if (sends) {
       if (!food) {
         refuse("Elegí cuánto mandar.");
       }
       this.haul(town, food);
       this.supply(player, town, post, food, now);
     }
+    return sends || post.refill !== before[0] || post.town !== before[1];
   }
 
   private stock(post: Post, food: number, now: number) {
@@ -7934,7 +8004,7 @@ export class Mundo {
     this.untrack(march.id, now);
     const player = this.player(march.owner);
     if (player && player.shield > now) {
-      this.storeHero({ ...player, shield: now });
+      this.storeHero({ ...player, shield: now }, now);
     }
     const { pass } = trip;
     const there = { ...this.unpack(march, now), x: post.x, y: post.y };
@@ -8168,7 +8238,7 @@ export class Mundo {
     this.store(town);
     if (hero) {
       const { shield } = this.player(player.id) ?? player;
-      this.storeHero({ ...player, home: 0, shield });
+      this.storeHero({ ...player, home: 0, shield }, now);
     }
     if (party) {
       this.renown.leave(player.id);
@@ -8443,7 +8513,7 @@ export class Mundo {
       return;
     }
     if (player.shield > now) {
-      this.storeHero({ ...player, shield: now });
+      this.storeHero({ ...player, shield: now }, now);
     }
   }
 
@@ -9529,7 +9599,7 @@ export class Mundo {
       this.unloadArmy(town, march.trip);
     }
     if (march.hero) {
-      this.storeHero({ ...player, home: town.id });
+      this.storeHero({ ...player, home: town.id }, now);
     }
     if (
       (march.kind === "comercio" && !march.trip.auto) ||
@@ -9560,6 +9630,8 @@ export class Mundo {
       !this.crowded(march.x, march.y)
     ) {
       const { camp } = march.trip;
+      // Those that set out later are one place further down from now on.
+      this.renamed(player.id, now);
       const { id, land } = this.found(player.id, march.name, march.x, march.y, {
         // Those who are still getting used to wages, everywhere.
         calm: camp
@@ -10612,9 +10684,7 @@ export class Mundo {
       town.res = town.res.map((v, r) => v - taken[r]) as Goods;
       this.commerce.sacked(battle.owner, town, now);
     }
-    if (town.owner && !town.city) {
-      town.mood = attacked(town.mood, outcome.won, now, this.tempo);
-    }
+    this.takeIn(battle, town, outcome, now);
     const chief = this.player(battle.foeowner);
     this.thinOut(battle, town, outcome, conquered);
     const attacker = this.player(battle.owner);
@@ -10667,7 +10737,10 @@ export class Mundo {
     } else {
       town.troops = add(town.troops, outcome.foe);
       if (chief && battle.foehero && !outcome.foeHero) {
-        this.storeHero({ ...chief, healed: now + this.wound(town.id, now) });
+        this.storeHero(
+          { ...chief, healed: now + this.wound(town.id, now) },
+          now
+        );
       }
     }
     this.store(town);
@@ -10675,6 +10748,21 @@ export class Mundo {
       this.pullOut(chief, saved, town, now);
       this.redirect(town, now);
       this.overtaken(town);
+    }
+  }
+
+  /** What a town thinks of an attack, for a day. The caller stores it. */
+  private takeIn(
+    { owner, trip: { allied = 0 }, troops }: Battle,
+    town: Town,
+    { won }: Outcome,
+    now: number
+  ) {
+    // Nobody is proud of sending a friend with a lance back home.
+    const came = sum(troops.slice(0, 3)) + allied;
+    const counts = won || outsider(owner) || serious(came, town.people);
+    if (town.owner && !town.city && counts) {
+      town.mood = attacked(town.mood, won, now, this.tempo);
     }
   }
 
@@ -10920,7 +11008,7 @@ export class Mundo {
     // Whoever got there late did not fight, so nothing happened to him.
     const unhurt = foeHero || !(foehero || chief.healed > now);
     const healed = unhurt ? 0 : now + this.wound();
-    this.storeHero({ ...chief, healed, home: refuge?.id ?? 0 });
+    this.storeHero({ ...chief, healed, home: refuge?.id ?? 0 }, now);
   }
 
   private afterAttack(
@@ -10957,15 +11045,18 @@ export class Mundo {
       const home = this.town(battle.origin);
       const refuge = home?.owner === attacker.id ? home : undefined;
       const bed = refuge?.id ?? this.townsOf(attacker.id)[0]?.id ?? 0;
-      this.storeHero({
-        ...attacker,
-        healed: now + this.wound(bed, now),
-        home: bed,
-      });
+      this.storeHero(
+        {
+          ...attacker,
+          healed: now + this.wound(bed, now),
+          home: bed,
+        },
+        now
+      );
     }
     if (conquered) {
       if (outcome.hero) {
-        this.storeHero({ ...attacker, home: battle.town });
+        this.storeHero({ ...attacker, home: battle.town }, now);
       }
       this.moveIn(attacker.id, battle, now);
       return;
@@ -11698,7 +11789,7 @@ export class Mundo {
     town.troops = town.troops.map((n, i) => n - troops[i]) as Army;
     this.store(town);
     if (hero) {
-      this.storeHero({ ...player, home: 0 });
+      this.storeHero({ ...player, home: 0 }, now);
     }
     if (party) {
       this.renown.leave(player.id);
@@ -12843,7 +12934,7 @@ export class Mundo {
       this.allies.arrive(player.id, to, now);
     }
     if (player.home === from) {
-      this.storeHero({ ...player, home: to });
+      this.storeHero({ ...player, home: to }, now);
     }
   }
 
