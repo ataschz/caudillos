@@ -1,4 +1,5 @@
 import { type Actor, Audit, history, PanelError } from "./auditoria";
+import { cases, decide } from "./casos";
 import { chat, clean, isAdmin } from "./charla";
 import { type Bindings, expel } from "./cuentas";
 import { NoSuchMedal, setMedal } from "./medallas";
@@ -12,7 +13,6 @@ import {
 } from "./metricas";
 import { Refusal, world } from "./mundo";
 import { isCarrier, notes } from "./recados";
-import { cases, decide } from "./revision";
 import { permissions, type Role, roleOf } from "./roles";
 import { punish } from "./sanciones";
 import { realmOf, signs } from "./temporadas";

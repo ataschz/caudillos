@@ -68,6 +68,8 @@ export interface Bindings {
   DOMINIOS_MUNDO: DurableObjectNamespace;
   DOMINIOS_OWNER_ID?: string;
   DOMINIOS_PRISA?: string;
+  /** When the general revision begins, as a date. See revision.ts. */
+  DOMINIOS_REVISION?: string;
   DOMINIOS_SALA: DurableObjectNamespace;
   DOMINIOS_SUERTE?: string;
   DOMINIOS_VIGIA: DurableObjectNamespace;

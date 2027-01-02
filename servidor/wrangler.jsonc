@@ -37,7 +37,11 @@
   // When the double speed world opens, as "2027-01-02T21:00:00-03:00". Empty,
   // the game says that it opens soon. Its season starts to count that day, so
   // once it opens this is never touched again.
-  "vars": { "DOMINIOS_DOBLE": "" },
+  // DOMINIOS_REVISION is when the general revision begins, as
+  // "2027-01-20T21:00:00-03:00": pacts from that minute, and 72 hours later a
+  // faction stops being a shield. Empty, the game goes on as before. Once it
+  // passed it is never touched again.
+  "vars": { "DOMINIOS_DOBLE": "", "DOMINIOS_REVISION": "" },
   "ratelimits": [
     {
       "name": "DOMINIOS_LIMIT",
