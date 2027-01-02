@@ -186,7 +186,9 @@ test("An account pending email verification cannot use the panel after the deadl
     `INSERT INTO panel_roles SELECT id,'admin','seed',1 FROM "user"`
   );
   await call(admin, "session");
-  await db.exec("DELETE FROM correo; UPDATE correo_plazo SET until=1");
+  await db.exec(
+    'DELETE FROM correo; INSERT OR REPLACE INTO correo_plazo SELECT id,1 FROM "user"'
+  );
   for (const action of ["session", "sospechas", "equipo"]) {
     assert.equal((await call(admin, action, {}, 403)).suspended, true);
   }
