@@ -19,7 +19,7 @@ import {
   TIMES,
   timeOf,
 } from "../../reglas/metropolis.js";
-import { past, revised, rules } from "./past.mjs";
+import { past, revised, rules, still } from "./past.mjs";
 
 // The fourteen great cities, on the compiled worker: what they buy and sell,
 // how their times change, whom they favour, and that nobody rules them.
@@ -175,7 +175,7 @@ describe("In the world", { concurrency: 2 }, () => {
     const { ask, edit, jump } = await open(t, [
       row(1, 0, around(BUENOS_AIRES, 1)[0]),
     ]);
-    await edit(stock(1, bale(LIQUOR, 400)));
+    await edit(stock(1, bale(LIQUOR, 400)), still());
     const sell = {
       city: BUENOS_AIRES,
       count: 100,
@@ -186,7 +186,7 @@ describe("In the world", { concurrency: 2 }, () => {
     await ask(0, { ...sell, ware: TOBACCO }, "faltan");
     await ask(0, { ...sell, count: 301 }, "más");
     let state = await ask(0, sell);
-    near(at(state, 1).wares.stock[LIQUOR], 300, 1);
+    assert.equal(at(state, 1).wares.stock[LIQUOR], 300);
     const before = at(state, 1).res[GOLD];
     const [march] = state.marches;
     assert.deepEqual(march.generos, bale(LIQUOR, 100));
@@ -201,7 +201,7 @@ describe("In the world", { concurrency: 2 }, () => {
     near(gold, Math.floor(100 * each), 1);
     assert.equal(told.gave[FIRST_WARE + LIQUOR], 100);
     await edit(arrive());
-    near(at(await ask(0), 1).res[GOLD], before + gold, 30);
+    assert.equal(at(await ask(0), 1).res[GOLD], before + gold);
 
     // And it buys what came by sea, until a blockade shuts the port.
     const buy = { ...sell, count: 10, paga: GOLD, ware: IMPORTS };
@@ -210,7 +210,7 @@ describe("In the world", { concurrency: 2 }, () => {
     state = await ask(0);
     assert.equal(state.reports[0].loot[FIRST_WARE + IMPORTS], 10);
     await edit(arrive());
-    near(at(await ask(0), 1).wares.stock[IMPORTS], 10, 0.01);
+    assert.equal(at(await ask(0), 1).wares.stock[IMPORTS], 10);
     state = await ask(0, buy);
     const paid = state.marches[0].loot[GOLD];
     assert.ok(paid > 300);
@@ -351,7 +351,7 @@ describe("In the world", { concurrency: 2 }, () => {
       row(1, 0, around(BUENOS_AIRES, 1)[0]),
       row(2, 1, around(SANTA_FE, 1)[0]),
     ]);
-    await edit(fame(0, BUENOS_AIRES, 100));
+    await edit(fame(0, BUENOS_AIRES, 100), still());
     const order = { amount: 1000, give: 1, op: "cambiar", take: GOLD };
     const before = await ask(0);
     const { help } = at(before, 1).region;
@@ -360,7 +360,7 @@ describe("In the world", { concurrency: 2 }, () => {
     const got =
       at(await ask(0, { ...order, town: 1 }), 1).res[GOLD] -
       at(before, 1).res[GOLD];
-    near(got, 1000 * rule(20, 10) * (1 + help.part), 15);
+    near(got, 1000 * rule(20, 10) * (1 + help.part), 1);
     // And nobody gets wares for nothing.
     assert.deepEqual(at(before, 1).wares.stock, noWares());
     assert.equal(at(before, 1).wares.stock[CLOTH], 0);
@@ -372,10 +372,12 @@ describe("In the world", { concurrency: 2 }, () => {
       row(1, 0, around(TUCUMAN, 1)[0], { troops: [60, 0, 0, 0] }),
     ]);
     const chapter = 7;
-    await edit(jump(rule(72, chapter) + 0.1), fame(0, TUCUMAN, 100), [
+    await edit(
+      jump(rule(72, chapter) + 0.1),
+      fame(0, TUCUMAN, 100),
       "UPDATE town SET levels=json_set(levels,'$[19]',3)",
-      [],
-    ]);
+      still()
+    );
     const state = await ask(0);
     // In the first week nobody asks for anything else.
     const { help } = at(state, 1).region;
@@ -389,9 +391,12 @@ describe("In the world", { concurrency: 2 }, () => {
     const costs = (kind, less) =>
       Math.ceil(rule(8, kind, GOLD, 2) * (1 - less) - 1e-6);
     const train = (what) => spent({ count: 1, op: "entrenar", what });
-    near(await train(3), costs(3, help.part), 1);
-    near(await train(2), costs(2, 0), 1);
-    near(await spent({ count: 1, op: "piezas" }), costs(3.5, help.part), 1);
+    assert.equal(await train(3), costs(3, help.part));
+    assert.equal(await train(2), costs(2, 0));
+    assert.equal(
+      await spent({ count: 1, op: "piezas" }),
+      costs(3.5, help.part)
+    );
   });
 
   test("One hurries the council and the smith, and another its wounded", async (t) => {
