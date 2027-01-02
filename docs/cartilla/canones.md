@@ -41,4 +41,4 @@ No se pueden llevar contra un pueblo con la comandancia en menos de {codigo(regl
 
 ## De dónde sale
 
-Ángel Monasterio fundió cañones en Buenos Aires desde 1812, en un taller que antes era una iglesia, y fray Luis Beltrán armó el parque del Ejército de los Andes. Los cañones cambiaban de mano: en Tucumán quedaron siete para los patriotas. Que un pueblo tenga su propio parque lo decidió el juego.
+Ángel Monasterio fundió cañones en Buenos Aires desde 1812, en un taller que antes era una iglesia. Los cañones cambiaban de mano: quien ganaba se quedaba con los del otro. Que un pueblo tenga su propio parque lo decidió el juego.

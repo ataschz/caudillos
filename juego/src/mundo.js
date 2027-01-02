@@ -1,7 +1,7 @@
 // The persistent world on screen: your settlements, the map of the viceroyalty
 // and the news. The server keeps the truth and Blood sets every price. Nothing
 // here has to stay open for the world to go on.
-import { less, more } from "./cuenta.js";
+import { byHour, less, more } from "./cuenta.js";
 import {
   Bell,
   Castle,
@@ -603,9 +603,12 @@ export function realm({
   const harvest = (t) => t.sky ?? 1;
   /** What so many hides, or whatever a kind of land gives, look like. */
   const output = (t, kind, amount) =>
-    kind === HIDES
-      ? `${fmt(amount)} cueros y ${fmt(amount * rule(48) * harvest(t))} de carne por hora`
-      : `${fmt(amount)} por hora`;
+    byHour(
+      fmt,
+      amount,
+      pace(),
+      kind === HIDES ? rule(48) * harvest(t) : undefined,
+    );
   /** By how much history multiplies a kind of thing in a town. */
   const times = (kind, t = town()) =>
     state.era
@@ -2510,7 +2513,7 @@ export function realm({
         ? `<details class="tuck upgrade" data-fold="ampliar" ${draft.ampliar ? "open" : ""}><summary>Ampliar al nivel ${next}<small>${lacking}</small></summary>${action}</details>`
         : action;
     return `<header>${tile(face, me().faction)}<div><h2>${name}${bookLink(PAGE_OF[work])}</h2><small>${level ? "Nivel " + level + ". " : ""}${about}</small></div></header>
-      ${level && !over && !mineral(kind) ? `<div class="step"><span>Hoy${kind >= 0 && sums(t).share < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level) * zeal(rule, t))}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
+      ${level && !over && !mineral(kind) ? `<div class="step"><span>Hoy${kind >= 0 && sums(t).share < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level) * zeal(rule, t) * pace())}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
       ${pits.panel(t, n, kind, gives)}
       ${kind >= 0 && !level ? `<p class="epoca">${LYING[kind]}</p>` : ""}
       ${kind >= 0 ? settling.reason(t) + kindred(t, kind) : ""}

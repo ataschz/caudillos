@@ -2,29 +2,45 @@
 // numbers of the world being played. Whoever has a town also reads how far they
 // are from each thing. It comes in its own file, the first time it is opened.
 import { Link, List, ChevronLeft } from "lucide";
-import { GROUPS, PAGES } from "virtual:cartilla";
-import { reader, search } from "./hojas.js";
+import { GROUPS, MORE, PAGES } from "virtual:cartilla";
+import { reader, search, together } from "./hojas.js";
 import { cover, hits } from "./indice.js";
 import { safe } from "./game.js";
 import { pageIn } from "./cartilla.js";
 import "./cartilla.css";
 
+/** The pages that there are in a world today. What begins during the season is
+ * not in the game: the server gives it when its day comes. Without an answer
+ * there is still everything else. */
+export async function pagesIn(realm, more = MORE) {
+  if (!more) return PAGES;
+  try {
+    const answer = await fetch(
+      `/api/dominios/cartilla?mundo=${encodeURIComponent(realm)}&ver=hojas`,
+      { signal: AbortSignal.timeout(5000) },
+    );
+    return answer.status === 200 ? together(PAGES, await answer.json()) : PAGES;
+  } catch {
+    return PAGES;
+  }
+}
+
 export function shelf({
   address,
   back,
-  day,
   go,
   icon,
   mine,
   notice,
   pace,
+  pages,
   read,
   rule,
   sheet,
   title,
   world,
 }) {
-  const book = reader({ pages: PAGES, rule, paces: [pace], day, mine }),
+  const book = reader({ pages, rule, paces: [pace], mine }),
     // The pages they came through, to go back one by one.
     trail = [];
   let entries,

@@ -27,14 +27,14 @@ A todos se les paga en oro, también a los soldados. Los vecinos, a su vez, gast
 
 ## Números
 
-| Quién                   | Cobra por hora                 |
-| ----------------------- | ------------------------------ |
-| Peón                    | {regla(87, 0)} de oro          |
-| Conchabado              | {regla(87, 1)}                 |
-| Lancero o fusilero      | {regla(87, lancero)}           |
-| Jinete                  | {regla(87, jinete)}            |
-| [Milicia](unidades)     | {regla(685, 20) \| cuantos}    |
-| Los que sirven un cañón | {regla(87, canon)} entre todos |
+| Quién                   | Cobra por hora                             |
+| ----------------------- | ------------------------------------------ |
+| Peón                    | {regla(87, 0) \| por hora} de oro          |
+| Conchabado              | {regla(87, 1) \| por hora}                 |
+| Lancero o fusilero      | {regla(87, lancero) \| por hora}           |
+| Jinete                  | {regla(87, jinete) \| por hora}            |
+| [Milicia](unidades)     | Nada                                       |
+| Los que sirven un cañón | {regla(87, canon) \| por hora} entre todos |
 
 | Qué                                      | Cuánto                                     |
 | ---------------------------------------- | ------------------------------------------ |
@@ -43,11 +43,11 @@ A todos se les paga en oro, también a los soldados. Los vecinos, a su vez, gast
 | Conchabados por nivel, como mucho        | {regla(84, 1)}                             |
 | Una obra con todos sus conchabados rinde | {codigo(reglas/poblacion, HIRED) \| %} más |
 | Una obra sin nadie rinde                 | {codigo(reglas/poblacion, ALONE) \| %}     |
-| Lo que deja cada vecino                  | {regla(130)} de oro por hora               |
+| Lo que deja cada vecino                  | {regla(130) \| por hora} de oro por hora   |
 
 Todo eso sube o baja con la [lealtad](lealtad) del pueblo.
 
-**Si se acaba el oro**, primero paran los conchabados. Después los peones rinden {regla(132) | parte}, y la tropa se va de a {codigo(reglas/poblacion, LEAVE) | %} por hora.
+**Si se acaba el oro**, primero paran los conchabados. Después los peones rinden {regla(132) | parte}, y la tropa se va de a {codigo(reglas/poblacion, LEAVE) | % por hora} por hora.
 
 ## Palabras
 

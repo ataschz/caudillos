@@ -2,7 +2,7 @@
 titulo: Milicia, línea y unidades de cada tierra
 grupo: tropa
 resumen: Cada tierra tiene su unidad, la milicia sale barata y cada facción pelea a su manera.
-buscar: lancero, fusilero, jinete, blandengues, montoneros, correntinos, infantes montados, cazadores, llaneros, granaderos, gauchos, Güemes, milicia, doctrina, triángulo, contra
+buscar: lancero, fusilero, jinete, blandengues, montoneros, correntinos, infantes montados, cazadores, llaneros, granaderos, gauchos, milicia, doctrina, triángulo, contra
 ---
 
 ## Qué es
@@ -61,7 +61,7 @@ Lo que cuesta cada uno cerca del puerto, sin contar la facción:
 | Cazadores            | Córdoba, Santiago del Estero y San Luis | {regla(673, 27, alimento, 2, 0 - 1, 0 - 1)} | {regla(673, 27, madera, 2, 0 - 1, 0 - 1)} | nada                                   | nada                                      | {regla(675, 27)} |
 | Llaneros             | La Rioja y Catamarca                    | {regla(673, 28, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 28, oro, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(675, 28)} |
 | Granaderos a caballo | Mendoza y San Juan                      | {regla(673, 29, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 29, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 29, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 29)} |
-| Gauchos de Güemes    | Salta y Tucumán                         | {regla(673, 30, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 30, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 30, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 30)} |
+| Gauchos              | Salta y Tucumán                         | {regla(673, 30, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 30, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 30, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 30)} |
 
 A quién le gana y con quién pierde cada una:
 
@@ -75,7 +75,7 @@ A quién le gana y con quién pierde cada una:
 | Cazadores            | Aguantan de frente a los jinetes                        | Montoneros, granaderos y quien los ataca por la espalda                                 |
 | Llaneros             | Jinetes, milicia y vecinos con lanza                    | Fusileros                                                                               |
 | Granaderos a caballo | Fusileros que no cerraron filas                         | Lanceros, y fusileros en fila cerrada                                                   |
-| Gauchos de Güemes    | Fusileros en el monte, y ahí no les ceden a los jinetes | Lanceros y, en campo abierto, jinetes de línea                                          |
+| Gauchos              | Fusileros en el monte, y ahí no les ceden a los jinetes | Lanceros y, en campo abierto, jinetes de línea                                          |
 
 La manera de pelear de cada facción:
 
@@ -87,12 +87,12 @@ La manera de pelear de cada facción:
 | Federales del Litoral  | La montonera          | De la milicia que cae se vuelve a juntar el {regla(680, 1, 3) \| %}, y de la línea el {regla(680, 0, 3) \| %}                                                                               |
 | Federales del Interior | Caballos de remonta   | La tropa montada marcha un {regla(686, 7) - 1 \| %} más rápido y cada carga descansada pega un {regla(686, 3) - 1 \| %} más                                                                 |
 
-| Qué                                            | Cuánto                      |
-| ---------------------------------------------- | --------------------------- |
-| Milicia que se vuelve a juntar después de caer | {regla(680, 1, 2) \| %}     |
-| Cuánto tarda en juntarse                       | {regla(681) \| horas}       |
-| Sueldo de la milicia                           | {regla(685, 20) \| cuantos} |
-| Lo que pega de más la milicia en su pueblo     | {regla(686, 6) - 1 \| %}    |
+| Qué                                            | Cuánto                   |
+| ---------------------------------------------- | ------------------------ |
+| Milicia que se vuelve a juntar después de caer | {regla(680, 1, 2) \| %}  |
+| Cuánto tarda en juntarse                       | {regla(681) \| horas}    |
+| Sueldo de la milicia                           | Nada                     |
+| Lo que pega de más la milicia en su pueblo     | {regla(686, 6) - 1 \| %} |
 
 **El precio cambia según dónde estás.** Las armas de fuego y los cañones cuestan más cuanto más lejos del puerto: en lo más lejano, hasta {1 + regla(677, 51, 20) | veces} lo que salen cerca. Los jinetes cuestan un {1 - regla(678, 129, 185) | %} menos en la pampa, el Litoral y la Banda Oriental, y un {regla(678, 73, 96) - 1 | %} más en el norte y la cordillera. La lanza sale lo mismo en todos lados.
 

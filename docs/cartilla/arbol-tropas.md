@@ -41,7 +41,7 @@ Cada familia viene en **línea** y en [milicia](unidades), y cada tierra suma un
     - [Montoneros](unidades), en Santa Fe y Entre Ríos
     - [Infantes montados](unidades), en la Banda Oriental
     - [Cazadores](unidades), en Córdoba, Santiago del Estero y San Luis
-    - [Gauchos de Güemes](unidades), en Salta y Tucumán
+    - [Gauchos](unidades), en Salta y Tucumán
   - {Pide cuartel regla(675, 23)}
     - [Blandengues](unidades), en Buenos Aires
   - {Pide cuartel regla(675, 29)}

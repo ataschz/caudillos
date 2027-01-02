@@ -39,4 +39,4 @@ Hoy se salva el {regla(266, nivel(hospital), 0, 0) | %} de los que caen en tu pu
 
 ## De dónde sale
 
-El Ejército de los Andes llevaba un hospital en carpas que marchaba con la tropa. Lo atendían quince personas, varias de ellas frailes, para más de cinco mil hombres. De ahí salen la campana y la carpa que se ven al lado. Que cada pueblo tenga el suyo lo decidió el juego.
+Hubo un ejército que llevaba un hospital en carpas, que marchaba con la tropa. Lo atendían quince personas, varias de ellas frailes, para más de cinco mil hombres. De ahí salen la campana y la carpa que se ven al lado. Que cada pueblo tenga el suyo lo decidió el juego.

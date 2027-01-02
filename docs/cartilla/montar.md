@@ -33,4 +33,4 @@ En viajes largos piden más comida y más mulas. A un puesto o a un mangrullo no
 
 ## De dónde sale
 
-La infantería de Artigas viajaba montada en las distancias largas, y en Vilcapugio los dragones pelearon en mulas y caballos reventados. Cuánto antes llegan lo decidió el juego.
+Hubo infantería que viajaba montada en las distancias largas, y dragones que pelearon en mulas y caballos reventados. Cuánto antes llegan lo decidió el juego.
