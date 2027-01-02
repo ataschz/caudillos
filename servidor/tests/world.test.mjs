@@ -328,35 +328,12 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   await ana.ask(back);
   await ana.wait((s) => s.marches.length === 0 && s);
 
-  // Before anybody leaves: a march here may take less than all these orders.
   for (const wrong of [undefined, null, "1", -1, 1.5, [1]]) {
     await blas.ask(recall(wrong), "a quiénes");
   }
   await blas.ask(recall(1e9), "ya llegó");
-  // Another person comes for the city and thinks better of it.
-  state = await blas.ask({ ...attack(cx, cy, [4, 1, 0], true), town: t2 });
-  const [sent] = state.marches;
-  const { mouths } = state.towns[0];
-  assert.equal((await ana.ask({ op: "estado" })).threats[0].id, sent.id);
-  await ana.ask(recall(sent.id), "no es tuya");
-  state = await blas.ask(recall(sent.id));
-  assert.equal(state.marches.length, 1);
-  assert.equal(state.marches[0].kind, "vuelta");
-  assert.deepEqual(state.marches[0].troops, [4, 1, 0, 0, 0]);
-  assert.equal(state.towns[0].mouths, mouths);
-  assert.equal(state.hero.home, 0);
-  // The protection it cost does not come back.
-  assert.ok(state.shield <= state.now);
-  await blas.ask(recall(state.marches[0].id), "Ya están volviendo");
-  const calm = await ana.ask({ op: "estado" });
-  assert.deepEqual([calm.threats, calm.battles], [[], []]);
-  state = await blas.wait((s) => s.marches.length === 0 && s);
-  assert.deepEqual(state.towns[0].troops, [6, 2, 0, 0, 0]);
-  assert.equal(state.hero.home, t2);
-  assert.ok(state.reports.every((r) => r.kind === "llegada"));
-  await blas.ask(recall(sent.id), "ya llegó");
-
-  // Now for real.
+  // Another person comes for the city. That they may think better of it is in
+  // refuerzo.test.mjs, because here a march lasts a second.
   await blas.ask({ ...attack(cx, cy, [1, 0, 0], true), town: t2 });
   const threat = await ana.wait((s) => s.threats[0]);
   assert.equal(threat.user, blas.name);

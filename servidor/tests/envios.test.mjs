@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, revised, rules } from "./past.mjs";
+import { past, revised, rules, settled } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
@@ -24,7 +24,7 @@ assert.ok(PLACE > 12_000);
 const town = (id, owner, more = {}) => [
   "town",
   {
-    at: Date.now(),
+    at: settled(),
     city: 0,
     id,
     levels: [6, 1, 1, 1, 1, id === 1 ? 0 : 20, 1, 0, 0, 6],
@@ -132,7 +132,7 @@ test("Goods leave again and again until somebody says no", async (t) => {
   const due = convoy.at - 4 * HOUR;
   state = await edit(...LATER);
   assert.equal(state.towns[0].res[1], 8000);
-  assert.equal(Math.floor(state.towns[1].res[1]), 500);
+  assert.equal(state.towns[1].res[1], 500);
   assert.equal(state.marches.length, 1);
   assert.equal(state.marches[0].depart, due);
   [convoy] = state.convoys;
@@ -146,7 +146,7 @@ test("Goods leave again and again until somebody says no", async (t) => {
   assert.equal(state.marches.length, 1);
   await ask(0, { convoy: convoy.id, op: "suspender" }, "ya no está");
   state = await edit(LATER[0]);
-  assert.equal(Math.floor(state.towns[1].res[1]), 1000);
+  assert.equal(state.towns[1].res[1], 1000);
   assert.deepEqual(state.marches, []);
 
   // One that somebody sends by hand is still told.

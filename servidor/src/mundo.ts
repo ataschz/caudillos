@@ -8512,10 +8512,14 @@ export class Mundo {
     // The first ones did not say whose they were: he gets there just in time.
     const off = ({ trip: { word } }: March) =>
       Math.abs((word?.at ?? 0) - (arrive + depart) / 2);
+    const all = this.marchesOf(owner);
+    // And an order that somebody else says he has is not his.
+    const told = new Set(all.map(({ trip: { bid } }) => bid?.march));
     const army = march
       ? this.marches().get(march)
-      : this.marchesOf(owner)
+      : all
           .filter(({ trip: { word } }) => word?.x === x && word.y === y)
+          .filter(({ id }) => !told.has(id))
           .sort((a, b) => off(a) - off(b))[0];
     if (!army?.trip.word) {
       return;
