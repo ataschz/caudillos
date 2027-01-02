@@ -572,7 +572,8 @@ export const PEN = [-6.4, -15.9 + NEAR];
 export const CHURCH = spot(-6.6, 5.8);
 /** Everything that stands in the settlement besides the ten buildings and the
  * houses of the neighbours, which are in src/barrio.js. With a `chapel` (see
- * src/misiones.js) the church is there earlier and grows. */
+ * src/misiones.js) the church is there earlier and grows. `craft` is the trade
+ * of the craft of the land, where it is a Saladero. */
 export function pieces(
   map,
   levels,
@@ -580,6 +581,7 @@ export function pieces(
   chapel = 0,
   shops = [],
   s = stage(levels),
+  craft = 0,
 ) {
   const list = [];
   // `wild` is the place a piece belongs to while nobody works there, and null
@@ -654,10 +656,12 @@ export function pieces(
   // A shed to begin with, and a store once there is something to keep.
   if (levels[CRAFT])
     add(
-      levels[CRAFT] > 4 ? "barraca" : "cobertizo",
+      FRONTS[craft] || (levels[CRAFT] > 4 ? "barraca" : "cobertizo"),
       at(...WORKSHOP),
-      0.5 + 0.008 * levels[CRAFT],
-      1.9,
+      craft ? 0.64 + 0.012 * levels[CRAFT] : 0.5 + 0.008 * levels[CRAFT],
+      craft ? 1.75 : 1.9,
+      // It stands by the edge, like the works of the country.
+      null,
     );
   for (const [i, n] of STALLS.entries()) {
     const face = FRONTS[Math.abs(shops[i] ?? 0)];

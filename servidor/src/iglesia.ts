@@ -31,6 +31,8 @@ interface Place {
   y: number;
 }
 export interface Mission extends Place {
+  /** Whether those who live there are Guaraní, who go to the towns around. */
+  guarani: boolean;
   id: number;
   /** Whether somebody lives there. */
   open: boolean;
@@ -140,6 +142,7 @@ export class Church {
     }
     this.missions = spots.map((s) => ({
       ...s,
+      guarani: rule(141, s.id, 3) > 0,
       open: rule(141, s.id, 2) < RUINS,
     }));
     this.drop();
