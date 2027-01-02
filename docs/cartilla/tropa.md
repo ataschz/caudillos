@@ -41,7 +41,7 @@ Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Ha
 | Fusilero | {precio(fusilero)}             | {pide cuartel regla(10, fusilero)} | {regla(9, fusilero, 1) \| segundos} |
 | Jinete   | {precio(jinete)}, y un caballo | {pide cuartel regla(10, jinete)}   | {regla(9, jinete, 1) \| segundos}   |
 
-{rige revision} Los precios son sin el oro de más por ropa o por armas: el cuartel te dice cuánto es en tu pueblo antes de reclutar. En [Los géneros](generos) está lo que suma cada uno y cómo pagar menos.
+{rige revision} Los precios son sin el oro de más por ropa o armas. El cuartel te dice el de tu pueblo, y [Los géneros](generos), cómo pagar menos.
 
 Cada nivel del cuartel acorta la espera un {(1 - regla(9, lancero, 6) / regla(9, lancero, 1)) / 5 | %}.
 
@@ -72,4 +72,4 @@ Un ejército va al paso del más lento. Por camino se tarda menos.
 
 - **Lancero:** soldado con lanza larga, para frenar a los jinetes.
 - **Fusilero:** soldado de a pie con fusil, que tira de lejos y tarda en cargar.
-- **Licenciar:** mandar a un soldado de vuelta a su casa. Sale de la tropa y es vecino otra vez.
+- **Licenciar:** mandar a un soldado de vuelta a su casa.

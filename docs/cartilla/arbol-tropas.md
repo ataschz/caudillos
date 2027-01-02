@@ -8,7 +8,7 @@ buscar: soldados, ejército, lancero, fusilero, jinete, cañón, triángulo, req
 
 ## Qué es
 
-Hay {fijo tres} familias y ninguna le gana a todas: el **lancero** frena al jinete, el **jinete** alcanza al fusilero y el **fusilero** voltea al lancero de lejos. Lo demás sale de ahí.
+Hay {fijo tres} familias y ninguna le gana a todas: el **lancero** frena al jinete, el **jinete** alcanza al fusilero y el **fusilero** voltea al lancero de lejos.
 
 {rige revision} También hay [milicia](unidades) y una unidad por tierra: están en [la tabla](unidades-tabla).
 
@@ -56,4 +56,4 @@ Hay {fijo tres} familias y ninguna le gana a todas: el **lancero** frena al jine
 | Lancero    | Jinete  | {regla(77, lancero, jinete) - 1 \| %}   |
 | Fusilero   | Lancero | {regla(77, fusilero, lancero) \| veces} |
 
-El jinete no pega más fuerte al fusilero: le gana porque llega antes de que pueda volver a tirar.
+El jinete le gana al fusilero porque llega antes de que vuelva a tirar.
