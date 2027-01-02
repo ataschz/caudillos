@@ -14,8 +14,8 @@ Podés atacar una columna si la ves y la alcanzás antes de que llegue. Si tiene
 
 ### Cómo cortar el camino
 
-1. Tocá la columna en el mapa y elegí la tropa.
-2. Tocá **Pelear** para dar batalla. Si ganás, el otro se vuelve y te quedás con el botín.
+1. Tocá la columna en el mapa y elegí tropa de tu pueblo, un puesto de avanzada o la guardia de un paso. Dejá a alguien de guardia con comida. Los que salieron vuelven al puesto si pueden y dejan el botín en el cofre. Para traerlo en carreta, tocá el botón que dice **Llevarlo a** y el nombre de tu pueblo. Si el puesto quedó vacío, en pelea, lleno o en manos ajenas, vuelven al pueblo.
+2. Tocá **Pelear** para dar batalla. Se resuelve en el acto y nadie la dirige. Si ganás, el otro se vuelve y te quedás con el botín.
 3. Si vas a caballo, podés elegir **Hostigar**. Les sacás víveres y animales y los demorás. Si te persiguen a caballo, hay pelea. Si no llevan caballería, la infantería igual puede causar bajas. Te llevás lo que puedan cargar los que vuelven.
 
 Cuanto menor sea tu fuerza frente a la de la columna, menos la demorás. Si atacás varias veces seguidas, cada hostigamiento rinde menos. Si le ganás al que vuelve con el botín, podés recuperar géneros y parte de los fusiles que lleva.
@@ -25,13 +25,15 @@ Cuanto menor sea tu fuerza frente a la de la columna, menos la demorás. Si atac
 1. Para tu tropa, elegí si pelea o vuelve. Si no decís nada, pelea. Si gana, sigue viaje. Si pierde, vuelve sin pasar hambre.
 2. Para una carreta, tocá **Sumar escolta** antes de mandarla. La escolta lleva comida para ir y volver. Si al aceptar un trato te falta la escolta o su comida, la oferta se cae y recuperás la carga.
 
-Las tropas tuyas o aliadas que van juntas al mismo lugar se defienden entre sí y cuidan las carretas. Si ganan y terminan fuera de tus pueblos, el botín vuelve al pueblo de donde salieron.
+También vale para ciudades y socorros. En envíos programados, acopios y víveres automáticos queda fija y respeta la reserva de comida del pueblo. Si falta tropa o comida al salir, la carreta va sola. Te avisan la primera vez. Si una ciudad tiene el cerco cerrado, el sitiador se queda con la carga y tu escolta vuelve sola.
+
+Las tropas tuyas o aliadas que van juntas al mismo lugar se defienden entre sí y cuidan las carretas. Si ganan y terminan fuera de tus pueblos, el botín vuelve al pueblo de donde salieron. Si está sitiado, vuelve en carreta. Con el cerco cerrado, el sitiador puede quedarse con el botín.
 
 Sin escolta, los carreteros entregan lo que el atacante puede cargar y siguen con el resto. Te cuentan quién fue. Asaltar carretas te cuesta respeto y reputación con la ciudad.
 
 ### Cómo leer un recado
 
-1. Marcá **Detener chasquis** en la posta o en un puesto con guardia.
+1. Marcá **Detener chasquis** en la posta o en la guardia de un puesto o paso.
 2. Si agarran uno, leé el recado en tu pueblo. Si lo dejás seguir o se te pasa el tiempo, llega sin que nadie se entere.
 3. Si lo retenés, perdés tu protección. El mensaje se pierde y el dueño pierde el chasqui para siempre. Si llevaba una denuncia, esa denuncia no rompe el pacto.
 

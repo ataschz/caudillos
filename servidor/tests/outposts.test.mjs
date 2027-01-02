@@ -469,7 +469,18 @@ test("Where an outpost can be and where nobody can settle", async (t) => {
 
 test("What was in a chest goes back into it when there is no way home", async (t) => {
   const { ask, edit, post, still, wait } = await open(t);
-  await edit(["UPDATE post SET chest='[100,0,30,40,0]' WHERE id=?", [post]]);
+  await edit([
+    "UPDATE post SET chest='[100,0,30,40,0]',botin=? WHERE id=?",
+    [
+      JSON.stringify({
+        horses: 1,
+        mules: 2,
+        wares: [3, 0, 0, 0, 0, 0, 0],
+        rifles: 4,
+      }),
+      post,
+    ],
+  ]);
   await ask(1, { op: "recaudar", post, town: 3 });
   // Somebody closes the door of the town itself.
   await edit([
@@ -490,7 +501,11 @@ test("What was in a chest goes back into it when there is no way home", async (t
   ]);
   const state = await wait(1, still);
   assert.ok(state.reports.some((r) => r.kind === "cerrado"));
-  assert.deepEqual(state.posts[0].chest, [100, 0, 30, 40, 0]);
+  assert.deepEqual(
+    state.posts[0].chest,
+    [100, 0, 30, 40, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0]
+  );
+  assert.equal(state.posts[0].fusiles, 4);
 });
 
 test("Nobody takes an outpost while its people are out fighting for it", async (t) => {
