@@ -3,7 +3,7 @@ titulo: Las obras
 grupo: pueblo
 orden: 10
 resumen: Cuánto cuestan, cuánto tardan, y cómo se encolan, se cancelan o se ven antes.
-buscar: construir, edificio, mejorar, nivel, cola, espera, cuadrilla, cancelar, demoler, tiempo, costo, cuánto tarda, dos a la vez
+buscar: construir, edificio, mejorar, nivel, cola, espera, cuadrilla, cancelar, demoler, tiempo, costo, cuánto tarda, dos a la vez, cuánto sale, costo del cuartel
 ---
 
 ## Qué es

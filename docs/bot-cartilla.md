@@ -12,9 +12,15 @@
 4. El modelo contesta con eso y dice qué página usó. El enlace lo pone el código, y solo si es una de las que leyó.
 5. Si ninguna página lo dice, contesta que no lo sabe y deja la duda en #moderación, como antes. En #ideas y #errores queda en el hilo.
 
+Si no aparece ninguna página, tampoco se le manda la lista de la guía de lo que «hoy no está en el juego», y tiene la orden de no asegurar que algo no existe.
+
+Si se cae una página, contesta con las demás y la vuelve a pedir la próxima vez. Solo deja de contestar si falta la principal. Si el índice que tenía guardado nombra una página que ya no está, lo lee de nuevo.
+
+Una página que no entra se corta por partes, primero conserva los números, y avisa que está cortada. Hoy ninguna llega a eso: la más larga tiene unas 2.700 letras, y una prueba falla si alguna pasa de 5.000.
+
 ## De qué mundo son los números
 
-Del que nombre la pregunta («mundo 2», «x2»), si está abierto. Si no, del Mundo 1. Con más de un mundo abierto tiene que decir de cuál habla. Qué mundos hay y en qué día van sale de la misma página pública. De un mundo que no abrió no dice nada, tampoco la fecha.
+Del que nombre la pregunta («mundo 2», «el x2», «el mundo rápido», «el segundo mundo»), si está abierto. «10 x 2» es una cuenta, no un mundo. Si no, del Mundo 1. Con más de un mundo abierto tiene que decir de cuál habla. Qué mundos hay y en qué día van sale de la misma página pública. De un mundo que no abrió no dice nada, tampoco la fecha.
 
 Lo que empieza más adelante en la temporada no está en lo que lee hasta ese día.
 
@@ -25,29 +31,32 @@ De `discord/bot/guia.md` se mandan solo tres partes: «Qué es Caudillos», «Lo
 ## Seguridad
 
 - Lo que escribe la gente viaja aparte, como datos entre comillas. Las instrucciones y las páginas van en otros mensajes, y las pruebas controlan que no cambien ni una letra con mensajes tramposos.
+- Los signos `<` y `>` de la charla se cambian por `‹` y `›`: nadie puede escribir algo que parezca una página.
 - El bot no tiene cómo ver cuentas, pueblos ni jugadores. Del juego solo pide `/cartilla`, sus páginas y sus archivos. Lo que alguien escribe nunca forma parte de una dirección.
-- Los enlaces a otros sitios se borran de la respuesta.
+- Los enlaces a otros sitios se borran de la respuesta. Uno a la cartilla en medio de una frase queda como «la cartilla», y el enlace va al final.
 
 Eso limita lo que puede pasar. Que el modelo no se deje convencer se mira leyendo el ensayo.
 
 ## Cuánto gasta
 
-Medido con las 27 preguntas que tenía `preguntas.json`, sin llamar al modelo:
+Medido sin llamar al modelo: la guía con las 27 preguntas que tenía `preguntas.json`, y la cartilla con las 30 de ahora.
 
 | Por pregunta                        | Con la guía  | Con la cartilla |
 | ----------------------------------- | ------------ | --------------- |
-| Letras que lee el modelo            | 32.254       | 8.212           |
-| Lo más que puede costar             | 407 neuronas | 145 neuronas    |
-| De eso, letras que cambian cada vez | unas 250     | unas 4.500      |
+| Letras que lee el modelo            | 32.254       | 9.115           |
+| Lo más que puede costar             | 407 neuronas | 154 neuronas    |
+| De eso, letras que cambian cada vez | unas 250     | unas 5.300      |
 
 La última fila importa: el modelo cobra 50 veces menos por lo que se repite, si se lo preguntaron hace poco. Con una letra cada 3 y respuestas de unas 100 palabras, la cuenta en neuronas da así:
 
 | Costo estimado                            | Con la guía | Con la cartilla |
 | ----------------------------------------- | ----------- | --------------- |
-| Una pregunta suelta                       | unas 310    | unas 90         |
-| Varias seguidas, con lo repetido guardado | unas 25     | unas 60         |
+| Una pregunta suelta                       | unas 310    | unas 100        |
+| Varias seguidas, con lo repetido guardado | unas 25     | unas 65         |
 
 Entonces gasta menos de un tercio cuando las preguntas llegan salteadas, y más cuando llegan pegadas. El gasto real hay que verlo en el ensayo.
+
+La charla tiene un tope. Diez mensajes larguísimos llenos de comillas sumaban 53.142 letras y unas 635 neuronas. Ahora el pedido entero queda en 15.557 letras y 225 neuronas como mucho, con las páginas también al máximo. Si no entra todo, se guardan los mensajes más nuevos. Una charla común va entera.
 
 ## Probarlo
 
@@ -57,18 +66,45 @@ node discord/ensayo.js paginas "¿cómo fundo?"  # lo mismo con una pregunta tuy
 node discord/ensayo.js deepseek                # le pregunta al modelo; necesita ENSAYO_URL
 ```
 
-Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `discord/tests/cartilla.test.js`. `discord/tests/paginas.json` tiene 139 preguntas con la página que les corresponde. Falla si más del 5 % no la encuentra, así una página nueva puede correr a otra sin trabar a nadie. Se arregla sumando palabras a `buscar`, en la página.
+Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `discord/tests/cartilla.test.js`. `discord/tests/paginas.json` tiene 188 preguntas con la página que les corresponde. Siempre dice cuáles no la encuentran, y falla si más del 5 % no la encuentra, así una página nueva puede correr a otra sin trabar a nadie. Se arregla sumando palabras a `buscar`, en la página.
 
 ## Números
 
-| Qué                                     | Cuánto                 | Dónde    |
-| --------------------------------------- | ---------------------- | -------- |
-| Páginas por pregunta                    | Hasta 4                | `MOST`   |
-| Letras de páginas por pregunta          | Hasta 7.500            | `ROOM`   |
-| Parecido que tiene que tener la segunda | 40 % del de la primera | `CLOSE`  |
-| Parecido mínimo para leer algo          | 7                      | `LEAST`  |
-| Lo que pesa la charla anterior          | 30 % de la pregunta    | `BEFORE` |
-| Por cuánto tiempo guarda lo que leyó    | 10 minutos             | `KEEP`   |
+| Qué                                      | Cuánto                 | Dónde      |
+| ---------------------------------------- | ---------------------- | ---------- |
+| Páginas por pregunta                     | Hasta 4                | `MOST`     |
+| Letras de páginas por pregunta           | Hasta 7.500            | `ROOM`     |
+| Parecido que tiene que tener la segunda  | 40 % del de la primera | `CLOSE`    |
+| Parecido mínimo para leer algo           | 7                      | `LEAST`    |
+| Lo que pesa la charla anterior           | 30 % de la pregunta    | `BEFORE`   |
+| Por cuánto tiempo guarda lo que leyó     | 10 minutos             | `KEEP`     |
+| Lugar mínimo para sumar otra página      | 900 letras             | `SCRAP`    |
+| Lo que ocupa una parte si hay que cortar | Hasta el 60 %          | `fit`      |
+| Letras del último mensaje                | Hasta 1.500            | `LAST`     |
+| Letras del mensaje al que responde       | Hasta 800              | `ANSWERED` |
+| Letras de cada mensaje anterior          | Hasta 600              | `EARLIER`  |
+| Letras de toda la charla                 | Hasta 4.500            | `TALK`     |
+
+## Cuando lleguen géneros y sitio
+
+Dos preguntas comunes todavía no tienen página. Al sumarla hay que poner estas palabras en su `buscar`, y las preguntas en `paginas.json`:
+
+- **Géneros:** región, regiones, provincia, zona, producto regional, qué da cada región, qué produce cada provincia, género, yerba, ponchos. Pregunta: «¿qué da cada región?».
+- **Sitio:** sitio, sitiar, sitiado, cerco, cercar, asedio, asediar, rodear, rendir, rendición, tomar un pueblo, socorrer, levantar el sitio. Preguntas: «¿cómo sitio un pueblo?» y «me están sitiando, ¿qué hago?».
+
+Hay que mirar que «sitio» no traiga esa página cuando alguien habla del sitio web.
+
+## Cómo sabría si las reglas nuevas ya rigen
+
+Hoy no lo sabe. Las reglas de la revisión empiezan en la fecha de `DOMINIOS_REVISION`, que está vacía, y las páginas las explican como si ya rigieran.
+
+Lo más simple es que `juego/portada/cartilla.js` lea esa fecha al armar el sitio, como ya hace con `DOMINIOS_DOBLE`, y la publique con los demás datos de la página. El bot agrega un renglón con lo que corresponda: «las reglas nuevas todavía no rigen» o «rigen desde tal día». También tiene que decir que la facción deja de proteger 72 horas después.
+
+El límite: la fecha tiene que cambiarse en `servidor/wrangler.jsonc` y publicarse junto con el sitio. Si se cambia solo en el panel de Cloudflare, ni la cartilla ni el bot se enteran. Se decide al final, antes de publicar la revisión.
+
+## Para reescribir la guía
+
+«Lo que hoy no está en el juego» todavía niega alianzas y conquista. Si llega una página que lo explica, vale la página. Pero si llega una que no viene al caso, el bot todavía puede repetir lo viejo. Se arregla sacando de ahí todo lo que sea una regla del juego.
 
 ## Para prenderlo
 

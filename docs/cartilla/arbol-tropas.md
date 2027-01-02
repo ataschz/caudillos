@@ -3,7 +3,7 @@ titulo: Árbol de tropas
 grupo: arboles
 orden: 20
 resumen: Qué soldados hay, qué pide cada uno y quién le gana a quién.
-buscar: soldados, ejército, lancero, fusilero, jinete, cañón, triángulo, requisitos
+buscar: soldados, ejército, lancero, fusilero, jinete, cañón, triángulo, requisitos, mejor tropa, qué tropa conviene
 ---
 
 ## Qué es

@@ -3,7 +3,7 @@ titulo: La temporada
 grupo: temporada
 orden: 10
 resumen: Cuánto dura, qué cambia con cada capítulo y qué pasa cuando termina.
-buscar: capítulo, crónica, calendario, fecha, final, reinicio, mundo, años, historia
+buscar: capítulo, crónica, calendario, fecha, final, reinicio, mundo, años, historia, fin de la partida, cuándo termina
 ---
 
 ## Qué es

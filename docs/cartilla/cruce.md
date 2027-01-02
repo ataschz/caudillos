@@ -2,7 +2,7 @@
 titulo: Salir al cruce
 grupo: guerra
 resumen: Cortale el camino a una columna, cuidá tus carretas o detené un chasqui.
-buscar: hostigar, escolta, bandidaje, correos, protección, asalto
+buscar: hostigar, escolta, bandidaje, correos, protección, asalto, interceptar, emboscar, agarrar, capturar
 ---
 
 ## Qué es

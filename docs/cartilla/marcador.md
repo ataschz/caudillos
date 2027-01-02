@@ -3,7 +3,7 @@ titulo: El marcador
 grupo: temporada
 orden: 20
 resumen: Gana la facción que más puntos junta gobernando ciudades.
-buscar: ganar, puntos, ranking, victoria, posiciones, ciudades, quién gana, temporada
+buscar: ganar, puntos, ranking, victoria, posiciones, ciudades, quién gana, temporada, ganar el juego, ganar la partida, cómo se gana
 ---
 
 ## Qué es
