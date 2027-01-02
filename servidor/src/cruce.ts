@@ -14,6 +14,13 @@ import { headcount } from "./poblacion";
 import { appetite, outfit } from "./provisiones";
 import { readWay } from "./rutas";
 import { rescued } from "./salud";
+import {
+  deliverFood,
+  type Market,
+  type Supplies,
+  sendFood,
+  storeFood,
+} from "./viveres";
 
 const HOUR = 3_600_000;
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
@@ -44,7 +51,7 @@ function capacity(winner: March) {
 }
 
 type Order = Record<string, unknown>;
-export interface Orders extends Mail {
+export interface Orders extends Mail, Supplies {
   bounty?: { goods: number[]; horses: number; mules: number };
   cut?: { id: number; raid: boolean; warn?: number };
   delays?: number;
@@ -58,7 +65,7 @@ export interface Orders extends Mail {
   sorties?: string[];
   spoils?: number[];
 }
-interface World extends MailWorld {
+export interface World extends MailWorld, Market {
   ally: (id: string, n?: number) => Allied | undefined;
   back: (a: Player, m: March, now: number) => void;
   bandit: (id: string, x: number, y: number, now: number) => void;
@@ -344,10 +351,7 @@ export class Crossings {
       return;
     }
     p.troops = p.troops.map((n, i) => n + m.troops[i]) as Troops;
-    const leftover = m.trip.food ?? 0;
-    const stock = Math.min(leftover, Math.max(0, rule(55, p.kind, 3) - p.food));
-    p.food += stock;
-    m.loot[0] += leftover - stock;
+    storeFood(p, m.trip.food);
     this.stow(p, m);
     this.w.ration(p);
   }
@@ -590,12 +594,34 @@ export class Crossings {
       );
     }
   }
-  escort(town: Town, choice: unknown, now: number) {
+  sendFood(
+    player: Player,
+    town: Town,
+    order: Order,
+    now: number,
+    began?: number
+  ) {
+    if (began === undefined) {
+      return this.w.refuse("Todavía no podés mandar víveres a una columna.");
+    }
+    sendFood(
+      this.w,
+      player,
+      town,
+      order,
+      now,
+      this.escort(town, order.escolta, now, true)
+    );
+  }
+  deliverFood(cart: March, now: number) {
+    deliverFood(this.w, cart, now);
+  }
+  escort(town: Town, choice: unknown, now: number, supply = false) {
     if (choice === undefined) {
       return army([]);
     }
     if (
-      !(this.w.open(now) && Array.isArray(choice)) ||
+      !((supply || this.w.open(now)) && Array.isArray(choice)) ||
       choice.length !== 3 ||
       !choice.every((n) => Number.isSafeInteger(n) && n >= 0)
     ) {
@@ -881,6 +907,7 @@ export class Crossings {
       m.trip.pace *= 1 + added / (m.arrive - now);
     }
     m.trip.delays = spent + added;
+    m.trip.delayedAt = now;
     delay(m, now, added, halt);
   }
   private separate(target: March, original: { horses: number; mules: number }) {
