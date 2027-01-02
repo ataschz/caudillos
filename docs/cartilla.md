@@ -8,7 +8,7 @@ Explica cada mecánica: qué es, cómo se hace y con qué números. Está en el 
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Páginas           | 59, en 12 grupos, una por archivo en `docs/cartilla`                                                                                         |
 | Árboles           | Obras, tropas y gente. En la compu se dibujan hacia la derecha, y en el teléfono son una lista con sangría                                   |
-| Cómo hago…        | 91 recetas con pasos. Dentro del juego, un botón lleva a la pantalla donde se hace                                                           |
+| Cómo hago…        | 92 recetas con pasos. Dentro del juego, un botón lleva a la pantalla donde se hace                                                           |
 | Palabras          | El glosario, que se arma solo con las de cada página                                                                                         |
 | De dónde sale     | La base histórica, plegada                                                                                                                   |
 | Búsqueda          | Sin acentos ni palabras justas. Mira el título, otras palabras con las que se buscaría, las recetas y el texto                               |
