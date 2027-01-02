@@ -205,6 +205,13 @@ export class Renown {
     this.keep({ ...fame, best: value, value });
   }
 
+  bandit(owner: string, now: number) {
+    this.host.famed?.(owner, now);
+    const fame = this.fame(owner, now);
+    const value = Math.max(0, fame.value - rule(588));
+    this.keep({ ...fame, value, best: value });
+  }
+
   // The party -----------------------------------------------------------------
 
   /** Those who are in a town, by kind of soldier. */

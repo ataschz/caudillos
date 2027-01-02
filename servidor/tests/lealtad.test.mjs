@@ -164,12 +164,14 @@ describe("On its own", () => {
     renown.earn("persona-0", "raid", now);
     const high = renown.value("persona-0", now);
     renown.lose("persona-0", "boys", now + 1);
+    renown.bandit("persona-0", now + 2);
     assert.ok(high > 0 && renown.value("persona-0", now + 1) < high);
     assert.deepEqual(
       seen.map(([owner, at]) => [owner, at]),
       [
         ["persona-0", now],
         ["persona-0", now + 1],
+        ["persona-0", now + 2],
       ]
     );
     assert.equal(seen[0][2], 0);

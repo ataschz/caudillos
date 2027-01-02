@@ -3,12 +3,12 @@ titulo: Cuenta, avisos y ajustes
 grupo: otros
 orden: 40
 resumen: Que te avise al celular, que vaya más rápido o que se vea distinto.
-buscar: notificaciones, instalar, lento, gráficos, sonido, daltónico, colores, contraseña, recuperar, correo, borrar cuenta, interfaz, tamaño
+buscar: notificaciones, instalar, lento, gráficos, sonido, daltónico, colores, contraseña, recuperar, correo, borrar cuenta, interfaz, tamaño, esconder el panel
 ---
 
 ## Qué es
 
-Todo está en el menú. En **Ajustes** cambiás el tamaño, el papel, el sonido, los gráficos, la interfaz (**De época** o **Clásica**) y los colores: los **Bien distintos** son para daltónicos.
+Todo está en el menú. En **Ajustes** cambiás el tamaño, el papel, el sonido, los gráficos, la interfaz (**De época** o **Clásica**) y los colores: los **Bien distintos** son para daltónicos. Para esconder el panel, tocá la flecha de su borde o la tecla P: queda más lugar para el pueblo y el mapa.
 
 Tu cuenta sirve para todos los mundos. Al crearla te muestra una sola vez un **código de recuperación**: guardalo.
 

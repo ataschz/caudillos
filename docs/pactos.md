@@ -1,0 +1,97 @@
+# Pactos, tributo y pelear dentro de la facción
+
+La facción es la causa y el pacto es la alianza. Un pacto es entre dos caudillos, de cualquier facción, y se puede romper cuando uno quiera: el juego no castiga, pero los demás se enteran de quién no cumple.
+
+Las reglas están en [reglas/pactos.blood](../reglas/pactos.blood), lo que se guarda en [servidor/src/pactos.ts](../servidor/src/pactos.ts) y [servidor/src/tributo.ts](../servidor/src/tributo.ts), lo que pasa en el mundo en [servidor/src/embajada.ts](../servidor/src/embajada.ts) y las pantallas en [juego/src/pactos.js](../juego/src/pactos.js). Cómo lo usan las demás piezas está en [pactos-interfaz.md](pactos-interfaz.md).
+
+**Los números son una decisión del juego.** No salen de ninguna fuente de la época.
+
+## Cuándo empieza
+
+La revisión arranca en la fecha de `DOMINIOS_REVISION` ([servidor/wrangler.jsonc](../servidor/wrangler.jsonc)). Vacía, el juego sigue como antes: no hay pactos y dentro de la facción no se pelea.
+
+| Momento                     | Qué cambia                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| La fecha                    | Se pueden firmar pactos y pedir protección                                                           |
+| 72 horas después, regla 530 | La facción deja de ser un escudo: se ataca, se saquea, se espía y se le saca una ciudad a cualquiera |
+
+Las horas de este documento son reales también en el mundo rápido, porque son el tiempo que alguien tarda en entrar a contestar. La protección de bienvenida sigue igual.
+
+## Qué queda por facción
+
+| Sigue por facción                                     | Pasa a pacto                                   | Se libera a las 72 horas        |
+| ----------------------------------------------------- | ---------------------------------------------- | ------------------------------- |
+| Tierra de arranque                                    | Visitar por defecto                            | Atacar y saquear a un compañero |
+| Charla y pedidos de ayuda en los grupos               | Aviso cuando al otro lo atacan                 | Espiarlo                        |
+| Ofertas del mercado solo para la facción y su alcance | Prestar tropa y mandar ayuda a otra facción    | Sacarle una ciudad histórica    |
+| Marcador, puntos y ventajas de las ciudades           | Peaje gratis por defecto, además de la facción | Pelearle un puesto o una veta   |
+| Prestar tropa y mandar ayuda a un compañero           |                                                |                                 |
+| Peaje gratis por defecto                              |                                                |                                 |
+
+La Coalición contra el Restaurador es aparte: los que están adentro no se atacan, tengan pacto o no.
+
+## El pacto
+
+| Qué                                        | Cuánto                            | Regla  |
+| ------------------------------------------ | --------------------------------- | ------ |
+| Pactos a la vez                            | 12                                | 531, 0 |
+| Plazo para contestar, desde que llega      | 48 horas                          | 531, 1 |
+| Espera para insistir con quien dijo que no | 24 horas                          | 531, 2 |
+| Propuestas propias sin contestar a la vez  | 5                                 | 531, 3 |
+| Hasta dónde va un chasqui con la propuesta | 70 leguas, como cualquier chasqui | 59, 5  |
+
+- **Se propone** con un chasqui libre, al pueblo conocido más cercano de ese caudillo. Hasta que llega, el otro no sabe nada. Si ahí ya no manda, la propuesta queda en nada.
+- **Se contesta** desde el parte, desde el panel o desde la ficha. Aceptar no necesita chasqui.
+- **Mientras dura** ninguno puede dar contra el otro una orden hostil: atacar, saquear ni espiar. Otras piezas suman las suyas con `hostile`.
+- **Cubre** todos los pueblos, ciudades, puestos, vetas y tropas de los dos. No cubre a los amigos: si A asalta un pueblo de C donde hay tropa prestada de B, pelean aunque A y B tengan pacto. El pacto no se rompe por eso.
+- **Un ejército que ya iba** contra el otro cuando se firma se vuelve solo, también si esperaba en la puerta. Una batalla que ya empezó termina.
+- **Los avisos** de ataque le llegan al otro al panel y al celular, a la vez que al atacado. Dicen quién, a qué lugar y a qué hora. No dicen cuántos ni por dónde vienen.
+- **Los pedidos de ayuda** de alguien con quien hay pacto se ven en el panel, aunque no compartan grupo ni facción. La charla de los grupos no cambió: esa tarjeta la siguen leyendo los de la facción.
+
+## Cómo termina
+
+**Avisando.** Un chasqui lleva la denuncia y el pacto termina cuando llega. Siempre se puede: si no hay chasqui libre va un vecino, y no hay límite de distancia. Hacerlo volver la cancela, y solo la de quien lo mandó. Si los dos denuncian, termina con la primera que llega. Hasta que llega no se puede atacar.
+
+**Traicionando.** Desde la ficha del lugar se elige «Romper el pacto y atacar». El pacto se rompe al dar la orden y el otro recibe el parte en ese momento, igual que hoy se avisa cualquier ataque a un jugador: cuando sale la tropa. Al desviar un ejército que ya estaba en camino, también al dar la orden. Si la orden no se puede cumplir, no se rompe nada.
+
+En los dos casos la tropa prestada entre ellos vuelve a casa. Si está peleando, se va al terminar. Nadie ataca desde adentro.
+
+Cada traición suma uno a la ficha del caudillo: «Rompió un pacto atacando». Lo ve todo el mundo y dura la temporada. No dice contra quién, porque delataría un pacto que era secreto.
+
+## Secreto y espías
+
+Un pacto lo ven solo los dos. Ni el mapa ni el marcador ni los errores del servidor dicen que existe. En el mapa, los pueblos de quien tiene un pacto conmigo llevan dos argollas que solo veo yo.
+
+Un espía que no descubren ve cada pacto del dueño con una chance de la mitad (regla 536), cada uno por separado y en cada viaje. El parte avisa que puede haber otros. Las visitas no los cuentan. El tributo no lo ve nadie.
+
+La visión del mapa nunca se comparte.
+
+## Protección a cambio de tributo
+
+Es un pacto con un tributo adentro y cuenta como uno de los 12. Lo ofrece quien propone.
+
+| Qué                                     | Cuánto                                               | Regla  |
+| --------------------------------------- | ---------------------------------------------------- | ------ |
+| Cuánto se puede ofrecer                 | 10, 20 o 30 % de la producción                       | 533    |
+| Hasta dónde se buscan caudillos fuertes | 60 leguas desde un pueblo propio                     | 532, 0 |
+| Cuántos se muestran                     | 8, primero los de pueblo más grande                  | 532, 1 |
+| Lo más que puede sacar un tributo       | 50 %. Es para la capitulación, no para la protección | 534    |
+
+- **Fuerte** quiere decir que tiene un pueblo más grande que el mayor de los propios. La lista sale de lo que uno ya conoce en el mapa y no muestra nada nuevo.
+- **Se cobra** una vez por hora del mundo, de lo que se produjo en esa hora.
+- **Sale solo de lo que sobra** después de comer y pagar sueldos (regla 535). Nunca deja a nadie sin comida ni con sueldos impagos por el tributo.
+- **Pasa de un galpón al otro** sin carretas ni viaje. Va al primer pueblo con lugar. Lo que no entra se queda con quien paga: no se pierde ni se crea nada.
+- **Con varios tributos** a la vez, cada uno cobra de lo que dejó el anterior.
+- **Defender es de palabra.** El juego no obliga a nadie.
+- **Termina** si otro caudillo le gana un asalto en un pueblo, ciudad, puesto o veta a quien paga. El pacto sigue, sin tributo. Un malón o unos bandoleros no lo terminan.
+
+## Cuentas propias
+
+Un pacto con una cuenta propia es un atajo. En el panel del equipo, «Cuentas que comparten» muestra primero los grupos con un pacto adentro, entre quiénes es, qué parte paga y cuánto pagó hasta ahora. Nadie se sanciona solo.
+
+## Qué lo prueba
+
+- [servidor/tests/revision.test.mjs](../servidor/tests/revision.test.mjs): la fecha, las primeras 72 horas y lo que se abre después.
+- [servidor/tests/pactos.test.mjs](../servidor/tests/pactos.test.mjs): proponer, contestar, vencer, denunciar y traicionar.
+- [servidor/tests/tributo.test.mjs](../servidor/tests/tributo.test.mjs): que no se cree ni se pierda nada, los espías y los topes.
+- [juego/tests/pactos.test.js](../juego/tests/pactos.test.js): las pantallas.

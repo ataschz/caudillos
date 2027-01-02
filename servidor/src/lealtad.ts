@@ -175,8 +175,10 @@ export function steady(
 
 /** Orders that only change what is said of a town. */
 const IDLE = new Set(["milicia", "nombrar", "quitarobra"]);
-/** Whether an order is a way of looking after the town where it was given. */
-export const cares = (op: unknown) => typeof op === "string" && !IDLE.has(op);
+/** Whether an order is a way of looking after the town where it was given, which
+ * it is not if it left everything as it was. */
+export const cares = (op: unknown, isDone = true) =>
+  isDone && typeof op === "string" && !IDLE.has(op);
 
 const talked = (now: number, { haste }: Pace) =>
   now + Math.round((rule(507) * HOUR) / haste);

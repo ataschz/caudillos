@@ -69,7 +69,7 @@ Que la lealtad llegue a 0 no avisa a nadie: la hora se saca de `value` y `grip`,
 | `lookAfter`, llamada en `obey`     | Atiende el pueblo que pasó por `mine()`, si la orden cambió algo.                                       |
 | `train`                            | La leva de muchachos.                                                                                   |
 | `summon`                           | Cuántos vecinos salen con las lanzas (regla 502).                                                       |
-| `takeIn`                           | Defensa ganada, si el ataque fue serio (regla 510), o saqueo.                                           |
+| `feel`                             | Defensa ganada, si el ataque fue serio (regla 510), o saqueo.                                           |
 | `abandon`                          | Pone al día los otros pueblos, que dejan de contar uno.                                                 |
 
 **Una orden nueva de un pueblo** lo atiende sola si usa `mine()` en `obey`. Si puede salir bien y dejar todo igual, que devuelva si cambió algo y va en `isDone`. Las que nunca cuentan están en `cares`.
@@ -80,4 +80,4 @@ Y después del cambio, `this.holdings.clear()`: el servidor recuerda qué pueblo
 
 ## Las ciudades históricas
 
-Hoy no cuentan: `grow` las saltea con `|| town.city`. Para sumarlas alcanza con sacar eso ahí, en `unchanged`, en `takeHeart`, en `lookAfter` y en `takeIn`. Su base de 80 ya sale de `seatOf(town.city)`.
+Hoy no cuentan: `grow` las saltea con `|| town.city`. Para sumarlas alcanza con sacar eso ahí, en `unchanged`, en `takeHeart`, en `lookAfter` y en `feel`. Su base de 80 ya sale de `seatOf(town.city)`.
