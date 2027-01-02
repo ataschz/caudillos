@@ -1,6 +1,7 @@
 // The titles of the reports. Every kind the server sends is in
 // reglas/partes.js, and each one has its title here or in the module it is about.
 import { isRaid, raid } from "./naciones.js";
+import { GUARDIA } from "./puestos.js";
 
 /** A page left open while the game changes may be sent a kind it does not know. */
 export const UNKNOWN =
@@ -83,14 +84,19 @@ export function reports({ provinces, safe, tellers }) {
           ? r.conquered
             ? `${place} es tuya`
             : r.post
-              ? `Quemaste ${place}`
+              ? r.post === GUARDIA
+                ? `Sacaste a la guardia de ${place}`
+                : `Quemaste ${place}`
               : `Ganaste ${versus(place)}`
           : `Perdiste ${versus(place)}`;
       if (r.raid)
         return r.won
           ? `Rechazaste ${gang(r.name) ? "a los bandoleros" : safe(r.name).replace(/^M/, "al m")} en ${place}`
           : `${the(r.name)} ${gang(r.name) ? "saquearon" : "saqueó"} ${place}`;
-      if (r.post && !r.won) return `${safe(r.name)} quemó ${place}`;
+      if (r.post && !r.won)
+        return r.post === GUARDIA
+          ? `${safe(r.name)} sacó a tu guardia de ${place}`
+          : `${safe(r.name)} quemó ${place}`;
       return r.won
         ? `Rechazaste a ${safe(r.name)} en ${place}`
         : r.conquered
@@ -109,7 +115,10 @@ export function reports({ provinces, safe, tellers }) {
       temporal: `Temporal en ${where}: los caminos están embarrados`,
       llegada: `Fundaste ${place}`,
       fundar: `Fundaste ${place}`,
-      ocupado: `El lugar para ${place} ya estaba ocupado. Los colonos vuelven.`,
+      ocupado:
+        r.post === GUARDIA
+          ? `El paso para ${place} ya lo tiene alguien que no podés atacar. Tu guardia vuelve.`
+          : `El lugar para ${place} ya estaba ocupado. ${r.post ? "Tu gente vuelve" : "Los colonos vuelven"}.`,
       comercio: `${flock(r) ? "Llegaron animales" : "Llegaron recursos"} a ${place}`,
       venta: `Llegó a ${place} ${flock(r) ? "el arreo" : `la ${r.ayuda ? "ayuda" : "mercadería"}`} de ${safe(r.user ?? "")}`,
       oferta: `${safe(r.user ?? "")} le propone un trato a ${place}`,
@@ -122,7 +131,10 @@ export function reports({ provinces, safe, tellers }) {
         ? `Tu tropa llegó tarde a ${place} y vuelve entera`
         : "Tu tropa ya no encontró el lugar y vuelve entera",
       vacio: "Tu ejército no encontró a nadie y vuelve",
-      levantado: `${place} ya está en pie`,
+      levantado:
+        r.post === GUARDIA
+          ? `${place} ya cuida el paso`
+          : `${place} ya está en pie`,
       partida: r.back
         ? `Volvió gente de ${place}`
         : r.dead
@@ -134,7 +146,12 @@ export function reports({ provinces, safe, tellers }) {
       abandono: `Sin víveres, la guardia dejó ${place}`,
       quemado: `Quemaste ${place}, que estaba vacío`,
       peaje: `Pagaste peaje en ${r.tolls?.length === 1 ? safe(r.tolls[0].place) : "dos puestos"}`,
-      cerrado: `No te dejaron pasar por ${place}. Se vuelven.`,
+      cerrado: r.why
+        ? `No pagaron el peaje de ${place}. Se vuelven.`
+        : `No te dejaron pasar por ${place}. Se vuelven.`,
+      desvio: `No pasaron por ${place} y siguen por otro camino`,
+      demora: `El envío de ${safe(r.from ?? "")} a ${place} tarda más de lo que elegiste`,
+      envios: "Tus envíos programados tienen camino nuevo",
       protegido:
         taken(r, place) ||
         `${place} no se puede atacar${REFUSALS[r.reason] ?? ""}. Tu ejército vuelve.`,

@@ -16,6 +16,7 @@ const LADEN = ["comercio", "vuelta"];
 const ERRANDS = [
   "ataque",
   "fundar",
+  "guardia",
   "mangrullo",
   "persecucion",
   "cruce",

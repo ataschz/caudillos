@@ -56,7 +56,9 @@ export function pathfinder(module) {
     const key = [from, to, who, via, around, shy].map(String).join("|");
     if (known.has(key)) return known.get(key);
     let steps = legs([from, ...via, to], voyage);
-    if (!steps.length) steps = legs([from, to], { who: WARRIORS });
+    // There is no way for them: somebody takes them across the country.
+    const isLost = !steps.length;
+    if (isLost) steps = legs([from, to], { who: WARRIORS });
     const cost = steps.at(-1)?.[2] ?? 0,
       route = steps.flatMap(([x, y, spent]) => [
         x,
@@ -64,7 +66,7 @@ export function pathfinder(module) {
         Math.round((spent / (cost || 1)) * WHOLE),
       ]);
     if (known.size > 60) known.delete(known.keys().next().value);
-    const found = { cost, route };
+    const found = { cost, isLost, route };
     known.set(key, found);
     return found;
   };
@@ -135,6 +137,22 @@ export function wild(rule, { route }) {
     out += ((to - from) * (2 - rule(58, a, b) - rule(58, x, y))) / 2;
   }
   return out / WHOLE;
+}
+
+/** At which share of a way somebody gets closest to a place. */
+export function along(route, [x, y]) {
+  let [least, share] = [Infinity, 0];
+  for (let n = 3; n < route.length; n += 3) {
+    const [ax, ay, a, bx, by, b] = route.slice(n - 3, n + 3),
+      [dx, dy] = [bx - ax, by - ay],
+      long = dx * dx + dy * dy,
+      t = long
+        ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / long))
+        : 0,
+      far = Math.hypot(ax + dx * t - x, ay + dy * t - y);
+    if (far < least) [least, share] = [far, a + (b - a) * t];
+  }
+  return share;
 }
 
 const WATCH = 2.01; // an outpost stops whoever gets this close

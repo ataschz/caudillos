@@ -6,6 +6,7 @@ const NEW = "virreinato-2";
 const HASTE = 700;
 const HOUR = 3_600_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const { drawn } = await import("../src/suerte.ts");
 const rule = await rules();
 const way = await ways();
 const city = (n) => [rule(22, n, 0), rule(22, n, 1)];
@@ -74,13 +75,16 @@ async function open(t, rows) {
     }
     return assert.fail(`Waited too long for ${what}`);
   };
-  const edit = async (...queries) => {
+  const reopen = async (haste, queries) => {
     await world.close();
     await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
-    world = await alive({ DOMINIOS_PRISA: String(HASTE) });
+    world = await alive({ DOMINIOS_PRISA: String(haste) });
   };
+  const edit = (...queries) => reopen(HASTE, queries);
+  /** From here on time goes by as in the real world. */
+  const calm = (...queries) => reopen(1, queries);
   await ask({ op: "estado" });
-  return { ask, edit, wait };
+  return { ask, calm, edit, wait };
 }
 /** Every cell of a route, which only keeps its turns. */
 const cellsOf = (route) => {
@@ -127,7 +131,7 @@ const landmark = (from, to) => {
 };
 
 test("Carts cross the Paraná by a pass, and by the one they were told", async (t) => {
-  const { ask, edit, wait } = await open(t, [
+  const { ask, calm, wait } = await open(t, [
     town(1, 0, west),
     town(2, 0, east, { res: [500, 500, 500, 500, 500] }),
   ]);
@@ -152,7 +156,7 @@ test("Carts cross the Paraná by a pass, and by the one they were told", async (
   assert.ok(Math.abs(cart.arrive - cart.depart - expected / HASTE) < 3);
 
   // Loads that leave on their own remember it.
-  await edit("DELETE FROM march");
+  await calm("DELETE FROM march");
   let state = await ask({
     every: 24,
     goods: [500, 0, 0, 0, 0],
@@ -162,11 +166,12 @@ test("Carts cross the Paraná by a pass, and by the one they were told", async (
     town: 1,
   });
   assert.ok(cellsOf(state.marches[0].route).some((c) => apart(c, spot) === 0));
-  await edit("DELETE FROM march", [
+  // It was due a moment ago, and takes hours to get there.
+  await calm("DELETE FROM march", [
     "UPDATE convoy SET at=?",
-    [Date.now() + 1500],
+    [Date.now() - 1000],
   ]);
-  state = await wait((s) => s.marches.length);
+  state = await ask({ op: "estado" });
   [cart] = state.marches;
   assert.ok(cellsOf(cart.route).some((c) => apart(c, spot) === 0));
 });
@@ -192,19 +197,62 @@ test("A chasqui can tell those on the way to take another one", async (t) => {
   const order = { march: army.id, op: "desviar", x, y };
   await ask(order, "Ya van para ahí");
   await ask({ ...order, ruta: {}, x: x + 1 }, "solo les podés cambiar");
+  const many = new Array(rule(606) + 1).fill(far);
+  await ask({ ...order, ruta: { por: many } }, "como mucho");
   // Somewhere ahead of them, and not behind.
   const middle = way(west, far).cells[24];
   const spot = landmark(middle, far);
   state = await ask({ ...order, ruta: { por: [spot] } });
   assert.ok(state.marches.find((m) => m.id === army.id).word.way);
+  const rider = state.marches.find((m) => m.kind === "chasqui");
+  assert.ok(rider.orden.way, "and not that they go to the same place");
   state = await wait((s) =>
     s.marches.some((m) => m.id === army.id && m.arrive !== army.arrive)
   );
-  const { depart, route } = state.marches.find((m) => m.id === army.id);
+  const { depart, route, ruta } = state.marches.find((m) => m.id === army.id);
   assert.equal(depart, army.depart);
+  assert.deepEqual(ruta, { por: [spot] });
   assert.ok(cellsOf(route).some((c) => apart(c, spot) === 0));
   state = await wait((s) => !s.marches.length);
   assert.equal(state.reports[0].kind, "refuerzo");
+});
+
+test("Nobody is told to go by where they have already been", async (t) => {
+  const far = settle(city(5));
+  const { ask, calm } = await open(t, [town(1, 0, west), town(2, 0, far)]);
+  await calm("UPDATE town SET riders=3");
+  const [x, y] = far;
+  let state = await ask({
+    hero: false,
+    kind: "refuerzo",
+    op: "marchar",
+    ruta: { cierre: "esperar", modo: "barata" },
+    town: 1,
+    troops: [10, 0, 0],
+    x,
+    y,
+  });
+  const [{ arrive, depart, id }] = state.marches;
+  const behind = landmark(west, far);
+  // They have done three quarters of it.
+  const shift = "UPDATE march SET depart=depart-?, arrive=arrive-?";
+  const gone = Math.round((arrive - depart) * 0.75);
+  await calm([shift, [gone, gone]]);
+  const order = { march: id, op: "desviar", x, y };
+  await ask({ ...order, ruta: { por: [behind] } }, "ya lo dejaron atrás");
+  state = await ask({ op: "estado" });
+  assert.equal(state.marches.length, 1, "no chasqui left");
+  assert.deepEqual(state.marches[0].ruta, {
+    cierre: "esperar",
+    modo: "barata",
+  });
+
+  // Asking again and again costs the world too much. Nothing else has to wait.
+  for (let n = 0; n < 17; n++) {
+    await ask({ ...order, ruta: { por: [behind] } }, "ya lo dejaron atrás");
+  }
+  await ask({ ...order, ruta: { por: [behind] } }, "muchas órdenes");
+  await ask({ op: "construir", town: 1, what: 99 }, "no existe");
 });
 
 /** Two places with no road between them. */
@@ -245,14 +293,14 @@ test("Off the road some stay behind, and nobody on the way home", async (t) => {
   });
   const [army] = state.marches;
   const hours = ((army.arrive - army.depart) * HASTE) / HOUR;
-  const n = rule(604, 3000, hours);
-  assert.ok(n >= 2, `${hours} horas`);
+  const likely = rule(604, 3000, hours);
+  assert.ok(likely >= 2, `${hours} horas`);
   state = await wait((s) => s.reports.some((r) => r.kind === "rezagados"));
   const told = state.reports.find((r) => r.kind === "rezagados");
-  assert.deepEqual(
-    [told.ill, told.lost],
-    [Math.floor(n / 2), n - Math.floor(n / 2)]
-  );
+  // Nothing is drawn here, so what is over does not count.
+  const n = told.ill + told.lost;
+  assert.ok(Math.abs(n - likely) < 1, `${n}, ${likely}`);
+  assert.ok(Math.abs(told.ill - told.lost) <= 1);
   const sum = (list) => list.slice(0, 3).reduce((a, b) => a + b, 0);
   assert.equal(sum(state.towns.find((o) => o.id === 2).troops), 3600 - n);
   state = await wait((s) => !s.marches.length);
@@ -272,4 +320,18 @@ test("Off the road some stay behind, and nobody on the way home", async (t) => {
   ]);
   state = await wait((s) => !s.marches.length);
   assert.equal(sum(state.towns.find((o) => o.id === 2).troops), before + 200);
+});
+
+test("What does not reach a whole soldier is drawn by lot", () => {
+  const lots = (n) =>
+    Array.from({ length: 1000 }, (_, k) => drawn(n, () => k / 1000));
+  const all = (n) => lots(n).reduce((a, b) => a + b, 0) / 1000;
+  for (const n of [0, 0.06, 0.5, 2, 2.25]) {
+    assert.ok(Math.abs(all(n) - n) < 0.002, `${n}, ${all(n)}`);
+    assert.ok(lots(n).every((k) => k === Math.floor(n) || k === Math.ceil(n)));
+  }
+  assert.equal(
+    drawn(0.99, () => 1),
+    0
+  );
 });

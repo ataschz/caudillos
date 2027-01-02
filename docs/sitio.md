@@ -75,7 +75,7 @@ La oferta llega en el momento, porque el campamento está en la puerta del puebl
 
 - **Si hay otros acampados, se quedan** y el sitio sigue. Se avisa antes de aceptar y en el parte.
 - **Si los mismos dos tenían otro sitio,** termina también. Un acuerdo nuevo no acorta uno más largo.
-- **El pago de una vez tiene tope:** lo que carga esa tropa, y nunca más que lo que los pueblos de quien cobra producen en 24 horas (la regla 537, la misma de los tributos). No toca lo que guarda el depósito real.
+- **El pago de una vez tiene tope:** lo que carga esa tropa, y nunca más que lo que los pueblos de quien cobra producen en 24 horas (la regla 537, la misma de los tributos). Puede pagar con lo que guarda el depósito real: es su elección.
 - **Entre las mismas dos cuentas** hay un pago cada 7 días, en cualquiera de los dos sentidos. Quien tiene la protección de bienvenida no paga.
 - **Son recursos.** Ni el pago ni la parte incluyen géneros.
 - **Nadie da más de la mitad** de su producción entre todos sus tributos, sean de un pacto o de una rendición.

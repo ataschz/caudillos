@@ -21,7 +21,7 @@ import type { Depot } from "./generos";
 import { rule } from "./motor";
 import type { Manner } from "./peaje";
 import type { Host } from "./pueblos";
-import { type Choice, WAY, type Way } from "./rutas";
+import { type Choice, WARNED, WAY, type Way } from "./rutas";
 
 // Trade with the historic cities: how well each caudillo is known in them, what
 // their carts change there, the houses they open and what the ruler of a city
@@ -32,7 +32,7 @@ const HOUR = 3_600_000;
  * `fisco` what its ruler decided, which only counts while they rule it, and
  * `arreos` the animals that a city still sells to somebody today. */
 export const TRADING = `CREATE TABLE IF NOT EXISTS fama (owner TEXT NOT NULL, city INTEGER NOT NULL, value REAL NOT NULL, peak REAL NOT NULL, at INTEGER NOT NULL, room REAL NOT NULL, aid REAL NOT NULL, PRIMARY KEY (owner, city));
-CREATE TABLE IF NOT EXISTS casa (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, city INTEGER NOT NULL, tier INTEGER NOT NULL, done INTEGER NOT NULL, told INTEGER NOT NULL, stock REAL NOT NULL, at INTEGER NOT NULL, town INTEGER NOT NULL, every INTEGER NOT NULL, next INTEGER NOT NULL, pass TEXT NOT NULL, ${WAY}, why TEXT NOT NULL, seen INTEGER NOT NULL, took INTEGER NOT NULL, paid INTEGER NOT NULL, shut INTEGER NOT NULL, ruler TEXT NOT NULL, UNIQUE (owner, city));
+CREATE TABLE IF NOT EXISTS casa (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, city INTEGER NOT NULL, tier INTEGER NOT NULL, done INTEGER NOT NULL, told INTEGER NOT NULL, stock REAL NOT NULL, at INTEGER NOT NULL, town INTEGER NOT NULL, every INTEGER NOT NULL, next INTEGER NOT NULL, pass TEXT NOT NULL, ${WAY}, ${WARNED}, why TEXT NOT NULL, seen INTEGER NOT NULL, took INTEGER NOT NULL, paid INTEGER NOT NULL, shut INTEGER NOT NULL, ruler TEXT NOT NULL, UNIQUE (owner, city));
 CREATE TABLE IF NOT EXISTS fisco (city INTEGER PRIMARY KEY, owner TEXT NOT NULL, tax INTEGER NOT NULL, got INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS arreos (owner TEXT NOT NULL, city INTEGER NOT NULL, room REAL NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (owner, city));`;
 
@@ -108,8 +108,10 @@ interface House {
   told: number;
   took: number;
   town: number;
+  /** Whether its owner was told that the carts take longer than that. */
+  warned: number;
   way: Way;
-  why: "" | "carretas" | "destino" | "lleno" | "poco";
+  why: "" | "carretas" | "demora" | "destino" | "lleno" | "poco";
 }
 interface Purse {
   city: number;
@@ -142,6 +144,8 @@ export interface World<T extends Market> extends Host {
   helped: (event: number, owner: string) => boolean;
   /** How much a great city close to a town helps it with something. */
   helps: (town: T, perk: number, now: number) => number;
+  /** Whether the last carts of a schedule are still out. */
+  isOut: (owner: string, run: string, city: number) => boolean;
   /** A city thinks of somebody in another way. */
   liked: (city: number, now: number) => void;
   /** Whether an army of somebody is on its way to a cell, or fighting there. */
@@ -159,7 +163,7 @@ export interface World<T extends Market> extends Host {
     town: T,
     trade: Errand,
     loot: number[],
-    trip: Drove & { auto?: boolean } & Choice,
+    trip: Drove & { auto?: boolean; run?: string } & Choice,
     now: number
   ) => void;
   settle: (town: T, now: number) => T;
@@ -507,7 +511,7 @@ export class Commerce<T extends Market> {
   private save(house: House) {
     this.first = undefined;
     this.world.write(
-      "UPDATE casa SET told=?, stock=?, at=?, town=?, every=?, next=?, pass=?, way=?, why=?, seen=?, took=?, paid=?, shut=?, ruler=? WHERE id=?",
+      "UPDATE casa SET told=?, stock=?, at=?, town=?, every=?, next=?, pass=?, way=?, warned=?, why=?, seen=?, took=?, paid=?, shut=?, ruler=? WHERE id=?",
       house.told,
       house.stock,
       house.at,
@@ -516,6 +520,7 @@ export class Commerce<T extends Market> {
       house.next,
       house.pass,
       JSON.stringify(house.way),
+      house.warned,
       house.why,
       house.seen,
       house.took,
@@ -621,8 +626,13 @@ export class Commerce<T extends Market> {
 
   // Carts -----------------------------------------------------------------------
 
+  /** The houses of somebody from which carts bring things on their own. */
+  runs(owner: string) {
+    return this.housesOf(owner).filter((h) => h.every);
+  }
+
   /** The time has come for the carts that go on their own. */
-  private load(house: House, now: number) {
+  private load(house: House, now: number, isFirst = false) {
     const { city, every, owner, pass, way } = house;
     const town = this.world.town(house.town);
     if (this.over(now) || !every) {
@@ -633,6 +643,21 @@ export class Commerce<T extends Market> {
     house.next = now + this.world.spaced(every);
     if (town?.owner !== owner) {
       house.why = "destino";
+      this.save(house);
+      return;
+    }
+    const run = `casa:${house.id}`;
+    if (!isFirst && this.world.isOut(owner, run, city)) {
+      house.why = "demora";
+      if (!house.warned) {
+        house.warned = 1;
+        this.world.report(owner, now, {
+          every,
+          from: town.name,
+          kind: "demora",
+          place: this.name(city),
+        });
+      }
       this.save(house);
       return;
     }
@@ -654,7 +679,7 @@ export class Commerce<T extends Market> {
         town,
         { city, hold },
         only(0, 0),
-        { auto: true, pass, way },
+        { auto: true, pass, run, way },
         now
       );
       this.world.note("casa:acopio", now);
@@ -1039,12 +1064,13 @@ export class Commerce<T extends Market> {
         next,
         pass: choice.pass,
         town: town.id,
+        warned: 0,
         way,
         why: "",
       });
       this.save(house);
       if (every) {
-        this.load(house, now);
+        this.load(house, now, true);
       }
       return !same || this.world.carts(town) < free;
     }

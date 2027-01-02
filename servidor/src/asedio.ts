@@ -1239,7 +1239,7 @@ export class Asedio {
     if (isNews) {
       this.toll(town, camps, closed, now);
     }
-    this.batter(siege, town, guns, hours);
+    this.batter(siege, town, { guns, hours }, now);
     this.desert(town, hours, now);
     town.mood = besiege(
       town.mood,
@@ -1304,7 +1304,12 @@ export class Asedio {
   }
 
   /** Two guns or more wear the ditch down, a level each day. */
-  private batter(siege: Siege, town: Town, guns: number, hours: number) {
+  private batter(
+    siege: Siege,
+    town: Town,
+    { guns, hours }: { guns: number; hours: number },
+    now: number
+  ) {
     const { state } = siege;
     if (guns < number(BREACHERS) || !town.levels[MOAT]) {
       state.worn = 0;
@@ -1313,7 +1318,10 @@ export class Asedio {
     state.worn += hours;
     while (state.worn >= number(BREACH) && town.levels[MOAT] > 0) {
       state.worn -= number(BREACH);
-      town.levels[MOAT] -= 1;
+      // The walls come first, and while they hold the ditch is not touched.
+      if (!this.conquest.breaks(town, now)) {
+        town.levels[MOAT] -= 1;
+      }
     }
   }
 

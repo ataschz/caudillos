@@ -139,8 +139,15 @@ import {
   stable,
 } from "./establo.js";
 import { reports } from "./partes.js";
-import { MANGRULLO, outposts, POSTA, PUESTO, toll as fee } from "./puestos.js";
-import { routes, strayed } from "./rutas.js";
+import {
+  GUARDIA,
+  MANGRULLO,
+  outposts,
+  POSTA,
+  PUESTO,
+  toll as fee,
+} from "./puestos.js";
+import { rerouted, routes, strayed } from "./rutas.js";
 import { glances } from "./miradas.js";
 import { findings } from "./hallazgos.js";
 import { mineral, paused, mines } from "./minas.js";
@@ -1192,13 +1199,12 @@ export function realm({
     pace,
     seconds: (who, way) => walk(who, way).seconds,
     span,
-    hasAllies: () => pacts.mates().size > 0,
-    /** Places of whoever is neither oneself nor somebody with a pact. */
+    mates: () => pacts.mates(),
     strangers: () => {
-      const friends = pacts.mates(),
-        mine = new Set(state.towns.map((o) => o.id));
+      const mine = new Set(state.towns.map((o) => o.id)),
+        mates = pacts.mates();
       return (country.towns ?? [])
-        .filter((o) => o[6] && !mine.has(o[0]) && !friends.has(o[6]))
+        .filter((o) => o[6] && !mine.has(o[0]) && !mates.has(o[6]))
         .map((o) => [o[1], o[2]]);
     },
     toll: fee,
@@ -1224,11 +1230,13 @@ export function realm({
     clockTag,
     fmt,
     gate: (...a) => pacts.gate(...a),
+    betrayal: () => pacts.betrayal(),
     going,
     heading: () => heading,
+    choices: (...a) => choices(...a),
     known: () =>
       (country.posts ?? []).map(
-        ([id, kind, x, y, faction, name, user, at, fee]) => ({
+        ([id, kind, x, y, faction, name, user, at, fee, shut]) => ({
           id,
           kind,
           x,
@@ -1238,6 +1246,7 @@ export function realm({
           user,
           at,
           fee,
+          shut,
         }),
       ),
     loot: (goods) => loot(goods),
@@ -1287,6 +1296,7 @@ export function realm({
     fmt,
     found: () => country.vetas ?? [],
     gate: (...a) => pacts.gate(...a),
+    betrayal: () => pacts.betrayal(),
     going,
     head: (...a) => head(...a),
     known: () => camp.known(),
@@ -3339,10 +3349,14 @@ export function realm({
     "Mangrullo",
     () => camp.raise(MANGRULLO, x, y),
   ];
-  const barrier = (x, y) =>
-    rule(58, x, y)
+  const barrier = (x, y) => [
+    ...(rule(600, x, y)
+      ? [["guardia", "Guardia", () => camp.raise(GUARDIA, x, y)]]
+      : []),
+    ...(rule(58, x, y) || rule(600, x, y)
       ? [["puesto", "Puesto", () => camp.raise(PUESTO, x, y)]]
-      : [];
+      : []),
+  ];
   const scouting = (x, y) => ["chasqui", "Chasqui", () => camp.scout(x, y)];
   /** Nobody of mine is looking at this place. */
   const misty = (x, y) => country.sight && !clear(country.sight, x, y);
@@ -3356,8 +3370,8 @@ export function realm({
     if (own) return own.kind === CAMP ? lodes.working(own) : camp.mine(own);
     const post = (country.posts ?? []).find((p) => p[2] === x && p[3] === y);
     if (post) {
-      const [id, kind, , , faction, name, user, at, fee] = post;
-      const seen = { id, kind, x, y, faction, name, user, at, fee };
+      const [id, kind, , , faction, name, user, at, fee, shut] = post;
+      const seen = { id, kind, x, y, faction, name, user, at, fee, shut };
       return kind === CAMP ? lodes.theirs(seen) : camp.theirs(seen);
     }
     const vein = state.towns.length ? lodes.at(x, y) : null;
@@ -4032,6 +4046,7 @@ export function realm({
     const what = {
       mangrullo: "A levantar " + m.name,
       puesto: "A levantar " + m.name,
+      guardia: "A cuidar un paso: " + m.name,
       abasto: carting(m) || (siege.road(m.cerco) ?? "Víveres a ") + m.name,
       ataque:
         (siege.road(m.cerco) ?? "Ataque a ") +
@@ -5460,6 +5475,11 @@ export function realm({
             `<p>En ${safe(t.place)}, de ${safe(t.user)}:</p>${loot(t.loot) || "<p>No tenían nada que cobrar.</p>"}`,
         )
         .join("");
+    const turned = rerouted(r, {
+      name: (x, y) => stopAt(x, y)?.[3] ?? nameOf(x, y),
+      span,
+    });
+    if (turned) return turned;
     if (r.kind === "cerrado")
       return `<p>El puesto es de ${safe(r.user)} y no había otro camino.</p>`;
     if (r.kind === "partida") {
@@ -5571,10 +5591,12 @@ export function realm({
           faction: me().faction,
           mine: true,
           empty: !sum(p.troops),
+          shut: p.rules?.resto.includes(-1),
         })),
         ...(country.posts ?? [])
           .filter((p) => !(state.posts ?? []).some((o) => o.id === p[0]))
-          .map(([id, kind, x, y, faction, name, user, at]) => ({
+          .map(([id, kind, x, y, faction, name, user, at, fee, shut]) => ({
+            shut: shut || fee?.includes(-1),
             id,
             kind,
             x,
