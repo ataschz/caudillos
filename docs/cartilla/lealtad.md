@@ -47,7 +47,7 @@ Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al p
 | Rechazaron un ataque                              | +{regla(500, 7, 1)}, por {regla(507) \| horas}                              |
 | Los atacaron y perdieron                          | −{0 - regla(500, 8, 1)}, por {regla(507) \| horas}                          |
 | Llamaste a los muchachos                          | −{0 - regla(500, 9, 1)}, por {regla(128) \| horas}                          |
-| Hay sequía                                        | −{0 - regla(500, 10, 1)}                                                    |
+| Hay [sequía](sequias)                             | −{0 - regla(500, 10, 1)}                                                    |
 | Cada pueblo que tenés antes que ese               | −{0 - regla(500, 12, 2)}, hasta −{0 - regla(500, 12, 99)}                   |
 | Cada {regla(509, 2) \| horas fijos} sin una orden | −{0 - regla(500, 13, regla(509, 2))}, hasta −{0 - regla(500, 13, 9999)}     |
 | Cuánto se mueve                                   | {regla(508)} por hora                                                       |

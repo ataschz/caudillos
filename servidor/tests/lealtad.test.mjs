@@ -273,6 +273,9 @@ describe("In the world", { concurrency: 3 }, () => {
     assert.equal(worth(town, CAUSE.friends), 5);
     assert.ok(worth(town, CAUSE.leader) >= 5);
     assert.equal(worth(town, CAUSE.drought), -5);
+    // One that was only announced does not count.
+    await edit("UPDATE happening SET kind='amago' WHERE kind='sequia'");
+    assert.equal(worth((await look()).towns[0], CAUSE.drought), 0);
     assert.equal(worth(town, CAUSE.guard), 0);
     assert.equal(worth(town, CAUSE.boys), 0);
     // No men are left, and then the boys can be called.

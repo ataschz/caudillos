@@ -95,22 +95,11 @@ const STEADY: f64 = 0.6
 /// The good side: grass and crops grow better.
 const LUSH: f64 = 1.1
 
-/// Province where the next storm falls, never one without towns. The wetter it is by then, the likelier.
-fn stormy(roll: f64, season: f64) -> f64 {
-    let all: f64 = 0.0
-    for p in 1..PROVINCES+1 {
-        let v = showery(p.to_f64(),season)
-        if v >= RAINY { all += v }
-    }
-    let left = std.num.clamp(roll,0.0,0.999999)*all
-    for p in 1..PROVINCES+1 {
-        let v = showery(p.to_f64(),season)
-        if v >= RAINY {
-            if left < v { return p.to_f64() }
-            left -= v
-        }
-    }
-    0.0
+/// The odds of a storm over a province against the others. The wetter it is by
+/// then, the likelier.
+fn stormy(p: f64, season: f64) -> f64 {
+    let v = showery(p,season)
+    if v >= RAINY { v } else { 0.0 }
 }
 /// What mud adds for a kind of traveller: see march_pace.
 fn mire(k: f64) -> f64 {
@@ -199,13 +188,15 @@ test "Mud holds back carts and guns, and never too much" {
 }
 test "Storms fall where it rains" {
     for q in 0..4u64 {
-        let wet: f64 = 0.0
-        for n in 0..1000u64 {
-            let p = stormy(n.to_f64()/1000.0,q.to_f64())
-            assert p >= 1.0 && p <= PROVINCES.to_f64() && showery(p,q.to_f64()) >= RAINY
-            if CLIMATE[p.to_u64()] == 1 || CLIMATE[p.to_u64()] == 2 { wet += 1.0 }
+        let season = q.to_f64()
+        let all: f64 = 0.0
+        for n in 1..PROVINCES+1 {
+            let p = n.to_f64()
+            all += stormy(p,season)
+            assert stormy(p,season) == 0.0 || stormy(p,season) == showery(p,season)
         }
-        assert wet > 200.0
-        assert stormy(1.0,q.to_f64()) > 0.0 && stormy(-1.0,q.to_f64()) > 0.0
+        // There is always somewhere, and never Mendoza nor the puna.
+        assert all > 1.0 && stormy(4.0,season) > 0.0
+        assert stormy(12.0,season) == 0.0 && stormy(19.0,season) == 0.0
     }
 }
