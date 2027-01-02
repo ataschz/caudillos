@@ -24,7 +24,7 @@ Cuanto menor sea tu fuerza frente a la de la columna, menos la demorás. Si atac
 1. Para tu tropa, elegí si pelea o vuelve. Si no decís nada, pelea. Si gana, sigue viaje. Si pierde, vuelve sin pasar hambre.
 2. Para una carreta, tocá **Sumar escolta** antes de mandarla. La escolta lleva comida para ir y volver. Si al aceptar un trato te falta la escolta o su comida, la oferta se cae y recuperás la carga.
 
-También vale para ciudades y socorros. En envíos programados y víveres automáticos queda fija. Si falta tropa o comida al salir, la carreta va sola y te avisan.
+También vale para ciudades, socorros y [carretas que alcanzan a tu tropa](provisiones). En envíos programados y víveres automáticos queda fija. Si falta tropa o comida al salir, la carreta va sola y te avisan.
 
 Las tropas tuyas o aliadas que van juntas al mismo lugar se defienden entre sí y cuidan las carretas. Si ganan y terminan fuera de tus pueblos, el botín vuelve al pueblo de donde salieron.
 

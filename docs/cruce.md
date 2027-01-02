@@ -25,6 +25,14 @@ También podés escoltar el socorro, las carretas a la feria y las que comercian
 
 Sin escolta o si pierde, los carreteros entregan hasta lo que carga la tropa (11) y siguen con el resto. No mueren carreteros. El dueño sabe quién lo asaltó. El asaltante pierde 2 de respeto (588) y 5 de reputación con la ciudad más cercana de esa provincia (589), aun si pierde. Las familias que van a fundar y la tropa prestada cuentan como columna.
 
+### Mandar víveres a una columna
+
+Desde el día del cambio, sin esperar la apertura del cruce, podés mandar víveres desde un mercado propio en **En camino**. Elegí una columna tuya que todavía vaya de ida. La carreta puede entrar al camino por la celda vecina del pueblo. Desde ahí y hasta el encuentro, tanto la columna como la carreta tienen que seguir por camino. Si no la alcanza antes de que llegue, no sale.
+
+La cantidad que ves antes de mandar es una estimación. Al encontrarse se descuenta lo comido y se vuelve a contar el lugar que queda, entre lo que carga la tropa encima (292) y las mulas de carga (295). Las que tiran de cañones no cuentan. Si salieron con tasajo, reciben tasajo, con su peso y rendimiento de siempre (639).
+
+Podés sumar escolta. Rigen los mismos tiempos, clima, peajes y asaltos que para las demás carretas. Si la columna cambió de camino, llegó antes o una pelea los demoró y no coinciden, te avisan y la carreta vuelve con lo que lleva. Si se encuentran, lo que sobra vuelve al pueblo con la escolta. Los viajes en marcha conservan la ruta y la hora.
+
 ## Chasquis
 
 La guardia de un pueblo, puesto de avanzada o paso propio prueba cuando el chasqui pasa a 2 leguas o menos (580). Tiene un 50 % de posibilidades (581). Hay hasta 2 intentos en todo el viaje (582), uno por lugar. Los pactos y la bienvenida del viajero lo protegen. De lejos no se sabe de quién es. Entre cambios de guardia esperá 2 segundos reales (594).

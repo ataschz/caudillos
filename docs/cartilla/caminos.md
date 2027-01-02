@@ -11,6 +11,8 @@ Por el camino se va rápido. A campo abierto se tarda más, y las carretas son l
 
 Un río grande no se cruza por cualquier lado: hay que ir hasta un paso. Puede ser un vado, un paso de canoas o un puente: todos sirven igual. En el mapa los ves con su dibujo. La cordillera también se cruza solo por sus pasos. Los arroyos no frenan a nadie.
 
+Si tu columna sigue por camino, podés [mandarle víveres](provisiones) desde un mercado que la alcance. A campo traviesa depende de las provisiones que ya lleva.
+
 En un viaje largo fuera del camino, además, se queda gente atrás.
 
 ## Cómo hago

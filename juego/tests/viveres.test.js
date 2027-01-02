@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { supplies } from "../src/viveres.js";
+
+const town = { id: 1, name: "El <Sauce>", x: 1, y: 0, carts: 100 };
+const m = {
+  id: 8,
+  kind: "ataque",
+  troops: [1, 0, 0, 0, 0],
+  depart: 1,
+  arrive: 50000,
+  fx: 1,
+  fy: 0,
+  x: 3,
+  y: 0,
+  viveres: { food: 10, mules: 1, each: 2 },
+};
+const on = {
+  draft: { reponer: 8 },
+  state: { towns: [town], revision: { desde: 1 } },
+  town,
+  now: 2,
+  has: () => 200,
+  clock: () => "un rato",
+  pace: () => 1,
+  ways: () => ({ route: [1, 0, 0] }),
+  seconds: () => 1,
+  rule: (k) => ({ 58: 1, 313: 2, 295: 60, 292: 2 })[k],
+  cross: { escort: () => "<details>Sumar escolta</details>" },
+};
+
+test("La columna propia muestra cuánto le cabe y ofrece escolta desde el día del cambio", () => {
+  assert.equal(supplies({ ...on, state: {} }, m), "");
+  for (const kind of ["abasto", "vuelta", "venta", "chasqui"])
+    assert.equal(supplies(on, { ...m, kind }), "");
+  const html = supplies(on, m);
+  assert.match(html, /54 de alimento/);
+  assert.match(html, /Sumar escolta/);
+  assert.match(html, /El &lt;Sauce&gt;/);
+  assert.match(html, /value="54"/);
+  assert.match(
+    supplies({ ...on, ways: () => ({ isLost: true, route: [] }) }, m),
+    /No la alcanzás/,
+  );
+});

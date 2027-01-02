@@ -404,6 +404,7 @@ const SEARCHES = new Map<unknown, number>([
   ["desviar", 5],
   ...[
     "abastecer",
+    "viveres",
     "acopiar",
     "aceptar",
     "apoyar",
@@ -3971,6 +3972,9 @@ export class Mundo {
       case "faena":
         this.dispatchCrew(player, mine(), order, now);
         break;
+      case "viveres":
+        this.crossing.sendFood(player, mine(), order, now, this.reformed(now));
+        break;
       case "abastecer":
         isDone = this.provision(player, mine(), order, now);
         break;
@@ -5317,6 +5321,7 @@ export class Mundo {
         // They get there halfway, and the other half is to come back.
         aim: halfway(back?.aim, now + lasts / 2),
         ...this.crossing.carried(march.trip),
+        follow: march.kind === "abasto" ? load.follow : undefined,
         intercepted: march.trip?.intercepted,
         allied: allied || undefined,
         astray: off,
@@ -5469,6 +5474,18 @@ export class Mundo {
           sum(post.troops)
           ? post
           : undefined;
+      },
+      cartPace: (a, t, now) => ({
+        pace: carting(a.leader.faction, t),
+        weather: this.weather(MARCHES, t.x, t.y, now),
+      }),
+      loadCart: (town, n, dried) => {
+        this.haul(town, n);
+        if (dried) {
+          this.lendOut(town, { wares: bale(JERKY, n) });
+        } else {
+          this.pay(town, only(0, n));
+        }
       },
       station: (id, owner, t) => {
         const p = this.posts().get(id);
@@ -7826,7 +7843,7 @@ export class Mundo {
       goal.x,
       goal.y,
       next.arrive,
-      JSON.stringify({ ...trip, route: next.route, told }),
+      JSON.stringify({ ...trip, route: next.route, told, changedRoad: now }),
       id
     );
     this.track(id);
@@ -9384,6 +9401,10 @@ export class Mundo {
     why?: "oro" | "peaje"
   ) {
     this.recount(march, now);
+    if (march.trip.follow) {
+      this.bar(player, march, post, { kind: "cerrado", why }, now);
+      return;
+    }
     const shun = [...(march.trip.shun ?? []), [post.x, post.y]] as [
       number,
       number,
@@ -9445,6 +9466,7 @@ export class Mundo {
       JSON.stringify({
         ...march.trip,
         route: whole,
+        changedRoad: now,
         shun,
         told,
         wait: undefined,
@@ -9459,6 +9481,9 @@ export class Mundo {
   private giveUp(player: Player, march: March, now: number) {
     const { x, y } = whereabouts(march, now);
     const back = backwards(march, now);
+    if (march.trip.follow) {
+      return this.turnBack(player, { ...this.unpack(march, now), x, y }, now);
+    }
     if (sum(march.troops) + march.hero || march.trip.crew) {
       return this.goHome(
         player,
@@ -11480,6 +11505,11 @@ export class Mundo {
       return;
     }
     this.lag(player, march, now);
+    if (march.trip.follow) {
+      this.crossing.deliverFood(march, now);
+      this.turnBack(player, march, now);
+      return;
+    }
     if (!forCity(march)) {
       this.crossing.unhitch(march, now);
     }
@@ -11641,7 +11671,7 @@ export class Mundo {
         x,
         y,
       };
-      this.depart(
+      return this.depart(
         { ...march, ...back, trip: undone(march.trip) },
         carting(player.leader.faction, home),
         now
@@ -15741,6 +15771,7 @@ export class Mundo {
       .map(({ foeplay: _, owner: __, trip, ...m }) => ({
         ...m,
         comieron: trip.fedAt,
+        paraColumna: trip.follow?.id,
         volver: trip.flee,
         escolta: trip.guard,
         alcruce: this.crossing.label(trip),
