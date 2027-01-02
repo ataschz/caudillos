@@ -1,0 +1,251 @@
+import {
+  type Armoury,
+  AT_EASE,
+  IMPORTS,
+  type Wares,
+} from "../../reglas/generos.js";
+import {
+  chapterOf,
+  GUNS,
+  helpFor,
+  isMetropolis,
+  RIDERS,
+  RIFLES,
+  timeOf,
+} from "../../reglas/metropolis.js";
+import { arms, type Depot, outfitting, unasked } from "./generos";
+import { rule } from "./motor";
+import type { Host } from "./pueblos";
+
+// What where a town stands does for it: how far its port is, whether ships get
+// there today and which great city is next to it. Nothing of this is stored,
+// but for when each caudillo arrived.
+
+const HOUR = 3_600_000;
+const GOLD = 2;
+/** Cities where ships from overseas arrive. */
+const PORTS = [1, 14, 31];
+/** Towns whose way to a port is remembered. */
+const MANY = 3000;
+const NO_HELP = { city: 0, kind: 0, most: 0, part: 0 };
+/** What helps with each of the troops. */
+const CHEAPER: Record<number, number> = { 3: RIFLES, 3.5: GUNS, 4: RIDERS };
+
+interface Place {
+  x: number;
+  y: number;
+}
+interface Settled extends Place {
+  owner: string | null;
+}
+type Spot = [x: number, y: number];
+/** How a town gets its arms, and where from. */
+export interface Supply extends Armoury {
+  /** Whether no ships get to the port that it uses. */
+  blocked: boolean;
+  /** Cells of road up to the port. */
+  cells: number;
+  /** Until when nobody is asked for anything. */
+  free: number;
+  port: number;
+}
+export interface Land extends Pick<Host, "haste" | "rows" | "write"> {
+  /** Chapters of the season that have begun. */
+  chapters: (now: number) => number;
+  /** What a city thinks of somebody. */
+  fame: (owner: string, city: number, now: number) => number;
+  /** What the way between two cells costs: see haulage in mundo.ts. */
+  haulage: (from: Spot, to: Spot) => number;
+  /** Since when all of this counts, or nothing while it does not. */
+  reformed: (now: number) => number | undefined;
+}
+
+const seat = (city: number): Spot => [rule(22, city, 0), rule(22, city, 1)];
+
+export class Regions {
+  private readonly land: Land;
+  private readonly ways = new Map<string, number>();
+  private readonly arrivals = new Map<string, number>();
+
+  constructor(land: Land) {
+    this.land = land;
+  }
+
+  /** What was undone must not be remembered. Roads do not change because of it. */
+  drop() {
+    this.arrivals.clear();
+  }
+
+  /** When some road was built, if it ever is. */
+  forgetWays() {
+    this.ways.clear();
+  }
+
+  /** The chapter of now, as the great cities count them, or nothing while they
+   * are like all the others. */
+  chapter(now: number) {
+    return this.land.reformed(now) === undefined
+      ? undefined
+      : chapterOf(this.land.chapters(now));
+  }
+
+  /** Whether a city is one of those that nobody attacks or rules. */
+  isGreat(city: number, now: number) {
+    return (
+      city > 0 &&
+      this.land.reformed(now) !== undefined &&
+      isMetropolis(rule, city)
+    );
+  }
+
+  /** Somebody begins. Those who were here before have no date. */
+  welcome(owner: string, now: number) {
+    this.arrivals.delete(owner);
+    this.land.write(
+      "INSERT INTO llegada (owner,at) VALUES (?1,?2) ON CONFLICT(owner) DO UPDATE SET at=?2",
+      owner,
+      now
+    );
+  }
+
+  forget(owner: string) {
+    this.arrivals.delete(owner);
+    this.land.write("DELETE FROM llegada WHERE owner=?", owner);
+  }
+
+  private arrival(owner: string) {
+    let at = this.arrivals.get(owner);
+    if (at === undefined) {
+      at =
+        this.land.rows<{ at: number }>(
+          "SELECT at FROM llegada WHERE owner=?",
+          owner
+        )[0]?.at ?? 0;
+      if (this.arrivals.size > MANY) {
+        this.arrivals.clear();
+      }
+      this.arrivals.set(owner, at);
+    }
+    return at;
+  }
+
+  /** Until when nobody asks somebody for clothes or for what comes from
+   * overseas: a week from when it all began, or from when they arrived. */
+  freeUntil(owner: string | null, now: number) {
+    const since = this.land.reformed(now);
+    return since === undefined || !owner
+      ? Number.POSITIVE_INFINITY
+      : Math.max(since, this.arrival(owner)) +
+          Math.round((unasked() * 24 * HOUR) / this.land.haste);
+  }
+
+  private way({ x, y }: Place, city: number) {
+    const key = `${x},${y},${city}`;
+    let cost = this.ways.get(key);
+    if (cost === undefined) {
+      cost = this.land.haulage([x, y], seat(city));
+      if (this.ways.size > MANY) {
+        this.ways.clear();
+      }
+      this.ways.set(key, cost);
+    }
+    return cost;
+  }
+
+  /** Which port a place uses today: the closest one, or while it is blocked, the
+   * closest that is open. */
+  private port({ x, y }: Place, chapter: number) {
+    const near = PORTS.map((city) => {
+      const [a, b] = seat(city);
+      return { city, far: Math.hypot(a - x, b - y) };
+    }).sort((a, b) => a.far - b.far);
+    const open = near.find(({ city }) =>
+      timeOf(rule, city, chapter).sells.includes(IMPORTS)
+    );
+    return { blocked: open !== near[0], city: (open ?? near[0]).city };
+  }
+
+  /** How a town gets arms and clothes today. */
+  supply(town: Settled, now: number): Supply | undefined {
+    const chapter = this.chapter(now);
+    if (chapter === undefined) {
+      return;
+    }
+    const { blocked, city: port } = this.port(town, chapter);
+    const cells = this.way(town, port);
+    return {
+      blocked,
+      cells,
+      far: rule(634, cells, Number(blocked)),
+      free: this.freeUntil(town.owner, now),
+      port,
+      shame: rule(635, Number(blocked)),
+    };
+  }
+
+  /** The same, as far as what it pays: nothing in the first days. */
+  armoury(town: Settled, now: number): Armoury {
+    return now < this.freeUntil(town.owner, now)
+      ? AT_EASE
+      : (this.supply(town, now) ?? AT_EASE);
+  }
+
+  /** The great city close to a town, and how much it helps with what. */
+  help(town: Settled, now: number) {
+    const chapter = this.chapter(now);
+    const { owner } = town;
+    return chapter === undefined || !owner
+      ? NO_HELP
+      : helpFor(rule, town, chapter, (city) =>
+          this.land.fame(owner, city, now)
+        );
+  }
+
+  /** How much it helps with one thing. */
+  helps(town: Settled, perk: number, now: number) {
+    const { kind, part } = this.help(town, now);
+    return kind === perk ? part : 0;
+  }
+
+  /** What some soldiers cost in a town: the goods, cheaper by a great city or
+   * with the gold for what is missing, and the wares that they take. Those who
+   * were already soldiers have something to wear. */
+  recruits(
+    town: Settled & { wares: Depot },
+    what: number,
+    price: number[],
+    { count, dressed }: { count: number; dressed?: boolean },
+    now: number
+  ): { price: number[]; wares: Wares } {
+    const less = this.helps(town, CHEAPER[what] ?? 0, now);
+    const goods = price.map((v) => Math.ceil(v * count * (1 - less) - 1e-6));
+    const kit = outfitting(
+      town,
+      {
+        cloth: dressed ? 0 : count,
+        imports: arms(what) * count,
+        price: goods.reduce((a, b) => a + b, 0),
+      },
+      this.armoury(town, now)
+    );
+    goods[GOLD] += kit.gold;
+    return { price: goods, wares: kit.wares };
+  }
+
+  /** And what an improvement of the smithy does. */
+  refit(
+    town: Settled & { wares: Depot },
+    price: number[],
+    level: number,
+    now: number
+  ): { price: number[]; wares: Wares } {
+    const kit = outfitting(
+      town,
+      { imports: rule(637, level), price: price.reduce((a, b) => a + b, 0) },
+      this.armoury(town, now)
+    );
+    const goods = [...price];
+    goods[GOLD] += kit.gold;
+    return { price: goods, wares: kit.wares };
+  }
+}

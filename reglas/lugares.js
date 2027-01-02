@@ -28,7 +28,7 @@ export const PLACES = [
   ...[0, 1, 2, 3].map(shop), // 28 to 31: shops. See reglas/negocios.js.
   work(20), // 32: establo
   work(21), // 33: ditch and palisade
-  null, // 34: the trade of the land
+  work(22), // 34: what the people of each region make. See reglas/generos.js.
   ...[4, 5, 6].map(shop), // 35 to 37: shops that open with a great mercado.
 ];
 /** Places that a battle hears about. */

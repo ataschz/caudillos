@@ -1,3 +1,4 @@
+import { noWares } from "../../reglas/generos.js";
 import {
   billOf,
   CHAPEL,
@@ -6,8 +7,8 @@ import {
   raisedAt,
   type Settled,
 } from "../../reglas/mayores.js";
+import { charge, credit, type Depot } from "./generos";
 import { rule } from "./motor";
-import { bill, charge, credit, WARES, type Wares } from "./obras-enganches";
 
 // The great works: levels 11 to 15 of every building, one at a time for each
 // caudillo. They go in a list of their own, apart from the crews of the other
@@ -61,7 +62,7 @@ interface Place extends Settled {
   id: number;
   name: string;
   owner: string | null;
-  wares: Wares;
+  wares: Depot;
   x: number;
   y: number;
 }
@@ -97,13 +98,11 @@ function costOf(town: Settled, place: number, level: number) {
     greatAt(place, town.land),
     level
   );
-  return {
-    goods,
-    seconds,
-    wares: bill(
-      Object.fromEntries(wares.map(([which, n]) => [WARES[which], n]))
-    ),
-  };
+  const load = noWares();
+  for (const [which, n] of wares) {
+    load[which] += n;
+  }
+  return { goods, seconds, wares: load };
 }
 
 export class Masters<T extends Place> {

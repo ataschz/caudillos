@@ -25,6 +25,7 @@ export const REPORTS = /** @type {const} */ ([
   "llegada",
   "lluvia",
   "malon",
+  "metropoli",
   "mina",
   "mirada",
   "mision",

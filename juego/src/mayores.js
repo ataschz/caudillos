@@ -2,6 +2,7 @@
 // for, before and while it is raised. One at a time for each caudillo, in any of
 // their towns. The numbers are in reglas/mayores.blood and the reasons in
 // docs/obras-mayores.md.
+import { WARES as NAMED } from "../../reglas/generos.js";
 import {
   billOf,
   CHAPEL,
@@ -13,16 +14,8 @@ import {
 export { CHAPEL, finery, giftAt, giftOf } from "../../reglas/mayores.js";
 
 const TOP = 10;
-/** The goods of other regions, in the order the rules count them. */
-const WARES = [
-  "Tabaco",
-  "Aguardiente",
-  "Yerba",
-  "Coca",
-  "Tejidos",
-  "Tasajo",
-  "Efectos de ultramar",
-];
+/** The goods of other regions, to begin a line with. */
+const WARES = NAMED.map(({ name }) => name[0].toUpperCase() + name.slice(1));
 const percent = (v) => `${Math.round(v * 100)} %`;
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const number = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });

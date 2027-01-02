@@ -38,9 +38,8 @@ const PAIRS: [f64; 40] = [
     2.0,1.0, 5.0,1.0, 6.0,2.0, 6.0,1.0, 6.0,3.0,
     0.0,4.0, 6.0,5.0, 4.0,0.0, 6.0,1.0, 6.0,0.0
 ]
-/// What the trade of the land and the chapel take, in food, wood, gold, stone
-/// and hides: the others are in mundo.blood and negocios.blood.
-const CRAFTSMEN: [f64; 5] = [0.0,150.0,90.0,110.0,0.0]
+/// What the chapel takes, in food, wood, gold, stone and hides: the others are in
+/// mundo.blood, negocios.blood and generos.blood.
 const TEMPLE: [f64; 5] = [0.0,100.0,90.0,140.0,0.0]
 
 fn nth_grand(work: f64) -> u64 {
@@ -50,7 +49,7 @@ fn nth_grand(work: f64) -> u64 {
 fn base_cost(work: f64, r: u64) -> f64 {
     if work == 20.0 { return BARN[r] }
     if work == 21.0 { return MOAT[r] }
-    if work == 22.0 { return CRAFTSMEN[r] }
+    if work == 22.0 { return SHED[r] }
     if work == 30.0 { return PREMISES[r] }
     if work == 31.0 { return TEMPLE[r] }
     COST[work.to_u64()*5+r]

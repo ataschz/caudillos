@@ -127,7 +127,7 @@ test("It is paid for, takes days and raises the building", async (t) => {
   const { goods, seconds, wares } = asks(STORE, 11);
   const town = (await begin(STORE, { nivel: 11 })).towns[0];
   near(less(RICH, town.res), goods, "What was paid");
-  assert.deepEqual(less(WARES, town.wares.stock), wares);
+  near(less(WARES, town.wares.stock), wares, "And of each region");
   const job = great(town);
   assert.equal(job.what, STORE);
   assert.ok(seconds >= 4 * 86_400);
@@ -142,9 +142,10 @@ test("It is paid for, takes days and raises the building", async (t) => {
   // And the next one is dearer.
   await begin(STORE, { nivel: 11 }, "ya cambió");
   const next = (await begin(STORE, { nivel: 12 })).towns[0];
-  assert.deepEqual(
+  near(
     less(after.wares.stock, next.wares.stock),
-    asks(STORE, 12).wares
+    asks(STORE, 12).wares,
+    "The next one"
   );
 });
 
@@ -180,7 +181,7 @@ test("What cannot be done says why, and nothing is paid", async (t) => {
   await begin(STORE, {}, "Te falta");
   const after = await look();
   near(after.res, before.res, "Nothing was taken");
-  assert.equal(after.wares.stock[6], 39);
+  assert.equal(Math.round(after.wares.stock[6]), 39);
   assert.equal(great(after), undefined);
   // Nor with a comandancia that is still small, nor past the last one.
   await later(put({ levels: LEVELS.with(HOME, 9), wares: pile() }));
@@ -203,7 +204,7 @@ test("Half comes back for who regrets it, and only once", async (t) => {
   const { goods, wares } = asks(STORE, 11);
   const after = (await ask(order)).towns[0];
   near(less(after.res, town.res), half(goods), "Half of the goods");
-  assert.deepEqual(less(after.wares.stock, town.wares.stock), half(wares));
+  near(less(after.wares.stock, town.wares.stock), half(wares), "And theirs");
   assert.equal(great(after), undefined);
   await ask(order, "ya no está");
   assert.deepEqual((await look()).grand, {});

@@ -1,3 +1,5 @@
+import { bale, VICES, type Wares, wareIn } from "../../reglas/generos.js";
+import { charge, credit, type Depot, unlessNone } from "./generos";
 import { giftOf, WORK } from "./mayores";
 import { rule } from "./motor";
 
@@ -92,52 +94,77 @@ const lacking = (n: number, one: string, many: string) =>
   n > 0 &&
   `${n === 1 ? `Te falta ${one}` : `Te faltan ${n} ${many}`}. Se crían en el Establo.`;
 
-/** Animals that go somewhere, with a rider or with a load. */
+/** Animals that go somewhere, with a rider or with a load, and the wares of a
+ * region that go in the carts. */
 export interface Drove {
   horses?: number;
   /** Horses that soldiers of the line ride: see montados.ts. */
   mounts?: number;
   mules?: number;
+  wares?: Wares;
 }
 /** How a deal calls them, after the five goods. */
 export const [HORSE, MULE] = [5, 6];
 export const isBeast = (kind: number) => kind === HORSE || kind === MULE;
+export const isWare = (kind: number) => wareIn(kind) >= 0;
 /** So many of a kind. Of a good there are none. */
 export const drove = (kind: number, count: number): Drove => ({
   horses: kind === HORSE ? count : undefined,
   mules: kind === MULE ? count : undefined,
+  wares: isWare(kind) ? bale(wareIn(kind), count) : undefined,
 });
 /** What one of anything counts as in a deal, in units of any good. */
-export const worthOf = (kind: number) => rule(331, kind);
-/** And all the animals of a load. */
-export const priceOf = ({ horses = 0, mules = 0 }: Drove) =>
-  horses * worthOf(HORSE) + mules * worthOf(MULE);
-/** What a load is made of, with its animals after the goods if it has any. */
-export const wholeLoad = (loot: number[], { horses = 0, mules = 0 }: Drove) =>
-  horses + mules ? [...loot, horses, mules] : loot;
+export const worthOf = (kind: number) =>
+  isWare(kind) ? rule(633, wareIn(kind)) : rule(331, kind);
+/** How many times dearer a deal may be for one side. What comes from another
+ * region is worth what somebody gives for it. */
+export const fairness = (...kinds: number[]) =>
+  kinds.some((kind) => wareIn(kind) >= 0 && wareIn(kind) < VICES)
+    ? rule(639, 7)
+    : rule(50);
+/** And all that a load has besides the goods. */
+export const priceOf = ({ horses = 0, mules = 0, wares = [] }: Drove) =>
+  horses * worthOf(HORSE) +
+  mules * worthOf(MULE) +
+  wares.reduce((all, n, k) => all + n * rule(633, k), 0);
+/** What a load is made of, with its animals and its wares after the goods if it
+ * has any. */
+export const wholeLoad = (
+  loot: number[],
+  { horses = 0, mules = 0, wares }: Drove
+) => {
+  const more = unlessNone(wares);
+  if (more) {
+    return [...loot, horses, mules, ...more];
+  }
+  return horses + mules ? [...loot, horses, mules] : loot;
+};
 
 /** Takes some animals out of a town, or tells why not and takes none. While
  * they are away they are counted in the `trip` of the march or the battle. */
 export function lendHerd(
-  { herd }: { herd: Herd },
-  { horses = 0, mules = 0 }: Drove
+  town: { herd: Herd; wares: Depot },
+  { horses = 0, mules = 0, wares = [] }: Drove
 ) {
+  const { herd } = town;
   const missing =
     lacking(horses - herd.horses, "un caballo", "caballos") ||
-    lacking(mules - herd.mules, "una mula", "mulas");
+    lacking(mules - herd.mules, "una mula", "mulas") ||
+    charge(town, wares);
   if (missing) {
     return missing;
   }
   herd.horses -= horses;
   herd.mules -= mules;
 }
-export const lendMules = (town: { herd: Herd }, mules: number) =>
+export const lendMules = (town: { herd: Herd; wares: Depot }, mules: number) =>
   lendHerd(town, { mules });
-/** Animals that arrive or come back. There is always a place for them. */
+/** Animals and wares that arrive or come back. There is always a place for them. */
 export function bringHerd(
-  town: { herd: Herd },
-  { horses = 0, mounts = 0, mules = 0 }: Drove
+  town: { herd: Herd; wares: Depot },
+  { horses = 0, mounts = 0, mules = 0, wares }: Drove
 ) {
+  credit(town, wares);
   town.herd.horses += horses + mounts;
   town.herd.mules += mules;
 }
