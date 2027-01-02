@@ -25,7 +25,7 @@ Sin escolta o si pierde, los carreteros entregan hasta lo que carga la tropa (11
 
 La guardia de un pueblo o puesto propio prueba cuando el chasqui pasa a 2 leguas o menos (580). Tiene un 50 % de posibilidades (581). Hay hasta 2 intentos en todo el viaje (582), uno por lugar. Los pactos y la bienvenida del viajero lo protegen. De lejos no se sabe de quién es. Entre cambios de guardia esperá 2 segundos reales (594).
 
-Quien lo detiene ve el remitente, el destino y el mensaje. Hasta la hora de entrega puede dejarlo seguir o retenerlo. Si no responde, sigue. Solo retenerlo quita la bienvenida. No hay pérdida de fama. El dueño pierde el chasqui para siempre. El dueño puede sospechar cuando pasa la hora de entrega y no hay respuesta, y lo confirma cuando el chasqui no vuelve. Ahí recibe el parte y se descuenta el jinete. Una denuncia perdida deja el pacto en pie. Un pedido de ayuda perdido no llega.
+Quien lo detiene ve el remitente, el destino y el mensaje. Hasta la hora de entrega puede dejarlo seguir o retenerlo. Si no responde, sigue. Solo retenerlo quita la bienvenida. No hay pérdida de fama. El dueño pierde el chasqui para siempre. El dueño puede sospechar cuando pasa la hora de entrega y no hay respuesta, y lo confirma cuando el chasqui no vuelve. Ahí recibe el parte y se descuenta el jinete. Una denuncia perdida no rompe el pacto ni anula la del otro caudillo. El pacto termina con la primera que llegue. Un pedido de ayuda perdido no llega.
 
 ## Al cambiar el mundo
 

@@ -205,13 +205,16 @@ test("Una denuncia retenida no rompe el pacto y solo la lee la guardia", async (
   await edit([
     ["UPDATE player SET shield=? WHERE id='persona-0'", [deadline]],
     ["UPDATE town SET riders=2 WHERE id=2", []],
-    ["INSERT INTO alianza VALUES ('persona-1','persona-2',1,'persona-1')", []],
+    [
+      "INSERT INTO alianza(a,b,since,a_ends) VALUES ('persona-1','persona-2',1,1)",
+      [],
+    ],
     [
       "UPDATE march SET trip=? WHERE id=1",
       [
         JSON.stringify({
           held: "persona-0",
-          carta: { what: "denuncia", who: "persona-2", at: deadline },
+          carta: { what: "denuncia", who: "persona-2", since: 1, at: deadline },
         }),
       ],
     ],
@@ -364,7 +367,10 @@ const tripOf = (id, trip) => [
 ];
 const arm = (n) => [n, 0, 0, 0, 0];
 const horses = (n) => [0, 0, n, 0, 0];
-const pair = ["INSERT INTO alianza VALUES ('persona-1','persona-2',1,'')", []];
+const pair = [
+  "INSERT INTO alianza(a,b,since) VALUES ('persona-1','persona-2',1)",
+  [],
+];
 const joining = { owner: "persona-2", origin: 4 };
 const stored = (tables, id) =>
   JSON.parse(tables.march.find((m) => m.id === id).trip);
@@ -932,24 +938,33 @@ test("Cuando abandonás un pueblo se levanta la guardia de ese lugar", async (t)
   assert.deepEqual((await saved()).vigilar, []);
 });
 
-test("Perder un chasqui no anula la denuncia que mandó el otro caudillo", {
-  skip: "Pendiente del arreglo de denuncias cruzadas en pactos.",
-}, async (t) => {
-  const { ask, edit } = await open(t, [ride(1, "chasqui")], 73, [
-    ["INSERT INTO alianza VALUES ('persona-1','persona-2',1,'persona-1')", []],
-    tripOf(1, {
-      held: "persona-0",
-      carta: { what: "denuncia", who: "persona-2", at: Date.now() + hour / 2 },
-    }),
+test("Perder un chasqui no anula la denuncia que mandó el otro caudillo", async (t) => {
+  const { ask, edit } = await open(t, [], 73, [pair]);
+  const first = await ask(1, {
+    op: "pactar",
+    que: "denunciar",
+    user: "Persona2",
+  });
+  const rider = first.marches.find((m) => m.carta).id;
+  await edit([
+    [
+      "UPDATE march SET trip=json_set(trip,'$.held','persona-0') WHERE id=?",
+      [rider],
+    ],
   ]);
-  await ask(0, hold(1));
+  await ask(0, hold(rider));
   const other = await ask(2, {
     op: "pactar",
     que: "denunciar",
     user: "Persona1",
   });
   assert.equal(other.pactos.vigentes[0].denunciado, true);
-  await edit([["UPDATE march SET arrive=? WHERE id=1", [Date.now() - 1]]]);
-  assert.ok((await ask(1)).reports.some((r) => r.text?.includes("no volvió")));
+  assert.equal((await ask(1)).pactos.vigentes[0].denunciado, true);
+  await edit([
+    ["UPDATE march SET arrive=? WHERE id=?", [Date.now() - 1, rider]],
+  ]);
+  const sender = await ask(1);
+  assert.ok(sender.reports.some((r) => r.text?.includes("no volvió")));
+  assert.equal(sender.pactos.vigentes[0].denunciado, undefined);
   assert.equal((await ask(2)).pactos.vigentes[0].denunciado, true);
 });

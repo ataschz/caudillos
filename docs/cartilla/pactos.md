@@ -35,7 +35,7 @@ El tributo se descuenta solo, cada hora, de lo que te sobra después de comer y 
 ### Cómo terminar un pacto
 
 1. Abrí **Pactos** y tocá **Terminar el pacto**.
-2. Un chasqui le lleva el aviso. El pacto termina cuando llega. Si lo [retienen](cruce), el pacto sigue.
+2. Un chasqui le lleva el aviso. El pacto termina con el primer aviso que llegue. Si [retienen](cruce) al tuyo, la denuncia del otro sigue su camino.
 
 ### Cómo traicionar
 

@@ -32,7 +32,7 @@ Sin escolta, los carreteros entregan lo que el atacante puede cargar y siguen co
 
 1. Marcá **Detener chasquis** en la posta o en un puesto con guardia.
 2. Si agarran uno, leé el recado en tu pueblo. Si lo dejás seguir o se te pasa el tiempo, llega sin que nadie se entere.
-3. Si lo retenés, perdés tu protección. El mensaje se pierde y el dueño pierde el chasqui para siempre. Si denunciaba un pacto, el pacto sigue.
+3. Si lo retenés, perdés tu protección. El mensaje se pierde y el dueño pierde el chasqui para siempre. Si llevaba una denuncia, esa denuncia no rompe el pacto.
 
 El dueño puede sospechar cuando pasa la hora de entrega y no hay respuesta, y lo confirma cuando el chasqui no vuelve.
 
