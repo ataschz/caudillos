@@ -35,6 +35,7 @@ Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres nú
 - **Las carretas del dueño** que vuelven y lo encuentran cerrado siguen con toda la carga a otro pueblo suyo sin cerco, primero al que las mandó. Si no tiene ninguno, las captura el campamento. En los dos casos le llega un parte con lo que llevaban.
 - **Las carretas de otro** que llegan a un pueblo cerrado quedan para el campamento: la comida a la comida, y el resto, con los animales y los [géneros](generos.md), al botín.
 - **El chasqui atrapado** le muestra al que sitia lo que llevaba, y hay que esperar una hora para mandar otro. Vale para un pedido de ayuda, una denuncia o la propuesta de un pacto: lo que llevaba se pierde, y las dos partes se enteran.
+- **El sorteo del chasqui se puede fijar solo en las pruebas,** con `DOMINIOS_CHASQUI` en `pasa` o `cae`. No hace nada sin `DOMINIOS_SUERTE`. Ninguna de las dos va a producción, y una prueba mira que no estén en la configuración.
 - **A un amigo se le pide ayuda** una vez cada 3 horas. Mientras dure el sitio, quien recibió el pedido puede mandar tropa a defender el pueblo aunque no tenga pacto ni sea de la misma facción. Cuando el sitio termina, esa tropa se vuelve sola.
 - **El tributo** que cobra el dueño no entra a un pueblo cerrado. Va a otro suyo y, si no tiene, se queda con quien paga.
 - **El cerco queda abierto** solo cuando pelean entre ellos los que sitian. Una salida del pueblo o alguien que llega de afuera no lo abren hasta que ganan.

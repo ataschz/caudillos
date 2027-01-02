@@ -632,7 +632,8 @@ export class Parley {
   /** Through a closed circle only some of them get out. */
   private catches(player: Player, town: Town, letter: Letter, now: number) {
     const siege = this.siege.book.of(town.id);
-    const { DOMINIOS_CHASQUI: fixed } = this.m["env"];
+    const { DOMINIOS_CHASQUI, DOMINIOS_SUERTE } = this.m["env"];
+    const fixed = DOMINIOS_SUERTE && DOMINIOS_CHASQUI;
     const slips = fixed ? fixed === "pasa" : Math.random() < number(SLIPS);
     if (!siege?.state.closed || slips) {
       return false;
