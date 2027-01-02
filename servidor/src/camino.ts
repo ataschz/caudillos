@@ -12,6 +12,10 @@ export type Spot = [x: number, y: number];
 export const WARRIORS = 0;
 export const FEET = 1;
 export const WHEELS = 2;
+/** Everybody, until the day of the revision of 2027: they know no rivers. */
+export const ANYWHERE = 3;
+/** As many as were looked at until then. */
+const FEW_ZONES = 90;
 
 /** How somebody goes from one place to another. */
 export interface Voyage {
@@ -31,6 +35,7 @@ export interface Trip {
   isLost: boolean;
   route: Route;
   steps: [x: number, y: number, cost: number][];
+  who: number;
 }
 
 export interface Moving {
@@ -43,13 +48,19 @@ export interface Moving {
   y: number;
 }
 
+/** How many times somebody had to look for a way, since this began. */
+let searches = 0;
+export const searched = () => searches;
+
 /** Every cell of a way with what it cost to get there. Nothing if some part of
  * it cannot be done. */
 function legs(stops: Spot[], { around = [], shy = [], who = FEET }: Voyage) {
   const cols = rule(23, 0);
   const steps: Trip["steps"] = [];
   for (let n = 1; n < stops.length; n++) {
-    const leg = way(stops[n - 1], stops[n], around, shy, who);
+    searches++;
+    const zones = who === ANYWHERE ? around.slice(0, FEW_ZONES) : around;
+    const leg = way(stops[n - 1], stops[n], zones, shy, who);
     const before = steps.at(-1)?.[2] ?? 0;
     if (!leg.length) {
       return [];
@@ -85,6 +96,7 @@ export function travel(from: Spot, to: Spot, voyage: Voyage = {}): Trip {
 
 function search(from: Spot, to: Spot, voyage: Voyage): Trip {
   let steps = legs([from, ...(voyage.via ?? []), to], voyage);
+  const { who = FEET } = voyage;
   const isLost = !steps.length;
   if (isLost) {
     steps = legs([from, to], { who: WARRIORS });
@@ -102,7 +114,7 @@ function search(from: Spot, to: Spot, voyage: Voyage): Trip {
       straight && Math.abs(after[2] - spent - (spent - before[2])) < 0.08;
     return even ? [] : [x, y, Math.round((spent / (cost || 1)) * WHOLE)];
   });
-  return { cost, isLost, route, steps };
+  return { cost, isLost, route, steps, who };
 }
 
 /** Whoever left before there were roads goes in a straight line. */
@@ -284,6 +296,35 @@ export function crossings(route: Route): Crossing[] {
   }
   return list;
 }
+
+/** The passes that each route goes through and when, by column and row. Routes
+ * are never changed, only replaced, so it is found out once. */
+const fords = new WeakMap<Route, Map<string, { from: Spot; share: number }>>();
+function fordAt(route: Route, x: number, y: number) {
+  let all = fords.get(route);
+  if (!all) {
+    all = new Map();
+    for (const { from, share, to } of paces(route)) {
+      if (rule(601, ...from, ...to)) {
+        for (const spot of [from, to]) {
+          const key = spot.join();
+          if (rule(600, ...spot) && !all.has(key)) {
+            all.set(key, { from, share });
+          }
+        }
+      }
+    }
+    fords.set(route, all);
+  }
+  return all.get(`${x},${y}`);
+}
+/** At which share of a route somebody crosses by a pass, or -1. To go by next to
+ * it, or to stop on its bank, is not to cross it. */
+export const crossingAt = (route: Route, x: number, y: number) =>
+  fordAt(route, x, y)?.share ?? -1;
+/** The last cell before they cross. */
+export const bankOf = (route: Route, x: number, y: number) =>
+  fordAt(route, x, y)?.from;
 
 /** How much of the time, from 0 to 1, a route goes off the roads, up to some
  * point of it. */

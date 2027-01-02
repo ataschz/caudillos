@@ -188,7 +188,7 @@ fn band(x: f64, y: f64) -> f64 {
     let p = tract(x,y)%32
     if p == 0 || p > PROVINCES || city(x,y) > 0.0 { return 0.0 }
     let seed = dice(dice(dice(y.to_u64()*977+x.to_u64()*131+7)))
-    if (seed/65536)%1000 >= 45 || halt(x,y) > 0.0 { return 0.0 }
+    if (seed/65536)%1000 >= 45 || halt(x,y,false) > 0.0 { return 0.0 }
     let luck = (dice(seed)/65536)%100
     // Beyond the border these are imperial patrols.
     if p >= EMPIRE { return if luck < 50 { 3.0 } else if luck < 80 { 4.0 } else { 5.0 } }
@@ -520,7 +520,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 20 { return 0.5+0.03*a }
     if op == 21 { return 600.0*a }
     if op == 22 { return if a >= 1.0 && a <= CITIES.to_f64() { (if b == 0.0 { CITY_X[a.to_u64()-1] } else { CITY_Y[a.to_u64()-1] }).to_f64() } else { -1.0 } }
-    if op == 24 { return if clearing(a,b) { 1.0 } else { 0.0 } }
+    // Until the revision one could also live on a pass.
+    if op == 24 { return if (if c > 0.0 { vacant(a,b) } else { clearing(a,b) }) { 1.0 } else { 0.0 } }
     if op == 25 { return garrison(a,b) }
     // Bodies beyond the usual ones that a battle with a men needs: see aforo.blood.
     if op == 26 { return berths(a) }
@@ -556,7 +557,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 60 { return tolls(a) }
     // Ways, sight and what stands on the map: see caminos.blood.
     if op == 51 { return toil(a,b,c) }
-    if op == 52 { return halt(a,b) }
+    if op == 52 { return halt(a,b,c > 0.0) }
     if op == 53 { return sight(a,b) }
     if op == 54 { return timber(a,b.to_u64()%5) }
     if op == 55 { return order_of(a,b) }

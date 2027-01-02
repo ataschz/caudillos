@@ -1,5 +1,5 @@
 import { kindOf } from "./artilleria";
-import type { Trip } from "./camino";
+import { ANYWHERE, type Trip } from "./camino";
 import { everyoneRides } from "./montados";
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
@@ -13,6 +13,7 @@ import { peopled, pick } from "./sequias";
 const HOUR = 3_600_000;
 const [LASTS, LEAST, WHIM] = [0, 1, 2];
 const RIVER = 1;
+const FORD = 2;
 const RIDDEN = 4;
 const CARTS = 0;
 export const LUSH = () => rule(486);
@@ -90,7 +91,7 @@ export class Storms {
   }
 
   /** By how much a way takes longer for those who set out now. */
-  mud(kinds: number[], { cost, steps }: Pick<Trip, "cost" | "steps">) {
+  mud(kinds: number[], { cost, steps, who }: Omit<Trip, "isLost" | "route">) {
     const land = this.now()?.province;
     if (!land) {
       return 1;
@@ -101,7 +102,12 @@ export class Storms {
       if (rule(13, x, y) % 32 === land) {
         under += n ? spent - steps[n - 1][2] : 0;
         const [u, v] = steps[Math.max(0, n - 1)];
-        fords += Number(rule(601, u, v, x, y) === RIVER);
+        // Until the revision only the fords with a name counted.
+        fords += Number(
+          who === ANYWHERE
+            ? rule(52, x, y, 1) === FORD
+            : rule(601, u, v, x, y) === RIVER
+        );
       }
     }
     return Math.max(...kinds.map((k) => rule(485, k, cost, under, fords)));

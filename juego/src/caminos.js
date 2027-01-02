@@ -15,7 +15,10 @@ const ZONES = 339_264,
 /** Who goes, which is what leaving the road costs. */
 export const WARRIORS = 0,
   FEET = 1,
-  WHEELS = 2;
+  WHEELS = 2,
+  /** Everybody, until the day of the revision of 2027: they know no rivers. */
+  ANYWHERE = 3;
+const FEW_ZONES = 90; // as many as were looked at until then
 
 /** Finds ways with the rules of the world: `find(from, to, voyage)` gives the
  * cost, in cells of open ground, and the turns as [x, y, share]*. The voyage is
@@ -34,7 +37,7 @@ export function pathfinder(module) {
         [ZONES, around],
         [SHY, shy],
       ]) {
-        const list = all.slice(0, MOST_ZONES);
+        const list = all.slice(0, who === ANYWHERE ? FEW_ZONES : MOST_ZONES);
         b.set([list.length, ...list.flat()], start);
       }
       blood.way(page, SIZE, ...stops[n - 1], ...stops[n], who);
@@ -66,7 +69,7 @@ export function pathfinder(module) {
         Math.round((spent / (cost || 1)) * WHOLE),
       ]);
     if (known.size > 60) known.delete(known.keys().next().value);
-    const found = { cost, isLost, route };
+    const found = { cost, isLost, route, who };
     known.set(key, found);
     return found;
   };
@@ -176,5 +179,19 @@ export function entrance(route, x, y) {
     }
     if (from <= to) return n === 3 && !from ? -1 : a + (b - a) * from;
   }
+  return -1;
+}
+/** The same for whoever is on a pass, who only stops those who cross it: see
+ * servidor/src/pasos.ts. The way has to be one that `find` gave. */
+export function reached(rule, way, x, y) {
+  const { route, who } = way;
+  if (who === ANYWHERE || !rule(600, x, y)) return entrance(route, x, y);
+  const isHere = (n) => route[n] === x && route[n + 1] === y;
+  for (let n = 3; n < route.length; n += 3)
+    if (
+      (isHere(n) || isHere(n - 3)) &&
+      rule(601, ...route.slice(n - 3, n - 1), ...route.slice(n, n + 2))
+    )
+      return route[n - 1];
   return -1;
 }

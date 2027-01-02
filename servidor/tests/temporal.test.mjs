@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { pathfinder } from "../../juego/src/caminos.js";
 import { bogged, mud as shown } from "../../juego/src/temporal.js";
-import { past, rules, ways } from "./past.mjs";
+import { past, revised, rules, ways } from "./past.mjs";
 
 const HASTE = 10;
 const HOUR = 3_600_000;
@@ -32,11 +32,12 @@ function camp(far, level) {
 const NEAR = camp(3, 1);
 const FAR = camp(38, 3);
 
-/** By how much a trip takes longer with a storm over the land of the town. */
-function mud(to, kind) {
-  const { cells, cost } = way(HOME, to);
+/** By how much a trip takes longer with a storm over the land of the town, on
+ * foot or as everybody went until the revision. */
+function mud(to, kind, who = 1) {
+  const { cells, cost } = way(HOME, to, [], who);
   // What each step costs is what is left without it.
-  const spent = cells.map((c) => cost - way(c, to).cost);
+  const spent = cells.map((c) => cost - way(c, to, [], who).cost);
   const under = sum(
     cells.map((c, n) =>
       land(c) === land(HOME) ? spent[n] - (spent[n - 1] ?? 0) : 0
@@ -44,12 +45,17 @@ function mud(to, kind) {
   );
   const fords = cells.filter(
     (c, n) =>
-      n && land(c) === land(HOME) && rule(601, ...cells[n - 1], ...c) === 1
+      n &&
+      land(c) === land(HOME) &&
+      (who === 1
+        ? rule(601, ...cells[n - 1], ...c) === 1
+        : rule(52, ...c, 1) === 2)
   ).length;
   return rule(485, kind, cost, under, fords);
 }
 
-async function open(t) {
+async function open(t, env = revised(0.0003)) {
+  const how = { ...env, DOMINIOS_PRISA: String(HASTE) };
   const { alive, write } = await past(t, {
     factions: [2],
     rows: [
@@ -72,7 +78,7 @@ async function open(t) {
     ],
     world: "virreinato-2",
   });
-  let world = await alive({ DOMINIOS_PRISA: String(HASTE) });
+  let world = await alive(how);
   const ask = async (order) => {
     const { data, status } = await world.play(0, order);
     assert.equal(status, 200, JSON.stringify([order, data]));
@@ -82,7 +88,7 @@ async function open(t) {
   const edit = async (...queries) => {
     await world.close();
     await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
-    world = await alive({ DOMINIOS_PRISA: String(HASTE) });
+    world = await alive(how);
   };
   await look();
   await edit([
@@ -126,39 +132,46 @@ const newest = ({ marches }) => marches.reduce((a, b) => (a.id > b.id ? a : b));
 const close = (a, b, by = 2) =>
   assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 
-test("Whoever sets out in a storm takes longer, and nobody else", async (t) => {
-  const { ask, hurry, look, storm, wait } = await open(t);
-  const dry = {};
-  for (const [name, order] of [
-    ["foot", go(NEAR, [15, 0, 0])],
-    ["mounted", go(NEAR, [0, 0, 4])],
-  ]) {
-    dry[name] = newest(await ask(order));
-  }
-  await storm();
-  let state = await look();
-  assert.equal(state.towns[0].storm > Date.now(), true);
-  assert.equal(state.map.storm.province, land(HOME));
-  // Those who had already left get there when they were going to.
-  for (const march of Object.values(dry)) {
-    const same = state.marches.find((m) => m.id === march.id);
-    assert.equal(same.arrive, march.arrive);
-  }
-  const wet = newest(await ask(go(NEAR, [15, 0, 0])));
-  const ridden = newest(await ask(go(NEAR, [0, 0, 4])));
-  const slow = mud(NEAR, 2);
-  assert.ok(slow > 1.05 && slow <= 1.25, `${slow}`);
-  close(lasts(wet), lasts(dry.foot) * slow);
-  // Horses mind it less.
-  assert.ok(mud(NEAR, 4) < slow);
-  close(lasts(ridden), lasts(dry.mounted) * mud(NEAR, 4));
-  // The way home is as long as ever.
-  await hurry();
-  state = await wait((s) => s.marches.some((m) => m.kind === "vuelta"));
-  for (const back of state.marches.filter((m) => m.kind === "vuelta")) {
-    assert.ok(lasts(back) <= lasts(dry.foot) + 2);
-  }
-});
+/** With the rivers, and as it was until then. */
+const DAYS = [
+  ["", undefined, 1],
+  [" before the revision", {}, 3],
+];
+for (const [when, env, who] of DAYS) {
+  test(`Whoever sets out in a storm takes longer, and nobody else${when}`, async (t) => {
+    const { ask, hurry, look, storm, wait } = await open(t, env);
+    const dry = {};
+    for (const [name, order] of [
+      ["foot", go(NEAR, [15, 0, 0])],
+      ["mounted", go(NEAR, [0, 0, 4])],
+    ]) {
+      dry[name] = newest(await ask(order));
+    }
+    await storm();
+    let state = await look();
+    assert.equal(state.towns[0].storm > Date.now(), true);
+    assert.equal(state.map.storm.province, land(HOME));
+    // Those who had already left get there when they were going to.
+    for (const march of Object.values(dry)) {
+      const same = state.marches.find((m) => m.id === march.id);
+      assert.equal(same.arrive, march.arrive);
+    }
+    const wet = newest(await ask(go(NEAR, [15, 0, 0])));
+    const ridden = newest(await ask(go(NEAR, [0, 0, 4])));
+    const slow = mud(NEAR, 2, who);
+    assert.ok(slow > 1.05 && slow <= 1.25, `${slow}`);
+    close(lasts(wet), lasts(dry.foot) * slow);
+    // Horses mind it less.
+    assert.ok(mud(NEAR, 4, who) < slow);
+    close(lasts(ridden), lasts(dry.mounted) * mud(NEAR, 4, who));
+    // The way home is as long as ever.
+    await hurry();
+    state = await wait((s) => s.marches.some((m) => m.kind === "vuelta"));
+    for (const back of state.marches.filter((m) => m.kind === "vuelta")) {
+      assert.ok(lasts(back) <= lasts(dry.foot) + 2);
+    }
+  });
+}
 
 test("They load enough to eat for the mud, and get home", async (t) => {
   const { ask, hurry, storm, wait } = await open(t);

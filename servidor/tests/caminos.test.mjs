@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules, ways } from "./past.mjs";
+import { past, revised, rules, ways } from "./past.mjs";
 
 const NEW = "virreinato-2";
 const HASTE = 700;
@@ -48,13 +48,13 @@ const town = (id, owner, [x, y], more = {}) => [
     ...more,
   },
 ];
-async function open(t, rows) {
+async function open(t, rows, since = revised(0.0003)) {
   const { alive, write } = await past(t, {
     factions: [2],
     rows,
     world: NEW,
   });
-  let world = await alive({ DOMINIOS_PRISA: String(HASTE) });
+  let world = await alive({ ...since, DOMINIOS_PRISA: String(HASTE) });
   const ask = async (order, refused) => {
     const { data, status } = await world.play(0, order);
     if (refused) {
@@ -78,7 +78,7 @@ async function open(t, rows) {
   const reopen = async (haste, queries) => {
     await world.close();
     await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
-    world = await alive({ DOMINIOS_PRISA: String(haste) });
+    world = await alive({ ...since, DOMINIOS_PRISA: String(haste) });
   };
   const edit = (...queries) => reopen(HASTE, queries);
   /** From here on time goes by as in the real world. */

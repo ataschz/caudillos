@@ -3,7 +3,7 @@
 // server finds the same way again, so only the choice is sent. What was chosen
 // for a destination is there the next time. It stays in this device.
 import { bookLink } from "./ayuda.js";
-import { along, crossings, entrance, stops, wild } from "./caminos.js";
+import { ANYWHERE, along, crossings, reached, stops, wild } from "./caminos.js";
 import { safe } from "./game.js";
 
 const KEY = "caudillos-rutas",
@@ -111,10 +111,13 @@ export function routes(on, store = () => localStorage) {
 
   /** What the search of a way needs, for somebody who goes to a place. */
   const voyage = (trip, { modo = "corta", por = [] } = chosen(trip)) => ({
-    around: on.avoided(trip, modo === "barata"),
+    // Nobody keeps off the places that they were told to go by.
+    around: on
+      .avoided(trip, modo === "barata")
+      .filter(([x, y]) => !por.some(([a, b]) => a === x && b === y)),
     shy: modo === "aliada" ? nearest(on.strangers(), trip) : [],
     via: por,
-    who: trip.who,
+    who: on.revised() ? trip.who : ANYWHERE,
   });
 
   /** What there is to say about a way: whom it meets and what it crosses. */
@@ -125,7 +128,7 @@ export function routes(on, store = () => localStorage) {
         .filter(
           (p) =>
             !(p.x === trip.x && p.y === trip.y) &&
-            entrance(way.route, p.x, p.y) >= 0,
+            reached(rule, way, p.x, p.y) >= 0,
         );
     const near = new Map();
     for (const [x, y, name] of on.neighbours())
@@ -214,7 +217,8 @@ export function routes(on, store = () => localStorage) {
   /** The ways to get there, for the form on screen. */
   function chooser() {
     const trip = on.trip();
-    if (!trip || trip.free) return "";
+    // Nobody chose the way until the revision.
+    if (!trip || trip.free || !on.revised()) return "";
     const now = chosen(trip),
       modo = now.modo ?? "corta",
       found = options(trip),
@@ -284,7 +288,7 @@ export function routes(on, store = () => localStorage) {
     /** What goes with the order, and how to keep it once it was accepted. */
     take() {
       const trip = on.trip();
-      if (!trip || trip.free) return;
+      if (!trip || trip.free || !on.revised()) return;
       const { cierre, modo, por } = chosen(trip),
         ruta = {
           ...(modo && modo !== "corta" && { modo }),

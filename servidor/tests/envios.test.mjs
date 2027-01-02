@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules } from "./past.mjs";
+import { past, revised, rules } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
@@ -42,14 +42,16 @@ const town = (id, owner, more = {}) => [
 /** The clock runs as in the real world: what has to happen is moved back. */
 async function open(
   t,
-  rows = [town(1, 0), town(2, 0, { res: [0, 0, 0, 0, 0] }), town(3, 1)]
+  rows = [town(1, 0), town(2, 0, { res: [0, 0, 0, 0, 0] }), town(3, 1)],
+  env = {}
 ) {
+  let how = env;
   const { alive, write } = await past(t, {
     factions: [2, 3],
     rows,
     world: "virreinato-2",
   });
-  let world = await alive();
+  let world = await alive(how);
   const ask = async (n, order, refused) => {
     const { data, status } = await world.play(n, order);
     assert.equal(status, refused ? 409 : 200, JSON.stringify([order, data]));
@@ -61,11 +63,16 @@ async function open(
   const edit = async (...queries) => {
     await world.close();
     await write(queries.map((q) => [q, []]));
-    world = await alive();
+    world = await alive(how);
     return ask(0, { op: "estado" });
   };
   await ask(0, { op: "estado" });
-  return { ask, edit, forget: (id) => world.ask("olvidar", { id }) };
+  /** The day of the revision comes. */
+  const begin = (...queries) => {
+    how = revised(0.01);
+    return edit(...queries);
+  };
+  return { ask, begin, edit, forget: (id) => world.ask("olvidar", { id }) };
 }
 const WOOD = [0, 500, 0, 0, 100];
 const plan = (more = {}) => ({
@@ -238,7 +245,7 @@ test("Nothing is sent to where it does not fit", async (t) => {
 });
 
 test("One does not leave until the last one got there", async (t) => {
-  const { ask, edit } = await open(t);
+  const { ask, edit } = await open(t, undefined, revised(0.01));
   let state = await ask(0, plan());
   const [first] = state.marches;
   state = await edit(LATER[1]);
@@ -273,7 +280,7 @@ test("One does not leave until the last one got there", async (t) => {
 });
 
 test("The day rivers get passes, whoever has loads is told by where", async (t) => {
-  const { ask, edit } = await open(t);
+  const { ask, begin, edit } = await open(t);
   await ask(0, plan());
   await ask(0, plan({ every: 24, to: 1, town: 2 }));
   const before = [
@@ -281,7 +288,10 @@ test("The day rivers get passes, whoever has loads is told by where", async (t) 
     "ALTER TABLE convoy DROP COLUMN warned",
   ];
   const told = ({ reports }) => reports.filter((r) => r.kind === "envios");
+  // Not when it is published, but when the revision begins.
   let state = await edit(...before);
+  assert.equal(told(state).length, 0);
+  state = await begin();
   assert.equal(told(state).length, 1);
   const { lista } = told(state)[0];
   assert.deepEqual(

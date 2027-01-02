@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { FEET, pathfinder, stops, WHEELS } from "../src/caminos.js";
+import { FEET, pathfinder, reached, stops, WHEELS } from "../src/caminos.js";
 import { rulebook } from "../src/game.js";
 
 const module = await WebAssembly.compile(
@@ -102,4 +102,35 @@ test("Aunque cierren cualquier paso, nadie queda encerrado", () => {
     const cut = ashore.filter((i) => !seen[i]);
     assert.equal(cut.length, 0, `${name}: ${cut.length}`);
   }
+});
+test("Quien vive pegado a un paso cerrado entra y sale igual", () => {
+  // The guard stops people in the whole square around it, except on a pass.
+  const far = rule(57),
+    watched = (x, y, d) =>
+      Array.from({ length: (2 * d + 1) ** 2 }, (_, n) => [
+        x - d + (n % (2 * d + 1)),
+        y - d + Math.floor(n / (2 * d + 1)),
+      ]).filter(([a, b]) => a >= 0 && b >= 0 && a < COLS && b < ROWS);
+  const home = new Set(ashore),
+    town = new Set(cities.map((c) => at(...c)));
+  const find = pathfinder(module);
+  let seen = 0;
+  for (const [x, y, , name] of stops) {
+    if (!rule(600, x, y)) continue;
+    const ends = watched(x, y, far).filter(
+      (c) => home.has(at(...c)) || town.has(at(...c)),
+    );
+    const from = watched(x, y, 9).find(
+      ([a, b]) =>
+        home.has(at(a, b)) && Math.max(Math.abs(a - x), Math.abs(b - y)) > far,
+    );
+    for (const to of from ? ends : [])
+      for (const who of [FEET, WHEELS]) {
+        const way = find(from, to, { around: [[x, y]], who });
+        assert(way.cost < 1000, `${name}: ${to}`);
+        assert(reached(rule, way, x, y) < 0, `${name} para a quien no cruza`);
+        seen++;
+      }
+  }
+  assert(seen > 2000, `${seen}`);
 });

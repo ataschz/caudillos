@@ -1,7 +1,7 @@
 // Chasquis and mangrullos on the board: who goes to have a look, who stays on
 // watch and what they need. What each thing costs is in reglas/caminos.blood.
 import { ask, bookLink, points } from "./ayuda.js";
-import { entrance, whereabouts } from "./caminos.js";
+import { reached, whereabouts } from "./caminos.js";
 import { ago } from "./niebla.js";
 import { through } from "./rutas.js";
 import { safe } from "./game.js";
@@ -423,9 +423,10 @@ export function outposts(on) {
   };
   /** Which outposts are on the way that was just looked at. */
   function crossed(trade) {
-    const { route = [], x, y } = on.heading() ?? {};
+    const way = on.heading() ?? { route: [] },
+      { x, y } = way;
     return barriers(trade).filter(
-      (p) => !(p.x === x && p.y === y) && entrance(route, p.x, p.y) >= 0,
+      (p) => !(p.x === x && p.y === y) && reached(on.rule, way, p.x, p.y) >= 0,
     );
   }
   /** The same, and what to do about them. Those who only go to defend somebody
@@ -480,14 +481,15 @@ export function outposts(on) {
         "Es un paso de canoas",
         "Es un puente",
       ][kind],
-      over =
-        rule(600, x, y) === 4
+      over = !on.revised()
+        ? ""
+        : rule(600, x, y) === 4
           ? "La cordillera se cruza solo por sus pasos: son el único lugar para ir de un lado al otro."
           : kind && kind !== 2
             ? "Los ríos grandes se cruzan solo por un vado, un paso de canoas o un puente. Los arroyos, por cualquier lado."
             : "",
       paved = rule(58, x, y),
-      crossing = rule(600, x, y) > 0;
+      crossing = on.revised() && rule(600, x, y) > 0;
     return `<p>${what}${river ? ` ${by(river)}` : " de los caminos viejos"}.${over ? ` ${over}` : ""}${crossing ? " Acá podés levantar un puesto de avanzada o apostar tropa." : paved ? " Acá podés levantar un puesto de avanzada." : ""}</p>${crossing ? held(x, y) : ""}${ask(
       "¿Para qué sirve este lugar?",
       `${points(
@@ -498,7 +500,7 @@ export function outposts(on) {
           ],
           [
             "El puesto",
-            `Quien lo levanta decide qué hacer con los que pasan a ${fmt(rule(57))} leguas o menos: cobrarles peaje, dejarlos pasar o cerrarles el paso. También se puede en cualquier otro punto de un camino y en cualquier paso.`,
+            `Quien lo levanta decide qué hacer con los que pasan a ${fmt(rule(57))} leguas o menos: cobrarles peaje, dejarlos pasar o cerrarles el paso. También se puede en cualquier otro punto de un camino${crossing ? " y en cualquier paso. En un paso solo para a quien lo cruza" : ""}.`,
           ],
           [
             "Qué pide",
