@@ -7,6 +7,7 @@ import {
   open,
   PLACES,
   RICH,
+  RUSH,
   sleep,
   still,
   told,
@@ -36,8 +37,8 @@ test("Whoever was asked for help goes in, until the siege is over", async (t) =>
   const { camps } = await camp(0, besiege(2, [60, 0, 0]));
   await ask(2, help, "ningún pueblo de tu facción");
   await ask(1, plea);
-  // To each one, once in a while.
-  await ask(1, plea, "Hace poco le pediste ayuda a Persona2");
+  // To each one, only one at a time.
+  await ask(1, plea, "Ya va un chasqui a pedirle ayuda a Persona2");
   const friend = await until(2, (s) => told(s, "auxilio"), 30);
   const [known] = friend.cercos;
   assert.ok(known.llamado && known.amigo && !known.camps.length);
@@ -79,7 +80,11 @@ test("Those inside see how many camp there, and a mangrullo what they are", asyn
 });
 
 test("A proposal that leaves a closed town may be read by those outside", async (t) => {
-  const { ask, camp, edit } = await open(t, { rows: THREE });
+  const { ask, camp, edit } = await open(t, {
+    rows: THREE,
+    // Those outside only look out for an hour.
+    rush: RUSH / 20,
+  });
   await camp(0, besiege(2, [250, 0, 0]), still(2, 60));
   const propose = {
     op: "pactar",
@@ -100,12 +105,12 @@ test("A proposal that leaves a closed town may be read by those outside", async 
     }
     state = await ask(1, propose);
   }
+  await ask(1, propose, "están atentos");
   assert.equal(told(state, "atrapado").user, "Persona2");
   assert.deepEqual(state.pactos.mandadas, [], "it got lost");
   const read = told(await ask(0), "interceptado");
   assert.deepEqual([read.what, read.user], ["propuesta", "Persona2"]);
   assert.equal(read.parte, undefined);
-  await ask(1, propose, "están atentos");
 });
 
 test("A promise not to fight for some days does not make them friends", async (t) => {
