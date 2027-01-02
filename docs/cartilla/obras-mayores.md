@@ -11,6 +11,8 @@ Cuando un edificio llega al nivel {regla(725, 2)}, todavía puede crecer {regla(
 
 Hacés una a la vez entre todos tus pueblos. En una temporada no entran todas, así que elegís en qué se destaca el tuyo: el comercio, la defensa, la guerra o el campo.
 
+Las del campo y las minas se hacen en un solo lugar y suben a todas las iguales.
+
 Van aparte de tus cuadrillas. Mientras dura una, el pueblo sigue construyendo lo demás.
 
 ## Cómo hago
@@ -50,13 +52,13 @@ Lo que pide y lo que da cada edificio. Cada nivel da más que el anterior.
 | Edificio             | Géneros                | Con la primera                                                              | Con la última                       |
 | -------------------- | ---------------------- | --------------------------------------------------------------------------- | ----------------------------------- |
 | Comandancia          | Tejidos y aguardiente  | {regla(724, 0, 1, 0)} lugares más en tu partida                             | {regla(724, 0, 5, 0)}               |
-| Chacra               | Tabaco y aguardiente   | Rinde {regla(724, 1, 1, 0) \| %} más y pierde menos con sequía              | {regla(724, 1, 5, 0) \| %}          |
-| Aserradero           | Ultramar y tabaco      | Rinde {regla(724, 2, 1, 0) \| %} más y tus carretas cargan más              | {regla(724, 2, 5, 0) \| %}          |
-| Mina                 | Coca y aguardiente     | Rinde {regla(724, 3, 1, 0) \| %} más y se agota menos                       | {regla(724, 3, 5, 0) \| %}          |
-| Cantera              | Ultramar y yerba       | Rinde {regla(724, 4, 1, 0) \| %} más y se agota menos                       | {regla(724, 4, 5, 0) \| %}          |
-| Vaquería             | Yerba y aguardiente    | Rinde {regla(724, 10, 1, 0) \| %} más, también en carne                     | {regla(724, 10, 5, 0) \| %}         |
+| Chacra               | Tabaco y aguardiente   | Todas rinden {regla(724, 1, 1, 0) \| %} más y pierden menos con sequía      | {regla(724, 1, 5, 0) \| %}          |
+| Aserradero           | Ultramar y tabaco      | Todos rinden {regla(724, 2, 1, 0) \| %} más y tus carretas cargan más       | {regla(724, 2, 5, 0) \| %}          |
+| Mina                 | Coca y aguardiente     | Todas rinden {regla(724, 3, 1, 0) \| %} más y se agotan menos               | {regla(724, 3, 5, 0) \| %}          |
+| Cantera              | Ultramar y yerba       | Todas rinden {regla(724, 4, 1, 0) \| %} más y se agotan menos               | {regla(724, 4, 5, 0) \| %}          |
+| Vaquería             | Yerba y aguardiente    | Todas rinden {regla(724, 10, 1, 0) \| %} más, también en carne              | {regla(724, 10, 5, 0) \| %}         |
 | Oficio de la tierra  | Tejidos y tabaco       | Rinde {regla(724, 22, 1, 0) \| %} más                                       | {regla(724, 22, 5, 0) \| %}         |
-| Galpón               | Ultramar y tasajo      | {regla(724, 5, 1, 0)} de cada recurso que nadie puede saquear               | {regla(724, 5, 5, 0)}               |
+| Galpón               | Ultramar y tasajo      | {regla(724, 5, 1, 0)} de cada recurso a salvo de saqueos, sin los géneros   | {regla(724, 5, 5, 0)}               |
 | Casas                | Tejidos y yerba        | Lugar para {regla(724, 6, 1, 0)} personas más                               | {regla(724, 6, 5, 0)}               |
 | Cuartel              | Tejidos y tasajo       | Entrena otra tanda a la vez, {regla(724, 7, 1, 1) \| %} más rápido          | {regla(724, 7, 5, 1) \| %}          |
 | Mangrullo            | Tasajo y tabaco        | Ve {regla(724, 8, 1, 0)} leguas más lejos                                   | {regla(724, 8, 5, 0)}               |

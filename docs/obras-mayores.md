@@ -4,6 +4,7 @@ Cada edificio llega al nivel 10 como siempre. De ahí en más vienen cinco nivel
 
 ## Cómo funcionan
 
+- Empiezan con la fecha de la revisión general (`DOMINIOS_REVISION`). Antes, el servidor rechaza la orden, `grand` no viaja al navegador y el nivel 10 sigue siendo el último, también para el mercado y los negocios.
 - Hace falta la comandancia en nivel 10 y ese edificio en nivel 10. La iglesia sale de una capilla terminada.
 - **Se hace una a la vez en toda la cuenta**, aunque tengas varios pueblos. Así quien tiene una sola ciudad construye obras mayores al mismo ritmo que quien tiene cinco.
 - Va aparte de las dos cuadrillas y de la obra en espera: mientras tanto el pueblo sigue construyendo lo demás.
@@ -11,6 +12,8 @@ Cada edificio llega al nivel 10 como siempre. De ahí en más vienen cinco nivel
 - El Cabildo no la apura, porque apura cuadrillas. El clima y la época sí cambian lo que tarda, como en cualquier obra.
 - Cancelarla devuelve la mitad de todo, como las demás. De la mitad de los recursos, lo que no entra en el galpón se pierde. La mitad de los géneros vuelve siempre.
 - Lo que da cada nivel reemplaza a lo del anterior, no se suma.
+- Las de una chacra, un aserradero, una mina, una cantera o una vaquería valen para **todas las iguales del pueblo**. Por eso se hacen en un solo lugar: el servidor no deja empezar otras en un segundo lote del mismo tipo, que no darían nada.
+- El depósito del galpón es para los cinco recursos. De los géneros queda escondido lo mismo que con un galpón de nivel 10.
 - Si el pueblo cambia de dueño, las obras mayores hechas quedan en pie para el nuevo. La que estaba en marcha se pierde, como las demás obras.
 - Dejar un negocio o sacar una capilla borra sus obras mayores. Avisa antes.
 
@@ -267,7 +270,7 @@ Los cinco niveles de un edificio llevan 25 días. Medido con el simulador de par
 
 Qué sale de ahí:
 
-- **Nadie completa más de dos**, y el que más hizo terminó 16 niveles de obra mayor. Un pueblo tiene más de treinta lugares para subir, a cinco niveles cada uno.
+- **Nadie completa más de dos**, y el que más hizo terminó 16 niveles de obra mayor. Un pueblo tiene 26 cosas para subir, a cinco niveles cada una.
 - **Siempre queda algo.** En los seis casos que llegan, la última obra empieza entre el día 85 y el 90 y terminaría después del cierre. Los edificios normales se acaban cerca del día 50: desde ahí, las obras mayores son lo que queda para construir.
 - **El límite es el tiempo.** Los recursos y los géneros frenaron solo al guerrero (26 horas en total) y una vez al que compra con oro (72 horas).
 - **Sin comerciar no se puede.** La misma partida sin géneros ni comercio no empezó ninguna.
@@ -277,52 +280,74 @@ Lo que la medición no cubre:
 - Es una partida por fila. Sirve para ver el orden de las cosas, no para afinar un día.
 - Los cambios de géneros están simplificados: se cambian por su valor en oro con 30 % de pérdida, sin esperar la carreta ni que te ataquen en el camino. En el juego va a costar más.
 - El principiante se midió antes de que existieran los géneros. Con ellos llegaría todavía menos.
-- Corrió con las reglas de esta rama antes de sumar las demás piezas de la revisión. Conviene medir de nuevo con todo unido.
+- Corrió antes de sumar las demás piezas de la revisión, y antes de que lo del campo valiera para todos los lotes. Conviene medir de nuevo con todo unido.
 
 ## Números a confirmar
 
 Ata no eligió estos números. Cada uno está en una sola regla y se cambia ahí.
 
-| Decisión                                                           | Regla o archivo           | Por qué                                                                                  |
-| ------------------------------------------------------------------ | ------------------------- | ---------------------------------------------------------------------------------------- |
-| 4, 4,5, 5, 5,5 y 6 días por nivel                                  | 723                       | Son 25 días por edificio: entran dos completos en la temporada y empieza el tercero      |
-| Una sola obra mayor a la vez entre todos los pueblos               | `servidor/src/mayores.ts` | Tener más pueblos no da más obras, así una sola ciudad compite hasta el final            |
-| Va aparte de las cuadrillas                                        | `servidor/src/mayores.ts` | Una obra de días no puede trabar las de horas                                            |
-| Los recursos más caros piden de 50 a 90 % de un galpón de nivel 10 | 720                       | Hay que juntar a propósito, pero siempre entra en el galpón                              |
-| De 40 a 120 efectos de ultramar, o de 1.000 a 3.000 de un vicio    | 721 y 722                 | Es mucho para juntarlo de paso y no frena a quien comercia                               |
-| Cada edificio pide géneros que no se hacen todos en una región     | 721                       | Ninguna tierra alcanza sola                                                              |
-| Piden la comandancia en nivel 10                                   | 725                       | Es el centro del pueblo: primero se termina lo principal                                 |
-| Cancelar devuelve la mitad                                         | `servidor/src/mayores.ts` | Lo mismo que las obras comunes                                                           |
-| Lo que da cada nivel                                               | 724                       | Entre 10 y 60 % según el edificio: se nota y no decide sola una batalla                  |
-| La herrería lleva una mejora por nivel de 3 a 4                    | 724                       | Obliga a elegir en qué se distingue la tropa                                             |
-| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad         | 724                       | Con 12 puntos de más, un sitio arranca más arriba y dura unas 10 horas más               |
-| Comprar todos los géneros con oro alcanza                          | 721 y 722                 | En la prueba costó 168.000 de oro en la temporada. Si parece fácil, subir las cantidades |
+| Decisión                                                                                | Regla o archivo           | Por qué                                                                                           |
+| --------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
+| 4, 4,5, 5, 5,5 y 6 días por nivel                                                       | 723                       | Son 25 días por edificio: entran dos completos en la temporada y empieza el tercero               |
+| Una sola obra mayor a la vez entre todos los pueblos                                    | `servidor/src/mayores.ts` | Tener más pueblos no da más obras, así una sola ciudad compite hasta el final                     |
+| Va aparte de las cuadrillas                                                             | `servidor/src/mayores.ts` | Una obra de días no puede trabar las de horas                                                     |
+| Los recursos más caros piden de 50 a 90 % de un galpón de nivel 10                      | 720                       | Hay que juntar a propósito, pero siempre entra en el galpón                                       |
+| De 40 a 120 efectos de ultramar, o de 1.000 a 3.000 de un vicio                         | 721 y 722                 | Es mucho para juntarlo de paso y no frena a quien comercia                                        |
+| Cada edificio pide géneros que no se hacen todos en una región                          | 721                       | Ninguna tierra alcanza sola                                                                       |
+| Piden la comandancia en nivel 10                                                        | 725                       | Es el centro del pueblo: primero se termina lo principal                                          |
+| Cancelar devuelve la mitad                                                              | `servidor/src/mayores.ts` | Lo mismo que las obras comunes                                                                    |
+| Lo que da cada nivel                                                                    | 724                       | Entre 6 y 60 % según el edificio: se nota y no decide sola una batalla                            |
+| El campo: 6 % más por nivel, en todos los lotes iguales                                 | 724                       | El nivel 11 se paga en 6 a 8 días, entre la platería y la pulpería. Con 7 % la chacra bajaba de 6 |
+| La vaquería ya no da más carne por cuero, rinde 6 % más en las dos cosas                | 724                       | Con la carne aparte se pagaba en menos de 4 días                                                  |
+| El oficio: 40 % más en el 11, y 15 puntos más por nivel                                 | 724                       | Es uno solo por pueblo y vale menos que un lote. Con 10 % tardaba un mes en pagarse               |
+| El hospital trae de vuelta un décimo más de los que pierden lejos, por nivel            | `reglas/salud.blood`      | Antes el nivel 11 daba casi todo junto                                                            |
+| Una brecha tarda 6 horas en cerrarse                                                    | 727                       | Un día de cañones abre una: después del sitio, cinco brechas son 30 horas                         |
+| Y pide la décima parte de los recursos del nivel 11, sin géneros                        | 726                       | Que duela, pero que se pueda pagar después de un sitio                                            |
+| Las brechas se cierran aparte de las cuadrillas y del maestro de obra, y no se cancelan | `servidor/src/mayores.ts` | Son horas: no tienen que frenar una obra de días                                                  |
+| La herrería lleva una mejora por nivel de 3 a 4                                         | 724                       | Obliga a elegir en qué se distingue la tropa                                                      |
+| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad                              | 724                       | Con 12 puntos de más, un sitio arranca más arriba y dura unas 10 horas más                        |
+| Comprar todos los géneros con oro alcanza                                               | 721 y 722                 | En la prueba costó 168.000 de oro en la temporada. Si parece fácil, subir las cantidades          |
 
 ## Dónde está cada cosa
 
-| Qué                                                     | Dónde                                                         |
-| ------------------------------------------------------- | ------------------------------------------------------------- |
-| Precios, días y lo que da cada nivel (reglas 720 a 725) | `reglas/mayores.blood`                                        |
-| Las mismas cuentas para el servidor y el navegador      | `reglas/mayores.js`                                           |
-| Empezar, cancelar y los enganches                       | `servidor/src/mayores.ts`                                     |
-| El panel y los textos                                   | `juego/src/mayores.js`                                        |
-| Cuántas tiene cada lugar                                | columna `town.grand`, un JSON por lugar. La capilla es el 100 |
+| Qué                                                     | Dónde                                                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Precios, días y lo que da cada nivel (reglas 720 a 727) | `reglas/mayores.blood`                                                                            |
+| Las mismas cuentas para el servidor y el navegador      | `reglas/mayores.js`                                                                               |
+| Empezar, cancelar y los enganches                       | `servidor/src/mayores.ts`                                                                         |
+| El panel y los textos                                   | `juego/src/mayores.js`                                                                            |
+| Cuántas tiene cada lugar                                | columna `town.grand`, un JSON por lugar. La capilla es el 100 y las brechas de la muralla, el 101 |
 
 `town.levels` no pasa nunca de 10. Por eso todo lo que ya leía niveles (límite de tropa, puntos, malones, dibujo del pueblo) sigue igual y solo cambia lo que una obra mayor dice que cambia.
 
 ## Para el sitio y la lealtad
 
-En `servidor/src/mayores.ts`, tres funciones que reciben el pueblo y no leen la base:
+En `servidor/src/mayores.ts`, cuatro funciones que reciben el pueblo y no leen la base:
 
-| Función                 | Qué devuelve                                                                        | Para qué                           |
-| ----------------------- | ----------------------------------------------------------------------------------- | ---------------------------------- |
-| `wallsOf(town)`         | Qué parte más de tropa hace falta para cerrar el cerco: de 0,2 a 0,6. 0 sin muralla | Sitio, en `Conquest.moreFor(town)` |
-| `vaultOf(town)`         | Unidades de cada recurso que nadie puede sacar del galpón                           | Sitio. Los saqueos ya lo usan      |
-| `churchOf(town, enPie)` | Puntos de lealtad de la iglesia, 0 si la capilla no ayuda                           | Ya es la causa 15 de la lealtad    |
+| Función                 | Qué devuelve                                                                                                        | Para qué                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `wallsOf(town)`         | Qué parte más de tropa hace falta para cerrar el cerco: de 0,2 a 0,6, con las brechas ya descontadas. 0 sin muralla | Sitio, en `Conquest.moreFor(town)` |
+| `breach(town)`          | Abre una brecha y devuelve `true` si la muralla aguantó el golpe. `false` si ya no cuenta                           | Sitio, antes de bajar la zanja     |
+| `vaultOf(town)`         | Unidades de cada uno de los cinco recursos que nadie puede sacar del galpón. Los géneros no entran                  | Sitio. Los saqueos ya lo usan      |
+| `churchOf(town, enPie)` | Puntos de lealtad de la iglesia, 0 si la capilla no ayuda                                                           | Ya es la causa 15 de la lealtad    |
 
 Lo que tiene que llamar la pieza del sitio:
 
 - **Zanja:** `moreFor = (town: Town) => wallsOf(town);` en `conquista.ts`. Devuelve la parte de más, que es lo que espera la regla 551. Si los cañones bajan la zanja del nivel 10, la muralla deja de contar hasta que se arregle. Las obras mayores no se pierden.
+- **Brechas:** donde `asedio.ts` baja un nivel de zanja (`batter()`), primero hay que llamar a `breach(town)`:
+
+  ```ts
+  while (state.worn >= number(BREACH) && town.levels[MOAT] > 0) {
+    state.worn -= number(BREACH);
+    if (!breach(town)) {
+      town.levels[MOAT] -= 1;
+    }
+  }
+  ```
+
+  Cambia `town.grand` y no guarda: guarda quien llama, como con los niveles. No pide la hora, porque no le hace falta.
+
+- **Pueblo sitiado:** en `builders()` de `mundo.ts`, `isBesieged: () => false` tiene que contestar si ese pueblo tiene un ejército acampado alrededor. Con eso no se puede empezar a cerrar brechas, y lo que ya estaba en marcha espera a que se vayan, sin perder lo pagado.
 - **Galpón:** un asalto que saquea con `plunder()` ya respeta `vaultOf(town)`. Si el sitio saca recursos del galpón por otro lado sin un trato, tiene que dejar eso. Cuando el pueblo cambia de dueño, todo queda en el galpón y no hace falta llamar nada.
-- **Capilla:** donde se pierde la capilla (`church.lose(id)`), también `raze(town, CHAPEL)` y guardar el pueblo. Sin eso, la próxima capilla empezaría ya como iglesia.
-- **Obra en marcha:** es un trabajo más de la tabla `job`, con `kind='mayor'`. Se va con `DELETE FROM job WHERE town=?`, sin devolver nada, igual que las demás.
+- **Capilla:** donde se pierde la capilla (`church.lose(id)`), también `raze(town, CHAPEL)` y guardar el pueblo. Sin eso, la próxima capilla empezaría ya como iglesia. Si además había una iglesia en obra, `raze` no borra el trabajo: conviene borrarlo ahí mismo. Si queda, termina sin levantar nada y el registro dice que no se terminó, porque una iglesia necesita su capilla en pie.
+- **Obra en marcha:** es un trabajo más de la tabla `job`, con `kind='mayor'`, o `kind='brecha'` si están cerrando brechas. Se va con `DELETE FROM job WHERE town=?`, sin devolver nada, igual que las demás.
