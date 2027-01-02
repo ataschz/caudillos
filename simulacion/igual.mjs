@@ -262,6 +262,12 @@ const MEANS = [
   [/^(player|score|punto)/, "Los caudillos y sus puntos"],
 ];
 const TRIPS = "Los viajes tardan distinto";
+/** What tells by itself where something comes from. */
+const SIGNS = [
+  ["town.x", "Los pueblos nuevos caen en otro lugar"],
+  ["fate.at", "El próximo suceso de cada caudillo llega a otra hora"],
+  ["town.levels[]", "Las obras terminan en otro momento"],
+];
 const meaning = (place) =>
   MEANS.find(([r]) => r.test(place))?.[1] ??
   `La tabla «${place.split(".")[0]}»`;
@@ -584,6 +590,8 @@ function causes() {
   }
   for (const [title, places] of parts)
     for (const [place, d] of places) {
+      const sign = SIGNS.find(([where]) => where === place)?.[1];
+      if (sign) say(sign, `\`${place}\``, `${d.n} veces`);
       if (title === "Un dato nuevo ya tiene algo") {
         const name = {
           "town.grand": "Hay obras mayores hechas",
