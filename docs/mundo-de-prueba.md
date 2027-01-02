@@ -146,7 +146,8 @@ export default {
 };
 ```
 
-Después se le agrega su tabla en `simulacion/informe.mjs`. Lo que el servidor ya
+Faltan las de **géneros**, **oficios** y **viajes cortados**, que se escriben cuando esas
+piezas estén unidas. Después de escribir una se le agrega su tabla en `simulacion/informe.mjs`. Lo que el servidor ya
 cuenta en `annal`, la tabla de las métricas del panel, aparece solo.
 
 ## Leer el informe
