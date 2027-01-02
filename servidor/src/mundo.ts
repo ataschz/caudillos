@@ -9272,6 +9272,11 @@ export class Mundo {
     this.report(player.id, now, {
       ...news,
       place: post.name,
+      // What a siege is left without.
+      sitio: taskOf(march) && {
+        food: march.kind === "abasto",
+        place: march.name || (this.townAt(march.x, march.y)?.name ?? ""),
+      },
       user: this.player(post.owner)?.user ?? "",
     });
     this.untrack(march.id, now);

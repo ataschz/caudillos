@@ -270,7 +270,12 @@ test("A pass that is closed leaves nobody out there", async (t) => {
   await edit(guard(pass, [-1, -1]));
   // Neither more soldiers nor carts get through, and they all come back.
   const all = await until(0, (s) => !s.marches.length, 120);
-  assert.equal(count(all, "cerrado"), 2);
+  const turned = all.reports.filter((r) => r.kind === "cerrado");
+  assert.deepEqual(turned.map((r) => r.sitio.food).sort(), [false, true]);
+  assert.deepEqual(
+    turned.map((r) => r.sitio.place),
+    ["Pueblo 2", "Pueblo 2"]
+  );
   assert.ok(!(told(all, "vianda") || told(all, "sumados")));
   assert.equal(all.cercos[0].camps[0].id, camp);
   // Unless they were told to fight their way, and then they still know what for.

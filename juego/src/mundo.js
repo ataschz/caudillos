@@ -209,7 +209,7 @@ import { crossroads } from "./cruce.js";
 import { encounters, strength } from "./encuentro.js";
 import { support } from "./apoyo.js";
 import { diplomacy } from "./pactos.js";
-import { sieges } from "./sitio.js";
+import { sieges, unmet } from "./sitio.js";
 import { alone, auxiliaries, camped } from "./auxiliares.js";
 import { crowd, guests, sendBack, turnBack } from "./auxilio.js";
 import { agenda, isWork, running } from "./enmarcha.js";
@@ -5523,7 +5523,7 @@ export function realm({
         ? state.reports
             .map((r) => {
               // One that cannot be told does not hide the others.
-              const body = attempt(() => detail(r), "");
+              const body = attempt(() => detail(r) + unmet(r), "");
               const tone = r.kind === "batalla" ? (r.won ? "won" : "lost") : "";
               return `<details class="${tone} ${r.seen ? "" : "fresh"}" ${r.id === draft.open ? "open" : ""}><summary><span>${attempt(() => headline(r), "Parte")}</span><small>${day(r.at)}</small></summary>${body}</details>`;
             })

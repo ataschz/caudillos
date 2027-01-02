@@ -136,7 +136,7 @@ La tropa que va a un sitio es una columna como cualquier otra: se le puede salir
 
 ## Los pasos con dueño
 
-Un [paso](pasos.md) que tiene dueño vale para el sitio como para cualquier viaje: libre, se cruza; con peaje, se paga; cerrado, los refuerzos y la comida buscan otro camino o se vuelven enteros, y el campamento sigue donde estaba. Quien lo fuerza y gana sigue a sitiar. **El chasqui que pide ayuda y los que vuelven a casa pasan siempre,** así que cerrar un paso no deja a nadie sin poder volver.
+Un [paso](pasos.md) que tiene dueño vale para el sitio como para cualquier viaje: libre, se cruza; con peaje, se paga; cerrado, los refuerzos y la comida buscan otro camino o se vuelven enteros, y el campamento sigue donde estaba. El parte dice qué no llegó al sitio y por qué. Quien lo fuerza y gana sigue a sitiar. **El chasqui que pide ayuda y los que vuelven a casa pasan siempre,** así que cerrar un paso no deja a nadie sin poder volver.
 
 ## Cuando termina la guerra
 
