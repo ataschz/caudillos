@@ -8,6 +8,7 @@ import { forgetCodes } from "./correo";
 import { accounts, type Bindings, ORIGIN } from "./cuentas";
 import { sweep } from "./google";
 import { countGuests } from "./invitaciones";
+import { notice } from "./lazos";
 import { forgetSamples, stumble } from "./metricas";
 import { world } from "./mundo";
 import { forgetNotes } from "./recados";
@@ -166,6 +167,8 @@ export default {
       forgetOld(env.DOMINIOS_DB)
         .then(() => compare(env))
         .catch((cause) => stumble(env.DOMINIOS_DB, `Vigía: ${cause}`))
+        .then(() => notice(env))
+        .catch((cause) => stumble(env.DOMINIOS_DB, `Pactos: ${cause}`))
     );
     ctx.waitUntil(
       forgetSanctions(env.DOMINIOS_DB).catch((cause) =>

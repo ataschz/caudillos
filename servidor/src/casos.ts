@@ -1,11 +1,11 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { Audit } from "./auditoria";
 import { clean } from "./charla";
-import { type Shared, type Signed, together } from "./conjuntos";
+import { type Shared, together } from "./conjuntos";
 import type { Bindings } from "./cuentas";
-import { Refusal, world } from "./mundo";
+import { agreed, alerts, CROWD } from "./lazos";
+import { Refusal } from "./mundo";
 import { forgive, sanctions } from "./sanciones";
-import { opened } from "./temporadas";
 import { startOver, watching } from "./vigia";
 
 // What the watch of programs found, for a person of the team to look at. To
@@ -15,8 +15,6 @@ import { startOver, watching } from "./vigia";
 const LONGEST = 300;
 const SHOWN = 100;
 const WEEK = 7 * 86_400_000;
-/** More accounts than these on one network are a provider or a school. */
-const CROWD = 12;
 /** What a case is called once somebody looked at it. */
 const VERDICTS: Record<string, string> = {
   persona: "descartado",
@@ -33,24 +31,11 @@ const grouped = <T extends { user_id: string }>(rows: T[], id: string) =>
     .filter((row) => row.user_id === id)
     .map(({ user_id: _, ...rest }) => rest);
 
-/** The pacts that these accounts have with each other, in every world that is
- * being played. */
-async function signed(env: Bindings, rows: Shared[]) {
-  const ids = [...new Set(rows.map((row) => row.id))];
-  if (!ids.length) {
-    return [];
-  }
-  const all = await Promise.all(
-    (await opened(env)).map((realm) =>
-      world<{ pacts: Signed[] }>(env, "pactos", { ids }, realm)
-    )
-  );
-  return all.flatMap(({ pacts }) => pacts);
-}
 /** The cases, those waiting first, each with all there is to judge it. */
 export async function cases(env: Bindings) {
   const db = env.DOMINIOS_DB;
   const given = sanctions(db);
+  const pacts = alerts(env);
   const shown = `SELECT user_id FROM vigia_caso ORDER BY state='cola' DESC, state='observacion' DESC, score DESC, last DESC LIMIT ${SHOWN}`;
   const [people, proofs, ties, verdicts, shared] = await db.batch([
     db
@@ -106,7 +91,11 @@ export async function cases(env: Bindings) {
     })),
     on: watching(env),
     ...(await given),
-    together: together(sharing, await signed(env, sharing)),
+    pacts: await pacts,
+    together: together(
+      sharing,
+      await agreed(env, [...new Set(sharing.map(({ id }) => id))])
+    ),
   };
 }
 

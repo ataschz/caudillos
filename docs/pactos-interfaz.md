@@ -50,6 +50,8 @@ Con eso, `this.confront(player, foe, ciudad, now, "sitio")` la rechaza si hay pa
 
 Si no hay pacto, no hace nada.
 
+Se rompe al dar la orden, como cualquier ataque, que se avisa cuando sale la tropa. El plan hablaba de mangrullos y eso no se hizo: ver «Dónde se apartó del plan» en [pactos.md](pactos.md). Salir al cruce contra alguien con quien hay pacto no tiene traición: se rechaza.
+
 ## El tributo: `servidor/src/tributo.ts`
 
 Sirve para cualquier motivo. Una capitulación se escribe así:
