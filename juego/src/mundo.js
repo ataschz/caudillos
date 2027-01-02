@@ -108,7 +108,7 @@ import {
   rhythm,
   room,
   shortfall,
-  taking,
+  taking as takingOffer,
   within,
 } from "./mercado.js";
 import { openings } from "./comandancia.js";
@@ -137,7 +137,13 @@ import {
   stable,
 } from "./establo.js";
 import { reports } from "./partes.js";
-import { MANGRULLO, outposts, POSTA, PUESTO, toll } from "./puestos.js";
+import {
+  MANGRULLO,
+  outposts,
+  POSTA,
+  PUESTO,
+  toll as roadToll,
+} from "./puestos.js";
 import { routes, strayed } from "./rutas.js";
 import { glances } from "./miradas.js";
 import { findings } from "./hallazgos.js";
@@ -1064,7 +1070,7 @@ export function realm({
     seconds: (who, way) => taking(who, way).seconds,
     span,
     strangers: () => [],
-    toll,
+    toll: roadToll,
     trip: () => trip,
   });
   const camp = outposts({
@@ -2789,7 +2795,7 @@ export function realm({
   const only = (good, amount) => DEALT.map((_, r) => (r === good ? amount : 0));
   /** An offer that this town can take. */
   function bid(t, o) {
-    const { stop, note } = taking({
+    const { stop, note } = takingOffer({
       offer: o,
       has: holding(t),
       carts: room(rule, t, SHOP),
