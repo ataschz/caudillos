@@ -1191,7 +1191,8 @@ export class Chart {
       look: arms(skin),
     });
   }
-  /** A mangrullo or an outpost. */
+  /** A mangrullo, an outpost or the guard of a pass. A closed one says by whom,
+   * also from farther away. */
   lookout(p, s) {
     const [x, y] = this.screen(p.x + 0.5, p.y + 0.5);
     if (x < -80 || y < -80 || x > innerWidth + 80 || y > innerHeight + 80)
@@ -1199,31 +1200,52 @@ export class Chart {
     const size = clamp(s * 2, 18, upTo(50, s));
     this.c.globalAlpha = p.at || p.empty ? 0.6 : 1;
     this.icon(
-      p.kind === 2 ? "puesto" : "atalaya",
+      { 2: "puesto", 4: "lancero" }[p.kind] ?? "atalaya",
       p.faction >= 0 ? p.faction : NOBODY,
       x,
       y,
       size,
     );
+    if (p.shut) this.barred(x + size * 0.34, y - size * 0.34, size * 0.2);
     this.c.globalAlpha = 1;
     const of = "post" + p.id;
     this.solid.push({
       of,
       box: [x - size * 0.4, y - size * 0.4, x + size * 0.4, y + size * 0.3],
     });
-    if (!(s > 15 || (p.mine && s > 8))) return;
+    if (!(s > 15 || ((p.mine || p.shut) && s > 8))) return;
+    const name = p.shut
+      ? p.mine
+        ? `${p.name}, cerrado`
+        : `Cerrado por ${p.user}`
+      : p.name;
     this.labels.push({
       of,
-      text: p.at ? `${p.name}, ${ago(this.clock() - p.at)}` : p.name,
+      text: p.at ? `${name}, ${ago(this.clock() - p.at)}` : name,
       x,
       below: y + size * 0.33,
       above: y - size * 0.6 - 14,
-      rank: p.mine ? 90 : 30,
+      rank: p.mine ? 90 : p.shut ? 60 : 30,
       look: {
         ...arms(p.faction),
         alpha: p.at ? 0.75 : 1,
       },
     });
+  }
+  /** Nobody goes through: the same sign for everybody, whatever its colour. */
+  barred(x, y, r) {
+    const { c } = this;
+    c.beginPath();
+    c.arc(x, y, Math.max(4, r), 0, 7);
+    c.fillStyle = "#9c2a1e";
+    c.fill();
+    c.strokeStyle = "#fff3d6";
+    c.lineWidth = Math.max(1.2, r * 0.3);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(x - r * 0.5, y);
+    c.lineTo(x + r * 0.5, y);
+    c.stroke();
   }
   /** The small shield of a faction, by what it holds. */
   arms(faction, x, y, size) {

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
-import { errands, larder, listed, sieges } from "../src/sitio.js";
+import { errands, larder, listed, sieges, unmet } from "../src/sitio.js";
 
 const rule = rulebook(
   new WebAssembly.Module(
@@ -647,4 +647,11 @@ test("Cada parte del sitio que manda el servidor tiene título y se cuenta", () 
       assert.match(ok(detail(r)), /^<p>[^<]/, que);
     }
   assert.equal(headline({ kind: "batalla" }), undefined);
+});
+
+test("A closed pass says what a siege was left without", () => {
+  const say = (food) => unmet({ sitio: { food, place: "<Lobos>" } });
+  assert.match(say(true), /comida para el campamento en &lt;Lobos&gt;/);
+  assert.match(say(false), /Iban al sitio en &lt;Lobos&gt;/);
+  assert.equal(unmet({ kind: "cerrado" }), "");
 });

@@ -3,6 +3,7 @@
 // where the capital is and the reports. The numbers are in reglas/sitio.blood
 // and the reasons in docs/sitio.md.
 import { ask, bookLink, points } from "./ayuda.js";
+import { safe as plain } from "./game.js";
 import { isMetropolis } from "../../reglas/metropolis.js";
 import { herdOf } from "./establo.js";
 import { appetite, outfit } from "./provisiones.js";
@@ -17,6 +18,12 @@ const percent = (share) => `${Math.round(share * 100)} %`;
 /** "Ana", "Ana y Beto", "Ana, Beto y Ciro". */
 export const listed = (names) =>
   names.join(", ").replace(/, ([^,]*)$/, " y $1");
+
+/** What a siege is left without when they do not let somebody through. */
+export const unmet = ({ sitio }) =>
+  sitio
+    ? `<p>${sitio.food ? "Llevaban la comida para el campamento" : "Iban al sitio"} en ${plain(sitio.place)}, y no llegaron.</p>`
+    : "";
 
 /** What an army can be told to do at a town. `mark` is what the map knows of a
  * siege there, `mine` whether I camp there, and `side` whether the town is mine

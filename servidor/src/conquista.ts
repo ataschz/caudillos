@@ -589,4 +589,7 @@ export class Conquest {
   /** Soldiers that the works of a town make the circle ask for, as a part more:
    * 0.25 is a quarter more. */
   moreFor = (town: Town) => wallsOf(town);
+  /** Whether the walls of a town take a blow of the guns, so that its ditch does
+   * not. PENDIENTE: call breach(town, now) of mayores.ts once it is there. */
+  breaks = (_town: Town, _now: number) => false;
 }

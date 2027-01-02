@@ -3,7 +3,6 @@ import { army } from "./artilleria";
 import type { Asedio } from "./asedio";
 import { wholeLoad } from "./establo";
 import { vicesIn, vicesOf } from "./generos";
-import { vaultOf } from "./mayores";
 import { rule } from "./motor";
 import type { Goods, March, Mundo, Player, Town } from "./mundo";
 import { type Eye, sees } from "./niebla";
@@ -342,15 +341,10 @@ export class Parley {
     }
   }
 
-  /** What is under lock in its store does not leave it, whatever is agreed. */
+  /** Whoever gives in may also open their vault: nobody takes it from them. */
   private canPay(town: Town, { paid }: Deal) {
-    const locked = vaultOf(town);
-    if (paid.some((n, r) => n && n > town.res[r] - locked)) {
-      this.m.refuse(
-        locked
-          ? `En ${town.name} no hay con qué hacer ese pago sin abrir el depósito real.`
-          : `En ${town.name} no hay con qué hacer ese pago.`
-      );
+    if (paid.some((n, r) => n > town.res[r])) {
+      this.m.refuse(`En ${town.name} no hay con qué hacer ese pago.`);
     }
   }
 

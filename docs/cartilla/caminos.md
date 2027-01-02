@@ -29,12 +29,16 @@ El juego se acuerda de lo que elegiste para ese destino. Los [envíos programado
 1. En el mismo renglón, buscá «Si les cierran el paso».
 2. Elegí si toman otro camino, si esperan o si vuelven.
 
+Un puesto que cobra no está cerrado. Si elegiste no pagar, o no alcanza el oro, buscan otro camino sin esperar.
+
 ### Cómo cambiarles el camino cuando ya salieron
 
 1. Tené un chasqui libre en la posta. {ir posta}
 2. Tocá en el mapa el paso, la posta o la ciudad por donde querés que vayan.
 3. Elegí a quiénes. {ir mapa}
 4. El chasqui los alcanza y les lleva la orden. Hasta ese momento siguen por donde iban.
+
+Si ya dejaron atrás ese lugar, el chasqui no sale.
 
 ### Cómo perder menos gente en el viaje
 
@@ -57,6 +61,8 @@ El juego se acuerda de lo que elegiste para ese destino. Los [envíos programado
 | Lo más que esperan                        | {regla(605, 1) \| horas}                                       |
 
 En el monte, la sierra y la costa se tarda todavía más. Quien vuelve a casa no pierde a nadie.
+
+Si son pocos, los rezagados salen por sorteo: un grupo chico a veces pierde a uno y a veces a ninguno. Después de lo más que esperan, buscan otro camino, y si no hay, vuelven.
 
 ## Palabras
 

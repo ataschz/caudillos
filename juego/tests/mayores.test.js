@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { WARES } from "../../reglas/generos.js";
 import { PLACES } from "../../reglas/lugares.js";
 import { billOf, finery, greatAt, raisedAt } from "../../reglas/mayores.js";
 import { CARTS } from "../../reglas/metropolis.js";
@@ -23,7 +24,7 @@ import { life } from "../src/minas.js";
 import { STALLS } from "../src/negocios.js";
 import { ledger, roomAt } from "../src/poblacion.js";
 import { nursed } from "../src/salud.js";
-import { tables, written } from "../tools/mayores.mjs";
+import { tables, WORKS, written } from "../tools/mayores.mjs";
 
 const module = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
@@ -238,4 +239,24 @@ test("El documento tiene los números de las reglas", () => {
     plain(tables(rule)),
     "Falta correr node juego/tools/mayores.mjs",
   );
+});
+test("La tabla de la Cartilla nombra los géneros de las reglas", () => {
+  const page = readFileSync(
+    new URL("../../docs/cartilla/obras-mayores-tabla.md", import.meta.url),
+    "utf8",
+  );
+  const cells = page.split("\n").map((line) => line.split("|"));
+  for (const [work, name] of Object.entries(WORKS)) {
+    const row = cells.find(
+      (c) => c[1] && name.startsWith(c[1].trim()) && c[1].trim(),
+    );
+    assert.ok(row, `Falta ${name}.`);
+    for (let level = 11; level <= 15; level++) {
+      const { goods, wares } = billOf(rule, Number(work), level);
+      const named = wares.map(([which]) => WARES[which].name.split(" ").at(-1));
+      assert.equal(row[2].trim().toLowerCase(), named.join(" y "), name);
+      // What the page says of every building at once.
+      assert.equal(Math.max(...goods), rule(720, 5, level, 3), name);
+    }
+  }
 });

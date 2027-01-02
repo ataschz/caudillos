@@ -38,7 +38,7 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 2. Marcá si tu tropa entra después a defender o se vuelve.
 3. Es atacar a los que acampan: si tenés un pacto con alguno no podés, y si recién empezás perdés la protección.
 4. Si el cerco está abierto, también podés [mandarle](ayuda) tropa y carretas.
-5. También podés [salir al cruce](cruce) de las carretas y los refuerzos que van al campamento.
+5. También podés [salir al cruce](cruce) de las carretas y los refuerzos que van al campamento, o cerrarles un [paso](pasos) tuyo.
 
 ## Números
 

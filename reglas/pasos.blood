@@ -1,0 +1,108 @@
+/// Who holds a pass. An outpost on it, or soldiers who were sent to stand there
+/// (4): they raise nothing, eat what they took and leave when it is gone. Whoever
+/// has a town beside it puts them there from the town, and they eat at home.
+///
+/// Whoever forces a pass of a river has half of his people on the other bank and
+/// half still to cross. The ground of those battles has 640 more: see niebla.blood.
+namespace dominios
+
+/// Cities that nobody may cut off, by their number: Buenos Aires, Corrientes,
+/// Córdoba, Tucumán, Salta, Mendoza, Montevideo, Asunción, La Paz, Cochabamba,
+/// Chuquisaca, Potosí, Santiago de Chile and Valparaíso.
+const METROPOLIS: [u64; 14] = [1,4,5,7,8,12,14,15,16,17,18,19,22,31]
+/// Their passes are the ones this near, in cells.
+const GATES: f64 = 10.0
+/// What is left of the strength of whoever forces a pass when nobody leads.
+/// Measured with the battles between lieutenants: see docs/pasos.md.
+const MIDSTREAM: f64 = 0.9
+
+/// Whether the pass on a cell is one of those that are never closed.
+fn open_gate(x: f64, y: f64) -> bool {
+    if pass_at(x,y) == 0 { return false }
+    for n in METROPOLIS {
+        if hypot(CITY_X[n-1].to_f64()-x,CITY_Y[n-1].to_f64()-y) <= GATES { return true }
+    }
+    false
+}
+/// Whether somebody on a cell could stop those who cross by one of them.
+fn public(x: f64, y: f64) -> bool {
+    for j in 0..5u64 { for i in 0..5u64 {
+        if open_gate(x+i.to_f64()-WATCH,y+j.to_f64()-WATCH) { return true }
+    } }
+    false
+}
+/// The ground of a battle for the pass on a cell.
+fn riverside(x: f64, y: f64) -> f64 {
+    let pass = pass_at(x,y)
+    if pass == 0 || pass == 4 { return terrain_at(x,y) }
+    (if timbered(x,y) { 70.0 } else { 30.0 })+banks(0.0)+640.0
+}
+/// Each mark of a ground is a bit, and others may come after this one.
+fn forced(ground: f64) -> bool { ground.to_u64()/640%2 == 1 }
+fn midstream(w: [f64]) -> bool { ground_of(w)/640%2 == 1 }
+/// The same place in the line for whoever is crossing: by turns next to the
+/// bridge, on the other bank, and well behind, still to cross.
+fn astream(slot: u64, a: f64, col: f64) -> (f64, f64) {
+    let (x,z): (f64, f64) = if slot%2 == 0 { (9.0,14.0) } else { (-20.0,18.0) }
+    (x+0.68*a+0.733*col*0.98,z-0.733*a+0.68*col*0.98)
+}
+
+fn holding(op: u32, a: f64, b: f64) -> f64 {
+    if op == 610 { return if open_gate(a,b) { 1.0 } else { 0.0 } }
+    if op == 611 { return if public(a,b) { 1.0 } else { 0.0 } }
+    if op == 612 { return MIDSTREAM }
+    if op == 613 { return GATES }
+    if op == 614 { return riverside(a,b) }
+    0.0
+}
+
+test "Nobody closes the passes of the great cities" {
+    let found: u64 = 0
+    for n in 0..LANDS {
+        let x = (n%COLS).to_f64()
+        let y = (n/COLS).to_f64()
+        if open_gate(x,y) { found += 1; assert public(x,y) && public(x+2.0,y-2.0) }
+    }
+    assert found >= 14 && found <= PASSES/4
+}
+test "For a pass they fight by the river, and the attacker is half across" {
+    let seen: u64 = 0
+    for n in 0..LANDS {
+        let x = (n%COLS).to_f64()
+        let y = (n/COLS).to_f64()
+        let kind = pass_at(x,y)
+        if kind > 0 && kind < 4 {
+            seen += 1
+            assert riverside(x,y).to_u64()%10 == 0 && riverside(x,y) >= 1150.0 && riverside(x,y) < 1280.0
+        }
+        if kind == 4 { assert riverside(x,y) < 640.0 }
+    }
+    assert seen > 200
+}
+test "Half of whoever forces a pass begins on the other bank, and it costs" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    for side in 0..2u64 { aux[IDS+1+side*6] = 2.0; aux[IDS+4+side*6] = 20.0 }
+    // The same with the mark that comes after, 1280, or without it.
+    for n in 0..4u64 {
+        let forcing = n%2
+        aux[IDS] = (if forcing == 1 { 1150.0 } else { 510.0 })+(n/2).to_f64()*1280.0
+        assert forced(aux[IDS]) == (forcing == 1)
+        deploy(mut w,aux)
+        let over: [u64; 2] = [0,0]
+        let i: u64 = 32
+        while i < w[0].to_u64() {
+            if w[i] > 1.0 && w[i] <= 4.0 && w[i+2] > 3.0 { over[w[i+1].to_u64()] += 1 }
+            i += 24
+        }
+        assert over[1] == 20 && over[0] == (if forcing == 1 { 10u64 } else { 0u64 })
+        // With everything equal and no luck either way, forcing it does not win.
+        for more in 0..2u64 {
+            aux[IDS+4] = if more == 1 { 30.0 } else { 20.0 }
+            let won = reckon(mut aux,0.5,0.5,0.5)
+            assert more == 0 || won == 1.0
+            assert forcing == 0 || more == 1 || won == 0.0
+        }
+        aux[IDS+4] = 20.0
+    }
+}
