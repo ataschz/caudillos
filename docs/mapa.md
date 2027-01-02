@@ -64,4 +64,4 @@ Los caminos entran con `chart.ground.lay(caminos)`, una lista de listas de casil
 | `rio`    | 0 nada, 1 arroyo, 2 río con vado, 3 río grande, 4 río ancho que se cruza en bote. Según el caudal      |
 | `pasos`  | `[x, y, metros]` de los 31 lugares más bajos por donde se cruzan los Andes, calculados con las alturas |
 
-El juego no lee esta tabla todavía.
+Con esta tabla se ponen los pasos de los ríos, una sola vez y fuera del juego: ver [caminos.md](caminos.md).
