@@ -1,6 +1,8 @@
 // Raises the great works, levels 11 to 15, one at a time. What they ask for of
-// other regions is told to the conduct of the géneros, which goes to buy it.
-// Each one wants what suits them: see PROFILES.
+// other regions is told to the conduct of the géneros, which goes to buy it
+// while the one before is still going on. Each one wants what suits them, see
+// PROFILES, but begins with something else before waiting for days. Why there is
+// none going on is left in `memo.why`, for dedicado.mjs.
 import { masterOf, PLACES, rule, STALLS, workAt } from "../mundo.mjs";
 import { sum } from "../jugadores.mjs";
 
@@ -64,10 +66,14 @@ export default {
   chance: { liviano: 0.2, medio: 0.5, fuerte: 0.8 },
   async visit(p) {
     const great = (p.memo.great = {});
+    p.memo.why = undefined;
+    const why = (kind, what) => (p.memo.why = { kind, what });
     if (!p.towns[0].grand || !(rule(725, 1) >= 1)) return;
-    if (p.towns.some((t) => t.jobs.some((j) => j.kind === "mayor"))) return;
+    const going = p.towns
+      .flatMap((t) => t.jobs)
+      .find((j) => j.kind === "mayor");
     const t = p.towns.find((t) => t.levels[0] >= TOP);
-    if (!t) return;
+    if (!t) return going ? undefined : why("comandancia");
     const land = p.landOf(t),
       own = rule(630, land) - 1;
     const { chapter } = p.now.metropolis ?? {};
@@ -83,41 +89,69 @@ export default {
       );
       return Math.max(sum(sold) - (ware < CLOTH ? mouths : 0), 5);
     };
-    const lacks = ({ wares }) =>
-      Math.max(
-        ...wares.map(
-          ([ware, n]) => Math.max(0, n - t.wares.stock[ware]) / daily(ware),
-        ),
-      );
     const mine = PROFILES[profileOf(p)];
+    // What is being raised counts as done: meanwhile they look for the next.
+    const after = going
+      ? {
+          ...t,
+          grand: { ...t.grand, [going.what]: (t.grand[going.what] ?? 0) + 1 },
+        }
+      : t;
     const levels = PLACES.flatMap((place, n) => {
       const work = place && !STALLS.includes(n) ? workAt(n, t.land) : -1;
       const rank = mine.indexOf(work);
-      const b = t.levels[n] >= TOP && work !== 0 ? bill(t, n) : undefined;
+      const b = place && t.levels[n] >= TOP ? bill(after, n) : undefined;
       if (!b || b.wares.some(([w]) => w === COCA && !rule(632, land)))
         return [];
-      return [{ ...b, begun: b.level > TOP + 1, rank: rank < 0 ? 9 : rank }];
-    });
-    // What they want is about to be ready: they do not begin with another.
-    if (!levels.some((b) => b.rank < 9 || b.begun)) return;
-    // One that is begun goes first: a town is known for what it finishes.
-    const [next] = levels.sort(
-      (a, b) =>
-        Number(b.begun) - Number(a.begun) ||
-        a.rank - b.rank ||
-        lacks(a) - lacks(b),
-    );
-    if (!next) return;
-    great[t.id] = Object.fromEntries(next.wares);
+      const begun = b.level > TOP + 1;
+      const days = Math.max(
+        ...b.wares.map(
+          ([w, k]) => Math.max(0, k - t.wares.stock[w]) / daily(w),
+        ),
+      );
+      // What they want the most is worth some days of waiting, and no more.
+      const likes = (begun ? 2 : 0) + (rank < 0 ? 0 : 2 - rank / 2);
+      return [{ ...b, days, score: (p.supplied ? 0 : days) - likes }];
+    }).sort((a, b) => a.score - b.score);
+    if (!levels.length) return going ? undefined : why("nada");
+    // They look for what the next ones ask for, two at a time.
+    const store = (next) => {
+      const wares = (great[t.id] = {});
+      for (const { wares: asked } of next)
+        for (const [w, n] of asked) wares[w] = (wares[w] ?? 0) + n;
+      return wares;
+    };
+    const wanted = store(levels.slice(0, 2));
     // On the plains the meat is dried only if somebody says so.
-    const dries = own === JERKY && next.wares.some(([ware]) => ware === JERKY);
+    const dries = own === JERKY && wanted[JERKY] > 0;
     if (dries !== Boolean(t.wares.dry) && own === JERKY)
       await p.order("oficio", { town: t.id, que: dries ? "tasajo" : "vender" });
-    if (p.supplied) supply(p, t, next.wares);
-    const [missing] = next.wares.filter(([w, n]) => t.wares.stock[w] < n);
-    p.memo.waits = missing?.[0];
-    if (missing && !p.supplied) return;
-    if (!p.can(t, next.price) && !(await p.exchange(t.id, next.price))) return;
-    await p.order("mayor", { town: t.id, what: next.place, nivel: next.level });
+    if (going) return;
+    if (p.supplied) supply(p, t, levels[0].wares);
+    const has = p.town(t.id).wares.stock;
+    const ready = levels.filter((b) => b.wares.every(([w, n]) => has[w] >= n));
+    if (!ready.length) {
+      const [[ware]] = levels[0].wares.filter(([w, n]) => has[w] < n);
+      return why("genero", ware);
+    }
+    for (const next of ready.slice(0, 4)) {
+      if (
+        !p.can(p.town(t.id), next.price) &&
+        !(await p.exchange(t.id, next.price))
+      ) {
+        const { res } = p.town(t.id);
+        // The one that is farthest from what it asks for.
+        why(
+          "recurso",
+          GOODS.map((r) => [next.price[r] - res[r], r]).sort(
+            (a, b) => b[0] - a[0],
+          )[0][1],
+        );
+        continue;
+      }
+      const order = { town: t.id, what: next.place, nivel: next.level };
+      if (await p.order("mayor", order)) return (p.memo.why = undefined);
+      why("rechazo", p.why);
+    }
   },
 };

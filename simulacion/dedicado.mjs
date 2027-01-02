@@ -25,6 +25,8 @@ import { codeOf, lastCopy, readCopy, settle } from "./copia.mjs";
 const args = process.argv.slice(2);
 const value = (name, other) =>
   args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : other;
+/** From what days on the time in which nothing is raised is counted apart. */
+const SPANS = [[0], [40], [60]];
 /** How many times a day each kind comes in. The last one is a casual player. */
 const KINDS = { mucho: 12, bastante: 5, poco: 1 },
   name = value("nombre", "sin-nombre").replace(/[^\w-]/g, "-"),
@@ -115,6 +117,47 @@ const costOf = (t) =>
       ),
     ),
   );
+/** And its great works. */
+const greatCost = (t) =>
+  sum(
+    PLACES.flatMap((place, n) =>
+      Array.from({ length: (place && t.grand?.[n]) || 0 }, (_, k) =>
+        sum(
+          [0, 1, 2, 3, 4].map((r) =>
+            rule(720, STALLS.includes(n) ? 30 : workAt(n, t.land), 11 + k, r),
+          ),
+        ),
+      ),
+    ),
+  );
+/** What is left to do in a town, from level 1 to 15: how far each place got, and
+ * what the rest would take. A work of the country is raised in one lot only. */
+function pending(t, gross) {
+  const places = {},
+    left = { dias: 0, generos: Array(7).fill(0), obras: 0, recursos: 0 };
+  PLACES.forEach((place, n) => {
+    if (!place || !t.grand || masterOf(t, n) >= 0) return;
+    const shop = STALLS.includes(n),
+      work = shop ? 30 : workAt(n, t.land),
+      has = t.levels[n] + (t.levels[n] >= 10 ? (t.grand[n] ?? 0) : 0);
+    if ((shop && !t.levels[n]) || rule(720, work, 11, 0) < 0) return;
+    // Of several that are alike only the one that goes ahead counts.
+    const key = shop ? `${work}-${n}` : work;
+    if ((places[key] ?? -1) >= has) return;
+    places[key] = has;
+  });
+  for (const [key, has] of Object.entries(places)) {
+    const work = Number(key.split("-")[0]);
+    for (let level = Math.max(11, has + 1); level <= 15; level++) {
+      left.obras++;
+      left.dias += rule(723, work, level) / 86_400;
+      for (let r = 0; r < 5; r++) left.recursos += rule(720, work, level, r);
+      for (let i = 0; i < 2; i++)
+        left.generos[rule(721, work, level, i)] += rule(722, work, level, i);
+    }
+  }
+  return { ...left, da: gross, lugares: places };
+}
 // Where the people are, so that they live under the same sky as the rest.
 const lands = w
   .all("SELECT x, y FROM town WHERE owner IS NOT NULL AND city=0")
@@ -147,7 +190,8 @@ const dedicated = some.flatMap(([kind, times]) =>
     );
     p.home = lands[Math.floor(rnd() * lands.length)];
     Object.assign(p, { label: kind, log: [], made: 0, seen: clock.now });
-    Object.assign(p, { busy: 0, gold: 0, waits: {} });
+    Object.assign(p, { busy: 0, gold: 0, idle: {}, waits: {} });
+    p.pending = {};
     if (args.includes("--perfiles")) {
       // Who plays for that raises it as soon as they can.
       p.profile = Object.keys(PROFILES)[n % 3];
@@ -168,11 +212,19 @@ const dedicated = some.flatMap(([kind, times]) =>
         p.gross = sum(all.gross);
         p.goldNow = all.gross[2];
         p.gold += (all.gross[2] * (clock.now - p.seen)) / HOUR;
-        const halted = t.jobs.some((j) => j.kind === "mayor")
-          ? undefined
-          : p.memo.waits;
-        if (halted !== undefined)
-          p.waits[halted] = (p.waits[halted] ?? 0) + (clock.now - p.seen) / DAY;
+        // The time since they last came goes to what they had left then.
+        const gone = (clock.now - p.seen) / DAY,
+          span = SPANS.findLast(([from]) => clock.now >= copy.at + from * DAY),
+          into = (p.idle[span[0]] ??= {});
+        if (p.stood) into[p.stood] = (into[p.stood] ?? 0) + gone;
+        const why = p.memo.why;
+        if (why?.kind === "genero")
+          p.waits[why.what] = (p.waits[why.what] ?? 0) + gone;
+        const works = t.jobs.some((j) => j.kind === "obra");
+        p.stood = t.jobs.some((j) => j.kind === "mayor")
+          ? "mayor"
+          : `${works ? "obra" : "nada"}|${why ? `${why.kind}:${why.what ?? ""}` : "no lo pide"}`;
+        p.left = pending(t, sum(all.gross));
         p.land ??= province(t.x, t.y);
         p.cost = costOf(t);
         p.levels = sum(t.levels);
@@ -181,6 +233,7 @@ const dedicated = some.flatMap(([kind, times]) =>
         p.hasGreat = Boolean(t.grand) && !args.includes("--solos");
         const raised = PLACES.map((_, n) => t.grand?.[n] ?? 0);
         p.great = sum(raised);
+        p.paid = p.cost + greatCost(t);
         p.whole = raised.filter((n) => n >= 5).length;
         if (t.jobs.some((j) => j.kind === "mayor")) p.first ??= clock.now;
         // The last that somebody could do: none of the great works is left.
@@ -230,6 +283,8 @@ for (let d = 1; d <= days; d++) {
   }
   clock.now = end;
   w.save();
+  if ([40, 60, 85].includes(d))
+    for (const p of dedicated) p.pending[d] = p.left;
   for (const p of dedicated)
     p.log.push([
       p.levels ?? 0,
@@ -242,6 +297,7 @@ for (let d = 1; d <= days; d++) {
       p.whole ?? 0,
       p.gold,
       p.busy,
+      p.paid ?? p.cost ?? 0,
     ]);
   // With great works there is something to do until the last day.
   const done = dedicated.every((p) => p.end && (p.all || !p.hasGreat));
@@ -256,6 +312,8 @@ for (let d = 1; d <= days; d++) {
         dias: p.log,
         fin: p.end && (p.end - copy.at) / DAY,
         espera: p.waits,
+        parado: p.idle,
+        pendiente: p.pending,
         gasto: p.memo.spent,
         oro: p.goldNow,
         perfil: p.profile,
@@ -319,6 +377,23 @@ function show(names) {
           ? "–"
           : `${text((100 * mean(of(r).map((p) => p.dias[to - 1][9] - (p.dias[from - 1]?.[9] ?? 0)))) / (to - from))} %`,
       );
+    for (const [from, to] of [
+      [0, 30],
+      [30, 60],
+      [60, 85],
+    ])
+      row(
+        `${label}: de lo que produce, gasta en obras, días ${from + 1} a ${to}`,
+        (r) => {
+          if (r.dias < to) return "–";
+          const paid = (d) => d?.[10] ?? d?.[1] ?? 0;
+          const parts = of(r).map(({ dias }) => {
+            const [a, b] = [dias[from - 1], dias[to - 1]];
+            return (100 * (paid(b) - paid(a))) / (b[3] - (a?.[3] ?? 0));
+          });
+          return `${text(mean(parts), 1)} %`;
+        },
+      );
     for (const part of [0.25, 0.5, 0.75, 0.9])
       row(`${label}: ${100 * part} % de todo lo que cuesta`, (r) => {
         const at = of(r).map(
@@ -360,10 +435,112 @@ function show(names) {
       text(mean(of(r).map((p) => p.dias[until - 1][3]))),
     );
   }
+  const NAMES = {
+    0: "Comandancia",
+    1: "Chacra",
+    2: "Aserradero",
+    3: "Mina",
+    4: "Cantera",
+    5: "Galpón",
+    6: "Casas",
+    7: "Cuartel",
+    8: "Mangrullo",
+    9: "Mercado",
+    10: "Vaquería",
+    11: "Posta",
+    12: "Herrería",
+    13: "Hospital",
+    14: "Parque de artillería",
+    20: "Establo",
+    21: "Zanja y muralla",
+    22: "Oficio de la tierra",
+    30: "Negocios",
+  };
   const WARES =
     "tabaco,aguardiente,yerba,coca,tejidos,tasajo,efectos de ultramar".split(
       ",",
     );
+  const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
+  const told2 = ([kind, what]) =>
+    ({
+      comandancia: "todavía no tiene la comandancia en 10",
+      genero: `le falta ${WARES[what]}`,
+      nada: "no le queda ninguna",
+      recurso: `le falta ${GOODS[what]}`,
+      rechazo: `el servidor no lo deja: ${what}`,
+    })[kind] ?? "no lo pide";
+  for (const [kind, times] of kinds) {
+    const of = (r) => r.jugadores.filter((p) => p.clase === kind);
+    if (!runs.some((r) => of(r)[0]?.parado)) continue;
+    const label = times > 1 ? `${times} visitas` : "1 visita";
+    for (const [n, [from]] of SPANS.entries()) {
+      const to = SPANS[n + 1]?.[0] ?? 85;
+      const spent = (r, test) =>
+        mean(
+          of(r).map((p) => {
+            const all = Object.entries(p.parado?.[from] ?? {});
+            const total = all.reduce((a, [, d]) => a + d, 0);
+            const some = all.filter(([k]) => test(k));
+            return (100 * some.reduce((a, [, d]) => a + d, 0)) / (total || 1);
+          }),
+        );
+      const days = `${label}, días ${from + 1} a ${to}`;
+      const line = (what, test) =>
+        row(`${days}: ${what}`, (r) =>
+          of(r)[0]?.parado ? `${text(spent(r, test), 1)} %` : "–",
+        );
+      line("con una obra mayor en marcha", (k) => k === "mayor");
+      line("solo con obras de siempre", (k) => k.startsWith("obra|"));
+      line("sin nada en obra", (k) => k.startsWith("nada|"));
+      const whys = new Set(
+        runs.flatMap((r) =>
+          of(r).flatMap((p) =>
+            Object.keys(p.parado?.[from] ?? {})
+              .filter((k) => k !== "mayor")
+              .map((k) => k.split("|")[1]),
+          ),
+        ),
+      );
+      for (const why of whys)
+        if (runs.some((r) => spent(r, (k) => k.split("|")[1] === why) >= 0.5))
+          line(
+            `sin obra mayor porque ${told2(why.split(/:(.*)/))}`,
+            (k) => k.split("|")[1] === why,
+          );
+    }
+    for (const d of [60, 85]) {
+      const left = (r, tell) => {
+        const l = of(r).flatMap((p) => p.pendiente?.[d] ?? []);
+        return l.length && l[0].obras ? tell(l) : "–";
+      };
+      const line = (what, tell) =>
+        row(`${label}, día ${d}: ${what}`, (r) => left(r, tell));
+      line("obras mayores que le quedan", (l) =>
+        text(mean(l.map((x) => x.obras)), 1),
+      );
+      line("días de maestro de obra que piden", (l) =>
+        text(mean(l.map((x) => x.dias))),
+      );
+      line("días de su producción que cuestan", (l) =>
+        text(mean(l.map((x) => x.recursos / (24 * x.da))), 1),
+      );
+      line("géneros que piden", (l) =>
+        WARES.map((w, k) => [w, mean(l.map((x) => x.generos[k]))])
+          .filter(([, n]) => n >= 1)
+          .map(([w, n]) => `${text(n)} de ${w}`)
+          .join(", "),
+      );
+      line("hasta dónde llegó cada edificio", (l) => {
+        const levels = {};
+        for (const { lugares } of l)
+          for (const [k, n] of Object.entries(lugares))
+            (levels[k.split("-")[0]] ??= []).push(n);
+        return Object.entries(levels)
+          .map(([k, n]) => `${NAMES[k]} ${text(mean(n), 1)}`)
+          .join(", ");
+      });
+    }
+  }
   const profiles = [
     ...new Set(runs.flatMap((r) => r.jugadores.flatMap((p) => p.perfil ?? []))),
   ];

@@ -71,7 +71,7 @@ const PARTS = {
       "--antes",
       before,
       ...copy,
-      ..."--perfiles --parte 4 --cuantos 6".split(" "),
+      ..."--perfiles --tipos mucho,poco --parte 8 --cuantos 6".split(" "),
       ...more,
       "--nombre",
       `${name}-${what}`,
