@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules } from "./past.mjs";
+import { past, rules, zeal } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const rule = await rules();
 const near = (a, b, slack = 1, why = "") =>
   assert.ok(Math.abs(a - b) <= slack, `${why} ${a} ${b}`);
 /** The wood that a town gives, with as loyal as it is. */
-const reaped = ({ gives, loyalty }) => gives[1] * rule(501, loyalty.value);
+const reaped = (town) => town.gives[1] * zeal(rule, town);
 /** What a store may have won besides while the machine was slow to answer. */
 const since = (then, perHour) =>
   1 + (Math.abs(perHour) * (Date.now() - then)) / HOUR;

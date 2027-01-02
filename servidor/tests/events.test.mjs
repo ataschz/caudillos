@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { harvest } from "./past.mjs";
+import { harvest, revised } from "./past.mjs";
 import { listen, origin, site, version } from "./site.mjs";
 
 // One hour of these worlds lasts 0.3 seconds and what comes next is known.
@@ -13,11 +13,11 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 /** A world with one settlement and a list of what will happen to it. */
-async function settle(t, omens, province = 2, faction = 3) {
+async function settle(t, omens, province = 2, faction = 3, more = {}) {
   const luck = omens ? { DOMINIOS_SUERTE: omens } : {};
   const { mf } = await site(
     t,
-    { DOMINIOS_PRISA: String(HASTE), ...luck },
+    { DOMINIOS_PRISA: String(HASTE), ...luck, ...more },
     9000
   );
   const blood = new WebAssembly.Instance(
@@ -82,14 +82,16 @@ const options = { concurrency: true };
 test("Events on the compiled worker", options, async (t) => {
   await Promise.all([
     t.test("Smugglers and a drought", trades),
+    t.test("A drought at once, until the revision", withers),
     t.test("Raids", raids),
     t.test("A storm", drenched),
-    t.test("Storms that come by themselves", clouds),
+    t.test("Storms that come by themselves", (own) => clouds(own)),
+    t.test("And those of the revision", (own) => clouds(own, revised(1))),
   ]);
 });
 
 async function trades(t) {
-  const world = await settle(t, "223");
+  const world = await settle(t, "223", 2, 3, revised(1));
   const { ask, last, leave, rule, wait } = world;
   let { state } = world;
   const [{ id: town }] = state.towns;
@@ -162,6 +164,28 @@ async function trades(t) {
   assert.equal(state.towns[0].wells, false);
   assert.equal(reaped(state.towns[0]), usual);
 
+  assert.equal((await leave()).res.status, 200);
+}
+
+async function withers(t) {
+  const { ask, last, leave, rule, state, wait } = await settle(t, "3");
+  const [{ id: town }] = state.towns;
+  const reaped = (place) =>
+    harvest(rule, place, sum(place.troops.map((n, i) => n * rule(7, i + 2))));
+  const usual = reaped(state.towns[0]);
+  const parched = await wait((s) => s.towns[0].dry);
+  // Nobody was told before, and it lasts a day.
+  assert.equal(last(parched, "amago"), undefined);
+  const { at, until } = last(parched, "sequia");
+  assert.equal(until, parched.towns[0].dry);
+  assert.equal(until - at, Math.round(rule(40, 2) * HOUR));
+  assert.equal(rule(40, 2), 24);
+  assert.equal(reaped(parched.towns[0]), Math.floor(usual * rule(37, 0)));
+  const dug = await ask({ op: "pozos", town });
+  assert.equal(reaped(dug.towns[0]), Math.floor(usual * rule(37, 1)));
+  const after = await wait((s) => !s.towns[0].dry);
+  assert.equal(after.towns[0].wells, false);
+  assert.equal(reaped(after.towns[0]), usual);
   assert.equal((await leave()).res.status, 200);
 }
 
@@ -251,8 +275,8 @@ async function drenched(t) {
   assert.equal((await leave()).res.status, 200);
 }
 
-async function clouds(t) {
-  const { ask, leave, rule } = await settle(t, "");
+async function clouds(t, more) {
+  const { ask, leave, rule } = await settle(t, "", 2, 3, more);
   let began = Date.now();
   let storm;
   while (!storm) {
@@ -268,8 +292,12 @@ async function clouds(t) {
     assert.ok(Date.now() - began < (rule(483, 1) + rule(483, 2) + 9) * HOUR);
     await sleep(150);
   }
-  // Where somebody lives, and there is only one town.
-  assert.equal(storm.province, 2);
+  if (more) {
+    // Where somebody lives, and there is only one town.
+    assert.equal(storm.province, 2);
+  } else {
+    assert.ok(storm.province >= 1 && storm.province <= 26);
+  }
   assert.ok(storm.until - Date.now() <= rule(483) * HOUR);
   assert.equal((await leave()).res.status, 200);
 }

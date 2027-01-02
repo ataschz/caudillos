@@ -32,11 +32,12 @@ interface Past {
 
 const landOf = ({ x, y }: { x: number; y: number }) => rule(13, x, y) % 32;
 
-/** The provinces where some caudillo has a town. */
+/** The provinces where some caudillo has a town. Whoever only rules the old city
+ * of one does not live there. */
 export const peopled = ({ rows }: Pick<Host, "rows">) =>
   new Set(
     rows<{ x: number; y: number }>(
-      "SELECT x, y FROM town WHERE owner IS NOT NULL"
+      "SELECT x, y FROM town WHERE owner IS NOT NULL AND city=0"
     ).map(landOf)
   );
 
