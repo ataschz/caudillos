@@ -70,7 +70,7 @@ async function open(t, env = revised(0.0003)) {
           owner: "persona-0",
           res: new Array(5).fill(9000),
           rest: 0,
-          troops: [50, 20, 10, 0],
+          troops: [50, 40, 10, 0],
           x: HOME[0],
           y: HOME[1],
         },
@@ -142,7 +142,7 @@ for (const [when, env, who] of DAYS) {
     const { ask, hurry, look, storm, wait } = await open(t, env);
     const dry = {};
     for (const [name, order] of [
-      ["foot", go(NEAR, [15, 0, 0])],
+      ["foot", go(NEAR, [0, 15, 0])],
       ["mounted", go(NEAR, [0, 0, 4])],
     ]) {
       dry[name] = newest(await ask(order));
@@ -156,9 +156,9 @@ for (const [when, env, who] of DAYS) {
       const same = state.marches.find((m) => m.id === march.id);
       assert.equal(same.arrive, march.arrive);
     }
-    const wet = newest(await ask(go(NEAR, [15, 0, 0])));
+    const wet = newest(await ask(go(NEAR, [0, 15, 0])));
     const ridden = newest(await ask(go(NEAR, [0, 0, 4])));
-    const slow = mud(NEAR, 2, who);
+    const slow = mud(NEAR, 3, who);
     assert.ok(slow > 1.05 && slow <= 1.25, `${slow}`);
     close(lasts(wet), lasts(dry.foot) * slow);
     // Horses mind it less.
@@ -208,7 +208,7 @@ test("Sending them somewhere else does not get them out of the mud", async (t) =
   const posta = [8, 1, 1, 1, 1, 9, 9, ...new Array(9).fill(0), 3];
   await edit(["UPDATE town SET levels=?, riders=3", [JSON.stringify(posta)]]);
   await storm();
-  const { id } = newest(await ask({ ...go(FAR, [10, 0, 0]), demas: true }));
+  const { id } = newest(await ask({ ...go(FAR, [0, 10, 0]), demas: true }));
   const march = async () =>
     (await ask({ op: "estado" })).marches.find((m) => m.id === id);
   await march();
@@ -232,9 +232,9 @@ test("Sending them somewhere else does not get them out of the mud", async (t) =
     after = await march();
   }
   // They had just left, so almost all of the way is ahead of them.
-  const pace = (rule(12, 2, 2, 0) * 1000) / HASTE;
+  const pace = (rule(12, 3, 2, 0) * 1000) / HASTE;
   const whole = way(HOME, goal, [], 1).cost * pace;
-  const slow = mud(FAR, 2);
+  const slow = mud(FAR, 3);
   const took = lasts(after);
   assert.ok(slow > 1.02, `${slow}`);
   close(took / (whole * slow), 1, (slow - 1) / 3);

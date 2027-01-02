@@ -266,10 +266,12 @@ async function calling(t) {
 }
 
 async function marching(t) {
-  const { ask, look, wait } = await open(t, [bond(), riders()], {
-    haste: 200,
+  const { ask, edit, look, wait } = await open(t, [bond(), riders()], {
     home: [30, 0, 0, 0],
   });
+  // They walk as slowly as anybody, and get there when they are told to.
+  const arrive = () =>
+    edit(`UPDATE march SET depart=${Date.now() - HOUR}, arrive=${Date.now()}`);
   await ask(0, march([7, 0, 0]), "no van solos");
   await ask(
     0,
@@ -287,8 +289,10 @@ async function marching(t) {
   // Whoever turns back brings them too.
   state = await ask(0, { march: sent.id, op: "volver" });
   assert.equal(state.marches[0].auxiliares, 8);
+  await arrive();
   state = await wait((s) => s.auxiliares.town === 1);
   await ask(0, move());
+  await arrive();
   state = await wait((s) => s.auxiliares.town === 2);
   assert.equal(state.auxiliares.n, 8);
   assert.deepEqual(state.towns[1].troops.slice(0, 3), [3, 0, 0]);

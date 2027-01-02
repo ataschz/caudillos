@@ -9,7 +9,7 @@ import { GREAT, TIMES, timeOf } from "../../reglas/metropolis.js";
 import { site, stageAt, worlds } from "../portada/cartilla.js";
 import { news } from "../portada/imprenta.js";
 import { rulebook } from "../src/game.js";
-import { begun, DOORS, reader } from "../src/hojas.js";
+import { begun, DOORS, LANDING, reader } from "../src/hojas.js";
 import { cover } from "../src/indice.js";
 import { COME, ruled, visible } from "../src/rige.js";
 import { OWN, situation, WORKS } from "../src/situacion.js";
@@ -133,6 +133,33 @@ test("Antes de la revisión ninguna página de siempre cuenta lo nuevo", () => {
     );
   assert.match(text("atacar", "rige"), /Tampoco a los de tu facción/);
   assert.doesNotMatch(text("atacar", "abierta"), /Tampoco a los de tu facción/);
+});
+test("Un soldado cuesta lo que cobra el servidor ese día, antes y después", () => {
+  const PORTENOS = 0,
+    WOOD = 1,
+    mine = { level: () => 1, values: { faccion: PORTENOS } },
+    text = sheet("Un fusilero cuesta {precio(fusilero)}."),
+    wood = (stage) => /(\d+) de madera/.exec(read(text, { mine, stage }))?.[1],
+    [before, now] = [
+      rule(8, 3, WOOD, PORTENOS),
+      rule(673, 3, WOOD, PORTENOS, -1, -1),
+    ];
+  assert.notEqual(before, now);
+  assert.equal(wood("no"), String(before));
+  assert.equal(wood("rige"), String(now));
+  // A page that may be open that day has both, and shows one.
+  const page = compile("prueba", text),
+    html = reader({ both: true, mine, pages: [page], rule, stage: "no" }).body(
+      page,
+    );
+  for (const n of [before, now]) assert.ok(html.includes(`${n} de madera`));
+  assert.ok(
+    visible(html).includes(`${before} de madera`) &&
+      !visible(html).includes(`${now} de madera`),
+  );
+  // Nobody else pays anything else.
+  const others = reader({ both: true, pages: [page], rule, stage: "no" });
+  assert.equal(others.say("precio(fusilero)"), "80 de alimento y 70 de madera");
 });
 test("Una página nueva que explica algo de la revisión no pasa sin decirlo", () => {
   for (const says of [
@@ -476,13 +503,6 @@ test("Cada valor de «Lo tuyo» se usa, y ninguna página pide otro", () => {
 });
 
 // Recipes and fixed numbers -----------------------------------------------------------------
-/** Done where there is no game yet to take anybody to. */
-const ELSEWHERE = {
-  "ajustes#como-recuperar-mi-cuenta": "se hace en la pantalla de entrada",
-  "conquista#como-volver-a-empezar-si-me-quede-sin-ninguno":
-    "no queda un pueblo al que ir",
-  "facciones#como-elegir-faccion": "se elige antes de tener un pueblo",
-};
 test("Cada receta tiene un botón que lleva a donde se hace", () => {
   const without = all.flatMap((page) => {
     const how = page.sections
@@ -497,14 +517,41 @@ test("Cada receta tiene un botón que lleva a donde se hace", () => {
         return /\{(?:ir|[Pp]ide)\s/.test(one) ? [] : [id];
       });
   });
-  assert.deepEqual(without.sort(), Object.keys(ELSEWHERE).sort());
+  assert.deepEqual(without, []);
+});
+test("Lo que se hace sin pueblo o sin entrar tiene botón solo para quien le sirve", () => {
+  const doors = (on) => {
+    const book = reader({ pages: all, rule, ...on });
+    return all
+      .flatMap((p) => [
+        ...book
+          .body(p)
+          .matchAll(/data-ir="(faccion|fundar)"|href="(\/login#\w+)"/g),
+      ])
+      .map(([, door, link]) => door ?? link);
+  };
+  assert.deepEqual(doors({}), []);
+  assert.deepEqual(doors({ mine: who() }), []);
+  assert.deepEqual(doors({ homeless: true }).sort(), ["faccion", "fundar"]);
+  assert.deepEqual(doors({ outside: true }), ["/login#recuperar"]);
+  const accounts = readFileSync(
+    new URL("../src/accounts.js", import.meta.url),
+    "utf8",
+  );
+  assert.match(accounts, /location\.hash === "#recuperar"/);
 });
 test("Cada botón lleva a algún lado, también los del menú", () => {
   const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8"),
     go = main.slice(main.indexOf("  go(where) {"));
-  for (const door of ["cronica", "marcador", "menu", "practica"]) {
-    assert.ok(DOORS[door]);
-    assert.match(go.slice(0, 400), new RegExp(`${door}: \\(\\) =>`), door);
+  for (const door of [
+    "cronica",
+    "marcador",
+    "menu",
+    "practica",
+    ...Object.keys(LANDING),
+  ]) {
+    assert.ok(DOORS[door] ?? LANDING[door]);
+    assert.match(go.slice(0, 700), new RegExp(`${door}: \\(\\) =>`), door);
   }
   for (const door of Object.keys(DOORS)) assert.ok(!WORKS[door], door);
 });

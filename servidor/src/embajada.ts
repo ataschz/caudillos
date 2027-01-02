@@ -58,6 +58,8 @@ export interface World<T extends Town> extends Host {
   live: (town: T, now: number) => { gives: number[]; rates: number[] };
   /** What the towns of somebody make in an hour. */
   makes: (owner: string) => number;
+  /** Whether anything gets into a town. If nobody tells, it does. */
+  open?: (town: T) => boolean;
   /** The soldiers that one of them lent to the other go home. */
   part: (a: string, b: string, now: number) => void;
   player: (id: string) => Person | undefined;
@@ -510,10 +512,14 @@ export class Embassy<T extends Town> {
     return over;
   }
 
-  /** It goes to the first town with room. Says how much of it fitted. */
+  /** It goes to the first town with room where carts can get in. Says how much of
+   * it fitted. */
   private receive(owner: string, load: number[], now: number) {
     const given = load.map(() => 0);
-    for (const town of sum(load) > 0 ? this.world.townsOf(owner) : []) {
+    const open = this.world
+      .townsOf(owner)
+      .filter((t) => this.world.open?.(t) ?? true);
+    for (const town of sum(load) > 0 ? open : []) {
       this.world.live(town, now);
       const space = this.world.space(town);
       const part = load.map((n, r) => Math.min(n - given[r], space[r]));

@@ -8,8 +8,11 @@ import type { Troops } from "./motor";
 export const SUPPORT = `
 CREATE TABLE IF NOT EXISTS pedido (id TEXT PRIMARY KEY, owner TEXT NOT NULL, town INTEGER NOT NULL, what INTEGER NOT NULL, asked INTEGER NOT NULL, sent INTEGER NOT NULL, gave TEXT NOT NULL, until INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS pedido_owner ON pedido (owner);
-CREATE TABLE IF NOT EXISTS apoyo (owner TEXT NOT NULL, at INTEGER NOT NULL, n INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS apoyo (owner TEXT NOT NULL, at INTEGER NOT NULL, n INTEGER NOT NULL, giver TEXT);
 CREATE INDEX IF NOT EXISTS apoyo_owner ON apoyo (owner, at);`;
+
+/** Who gave it. Nobody wrote it down before the tolls counted too. */
+export const GIVER = "giver TEXT";
 
 const HOUR = 3_600_000;
 const OPEN = 48 * HOUR;
@@ -18,6 +21,9 @@ const DAY = 24 * HOUR;
  * their own towns make, so that more accounts do not give more. */
 const HOURS = 6;
 const LEAST = 1500;
+/** What towns that make so much in an hour may be given in a day. */
+export const mostGiven = (made: number) =>
+  Math.max(LEAST, Math.floor(made * HOURS));
 /** The chat forgets its messages after this long. */
 const KEPT = 30 * DAY;
 /** Cards that a page may ask for at once. */
@@ -40,6 +46,17 @@ export interface Plea {
   id: string;
   n: number;
 }
+/** Carts for a friend, or for their camp outside a town. */
+interface Carts {
+  depart: number;
+  kind: string;
+  owner: string;
+  trip: {
+    cerco?: { n?: number; of?: string };
+    gift?: string;
+    plea?: Plea;
+  };
+}
 interface Person {
   id: string;
   leader: { faction: number };
@@ -54,6 +71,8 @@ interface Place {
   y: number;
 }
 interface Host<T extends Place> {
+  /** Somebody has just given that to another: see cobros.ts. */
+  gave: (giver: string, owner: string, now: number) => void;
   haste: () => number;
   /** Whether somebody may help somebody else. */
   helps: (who: string, whom: string) => boolean;
@@ -71,6 +90,8 @@ interface Host<T extends Place> {
   /** The carts leave, and what they carry leaves the town. */
   send: (from: T, to: T, what: number, plea: Plea, now: number) => void;
   space: (town: T) => number[];
+  /** How much more one person may give another today, in tolls and in help. */
+  spare: (giver: string, owner: string, now: number) => number;
   town: (id: number) => T | undefined;
   write: (query: string, ...values: SqlStorageValue[]) => void;
 }
@@ -138,7 +159,7 @@ export class Support<T extends Place> {
   /** How much more somebody may ask for today. What was already asked for
    * counts, or it could be asked for in every town at once. */
   private left(owner: string, open: Request[], made: number, now: number) {
-    const most = Math.max(LEAST, Math.floor(made * HOURS));
+    const most = mostGiven(made);
     const [{ got }] = this.host.rows<{ got: number }>(
       "SELECT COALESCE(SUM(n),0) AS got FROM apoyo WHERE owner=? AND at>?",
       owner,
@@ -264,6 +285,12 @@ export class Support<T extends Place> {
       this.host.lend(from, to, soldiers, request.id, now);
       return;
     }
+    const spare = this.host.spare(player.id, other.id, now);
+    if (n > spare) {
+      refuse(
+        `Entre peajes y ayuda, hoy a ${other.user} le podés dar hasta ${spare} más.`
+      );
+    }
     this.host.send(from, to, request.what, { id: request.id, n }, now);
     const gave = new Map(request.gave);
     gave.set(player.id, (gave.get(player.id) ?? 0) + n);
@@ -274,15 +301,35 @@ export class Support<T extends Place> {
       request.id
     );
     write(
-      "INSERT INTO apoyo (owner,at,n) VALUES (?,?,?)",
+      "INSERT INTO apoyo (owner,at,n,giver) VALUES (?,?,?,?)",
       request.owner,
       now,
-      n
+      n,
+      player.id
     );
+    this.host.gave(player.id, other.id, now);
   }
 
-  /** The carts turned round before they got there, so it is missing again. */
-  undo(from: string, to: string, { id, n }: Plea, at: number) {
+  /** Carts for a friend that do not get there, or only with a part of what they
+   * had: what is missing does not count as help. If nothing gets there, what
+   * was asked for is missing again. The carts forget who they were for, so this
+   * never counts twice. */
+  missed(march: Carts, got = 0) {
+    const { depart, kind, owner, trip } = march;
+    const { cerco, gift, plea } = trip;
+    if (kind === "venta" && gift && plea && got < plea.n) {
+      if (got < 1) {
+        this.reopen(owner, plea);
+      }
+      this.ungrant(owner, gift, plea.n, depart, got);
+      march.trip = { ...trip, gift: undefined, plea: undefined };
+    } else if (kind === "abasto" && cerco?.of && got < (cerco.n ?? 0)) {
+      this.ungrant(owner, cerco.of, cerco.n ?? 0, depart, got);
+      march.trip = { ...trip, cerco: undefined };
+    }
+  }
+
+  private reopen(from: string, { id, n }: Plea) {
     const [request] = this.read("id=?", id);
     if (request) {
       const gave = new Map(request.gave);
@@ -294,12 +341,63 @@ export class Support<T extends Place> {
         id
       );
     }
+  }
+
+  /** Something that nobody asked for, and counts for that day like the rest.
+   * What they asked for and is still to come counts too. */
+  grant(giver: string, owner: string, n: number, now: number) {
+    const { makes, player, refuse } = this.host;
+    const open = this.openOf(owner, now);
+    const { left } = this.left(owner, open, makes(owner), now);
+    if (n > left) {
+      const user = player(owner)?.user ?? "";
+      refuse(
+        left
+          ? `Por hoy a ${user} se le pueden mandar hasta ${left} más.`
+          : `Por hoy ${user} ya recibió toda la ayuda que se puede.`
+      );
+    }
+    const spare = this.host.spare(giver, owner, now);
+    if (n > spare) {
+      refuse(
+        `Entre peajes y ayuda, hoy a ${player(owner)?.user ?? ""} le podés dar hasta ${spare} más.`
+      );
+    }
     this.host.write(
-      "DELETE FROM apoyo WHERE rowid=(SELECT rowid FROM apoyo WHERE owner=? AND at=? AND n=? LIMIT 1)",
-      to,
-      at,
-      n
+      "INSERT INTO apoyo (owner,at,n,giver) VALUES (?,?,?,?)",
+      owner,
+      now,
+      n,
+      giver
     );
+    this.host.gave(giver, owner, now);
+  }
+
+  /** Only so much of it got there. What was sent before the givers were written
+   * down has none. */
+  private ungrant(
+    giver: string,
+    owner: string,
+    n: number,
+    at: number,
+    got: number
+  ) {
+    const [row] = this.host.rows<{ rowid: number }>(
+      "SELECT rowid FROM apoyo WHERE owner=? AND at=? AND n=? AND (giver=? OR giver IS NULL) ORDER BY giver IS NULL LIMIT 1",
+      owner,
+      at,
+      n,
+      giver
+    );
+    if (row && got >= 1) {
+      this.host.write(
+        "UPDATE apoyo SET n=? WHERE rowid=?",
+        Math.floor(got),
+        row.rowid
+      );
+    } else if (row) {
+      this.host.write("DELETE FROM apoyo WHERE rowid=?", row.rowid);
+    }
   }
 
   /** What is on its way still gets there. */

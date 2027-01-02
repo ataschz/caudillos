@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
 import { cities } from "../src/ciudades.js";
+import { unpack } from "../src/unidades.js";
 import { FAIR, HISTORY, MUTINY, TROUBLES } from "../src/crisis.js";
 
 const rule = rulebook(
@@ -224,6 +225,11 @@ test("Cada parte tiene título y cuenta lo que corresponde", () => {
     plain(on.detail({ ...battle, apart: [3, 2, 0] })),
     /5 de los tuyos no estaban en su puesto.*Siguen en la ciudad/,
   );
+  // An army that has units says after the fifth who they are, and nobody else.
+  const many = [3, 2, 0, 0, 0, 3, ...new Array(10).fill(0)];
+  const sent = { ...battle, apart: many };
+  for (const r of [sent, unpack(structuredClone(sent))])
+    assert.match(plain(on.detail(r)), /\b5 de los tuyos no estaban/);
   assert.equal(on.detail({ kind: "batalla" }), "");
   assert.equal(on.headline({ kind: "batalla" }), undefined);
 });

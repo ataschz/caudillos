@@ -47,7 +47,7 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 | Qué                                                     | Cuánto                                              |
 | ------------------------------------------------------- | --------------------------------------------------- |
 | Soldados de guardia                                     | De {regla(55, 4, 0)} a {regla(55, 4, 1)}            |
-| Nivel de comandancia, si el pueblo no está pegado       | {regla(55, 4, 2)}                                   |
+| Edificios, si el pueblo no está pegado                  | Comandancia en nivel {regla(55, 4, 2)} y mercado    |
 | Comida que pueden llevar                                | Hasta {regla(55, 4, 3)}                             |
 | Lo más lejos de tu pueblo                               | {regla(55, 4, 4)} leguas                            |
 | Un puesto al lado tiene el paso si está a               | {regla(57)} leguas o menos                          |
@@ -63,6 +63,12 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 **La protección del recién llegado cuida sus pueblos, no su guardia.** A esa se la pueden sacar.
 
 **Siempre cruzan gratis** los recién llegados, quien vuelve a su casa, las carretas vacías y los chasquis.
+
+**Vale el trato de cuando salieron.** Si el dueño sube el peaje o cierra con tu gente en camino, pasan igual. Si lo baja, pagan menos. Lo que ya cruzaron no se cobra después. También vale si el dueño estaba suspendido: quien sale en esos días cruza gratis.
+
+**Nadie paga sin fin.** Lo que le dejás a una misma persona en un día, entre peajes y [ayuda](ayuda), tiene el tope de la ayuda. Pasado eso, cruzás gratis.
+
+{hasta revision} **El día que empiece,** los bandoleros que acampan sobre un paso se van. La tropa que ya iba contra ellos los encuentra igual.
 
 **Los pasos de las [metrópolis](metropolis) nunca se cierran.** Cobrar, sí.
 

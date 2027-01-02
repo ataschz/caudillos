@@ -15,6 +15,7 @@ import {
   when,
 } from "./graficos.js";
 import { FIRST_MEDAL, isMedal, MEDALS } from "../../reglas/medallas.js";
+import { FIRST_UNIT } from "../../reglas/unidades.js";
 import { GOODS, WORKS } from "./nombres.js";
 
 const DAY = 86_400_000,
@@ -36,6 +37,11 @@ const HEADS = [
   ["born", "Desde"],
   ["link", "Llegó por"],
 ];
+
+/** How many soldiers an army has. From FIRST_UNIT on it says how many of those
+ * are of each unit, and they are not added twice. */
+const headsOf = (troops) =>
+  troops.slice(0, FIRST_UNIT).reduce((a, b) => a + b, 0);
 
 /** What each one did in the last days, those who did not come left out. */
 export function ranking(data, { span = 7, sort = "days", up = false, q = "" }) {
@@ -208,7 +214,7 @@ export function sheetPage(mine, more, data, owner = false) {
       p.towns.length
         ? `<div class="lands">${p.towns
             .map((t) => {
-              const troops = t.troops.reduce((a, b) => a + b, 0),
+              const troops = headsOf(t.troops),
                 levels = new Map();
               for (const [work, level] of t.works)
                 levels.set(work, [...(levels.get(work) ?? []), level]);

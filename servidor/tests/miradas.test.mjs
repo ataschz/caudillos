@@ -208,11 +208,11 @@ describe("Chasquis in the town of somebody else", { concurrency: 4 }, () => {
   });
 
   test("Doors that close in time stay closed", async (t) => {
-    // Slow enough for the door to close before he arrives.
-    const { ask, look, send, wait } = await neighbours(t, {}, HASTE / 4);
+    // Slow enough for the door to close before he arrives, however busy it is.
+    const { arrive, ask, look, send } = await neighbours(t, {}, 1);
     await send(FRIEND, "visitar");
     await ask(2, { aliados: false, op: "visitas" });
-    const [told] = about(await wait(0, (s) => !s.marches.length), "mirada");
+    const [told] = about(await arrive(0, (s) => !s.marches.length), "mirada");
     assert.equal(told.why, "cerrado");
     assert.equal(told.obras, undefined);
     assert.equal(about(await look(2), "visitante").length, 0);
@@ -262,7 +262,7 @@ describe("Chasquis in the town of somebody else", { concurrency: 4 }, () => {
   });
 
   test("What nobody knew at home is found out there", async (t) => {
-    const { ask, edit, send, trip, wait } = await neighbours(t);
+    const { arrive, ask, edit, send, trip, wait } = await neighbours(t);
     // From far away it is known as it was when somebody went by.
     await ask(0, { op: "chasqui", town: 1, x: FAR[0], y: FAR[1] });
     const first = await wait(0, (s) => !s.marches.length);
@@ -273,10 +273,11 @@ describe("Chasquis in the town of somebody else", { concurrency: 4 }, () => {
     const shy = await trip(FAR, "espiar");
     assert.equal(shy.told.why, "protegido");
     assert.equal(shy.told.obras, undefined);
-    await edit(["DELETE FROM mirada"]);
+    // Now slowly, so the town changes hands before he gets there.
+    await edit(["DELETE FROM mirada"], 1);
     await send(FAR, "espiar");
     await edit(["UPDATE town SET owner='persona-1' WHERE id=4"]);
-    const [told] = about(await wait(0, (s) => !s.marches.length), "mirada");
+    const [told] = about(await arrive(0, (s) => !s.marches.length), "mirada");
     assert.equal(told.why, "nadie");
     assert.equal(sum(Object.values(told).filter(Array.isArray).flat()), 0);
   });

@@ -38,6 +38,20 @@ export const isPublic = ({ x, y }: Spot) => rule(611, x, y) > 0;
 export const isBeside = (town: Spot, { x, y }: Spot) =>
   Math.max(Math.abs(town.x - x), Math.abs(town.y - y)) === 1;
 
+/** What those who go by notice of an outpost: where it is, whose, what it asks
+ * and who is there to ask for it. */
+export const signOf = ({
+  owner,
+  rules,
+  troops,
+  x,
+  y,
+}: Spot & {
+  owner: string;
+  rules?: null | Rules;
+  troops: readonly number[];
+}) => (rules ? JSON.stringify([x, y, owner, rules, troops.some(Boolean)]) : "");
+
 /** What is asked there. Where nobody may close, they pay the most there is. */
 export const due = (fee: Fee, post: Spot): Fee =>
   fee.includes(CLOSED) && isPublic(post)

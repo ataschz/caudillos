@@ -6,6 +6,8 @@ import "./workers.mjs";
 const { Field, reckon, withMore } = await import("../src/motor.ts");
 const { dismount, riding } = await import("../src/montados.ts");
 
+// Before the day of the revision. Since then lancers have their own horses, and
+// montados-revision.test.mjs tells how it is.
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rule = await rules();
 /** Nobody but grown men, so that nobody is born while the test goes on. */
@@ -281,7 +283,7 @@ test("Led or not, those who rode come back as lancers and nobody is added", () =
     assert.equal(end.won, true);
     assert.ok(end.riding <= Math.min(20, end.left[0]));
     assert.ok(end.left.every((n, k) => n >= 0 && n <= troops[k]));
-    const { kept, loose } = dismount({ trip: { mounts: 23 }, troops }, end);
+    const { kept, loose } = dismount({ trip: { mounts: 23 }, troops }, end, 20);
     assert.equal(kept + loose, 23);
     assert.equal(kept, 3 + end.riding);
   }

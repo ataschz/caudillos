@@ -492,6 +492,8 @@ export class Player {
   async hunt() {
     const t = this.towns[0];
     if (this.left <= 0 || this.fighting()) return;
+    // Who is about to besiege somebody keeps their men at home: sitia.mjs.
+    if (this.memo.saves > clock.now) return;
     const mine = this.spare(t, 0.1);
     if (sum(mine) < 6) return;
     const hit = (this.memo.hit ??= {});

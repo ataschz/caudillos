@@ -178,7 +178,7 @@ export function peoples(on) {
     const camp = camps().find((c) => c.x === x && c.y === y),
       n = camp?.nation ?? whose(x, y);
     if (!n) return "";
-    const founded = on.rule(24, x, y) > 0;
+    const founded = on.rule(24, x, y, Number(!on.revised())) > 0;
     const note = camp
       ? `${camp.at ? `<p class="seen">Los vieron acá ${ago(on.now() - camp.at)}. ${camp.settled ? "" : "Puede que ya se hayan mudado."}</p>` : `<p>${camp.settled ? "Viven acá todo el año." : "Acampan acá por esta temporada."}</p>`}<p>No se puede atacar a las familias que viven acá.</p>`
       : `<p class="seen">${founded ? "Es tierra de ellos." : "Es tierra de ellos. Por ahora no se puede fundar acá."}</p>`;

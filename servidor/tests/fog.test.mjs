@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { at, open, oldRow as row, town } from "./niebla.mjs";
-import { rules, seat, ways } from "./past.mjs";
+import { later, rules, seat, ways } from "./past.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rule = await rules();
@@ -221,9 +221,13 @@ test("Places are remembered as they were when somebody went by", async (t) => {
   // Halfway back is as far as it was.
   state = await ask(0, go);
   await sleep(300);
-  state = await ask(0, { march: state.marches[0].id, op: "volver" });
+  const [out] = state.marches;
+  state = await ask(0, { march: out.id, op: "volver" });
   assert.equal(state.marches.length, 1);
-  assert.ok(state.marches[0].arrive - state.now < 2000);
+  const [turned] = state.marches;
+  // Nobody takes less than a second.
+  const since = Math.max(1000, turned.depart - out.depart);
+  assert.equal(turned.arrive - turned.depart, since);
   await wait(0, (s) => !s.marches.length);
 
   // An empty cell is not remembered as a town.
@@ -282,9 +286,9 @@ test("A mangrullo sees while its people eat", async (t) => {
   const post = [4, 5, 6, 7, 8]
     .map((n) => [b[0], b[1] + n])
     .find((cell) => rule(13, ...cell) % 32 && !rule(15, ...cell));
-  const { ask, edit, look, wait } = await open(t, {
+  const { arrive, ask, edit, look } = await open(t, {
     factions: [2, 3],
-    haste: 3000,
+    haste: 60,
     rows: [town(1, 0, a), town(2, 1, b, { troops: [200, 100, 50, 0] })],
   });
   await edit(["DELETE FROM known"]);
@@ -314,7 +318,7 @@ test("A mangrullo sees while its people eat", async (t) => {
   );
   await ask(0, { ...order, x: post[0] + 2 }, "No podés mantener otro");
   assert.equal(at(await look(0), b), undefined);
-  state = await wait(0, (s) => s.posts.length);
+  state = await arrive(0, (s) => s.posts.length);
   assert.equal(state.reports[0].kind, "levantado");
   const [tower] = state.posts;
   assert.deepEqual(
@@ -343,6 +347,7 @@ test("A mangrullo sees while its people eat", async (t) => {
   assert.equal(state.posts[0].refill, 150);
   assert.equal(state.marches[0].kind, "abasto");
   // They can turn round, and go again.
+  await edit([later(10_000)]);
   state = await ask(0, { march: state.marches[0].id, op: "volver" });
   assert.deepEqual(
     [state.marches[0].kind, state.marches[0].loot[0], state.marches[0].x],
@@ -356,35 +361,35 @@ test("A mangrullo sees while its people eat", async (t) => {
   assert.equal(state.posts[0].refill, 150);
   state = await ask(0, { food: 150, op: "abastecer", post: tower.id, town: 1 });
   const { food } = state.posts[0];
-  state = await wait(0, (s) => !s.marches.length);
+  state = await arrive(0, (s) => !s.marches.length);
   assert.ok(state.posts[0].food > food + 100);
   // When they are about to run short somebody leaves on their own.
   await edit([
     ["UPDATE post SET food=5, at=?, due=?, warned=0", [Date.now(), Date.now()]],
   ]);
-  state = await wait(0, (s) => s.posts[0].food > 100);
+  state = await arrive(0, (s) => s.posts[0].food > 100);
   assert.ok(!state.reports.some((r) => r.kind === "escasez"));
 
   // Without anything to eat they go home and the tower is left alone.
   await edit([
     [
-      "UPDATE post SET food=2, at=?, due=?, warned=0, refill=0",
+      "UPDATE post SET food=0.1, at=?, due=?, warned=0, refill=0",
       [Date.now(), Date.now()],
     ],
   ]);
-  state = await wait(0, (s) => s.reports.some((r) => r.kind === "abandono"));
+  state = await arrive(0, (s) => s.reports.some((r) => r.kind === "abandono"));
   assert.ok(state.reports.some((r) => r.kind === "escasez"));
   assert.deepEqual(state.posts[0].troops, [0, 0, 0]);
   const blind = at(state, b);
   assert.ok(blind[9] > 0, "only remembered from now on");
-  state = await wait(0, (s) => !s.marches.length);
+  state = await arrive(0, (s) => !s.marches.length);
   assert.equal(state.towns[0].troops[0], 40);
 
   // It costs nothing to go back to a tower that is still standing.
   const wood = state.towns[0].res[1];
   state = await ask(0, order);
   assert.ok(wood - state.towns[0].res[1] < 50);
-  state = await wait(0, (s) => s.posts[0]?.troops[0] === 2);
+  state = await arrive(0, (s) => s.posts[0]?.troops[0] === 2);
 
   // It can be seen, attacked and burnt.
   await edit([
@@ -419,7 +424,7 @@ test("A mangrullo sees while its people eat", async (t) => {
     [state.alarms[0].place, state.alarms[0].user],
     ["Del Sauce", "Persona1"]
   );
-  await wait(1, (s) =>
+  await arrive(1, (s) =>
     s.reports.some((r) => r.kind === "batalla" && r.post === MANGRULLO && r.won)
   );
   state = await look(0);
@@ -432,7 +437,7 @@ test("A mangrullo sees while its people eat", async (t) => {
 
   // And taken down.
   state = await ask(0, order);
-  state = await wait(0, (s) => s.posts.length);
+  state = await arrive(0, (s) => s.posts.length);
   state = await ask(0, { op: "desarmar", post: state.posts[0].id });
   assert.deepEqual(state.posts, []);
   assert.equal(state.marches[0].kind, "vuelta");
@@ -440,9 +445,9 @@ test("A mangrullo sees while its people eat", async (t) => {
 
 test("Settlers find out on arrival, and threats do not tell where they come from", async (t) => {
   const [a, b] = row(0, 28);
-  const { ask, edit, look, wait } = await open(t, {
+  const { arrive, ask, edit, look } = await open(t, {
     factions: [2, 3],
-    haste: 3000,
+    haste: 1,
     rows: [
       town(1, 0, a, { troops: [40, 20, 10, 1] }),
       town(2, 1, b, { troops: [200, 100, 50, 0] }),
@@ -452,9 +457,9 @@ test("Settlers find out on arrival, and threats do not tell where they come from
   const go = { kind: "fundar", name: "Nuevo", op: "marchar", town: 1 };
   let state = await ask(0, { ...go, x: b[0], y: b[1] });
   assert.equal(state.marches[0].kind, "fundar");
-  state = await wait(0, (s) => s.reports.some((r) => r.kind === "ocupado"));
+  state = await arrive(0, (s) => s.reports.some((r) => r.kind === "ocupado"));
   assert.equal(state.towns.length, 1);
-  state = await wait(0, (s) => !s.marches.length);
+  state = await arrive(0, (s) => !s.marches.length);
   assert.equal(state.towns[0].troops[3], 1, "nothing is lost");
   // They saw who was there.
   assert.equal(at(state, b)[6], "Persona1");
@@ -499,24 +504,22 @@ test("Settlers find out on arrival, and threats do not tell where they come from
   );
   assert.ok(!JSON.stringify(state).includes(String(b)));
 
-  // When they get near they are on the map, and only then. On a busy machine
-  // they may have got near already.
-  const near = ([, x, y]) => Math.hypot(x - ax, y - ay) <= SIGHT + 0.01;
-  assert.ok(state.map.armies.every(near));
-  state = await wait(0, (s) => {
-    assert.ok(s.map.armies.every(near));
-    return s.map.armies.length;
-  });
+  // When they get near they are on the map, and only then.
+  assert.deepEqual(state.map.armies, []);
+  await edit([later(Math.round((threat.arrive - Date.now()) * 0.97))]);
+  state = await look(0);
+  assert.equal(state.map.armies.length, 1);
   const [army] = state.map.armies;
+  assert.ok(Math.hypot(army[1] - ax, army[2] - ay) <= SIGHT + 0.01);
   assert.equal(army[7], "Persona1");
 });
 
 test("A chasqui takes new orders to an army", async (t) => {
   const [a, b, c] = row(0, 24, 25);
   const other = [c[0], c[1] + 5];
-  const { ask, edit, look, wait } = await open(t, {
+  const { arrive, ask, edit, look } = await open(t, {
     factions: [2, 3, 4],
-    haste: 1500,
+    haste: 1,
     riders: 2,
     rows: [town(1, 0, a), town(2, 1, b), town(3, 2, other)],
   });
@@ -568,12 +571,15 @@ test("A chasqui takes new orders to an army", async (t) => {
   assert.equal(sent.word.to, "Pueblo 3");
   assert.ok(sent.word.at > state.now && sent.word.at < army.arrive);
   await ask(0, turn, "otra orden");
-  state = await wait(0, (s) => !s.marches.find((m) => m.id === army.id)?.word);
+  const gone = sent.word.at - Date.now();
+  await edit([later(gone)]);
+  state = await look(0);
   sent = state.marches.find((m) => m.id === army.id);
+  assert.equal(sent.word, undefined);
   assert.deepEqual([sent.x, sent.y], other);
   assert.deepEqual(sent.route.slice(-3), [...other, 10_000]);
-  assert.equal(sent.depart, army.depart);
-  state = await wait(0, (s) => s.reports.some((r) => r.kind === "batalla"));
+  assert.equal(sent.depart, army.depart - gone);
+  state = await arrive(0, (s) => s.reports.some((r) => r.kind === "batalla"));
   assert.equal(
     state.reports.find((r) => r.kind === "batalla").place,
     "Pueblo 3"
@@ -638,6 +644,8 @@ test("The order goes back with whoever was taking it", async (t) => {
   state = await ask(0, turn(two));
   const second = bearers().find((m) => m.id !== first.id);
   await ask(1, back(first.id), "no es tuya");
+  // Far enough from home for the way back to last as long as the test does.
+  await edit([later(60_000)]);
   state = await ask(0, back(first.id));
   assert.equal(find(one).word, undefined, "nobody tells them anything");
   assert.deepEqual([find(one).x, find(one).y], b);
@@ -661,11 +669,12 @@ test("The order goes back with whoever was taking it", async (t) => {
     "Pueblo 3"
   );
 
-  // One that left before orders knew whose they were.
+  // One that left before orders knew whose they were. He would get there at the
+  // very moment of the other order, but that one already has its own chasqui.
   await edit([
     [
-      "UPDATE march SET trip=json_remove(trip,'$.bid.march') WHERE id=?",
-      [second.id],
+      "UPDATE march SET arrive=?-depart, trip=json_remove(trip,'$.bid.march') WHERE id=?",
+      [2 * find(one).word.at, second.id],
     ],
   ]);
   state = await ask(0, back(second.id));
@@ -675,14 +684,7 @@ test("The order goes back with whoever was taking it", async (t) => {
   // Too late: the army has the order, or is about to.
   const [third] = bearers();
   const { arrive, depart } = third;
-  const by = Math.ceil((arrive + depart) / 2 - Date.now());
-  await edit([
-    [
-      `UPDATE march SET depart=depart-?1, arrive=arrive-?1,
-       trip=iif(json_extract(trip,'$.word') IS NULL, trip, json_set(trip,'$.word.at',json_extract(trip,'$.word.at')-?1))`,
-      [by],
-    ],
-  ]);
+  await edit([later(Math.ceil((arrive + depart) / 2 - Date.now()))]);
   await ask(0, back(third.id), "Ya está volviendo");
   state = await wait(0, (s) => !s.marches.find((m) => m.id === one)?.word);
   assert.deepEqual([find(one).x, find(one).y], other, "they were told");
@@ -771,7 +773,7 @@ test("Only from a mangrullo can an army be counted", async (t) => {
   ];
   const { edit, look, ask } = await open(t, {
     factions: [2, 3],
-    haste: 10,
+    haste: 1,
     rows: [town(1, 0, a), town(2, 1, b)],
   });
   const attack = (x, y) => ({

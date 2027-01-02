@@ -4,6 +4,7 @@ import { everyoneRides } from "./montados";
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
 import { peopled, pick } from "./sequias";
+import { kindsIn, rides } from "./unidades";
 
 // Storms: now and then it rains for days over one province. Its roads turn to
 // mud, its fords grow, and whoever leaves a town gets there later; the grass and
@@ -15,6 +16,8 @@ const [LASTS, LEAST, WHIM] = [0, 1, 2];
 const RIVER = 1;
 const FORD = 2;
 const RIDDEN = 4;
+const LANCER = 2;
+const FOOT = 3;
 const CARTS = 0;
 /** All the provinces, whoever lives there. */
 const LANDS = Array.from({ length: 26 }, (_, n) => n + 1);
@@ -120,15 +123,19 @@ export class Storms {
 /** Who goes in a march, as the rules of the mud call them. */
 export function treads(
   troops: number[],
-  { crew, hero, mounts }: { crew?: unknown; hero: boolean; mounts?: number }
+  {
+    crew,
+    hero,
+    mounts = 0,
+    reformed,
+  }: { crew?: unknown; hero: boolean; mounts?: number; reformed: boolean }
 ) {
-  const ridden = everyoneRides(troops, mounts);
-  const kinds = troops.flatMap((n, i) => {
-    if (!n) {
-      return [];
-    }
-    return [ridden && i < 2 ? RIDDEN : kindOf(i)];
-  });
+  const ridden = everyoneRides(troops, mounts, reformed);
+  const kinds = kindsIn(troops).map((k) =>
+    rides(k, reformed) || (ridden && (k === LANCER || k === FOOT))
+      ? RIDDEN
+      : rule(670, k)
+  );
   return [
     ...kinds,
     ...(hero ? [RIDDEN] : []),

@@ -183,7 +183,8 @@ test("Somebody who plays by hand leaves no case", async (t) => {
   await pause(150);
   for (let n = 0; n < 40; n++) {
     await ana.act(n % 3 ? HAND : { ...HAND, mano: 900, quieta: n % 2 === 0 });
-    await pause(110 + ((n * 53) % 140));
+    // So uneven that a slow machine does not make them look alike.
+    await pause(110 + ((n * 53) % 140) * 4);
   }
   // Looking, as the page does alone, is not an order.
   for (let n = 0; n < 10; n++) {

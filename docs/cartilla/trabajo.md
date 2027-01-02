@@ -27,13 +27,14 @@ A todos se les paga en oro, también a los soldados. Los vecinos, a su vez, gast
 
 ## Números
 
-| Quién                   | Cobra por hora                             |
-| ----------------------- | ------------------------------------------ |
-| Peón                    | {regla(87, 0) \| por hora} de oro          |
-| Conchabado              | {regla(87, 1) \| por hora}                 |
-| Lancero o fusilero      | {regla(87, lancero) \| por hora}           |
-| Jinete                  | {regla(87, jinete) \| por hora}            |
-| Los que sirven un cañón | {regla(87, canon) \| por hora} entre todos |
+| Quién                               | Cobra por hora                             |
+| ----------------------------------- | ------------------------------------------ |
+| Peón                                | {regla(87, 0) \| por hora} de oro          |
+| Conchabado                          | {regla(87, 1) \| por hora}                 |
+| Lancero o fusilero                  | {regla(87, lancero) \| por hora}           |
+| Jinete                              | {regla(87, jinete) \| por hora}            |
+| {rige revision} [Milicia](unidades) | Nada                                       |
+| Los que sirven un cañón             | {regla(87, canon) \| por hora} entre todos |
 
 | Qué                                      | Cuánto                                     |
 | ---------------------------------------- | ------------------------------------------ |

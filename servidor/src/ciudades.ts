@@ -1,5 +1,6 @@
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
+import { sifted } from "./unidades";
 
 // What happens to the historic cities, whoever rules them: when fate picks one,
 // how long it lasts and who helped. Its numbers live in reglas/ciudades.blood.
@@ -275,7 +276,7 @@ export class Fortunes {
   /** Of those who would defend a city, the ones who are at their post. */
   steady<T extends number[]>(city: number, troops: T): T {
     const { kind = 0 } = this.on(city) ?? {};
-    return kind ? (troops.map((n) => rule(163, kind, n)) as T) : troops;
+    return kind ? sifted(troops, (n) => rule(163, kind, n)) : troops;
   }
 
   // Help -----------------------------------------------------------------------

@@ -257,7 +257,8 @@ export class Regions {
   }
 
   /** What some soldiers cost in a town: the goods, cheaper by a great city or
-   * with the gold for what is missing, and the wares that they take. Those who
+   * with the gold for what is missing, and the wares that they take. This is the
+   * only place where being far from a port makes arms dearer. Those who
    * were already soldiers have something to wear, and a rifle that somebody
    * brought back from the road spares its gold and what it costs to bring. */
   recruits(
@@ -274,7 +275,9 @@ export class Regions {
     const help = this.help(town, now);
     const less = Math.max(
       0,
-      ...cheaperWith(rule, what).map((perk) => helpWith(rule, help, perk))
+      ...cheaperWith(rule, what, rule(670, what)).map((perk) =>
+        helpWith(rule, help, perk)
+      )
     );
     const whole = price.map((v) => Math.ceil(v * count * (1 - less) - 1e-6));
     const goods = [...whole];
@@ -282,7 +285,7 @@ export class Regions {
     const kit = outfitting(
       town,
       {
-        cloth: dressed ? 0 : count,
+        cloth: dressed ? 0 : rule(682, what) * count,
         imports: arms(what) * count,
         owned: arms(what) * rifles,
         price: whole.reduce((a, b) => a + b, 0),

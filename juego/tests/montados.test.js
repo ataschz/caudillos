@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
 import { horsemen, lesson, paceOf, saddled } from "../src/montados.js";
+import { attach } from "../src/unidades.js";
 import { appetite, fewer, outfit } from "../src/provisiones.js";
 
 const module = new WebAssembly.Module(
@@ -21,6 +22,8 @@ const town = (horses, troops = [100, 20, 10], levels = 5) => ({
   level: levels,
   res: [900, 900, 900, 900, 900],
   troops,
+  x: 130,
+  y: 185,
 });
 const panels = (draft = {}) =>
   horsemen({
@@ -37,74 +40,57 @@ const panels = (draft = {}) =>
     tile: (name) => `[${name}]`,
   });
 
-test("Van tantos caballos como hay y como gente a pie", () => {
-  assert.equal(saddled(town(40), [100, 0, 5], 60), 40);
-  assert.equal(saddled(town(40), [10, 5, 5], 40), 15);
-  assert.equal(saddled(town(40), [0, 0, 5], 40), 0);
-  assert.equal(saddled({ troops: [1, 0, 0] }, [1, 0, 0], 3), 0);
+test("Van tantos caballos como hay y como fusileros a pie", () => {
+  assert.equal(saddled(town(40), [5, 100, 5], 60), 40);
+  assert.equal(saddled(town(40), [10, 5, 5], 40), 5);
+  // Lancers and riders have their own, and so does mounted infantry.
+  assert.equal(saddled(town(40), [9, 0, 5], 40), 0);
+  const mixed = attach([0, 9, 0], [0, 0, 0, 0, 0, 0, 4]);
+  assert.equal(saddled(town(40), mixed, 40), 5);
+  assert.equal(saddled({ troops: [0, 1, 0] }, [0, 1, 0], 3), 0);
 });
 
 test("Solo van más rápido si nadie va a pie", () => {
-  assert.deepEqual(paceOf([60, 40, 0], 40), [2, 3]);
-  assert.deepEqual(paceOf([60, 40, 0], 100), [4]);
+  assert.deepEqual(paceOf([60, 40, 0], 39), [2, 3]);
+  assert.deepEqual(paceOf([60, 40, 0], 40), [2, 4]);
   assert.deepEqual(paceOf([60, 0, 5], 0), [2, 4]);
-  assert.deepEqual(paceOf([0, 0, 5], 0), [4]);
   assert.deepEqual(paceOf([0, 0, 0], 0), []);
+  // Cazadores go on foot, whatever horses the others take.
+  const mixed = attach([0, 9, 0], [0, 0, 0, 0, 0, 0, 0, 4]);
+  assert.deepEqual(paceOf(mixed, 5), [4, 27]);
 });
 
 test("La fila de caballos explica qué pasa con los que eligió", () => {
-  const { row } = panels();
-  const all = [100, 0, 0];
-  assert.match(
-    plain(row(town(40), { all, mounts: 40 }, true)),
-    /A caballo: 40 lanceros\. A pie: 60 lanceros\. Van al paso de los de a pie\. .*mejor contra fusileros, peor contra lanceros/,
+  const { line, row } = panels();
+  const said = (all, mounts, attack) =>
+    plain(row(town(40), { all, mounts }, attack)).replace(/.*de 40 /, "");
+  assert.equal(
+    said([10, 5, 6], 3),
+    "A caballo: 3 fusileros. A pie: 2 fusileros. Van al paso de los de a pie.",
   );
+  assert.equal(
+    said([4, 2, 2], 2, true),
+    "Van todos a caballo, al paso de los jinetes. Los fusileros se bajan para pelear.",
+  );
+  assert.match(said([4, 2, 2, 0, 1], 2), /paso de los cañones\.$/);
   assert.match(
-    plain(row(town(40), { all: [10, 5, 0], mounts: 15 }, true)),
-    /Van todos a caballo.*fusileros se bajan/,
+    said([4, 2, 0], 0),
+    /ya van montados\. Con un caballo para cada/,
   );
   // To live in another town they do not fight.
-  assert.doesNotMatch(plain(row(town(40), { all, mounts: 40 })), /pelean/);
-  assert.equal(row(town(0), { all, mounts: 0 }), "");
-  assert.equal(row(town(9, [0, 0, 5]), { all: [0, 0, 5], mounts: 0 }), "");
-});
-
-test("Se dice quién monta, quién camina y que el jinete ya tiene caballo", () => {
-  const { line, row } = panels();
-  const said = (all, mounts) =>
-    plain(row(town(40), { all, mounts })).replace(/.*de 40 /, "");
-  assert.equal(
-    said([10, 5, 6], 5),
-    "A caballo: 5 lanceros, más 6 jinetes con caballo propio. A pie: 5 lanceros y 5 fusileros. Van al paso de los de a pie.",
-  );
-  assert.equal(
-    said([4, 9, 1], 7),
-    "A caballo: 4 lanceros y 3 fusileros, más 1 jinete con caballo propio. A pie: 6 fusileros. Van al paso de los de a pie.",
-  );
-  assert.equal(
-    said([1, 1, 0], 1),
-    "A caballo: 1 lancero. A pie: 1 fusilero. Van al paso de los de a pie.",
-  );
-  // The guns are slower than anybody.
-  assert.match(said([4, 0, 2, 0, 1], 2), /A pie: 2 .*paso de los cañones\.$/);
-  assert.equal(
-    said([4, 0, 2], 4),
-    "Van todos a caballo, al paso de los jinetes.",
-  );
-  assert.match(
-    said([4, 0, 2], 0),
-    /^Los jinetes tienen caballo propio\. Con un/,
-  );
-  assert.match(said([4, 0, 0], 0), /^Con un caballo para cada uno/);
+  assert.doesNotMatch(said([4, 2, 2], 2), /pelear/);
+  const row0 = row(town(0), { all: [0, 9, 0], mounts: 0 });
+  assert.equal(row0, "");
+  assert.equal(row(town(9, [9, 0, 5]), { all: [9, 0, 5], mounts: 0 }), "");
   // The same words for those who are on their way.
   assert.equal(line({ troops: [4, 0, 2] }), "");
   assert.equal(
     plain(line({ montados: 5, troops: [4, 9, 6] })),
-    "A caballo: 4 lanceros y 1 fusilero, más 6 jinetes con caballo propio",
+    "A caballo: 5 fusileros",
   );
   assert.equal(
-    plain(line({ montados: 5, troops: [2, 1, 0] })),
-    "A caballo: 2 lanceros y 1 fusilero. 2 caballos sueltos",
+    plain(line({ montados: 5, troops: [2, 3, 0] })),
+    "A caballo: 3 fusileros. 2 caballos sueltos",
   );
   assert.equal(
     plain(line({ montados: 2, troops: [0, 0, 6] })),
@@ -118,27 +104,27 @@ test("Los caballos que llevan también comen", () => {
     appetite(rule, [10, 0, 0], 6),
     appetite(rule, [10, 0, 0]) + 6 * each,
   );
-  const plenty = outfit(rule, [40, 0, 0], 6, false, 40),
-    walking = outfit(rule, [40, 0, 0], 6, false);
+  const plenty = outfit(rule, [0, 40, 0], 6, false, 40),
+    walking = outfit(rule, [0, 40, 0], 6, false);
   assert.ok(plenty.food > walking.food && plenty.mules >= walking.mules);
   const some = fewer(rule, {
-    chosen: [40, 0, 0],
+    chosen: [0, 40, 0],
     hours: 6,
     more: false,
     mounts: 40,
     party: [0, 0, 0],
     stock: { food: plenty.food / 2, mules: 99 },
   });
-  const load = outfit(rule, some, 6, false, some[0]);
-  assert.ok(some[0] < 40 && load.food <= plenty.food / 2);
+  const load = outfit(rule, some, 6, false, some[1]);
+  assert.ok(some[1] < 40 && load.food <= plenty.food / 2);
 });
 
 test("En el cuartel los lanceros aprenden otro oficio por la diferencia", () => {
-  const { price } = lesson(rule, 4, 2, 5);
+  const { price } = lesson(rule, 4, 2, 5, town(0));
   assert.deepEqual(
     price,
     [0, 1, 2, 3, 4].map((r) =>
-      Math.max(0, rule(8, 4, r, 2) - rule(8, 2, r, 2)),
+      Math.max(0, rule(673, 4, r, 2, 130, 185) - rule(673, 2, r, 2, 130, 185)),
     ),
   );
   const { school } = panels({ oficio: 4 });

@@ -79,7 +79,7 @@ export async function notice(env: Bindings, now = Date.now()) {
   const near = pairs(results);
   const pacts = (
     await agreed(env, [...new Set(results.map(({ id }) => id))])
-  ).filter(({ a, b }) => near.has(`${a} ${b}`));
+  ).filter(({ a, b, siege }) => !siege && near.has(`${a} ${b}`));
   if (!pacts.length) {
     return;
   }

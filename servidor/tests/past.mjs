@@ -78,6 +78,29 @@ const HOUR = 3_600_000;
  * that is already up to date until tomorrow does not notice, however long a test
  * takes. To be written in its column `at`. */
 export const settled = () => Date.now() + 24 * HOUR;
+/** What the towns have stands still, however long a test takes: only an order, or
+ * whoever gets there, changes it. */
+export const still = () => `UPDATE town SET at=${settled()}`;
+/** Whoever is on the way has been there for some time more, and so have the
+ * orders that go after them. */
+export const later = (ms) => [
+  `UPDATE march SET depart=depart-?1, arrive=arrive-?1, trip=${[
+    "word",
+    "aim",
+  ].reduce(
+    (trip, what) =>
+      `iif(json_extract(trip,'$.${what}') IS NULL, ${trip}, json_set(${trip},'$.${what}.at',json_extract(trip,'$.${what}.at')-?1))`,
+    "trip"
+  )}`,
+  [ms],
+];
+/** Whoever is on the way gets there now, having walked all of it and looked
+ * halfway at whatever they were sent to see. */
+export const landed = () => {
+  const now = Date.now();
+  return `UPDATE march SET depart=depart+${now}-arrive, arrive=${now},
+    trip=iif(json_extract(trip,'$.aim') IS NULL, trip, json_set(trip,'$.aim.at',json_extract(trip,'$.aim.at')+${now}-arrive))`;
+};
 /** And this looks twice at something that happened until now, with the same
  * hours each time: if the clock struck in between, it looks again. */
 export async function sameHour(look) {

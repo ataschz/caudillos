@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
-import {
-  createDecipheriv,
-  createECDH,
-  createPublicKey,
-  hkdfSync,
-  randomBytes,
-  verify,
-} from "node:crypto";
+import { createPublicKey, randomBytes, verify } from "node:crypto";
 import test from "node:test";
 import { passFor, publicKey, seal } from "../src/sobre.ts";
 import { past, rules } from "./past.mjs";
 import { origin, site } from "./site.mjs";
+import { listens, phone } from "./telefono.mjs";
 
 const HOUR = 3_600_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -18,41 +12,6 @@ const PASS = /^vapid t=(.+)\.([^.]+), k=(.+)$/;
 const EVERYTHING = { ataque: true, galpon: true, obra: true };
 const b64 = (bytes) => Buffer.from(bytes).toString("base64url");
 const raw = (text) => Buffer.from(text, "base64url");
-
-/** What the browser of a phone does with a notice. */
-function phone(n, host = "fcm.googleapis.com") {
-  const pair = createECDH("prime256v1");
-  pair.generateKeys();
-  const auth = randomBytes(16);
-  const own = pair.getPublicKey();
-  const read = (sealed) => {
-    const salt = sealed.subarray(0, 16);
-    const theirs = sealed.subarray(21, 21 + sealed[20]);
-    const body = sealed.subarray(21 + sealed[20]);
-    const derive = (key, seed, info, size) =>
-      Buffer.from(hkdfSync("sha256", key, seed, info, size));
-    const secret = derive(
-      pair.computeSecret(theirs),
-      auth,
-      Buffer.concat([Buffer.from("WebPush: info\0"), own, theirs]),
-      32
-    );
-    const lock = createDecipheriv(
-      "aes-128-gcm",
-      derive(secret, salt, "Content-Encoding: aes128gcm\0", 16),
-      derive(secret, salt, "Content-Encoding: nonce\0", 12)
-    );
-    lock.setAuthTag(body.subarray(-16));
-    const text = Buffer.concat([
-      lock.update(body.subarray(0, -16)),
-      lock.final(),
-    ]);
-    assert.equal(text.at(-1), 2);
-    return JSON.parse(text.subarray(0, -1));
-  };
-  const endpoint = `https://${host}/fcm/send/${n}`;
-  return { device: { auth: b64(auth), endpoint, p256dh: b64(own) }, read };
-}
 
 /** The signature is the one of the key that browsers were given. */
 function check(header, aud, key) {
@@ -306,17 +265,7 @@ async function neighbours(t, bindings = {}) {
       return new Response(null, { status: 201 });
     });
     for (const [n, { device }] of phones.entries()) {
-      const id = `persona-${n}`;
-      await world.db
-        .prepare(
-          `INSERT INTO "user" (id,name,email,"emailVerified","createdAt","updatedAt") VALUES (?1,?1,?1,0,0,0)`
-        )
-        .bind(id)
-        .run();
-      await world.db
-        .prepare("INSERT INTO aviso VALUES (?,?,?,?,1,1,1,0)")
-        .bind(device.endpoint, id, device.p256dh, device.auth)
-        .run();
+      await listens(world.db, `persona-${n}`, { device });
     }
     return world;
   };

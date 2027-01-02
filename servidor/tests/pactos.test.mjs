@@ -349,13 +349,14 @@ describe("Pacts", { concurrency: 4 }, () => {
   });
 
   test("A traitor is known as one, and has nobody inside", async (t) => {
-    const { attack, edit, look, sign, wait } = await country(t);
+    const { arrive, attack, edit, look, sign, wait } = await country(t);
     await sign();
     const lend = (place, owner, origin) => [
-      "INSERT INTO auxilio (town,owner,origin,troops,since,until,due) VALUES (?1,?2,?3,'[4,0,0]',?4,0,?4)",
+      "INSERT INTO auxilio (town,owner,origin,troops,since,until,due) VALUES (?1,?2,?3,'[0,4,0]',?4,0,?4)",
       [place, owner, origin, Date.now()],
     ];
-    await edit([lend(2, "persona-0", 1), lend(1, "persona-1", 2)]);
+    // Nobody gets anywhere until it is time.
+    await edit([lend(2, "persona-0", 1), lend(1, "persona-1", 2)], 1);
     await attack(THEIRS, {}, "Tenés un pacto");
     // An order that cannot be followed breaks nothing.
     const many = { traicion: true, troops: [900, 0, 0] };
@@ -370,12 +371,12 @@ describe("Pacts", { concurrency: 4 }, () => {
     const victim = await look(1);
     assert.equal(heard(victim, "traicion")[0].user, "Persona0");
     assert.ok(
-      victim.marches.some((m) => m.kind === "vuelta" && m.troops[0] === 4)
+      victim.marches.some((m) => m.kind === "vuelta" && m.troops[1] === 4)
     );
     // Everybody sees it, and nobody is told against whom.
     const other = await look(3);
     assert.deepEqual(other.map.traidores, [["Persona0", 1]]);
-    await wait(0, (s) => s.reports.some((r) => r.kind === "batalla"));
+    await arrive(0, (s) => s.reports.some((r) => r.kind === "batalla"));
     // Against somebody without a pact it is a plain attack.
     await wait(0, (s) => !s.marches.length);
     const [x, y] = THIRD;

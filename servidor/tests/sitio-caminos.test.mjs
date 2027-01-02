@@ -2,20 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   besiege,
-  HOUR,
+  FEED,
+  LONG_AGO,
   march,
   nearly,
   open,
   pact,
   RICH,
-  RUSH,
   rule,
-  sleep,
+  still,
   told,
   town,
 } from "./cerco.mjs";
 import { hamlet } from "./guardias.mjs";
-import { ways } from "./past.mjs";
+import { landed, ways } from "./past.mjs";
 
 // A whole siege with a big river in the middle: everybody who has something to
 // do with it goes by the roads and crosses at a pass.
@@ -78,25 +78,37 @@ const isByPass = (route) => {
 const at = ([x, y]) => ({ x, y });
 
 test("A whole siege goes by the roads and the passes", async (t) => {
-  const { ask, camp, edit, until } = await open(t, {
+  const { ask, before, camp, edit, until } = await open(t, {
     rows: [
       town(1, 0, [400, 20, 0, 0], { ...RICH, ...at(home) }),
       town(2, 1, [30, 0, 0, 0], { ...RICH, ...at(target) }),
       town(3, 2, [200, 20, 0, 0], { ...RICH, ...at(other) }),
       town(4, 1, [30, 0, 0, 0], { ...RICH, ...at(friend) }),
     ],
+    since: LONG_AGO,
   });
   // The army takes as long as the way that there is, and not as the crow flies.
-  const sent = await ask(0, { ...besiege(2, [170, 0, 0]), ...at(target) });
-  const [army] = sent.marches;
-  assert.ok(isByPass(army.route), JSON.stringify(army.route));
-  const { cost } = way(home, target, [], 1);
-  const least = (cost * rule(12, 2, 2, 0) * 1000) / RUSH;
-  assert.ok(army.arrive - army.depart >= least - 5, `${army.arrive} ${least}`);
-  await ask(
-    0,
-    { march: army.id, op: "desviar", ...at(friend) },
-    "Hacela volver"
+  await before(
+    async () => {
+      const sent = await ask(0, { ...besiege(2, [170, 0, 0]), ...at(target) });
+      const [army] = sent.marches;
+      assert.ok(isByPass(army.route), JSON.stringify(army.route));
+      const { cost } = way(home, target, [], 1);
+      const least = cost * rule(12, 2, 2, 0) * 1000;
+      assert.ok(
+        army.arrive - army.depart >= least - 5,
+        `${army.arrive} ${least}`
+      );
+      await ask(
+        0,
+        { march: army.id, op: "desviar", ...at(friend) },
+        "Hacela volver"
+      );
+      await edit(landed());
+      await until(0, (s) => s.cercos.length);
+    },
+    FEED,
+    still(2, 90)
   );
   // Reinforcements are told which way to go.
   const siege = await camp(0, {
@@ -112,16 +124,10 @@ test("A whole siege goes by the roads and the passes", async (t) => {
   );
   assert.ok(all.cercos[0].cerrado);
   // A chasqui looks for help across the river, and carts bring food.
-  for (let n = 0; n < 8; n++) {
-    await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
-    const { marches } = await ask(1);
-    await sleep(HOUR * 1.1);
-    const rider = marches.find((m) => m.carta);
-    if (rider) {
-      assert.ok(isByPass(rider.route), JSON.stringify(rider.route));
-      break;
-    }
-  }
+  const plea = { op: "cerco", que: "pedir", town: 2, user: "Persona2" };
+  const { marches } = await ask(1, plea);
+  const rider = marches.find((m) => m.carta);
+  assert.ok(isByPass(rider.route), JSON.stringify(rider.route));
   await until(2, (s) => told(s, "auxilio"), 60);
   const [{ id }] = all.cercos[0].camps;
   await ask(0, { camp: id, food: 500, op: "cerco", que: "vianda", town: 1 });
@@ -192,6 +198,7 @@ async function across(t) {
       town(4, 1, [30, 0, 0, 0], { ...RICH, ...at(friend) }),
       town(5, 3, [30, 0, 0, 0], { ...at(away) }),
     ],
+    since: LONG_AGO,
   });
   const { ask } = world;
   const sent = await ask(0, { ...besiege(2, [170, 0, 0]), ...at(target) });
@@ -199,19 +206,13 @@ async function across(t) {
   assert.ok(pass && !rule(611, ...pass), "a pass that can be closed");
   /** The chasqui of the besieged goes through, whatever they say at the pass. */
   const plead = async () => {
-    for (let n = 0; n < 8; n++) {
-      await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
-      if ((await ask(1)).marches.some((m) => m.carta)) {
-        break;
-      }
-      await sleep(HOUR * 1.1);
-    }
+    await ask(1, { op: "cerco", que: "pedir", town: 2, user: "Persona2" });
     await world.until(2, (s) => told(s, "auxilio"), 90);
   };
   /** And nobody stops those who go home. */
   const leave = async (camp) => {
-    await ask(0, { camp, op: "cerco", que: "levantar" });
-    const [back] = (await ask(0)).marches;
+    const going = await ask(0, { camp, op: "cerco", que: "levantar" });
+    const [back] = going.marches;
     assert.equal(back.kind, "vuelta");
     assert.ok(isByPass(back.route));
     const safe = await world.until(0, (s) => !s.marches.length, 90);
@@ -224,7 +225,7 @@ async function across(t) {
       (s) => s.cercos[0]?.camps.length,
       90
     );
-    await world.edit("UPDATE campamento SET food=1000000");
+    await world.edit("UPDATE campamento SET food=1000000", still(2, 90));
     return cercos[0].camps[0].id;
   };
   /** More soldiers and food for them. */
@@ -265,11 +266,11 @@ for (const [name, rest] of [
 }
 
 test("A pass that is closed leaves nobody out there", async (t) => {
-  const { camped, edit, leave, pass, plead, supply, until } = await across(t);
+  const { before, camped, edit, leave, pass, plead, supply, until } =
+    await across(t);
   const camp = await camped();
-  await supply(camp);
   // They would go by another pass, if they had not been told to come back.
-  await edit(guard(pass, [-1, -1]), [
+  await before(() => supply(camp), guard(pass, [-1, -1]), [
     "UPDATE march SET trip=json_set(trip,'$.way',json(?))",
     [JSON.stringify({ shut: "volver" })],
   ]);

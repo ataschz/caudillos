@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, revised, rules, sameHour } from "./past.mjs";
+import { past, revised, rules, sameHour, later as walked } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const rule = await rules();
@@ -61,7 +61,7 @@ async function open(t, rows = [town(1, 0)], bindings = {}) {
   };
   const edit = async (...queries) => {
     await world.close();
-    await write(queries.map((q) => [q, []]));
+    await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
     world = await alive(bindings);
     return ask({ op: "estado" });
   };
@@ -307,6 +307,8 @@ test("On the way they can turn round, and nothing is lost", async (t) => {
   const { ask, edit } = await open(t);
   const before = (await ask({ op: "estado" })).towns[0];
   let state = await ask(found());
+  // For the way back to last as long as the test does.
+  await edit(walked(60_000));
   await ask({ march: state.marches[0].id, op: "volver" });
   state = await ask({ op: "estado" });
   const [back] = state.marches;

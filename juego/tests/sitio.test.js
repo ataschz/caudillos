@@ -92,6 +92,7 @@ function board({
   const on = {
     clockTag: (t) => `<${(t - NOW) / HOUR} h>`,
     commander: () => "",
+    dries: () => !!draft.tasajo,
     draft,
     fmt: (n) => String(Math.floor(n)),
     going: (t) => ({
@@ -113,6 +114,7 @@ function board({
     muster: () => "TROPA",
     now: () => NOW,
     pace: () => 1,
+    pact: (user) => friends.includes(user),
     party: (troops) => `{${troops.join()}}`,
     peace: (user) =>
       friends.includes(user)
@@ -165,10 +167,80 @@ test("Qué se le puede mandar a hacer a una tropa según el lugar", () => {
   assert.deepEqual(ways({ mark: seen }), ["atacar", "sitiar", "romper"]);
   // Nobody breaks their own circle.
   const alone = { ...seen, quienes: ["Ata"] };
-  assert.deepEqual(ways({ mark: alone, mine: true }), ["atacar", "sitiar"]);
+  assert.deepEqual(ways({ mark: alone, mine: true }), ["sitiar"]);
   // To a friend they only go to help.
   assert.deepEqual(ways({ mark: seen, side: true }), ["romper"]);
   assert.deepEqual(ways({ side: true }), []);
+});
+
+test("A un pactado que sitia se le puede prestar tropa", () => {
+  const go = (more, draft = {}, friends = ["Beto"]) => {
+    const it = board({
+      draft: { sitio: "reforzar", ...draft },
+      friends,
+      marks: [seen],
+    });
+    const task = it.errand({
+      city: 0,
+      id: 9,
+      party: { allied: 0, mounts: 0, troops: [5, 0, 0, 0, 0], ...more },
+      seconds: 60,
+      t: town(1),
+    });
+    ok(task.html + task.supplies);
+    return { ...it, task };
+  };
+  const { order, sent, task } = go({});
+  // Five are enough: they join those who are there.
+  assert.ok(!task.stop && !task.fights);
+  assert.equal(task.label, "Mandar refuerzos");
+  assert.deepEqual(order("reforzar"), {
+    sitio: { a: "Beto", hace: "reforzar" },
+  });
+  assert.match(sent("reforzar"), /reforzar/);
+  assert.ok(go({ hero: true }).task.stop);
+  const two = go({}, { aliado: "Ciro" }, ["Beto", "Ciro"]);
+  assert.match(two.task.supplies, /name="aliado"/);
+  assert.equal(two.order("reforzar").sitio.a, "Ciro");
+  // Without a pact there is nobody to lend them to.
+  assert.notEqual(go({}, {}, []).task.hace, "reforzar");
+  // Those who lent some can send more, or begin on their own account.
+  const ways = errands({
+    city: 0,
+    friends: true,
+    lent: true,
+    mark: seen,
+    open: true,
+    rule,
+  });
+  assert.deepEqual(ways, ["sitiar", "reforzar"]);
+});
+
+test("Quien prestó tropa la ve y la hace volver, y no decide nada", () => {
+  const guest = camp({ con: "Beto", id: 8, mio: true, user: "Ata" });
+  const { alarms, panel } = board({
+    cercos: [
+      outer({
+        camps: [camp(), guest],
+        dueno: "Dora",
+        guarnicion: undefined,
+        obsequio: undefined,
+      }),
+    ],
+  });
+  const html = ok(panel(9));
+  assert.match(html, /Tu tropa con Beto/);
+  assert.match(html, /data-cerco="ver" data-tienda="levantar"/);
+  assert.doesNotMatch(html, /Asaltar|Para quedártelo|Negociar|Pelear contra/);
+  assert.match(ok(alarms()[0]()), /Tu tropa sitia .* con Beto/);
+  // And whoever has them there sees whose they are, and does not fight them.
+  const theirs = camp({ con: "Ata", id: 8, user: "Beto" });
+  const own = ok(
+    board({ cercos: [outer({ camps: [mine(), theirs] })] }).panel(9),
+  );
+  assert.match(own, /Tropa de Beto/);
+  assert.match(own, /Refuerza el campamento de Ata/);
+  assert.doesNotMatch(own, /Pelear contra/);
 });
 
 test("La comida para acampar se suma a la del viaje", () => {
@@ -187,6 +259,13 @@ test("La comida para acampar se suma a la del viaje", () => {
   // In a world twice as fast they eat twice as much in the same hours.
   const fast = larder(rule, { ...army, hours: 48, pace: 2, trip: 1 });
   assert.equal(fast.extra, near.extra * 2);
+  // With dried meat for the way, the food is only to stay, and it weighs less.
+  const far = larder(rule, { ...army, hours: 48, trip: 20 }),
+    dried = larder(rule, { ...army, hours: 48, jerky: true, trip: 20 });
+  assert.equal(dried.food, dried.extra);
+  assert.ok(dried.mules < far.mules && far.food > far.extra);
+  // Those who go near need nothing for the way.
+  assert.ok(!larder(rule, { ...army, hours: 48, jerky: true, trip: 1 }).dried);
   // And the worlds in a rush have shorter hours too.
   const rush = larder(rule, { ...army, hours: 48, pace: 9, rush: 9, trip: 1 });
   assert.equal(rush.extra, near.extra);
@@ -251,10 +330,40 @@ test("Sitiar pide treinta soldados y comida, y el botón dice qué hace", () => 
   assert.match(good.sent("sitiar"), /sitiarlo/);
 });
 
+test("La caballería sola no cierra una ciudad, y se avisa antes de mandarla", () => {
+  const says = /caballería sola no cierra el cerco.*lanceros van a caballo/;
+  const ask = (troops, city = 32, more = {}) => {
+    const task = board({ draft: { sitio: "sitiar" }, ...more }).errand({
+      city,
+      id: 9,
+      party: { allied: 0, mounts: 0, troops },
+      seconds: 3600,
+      t: town(1, { res: [1e6, 0, 0, 0, 0], herd: { horses: 0, mules: 999 } }),
+    });
+    // They may go all the same: a friend can bring the rest.
+    assert.ok(!task.stop);
+    return ok(task.supplies);
+  };
+  assert.match(ask([850, 0, 0, 0, 0]), says);
+  assert.match(ask([400, 0, 60, 0, 0]), says);
+  assert.doesNotMatch(ask([850, 1, 0, 0, 0]), says);
+  assert.doesNotMatch(ask([850, 0, 0, 0, 1]), says);
+  assert.doesNotMatch(ask([0, 0, 0, 0, 0]), says);
+  // A town is not a city.
+  assert.doesNotMatch(ask([850, 0, 0, 0, 0], 0), says);
+  // Nor is it said when those who are already there are on foot.
+  const walkers = outer({
+    camps: [mine({ troops: [0, 90, 0, 0, 0] })],
+    city: 32,
+  });
+  assert.doesNotMatch(ask([850, 0, 0, 0, 0], 32, { cercos: [walkers] }), says);
+});
+
 test("A ayudar a otro no se quedan el caudillo ni los cañones", () => {
-  const go = (party, draft, own) =>
+  const go = (party, draft, own, helps = true) =>
     board({ draft, marks: [seen] }).errand({
       city: 0,
+      helps,
       id: 9,
       own,
       party: { allied: 0, mounts: 0, troops: [30, 0, 0, 0, 0], ...party },
@@ -268,6 +377,9 @@ test("A ayudar a otro no se quedan el caudillo ni los cañones", () => {
   assert.ok(!go({ hero: true }, {}).stop);
   assert.ok(go({ hero: true }, { entra: true }).stop);
   assert.ok(!go({ hero: true }, { entra: true }, true).stop);
+  // Somebody who just fights those outside has nothing to do inside.
+  const other = go({ hero: true }, { entra: true }, false, false);
+  assert.ok(!other.stop && !/name="entra"/.test(other.supplies));
   // A friend that nobody besieges is not attacked from here.
   const { hace } = board().errand({ id: 9, party: {}, side: true, t: town(1) });
   assert.equal(hace, "atacar");
@@ -373,7 +485,7 @@ test("El que sitia ve su comida, su cansancio y qué le falta para quedárselo",
     city: 2,
   });
   const ride = board({ cercos: [riders], draft: { tienda: "asaltar" } });
-  assert.match(ok(ride.panel(9)), /no se asalta solo con caballería/);
+  assert.match(ok(ride.panel(9)), /caballería sola no asalta una ciudad/);
 });
 
 test("Varios afuera: un pacto, una pelea o ceder el pueblo", () => {
@@ -390,7 +502,14 @@ test("Varios afuera: un pacto, una pelea o ceder el pueblo", () => {
 });
 
 test("Cada uno lee la oferta desde su lado", () => {
-  const oferta = { dias: 7, mia: false, pago: [500, 0, 0, 0, 0], parte: 0.2 };
+  const oferta = {
+    dias: 7,
+    hasta: NOW + 6 * HOUR,
+    id: 5,
+    mia: false,
+    pago: [500, 0, 0, 0, 0],
+    parte: 0.2,
+  };
   const inside = board({ cercos: [siege({ camps: [camp({ oferta })] })] });
   assert.match(
     ok(inside.panel(1)),
@@ -406,7 +525,14 @@ test("Cada uno lee la oferta desde su lado", () => {
       }),
     ],
   }).panel(1);
-  assert.match(sent, /Falta que conteste/);
+  assert.match(sent, /Falta que conteste. Vence en <6 h>/);
+  assert.match(sent, /data-cerco="retirar" data-camp="7"/);
+  assert.deepEqual(board().press({ camp: "7", cerco: "retirar" })[0], {
+    camp: 7,
+    op: "cerco",
+    que: "retirar",
+  });
+  assert.deepEqual(inside.dates(), [oferta.hasta]);
   assert.match(sent, /otra oferta en <1 h>/);
 });
 
@@ -492,12 +618,19 @@ test("Solo el dueño sabe a qué hora cae; los demás, más o menos", () => {
       }).panel(9),
     );
   assert.match(far(0), /menos de un día/);
-  assert.match(far(1), /de uno a dos días/);
-  assert.match(far(2), /más de dos días/);
+  assert.match(far(1), /por lo menos un día/);
+  assert.match(far(2), /por lo menos dos días/);
 });
 
 test("Un trato con uno avisa si otro se queda, antes y después", () => {
-  const oferta = { dias: 7, mia: false, pago: [0, 0, 0, 0, 0], parte: 0.2 };
+  const oferta = {
+    dias: 7,
+    hasta: NOW + HOUR,
+    id: 5,
+    mia: false,
+    pago: [0, 0, 0, 0, 0],
+    parte: 0.2,
+  };
   const one = camp({ oferta }),
     two = camp({ id: 8, user: "Ciro" });
   const both = board({ cercos: [siege({ camps: [one, two] })] });
@@ -506,6 +639,12 @@ test("Un trato con uno avisa si otro se queda, antes y después", () => {
     both.press({ camp: "7", cerco: "aceptar" })[1],
     /el sitio sigue: Ciro/,
   );
+  // Whoever answers says which offer they saw.
+  assert.match(both.panel(1), /data-cerco="aceptar"[^>]* data-oferta="5"/);
+  for (const cerco of ["aceptar", "rechazar"]) {
+    const [order] = both.press({ camp: "7", cerco, oferta: "5" });
+    assert.deepEqual(order, { camp: 7, oferta: 5, op: "cerco", que: cerco });
+  }
   const alone = board({ cercos: [siege({ camps: [one] })] });
   assert.match(ok(alone.panel(1)), /Se levanta el sitio/);
   assert.match(
@@ -518,6 +657,43 @@ test("Un trato con uno avisa si otro se queda, antes y después", () => {
     /El sitio sigue: se queda Ciro/,
   );
   assert.match(board().detail(told), /El sitio se levantó/);
+});
+
+test("Los que te prestan cuentan para asaltar una ciudad y para acampar", () => {
+  const riders = mine({ troops: [0, 0, 60, 0, 0] }),
+    infantry = camp({ con: "Ata", id: 8, troops: [0, 30, 0, 0, 0] });
+  const storm = (camps) =>
+    ok(
+      board({
+        cercos: [outer({ camps, city: 30, dueno: "" })],
+        draft: { tienda: "asaltar" },
+      }).panel(9),
+    );
+  assert.match(storm([riders, infantry]), /data-que="asaltar"/);
+  // Nor those who ride, nor those who are with somebody else.
+  for (const other of [
+    { ...infantry, troops: [0, 0, 30, 0, 0] },
+    { ...infantry, troops: [30, 0, 0, 0, 0] },
+    { ...infantry, con: "Ciro" },
+  ])
+    assert.match(storm([riders, other]), /caballería sola no asalta/);
+  // Whoever has some with a friend and sends more camps on their own account.
+  const guest = mine({ con: "Beto", id: 8, troops: [20, 0, 0, 0, 0] });
+  const going = (men) =>
+    board({
+      cercos: [outer({ camps: [camp(), guest] })],
+      draft: { dura: 0, sitio: "sitiar" },
+      friends: ["Beto"],
+    }).errand({
+      city: 0,
+      id: 9,
+      party: { allied: 0, mounts: 0, troops: [men, 0, 0, 0, 0] },
+      seconds: 60,
+      t: town(1),
+    });
+  assert.equal(going(10).stop, false);
+  assert.equal(going(9).stop, true);
+  assert.match(going(9).supplies, /Con los 20 que tenés ahí serían 29/);
 });
 
 test("El formulario del trato dice cuánto se puede pagar y por qué no", () => {
@@ -569,6 +745,9 @@ test("La capital se muda con el caudillo ahí y con una confirmación", () => {
     op: "capital",
     town: 2,
   });
+  // The server does not let anybody do it before there are sieges.
+  const early = board({ capital, hero: { home: 2 }, open: false });
+  assert.equal(early.capital(town(2)), "");
   // Nobody with a single town has to think about it.
   assert.equal(board({ capital, towns: [town(1)] }).capital(town(1)), "");
 });
@@ -590,6 +769,70 @@ test("Un acuerdo en pie y haber quedado afuera se cuentan", () => {
   const fuera = { desde: NOW, user: "Beto" };
   assert.match(ok(board({ fuera }).farewell()), /lo tomó Beto/);
   assert.equal(board().farewell(), "");
+});
+
+test("De quien no se ve, el sitiado sabe cuántos son y nada más", () => {
+  const few = camp({ tropa: 64, troops: undefined });
+  const html = ok(board({ cercos: [siege({ camps: [few] })] }).panel(1));
+  assert.match(html, /Son 64 soldados/);
+  // And whoever goes by without counting them, not even that.
+  const far = { ...seen, tropa: undefined };
+  assert.match(ok(board({ marks: [far] }).card(9)), /Beto y Ciro\. El cerco/);
+});
+
+test("Quien fue llamado a ayudar sabe que puede entrar", () => {
+  const friend = {
+    ...seen,
+    amigo: true,
+    camps: [],
+    place: "Luján",
+    x: 1,
+    y: 1,
+  };
+  const it = board({ cercos: [{ ...friend, llamado: true }], marks: [seen] });
+  assert.ok(it.called(9) && !it.called(1));
+  assert.match(ok(it.panel(9)), /Te pidieron ayuda/);
+  const party = { allied: 0, mounts: 0, troops: [30, 0, 0, 0, 0] };
+  const { supplies } = it.errand({ city: 0, id: 9, party, t: town(1) });
+  assert.doesNotMatch(supplies, /name="entra"/, "the first thing is to attack");
+  it.draft.sitio = "romper";
+  const going = it.errand({ city: 0, id: 9, party, t: town(1) });
+  assert.match(going.supplies, /name="entra"/);
+});
+
+test("Quien ya acampa no ataca desde su casa: manda refuerzos", () => {
+  const it = board({
+    cercos: [outer()],
+    marks: [{ ...seen, quienes: ["Ata"] }],
+  });
+  const party = { allied: 0, mounts: 0, troops: [5, 0, 0, 0, 0] };
+  const out = it.errand({ city: 0, id: 9, party, seconds: 60, t: town(1) });
+  assert.deepEqual([out.hace, out.label], ["sitiar", "Mandar refuerzos"]);
+  assert.ok(!out.stop, "five are enough to join");
+});
+
+test("El obsequio no sale de un pueblo sitiado", () => {
+  const rich = town(1);
+  const own = siege({ town: 1 });
+  const it = board({ cercos: [outer(), own], towns: [rich] });
+  assert.match(ok(it.panel(9)), /uno de tus pueblos que no esté sitiado/);
+  assert.match(board({ cercos: [outer()] }).panel(9), /El obsequio sale de/);
+});
+
+test("Un parte cuenta lo que pasó, y no siempre lo mismo", () => {
+  const { detail } = board();
+  const say = (que, more) => ok(detail({ kind: "sitio", que, ...more }));
+  assert.match(say("golpe", { fell: 8 }), /bajó 8/);
+  assert.match(say("golpe", { fell: 0 }), /no bajó/);
+  assert.match(
+    say("interceptado", { user: "Ciro", what: "propuesta" }),
+    /Le proponía un pacto a Ciro/,
+  );
+  assert.match(say("interceptado", { user: "Ciro" }), /pedirle ayuda a Ciro/);
+  assert.match(say("sitiado", { many: 40 }), /Acamparon 40 soldados/);
+  assert.match(say("tomado"), /Se fue el 50 %/);
+  assert.doesNotMatch(say("tomado", { free: true }), /Se fue/);
+  assert.match(say("bond", { reason: "apartado" }), /no puede jugar/);
 });
 
 test("Cada parte del sitio que manda el servidor tiene título y se cuenta", () => {

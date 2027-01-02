@@ -11,7 +11,8 @@ import {
   TOBACCO,
   YERBA,
 } from "../../reglas/generos.js";
-import { past, revised, rules } from "./past.mjs";
+import { RIDERS, RIFLES } from "../../reglas/metropolis.js";
+import { past, revised, rules, settled, still } from "./past.mjs";
 
 // What each region makes, on the compiled worker: who was here before, the craft
 // of the land, what arms and clothes cost, and how all of it travels.
@@ -66,6 +67,17 @@ const row = (id, owner, [x, y], more = {}) => [
     ...more,
   },
 ];
+/** An army in which so many are of a unit, by what the rules call it. They are
+ * counted in their arm too. */
+function army(common, units = {}) {
+  const all = [...common, 0, 0, ...new Array(11).fill(0)];
+  for (const [kind, n] of Object.entries(units)) {
+    all[rule(670, Number(kind)) - 2] += n;
+    all[5 + Number(kind) - 20] += n;
+  }
+  return all;
+}
+const [LANCES, MUSKETS, CAZADOR, GRANADERO, GAUCHO] = [20, 21, 27, 29, 30];
 /** A world that began some days ago: after a week they ask for clothes. */
 async function open(
   t,
@@ -99,10 +111,16 @@ async function open(
   );
   return { ask, edit, first };
 }
-/** Leaves something in the store of a town, and its craft at some level. */
-const stock = (id, load, { dry, hours = 0, level = 0 } = {}) => [
+/** Leaves something in the store of a town, and its craft at some level. Without
+ * `hours` to go by, nothing in it changes by itself. */
+const stock = (id, load, { dry, hours, level = 0 } = {}) => [
   `UPDATE town SET at=?, wares=?, levels=json_set(levels,'$[${CRAFT_PLACE}]',?) WHERE id=?`,
-  [Date.now() - hours * HOUR, JSON.stringify({ dry, stock: load }), level, id],
+  [
+    hours ? Date.now() - hours * HOUR : settled(),
+    JSON.stringify({ dry, stock: load }),
+    level,
+    id,
+  ],
 ];
 const arrive = () =>
   `UPDATE march SET depart=${Date.now() - HOUR}, arrive=${Date.now() - 500}`;
@@ -110,9 +128,11 @@ const at = ({ towns }, id) => towns.find((o) => o.id === id);
 
 describe("What each region makes", { concurrency: 2 }, () => {
   test("Whoever was here before loses nothing, and has a week", async (t) => {
-    const { ask, first } = await open(t, [row(1, 0, lots(CORRIENTES, 1)[0])], {
-      days: 2,
-    });
+    const { ask, edit, first } = await open(
+      t,
+      [row(1, 0, lots(CORRIENTES, 1)[0])],
+      { days: 2 }
+    );
     const [town] = first.towns;
     assert.deepEqual(town.wares.stock, noWares());
     assert.equal(town.levels[CRAFT_PLACE], 0);
@@ -120,16 +140,19 @@ describe("What each region makes", { concurrency: 2 }, () => {
       town.res.map((v) => Math.round(v / 100)),
       [200, 200, 200, 200, 200]
     );
+    await edit(still());
     const [now] = (await ask(0)).towns;
     near(now.region.free, Date.now() + 5 * DAY, 60_000);
     assert.equal(now.region.disgrace, 0);
     // In those days arms cost what they always did.
-    const before = now.res[GOLD];
     const after = at(
       await ask(0, { count: 2, op: "entrenar", town: 1, what: 3 }),
       1
     );
-    near(before - after.res[GOLD], rule(8, 3, GOLD, 2) * 2);
+    assert.deepEqual(
+      now.res.map((v, r) => v - after.res[r]),
+      now.res.map((_, r) => rule(8, 3, r, 2) * 2)
+    );
   });
 
   test("The craft of the land takes people and gives what is made there", async (t) => {
@@ -193,6 +216,7 @@ describe("Arms and clothes", { concurrency: 2 }, () => {
       row(1, 0, lots(SALTA, 1)[0]),
       row(2, 1, lots(BUENOS_AIRES, 1)[0]),
     ]);
+    await edit(still());
     const price = [0, 1, 2, 3, 4].map((r) => rule(8, 3, r, 2));
     const spends = async (n, id) => {
       const before = at(await ask(n), id);
@@ -206,26 +230,23 @@ describe("Arms and clothes", { concurrency: 2 }, () => {
       return {
         gold: before.res[GOLD] - after.res[GOLD],
         region: before.region,
-        wares: before.wares.stock.map((v, k) =>
-          Math.round(v - after.wares.stock[k])
-        ),
+        wares: before.wares.stock.map((v, k) => v - after.wares.stock[k]),
       };
     };
     const far = await spends(0, 1);
     assert.ok(far.region.far > 0.9, String(far.region.far));
     near(
       far.gold,
-      price[GOLD] + sum(price) * (far.region.far + far.region.shame),
-      2
+      price[GOLD] + sum(price) * (far.region.far + far.region.shame)
     );
     // Close to an open port only the clothes are missing.
     const close = await spends(1, 2);
     assert.equal(close.region.far, 0);
-    near(close.gold, price[GOLD] + sum(price) * 0.5, 2);
+    near(close.gold, price[GOLD] + sum(price) * 0.5);
     // A rifle that was brought back from the road has nothing to pay.
     await edit("INSERT INTO fusiles VALUES ('persona-0',1)");
     const mine = await spends(0, 1);
-    near(mine.gold, sum(price) * mine.region.shame, 2);
+    near(mine.gold, sum(price) * mine.region.shame);
     assert.equal((await ask(0)).cruce.rifles, 0);
     // With both in the store there is nothing to add.
     await edit(
@@ -233,10 +254,120 @@ describe("Arms and clothes", { concurrency: 2 }, () => {
       stock(2, [0, 0, 0, 0, 50, 0, 50])
     );
     const full = await spends(0, 1);
-    near(full.gold, price[GOLD], 2);
+    assert.equal(full.gold, price[GOLD]);
     assert.deepEqual(full.wares, [0, 0, 0, 0, 1, 0, 1]);
     const spared = await spends(1, 2);
     assert.deepEqual(spared.wares, [0, 0, 0, 0, 1, 0, 0]);
+  });
+
+  test("Each unit pays for its arms and its clothes, and only once", async (t) => {
+    const MENDOZA = 11;
+    const { ask, edit } = await open(t, [
+      row(1, 0, lots(CORDOBA, 1)[0]),
+      row(2, 0, lots(SALTA, 1)[0]),
+      row(3, 0, lots(MENDOZA, 1)[0]),
+    ]);
+    await edit("UPDATE town SET people=200, herd=json_set(herd,'$.horses',30)");
+    const spends = async (id, what, count = 2) => {
+      const before = at(await ask(0), id);
+      const after = at(
+        await ask(0, { count, op: "entrenar", town: id, what }),
+        id
+      );
+      // A great city close by makes some arm cheaper, with its units.
+      const { kind, part } = before.region.help;
+      const isHelped = kind === { 3: RIFLES, 4: RIDERS }[rule(670, what)];
+      const each = [0, 1, 2, 3, 4].map(
+        (r) =>
+          rule(673, what, r, 2, before.x, before.y) * (isHelped ? 1 - part : 1)
+      );
+      return {
+        // What was paid above the price of the list, for each one.
+        extra: (before.res[GOLD] - after.res[GOLD]) / count - each[GOLD],
+        region: before.region,
+        wares: before.wares.stock.map((v, k) =>
+          Math.round(v - after.wares.stock[k])
+        ),
+        whole: sum(each),
+      };
+    };
+    // The list does not know where the port is, so the only surcharge is the
+    // one of the region: a rifle pays it, and a lance or a horse do not.
+    const rifles = await spends(1, CAZADOR);
+    const { far, shame } = rifles.region;
+    assert.ok(far > 0.1 && shame === 0.5, JSON.stringify(rifles.region));
+    near(rifles.extra, rifles.whole * (far + shame), 1);
+    const lance = await spends(1, 2);
+    near(lance.extra, lance.whole * shame, 1);
+    // The militia has its clothes and its old rifles.
+    for (const what of [LANCES, MUSKETS]) {
+      const { extra } = await spends(1, what);
+      near(extra, 0, 1);
+    }
+    const gaucho = await spends(2, GAUCHO);
+    assert.ok(gaucho.region.far > 0.9);
+    near(gaucho.extra, 0, 1);
+    // With everything in the store nobody pays more than the list.
+    const plenty = [0, 0, 0, 0, 50, 0, 50];
+    await edit(
+      "DELETE FROM job",
+      stock(1, plenty),
+      stock(2, plenty),
+      stock(3, plenty)
+    );
+    const full = await spends(1, CAZADOR);
+    near(full.extra, 0, 1);
+    assert.deepEqual(full.wares, [0, 0, 0, 0, 2, 0, 2]);
+    const fancy = await spends(3, GRANADERO);
+    near(fancy.extra, 0, 1);
+    assert.equal(fancy.wares[CLOTH], 4);
+    assert.deepEqual((await spends(1, MUSKETS)).wares, noWares());
+  });
+
+  test("The militia wears no cloth, at home or away", async (t) => {
+    const troops = army([10, 4, 0], {
+      [CAZADOR]: 3,
+      [LANCES]: 8,
+      [MUSKETS]: 5,
+    });
+    const [home, other] = lots(SANTA_FE, 2);
+    const { ask, edit } = await open(t, [
+      row(1, 0, home, { troops }),
+      row(2, 0, other),
+    ]);
+    const line = 10 * rule(87, 2) + 7 * rule(87, 3);
+    const [bare] = (await ask(0)).towns;
+    assert.equal(bare.region.naked, 1);
+    near(bare.region.disgrace, line * 0.5, 0.01);
+    const wears = (town) => -town.region.flow[CLOTH] * rule(639, 1);
+    await edit(stock(1, bale(CLOTH, 50)));
+    const [dressed] = (await ask(0)).towns;
+    near(wears(dressed), 17, 0.01);
+    near(dressed.region.disgrace, 0, 0.001);
+    // Some of each on the way, and it is still the same people.
+    const state = await ask(0, {
+      hero: false,
+      kind: "refuerzo",
+      op: "marchar",
+      town: 1,
+      troops: [6, 6, 0],
+      unidades: [4, 3, 0, 0, 0, 0, 0, 2, 0, 0, 0],
+      x: other[0],
+      y: other[1],
+    });
+    near(wears(at(state, 1)), 17, 0.01);
+    // Only militia at home, and nothing is missing.
+    await edit(
+      "DELETE FROM march",
+      [
+        "UPDATE town SET troops=? WHERE id=1",
+        [JSON.stringify(army([0, 0, 0], { [LANCES]: 8 }))],
+      ],
+      stock(1, noWares())
+    );
+    const [alone] = (await ask(0)).towns;
+    near(alone.region.naked, 0, 0.001);
+    near(alone.region.disgrace, 0, 0.001);
   });
 
   test("A cloth lasts five days on a soldier, and without it they ask for more", async (t) => {
@@ -271,11 +402,10 @@ describe("Arms and clothes", { concurrency: 2 }, () => {
     await ask(0, go(), "alimento");
     const state = await ask(0, go({ tasajo: true }));
     const [march] = state.marches;
-    assert.equal(march.viveres.dried, true);
-    near(
+    assert.ok(march.viveres.dried > 0);
+    assert.equal(
       3000 - at(state, 1).wares.stock[JERKY],
-      Math.ceil(march.viveres.food / 3),
-      2
+      Math.ceil(march.viveres.food / 3)
     );
     // Whatever they did not eat goes back as what it was.
     const home = await ask(0, { march: march.id, op: "volver" });
@@ -294,7 +424,7 @@ describe("How it travels", { concurrency: 2 }, () => {
       row(2, 0, b),
       row(3, 1, c),
     ]);
-    await edit(stock(1, [500, 0, 90, 0, 0, 0, 0]));
+    await edit(stock(1, [500, 0, 90, 0, 0, 0, 0]), still());
     let state = await ask(0, {
       generos: [100, 0, 0, 0, 0, 0, 0],
       goods: [0, 200, 0, 0, 0],
@@ -302,11 +432,11 @@ describe("How it travels", { concurrency: 2 }, () => {
       to: 2,
       town: 1,
     });
-    near(at(state, 1).wares.stock[TOBACCO], 400, 2);
+    assert.equal(at(state, 1).wares.stock[TOBACCO], 400);
     assert.deepEqual(state.marches[0].generos, bale(TOBACCO, 100));
     await edit(arrive());
     state = await ask(0);
-    near(at(state, 2).wares.stock[TOBACCO], 100, 2);
+    assert.equal(at(state, 2).wares.stock[TOBACCO], 100);
 
     // Who needs it may pay up to twice what a vice counts as.
     const offer = {
@@ -324,16 +454,16 @@ describe("How it travels", { concurrency: 2 }, () => {
       "2 a uno, contando cada unidad de tabaco como 5"
     );
     state = await ask(0, offer);
-    near(at(state, 1).wares.stock[TOBACCO], 350, 2);
+    assert.equal(at(state, 1).wares.stock[TOBACCO], 350);
     const seen = await ask(1);
     await ask(1, { offer: seen.offers[0].id, op: "aceptar", town: 3 });
     await edit(arrive());
-    near(at(await ask(1), 3).wares.stock[TOBACCO], 50, 2);
+    assert.equal(at(await ask(1), 3).wares.stock[TOBACCO], 50);
     // Withdrawn, it comes back.
     state = await ask(0, { ...offer, give: FIRST_WARE + YERBA, given: 60 });
-    near(at(state, 1).wares.stock[YERBA], 30, 2);
+    assert.equal(at(state, 1).wares.stock[YERBA], 30);
     state = await ask(0, { offer: state.offers[0].id, op: "retirar" });
-    near(at(state, 1).wares.stock[YERBA], 90, 2);
+    assert.equal(at(state, 1).wares.stock[YERBA], 90);
   });
 
   test("A plunder takes some, and the winner keeps some of the arms", async (t) => {
@@ -350,7 +480,7 @@ describe("How it travels", { concurrency: 2 }, () => {
       ],
       { factions: [2, 3] }
     );
-    await edit(stock(2, [400, 0, 0, 0, 0, 0, 0]));
+    await edit(stock(2, [400, 0, 0, 0, 0, 0, 0]), still());
     await ask(0, {
       hero: false,
       kind: "ataque",
@@ -368,12 +498,51 @@ describe("How it travels", { concurrency: 2 }, () => {
     // A part of those of the dead: the wounded keep theirs.
     assert.ok(fight.arms.seized > 0 && fight.arms.seized <= 3);
     const lost = (await ask(1)).towns[0].wares.stock[TOBACCO];
-    near(lost, 400 - fight.generos[TOBACCO], 3);
+    assert.equal(lost, 400 - fight.generos[TOBACCO]);
     await edit(arrive());
     state = await ask(0);
-    near(at(state, 1).wares.stock[TOBACCO], fight.generos[TOBACCO], 2);
+    assert.equal(at(state, 1).wares.stock[TOBACCO], fight.generos[TOBACCO]);
     assert.equal(at(state, 1).wares.stock[IMPORTS], fight.arms.seized);
   });
+
+  for (const [kind, some] of [
+    [CAZADOR, true],
+    [MUSKETS, false],
+  ]) {
+    test(`The arms of those who fell, with the unit ${kind}`, async (t) => {
+      const [x, y] = lots(SANTA_FE, 1)[0];
+      const { ask, edit } = await open(
+        t,
+        [
+          row(1, 0, [x, y], { troops: [90, 0, 0, 0] }),
+          row(2, 1, [x, y - 8], {
+            levels: [6, 1, 1, 1, 1, 1, 6, 1, 0, 0],
+            troops: army([0, 0, 0], { [kind]: 20 }),
+          }),
+        ],
+        { factions: [2, 3] }
+      );
+      await ask(0, {
+        hero: false,
+        kind: "ataque",
+        op: "marchar",
+        town: 1,
+        troops: [90, 0, 0],
+        x,
+        y: y - 8,
+      });
+      await edit(arrive());
+      const state = await ask(0);
+      const fight = state.reports.find((r) => r.kind === "batalla");
+      assert.ok(fight?.won, JSON.stringify(state.reports));
+      assert.ok(sum(fight.foe.slice(0, 3)) > sum(fight.foeLeft.slice(0, 3)));
+      if (some) {
+        assert.ok(fight.arms.seized > 0 && fight.arms.seized <= 6);
+      } else {
+        assert.equal(fight.arms, undefined);
+      }
+    });
+  }
 
   test("Raiders leave with cattle, and take none of it", async (t) => {
     const [x, y] = lots(SANTA_FE, 1)[0];
@@ -390,7 +559,7 @@ describe("How it travels", { concurrency: 2 }, () => {
     assert.ok(sum(fight.loot) > 0);
     assert.equal(fight.generos, undefined);
     assert.equal(fight.arms, undefined);
-    near(at(state, 1).wares.stock[TOBACCO], 400, 2);
+    assert.equal(at(state, 1).wares.stock[TOBACCO], 400);
   });
 
   test("What is stolen on the road changes hands a single time", async (t) => {
@@ -403,8 +572,8 @@ describe("How it travels", { concurrency: 2 }, () => {
         row(2, 1, [x, y - 4], none),
         row(3, 1, [x, y + 4], none),
       ],
-      // Ten days at that pace.
-      { bindings: { DOMINIOS_PRISA: "200" }, days: 0.05, factions: [2, 3] }
+      // Ten days at that pace, where the cart takes long enough to be caught.
+      { bindings: { DOMINIOS_PRISA: "100" }, days: 0.1, factions: [2, 3] }
     );
     const sent = bale(IMPORTS, 200);
     await edit(stock(2, sent), stock(1, noWares()), stock(3, noWares()));

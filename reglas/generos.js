@@ -92,7 +92,7 @@ export const isFirearm = (rule, kind) => rule(636, kind) > 0;
  * reglas/generos.blood.
  * @param {Rule} rule
  * @param {{ level: number, land: number, clad: number, spare: number, wares: { stock: Wares, shut?: number, dry?: number } }} town
- *   `clad` are its soldiers who are not at home, and `spare` the hours left in
+ *   `clad` are its soldiers who are not at home, less the militia that is, and `spare` the hours left in
  *   which nobody is asked for anything. */
 export function waresSlots(rule, { level, land, clad, spare, wares }) {
   const ware = craftOf(rule, land);
@@ -110,6 +110,8 @@ export function waresSlots(rule, { level, land, clad, spare, wares }) {
 }
 /** Where they begin, and where `live` leaves what it worked out. */
 export const KEPT = 172;
+/** Among them, those who are dressed from there besides the ones at home. */
+export const DRESSED = 184;
 /** @param {number[]} a */
 export const waresFrom = (a) => ({
   /** Gold that the army asks for besides, for want of cloth. */

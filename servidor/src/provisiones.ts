@@ -1,20 +1,21 @@
+import { FIRST_UNIT } from "../../reglas/unidades.js";
 import { kindOf, teams } from "./artilleria";
 import { rule } from "./motor";
+import { count, sum } from "./unidades";
 
 // What an expedition carries to eat. Only those who go far to attack somebody
 // load anything: the others live off their town, as everybody did before. The
 // sums are in reglas/provisiones.blood, which the browser reads too.
 const HOUR = 3_600_000;
-const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
 /** What goes with an army besides what it takes from others. */
 export interface Load {
   /** Riders of an allied nation who go with them. They are not among the
    * troops: see auxiliares.ts. */
   allied?: number;
-  /** What they take to eat is dried meat, counted as the food that it feeds
-   * like. Whatever is left goes back to the store as dried meat. */
-  dried?: boolean;
+  /** Of that food, what is dried meat, counted as the food that it feeds like.
+   * They eat it last, and what is left goes back to the store as it was. */
+  dried?: number;
   fedAt?: number;
   /** Food when they set out, or when they got there once they are in a battle.
    * Without it, their town feeds them wherever they are. */
@@ -28,13 +29,16 @@ export interface Load {
   mules?: number;
 }
 
+/** What is still dried meat of the food that there is. */
+export const salted = ({ dried = 0, food = 0 }: Load) => Math.min(dried, food);
+
 const FOOT = 2;
 const RIDER = 4;
 /** What some horses eat in an hour. */
 const fodder = (horses: number) => horses * (rule(7, RIDER) - rule(7, FOOT));
 /** And its people, those on horseback too. */
 const rations = (troops: number[], guests: number) =>
-  total(troops.map((n, i) => n * rule(7, kindOf(i)))) -
+  sum(troops.slice(0, FIRST_UNIT).map((n, i) => n * rule(7, kindOf(i)))) -
   fodder(troops[RIDER - 2] ?? 0) +
   guests * rule(7, FOOT);
 /** Food that an army goes through in an hour. Whoever else has to be fed on the
@@ -58,7 +62,7 @@ export function outfit(
 ): Load {
   const each = appetite(troops, others);
   const extra = more
-    ? rule(290, appetite([], { guests: rule(294, total(troops)) }), hours / 2)
+    ? rule(290, appetite([], { guests: rule(294, count(troops)) }), hours / 2)
     : 0;
   if (!each || (hours <= rule(292) && !extra)) {
     return { light: true, mules: teams(troops) || undefined };
