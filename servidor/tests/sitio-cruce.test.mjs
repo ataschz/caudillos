@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   besiege,
+  FEED,
   nearest,
   nearly,
   open,
@@ -9,6 +10,7 @@ import {
   RUSH,
   rule,
   sleep,
+  still,
   told,
   town,
 } from "./cerco.mjs";
@@ -75,11 +77,19 @@ test("After the last battle of the season every siege is lifted", async (t) => {
   const { ask, camp, edit, until } = await open(t, {
     rows: [town(1, 0, [500, 40, 0, 0], RICH), town(2, 1, [30, 0, 0, 0], RICH)],
   });
-  // Also those of a city that belongs to nobody.
-  await ask(0, { ...besiege(2, [100, 0, 0]), x: city.x, y: city.y });
-  await until(0, (s) => s.cercos.length, 60);
-  await camp(0, besiege(2, [300, 0, 0]), nearly(2, 45));
+  // Also those of a city that belongs to nobody. Nobody goes hungry in either
+  // of them, nor does the town fall, however long it takes to get here.
+  const stay = { viveres: 48 };
+  await camp(
+    0,
+    { ...besiege(2, [100, 0, 0], stay), x: city.x, y: city.y },
+    "UPDATE town SET herd=json_set(herd,'$.mules',900)"
+  );
+  await ask(0, besiege(2, [300, 0, 0], stay));
+  await until(0, (s) => s.cercos.length === 2, 60);
   await edit(
+    FEED,
+    still(2, 45),
     `UPDATE era SET start=${Math.floor(Date.now() - ((rule(73) + 1) * DAY) / RUSH)}`
   );
   const ended = await until(0, (s) => !s.cercos.length, 20);
