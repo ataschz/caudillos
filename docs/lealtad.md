@@ -4,6 +4,8 @@ Cada pueblo de un caudillo tiene una lealtad de 0 a 100. Si lo cuidás, trabaja 
 
 **Los números son una decisión del juego.** No salen de una fuente histórica.
 
+**Empieza el día de la revisión**, la fecha de `DOMINIOS_REVISION`. Hasta entonces no corre, no se ve y no se guarda nada: los pueblos rinden, reciben gente y se defienden como siempre.
+
 ## Criterio
 
 - Siempre se mueve de a poco, un punto por hora, hacia un valor: 60 más sus causas. Así ninguna cosa suelta cambia un pueblo de golpe.
@@ -35,7 +37,7 @@ Cada pueblo de un caudillo tiene una lealtad de 0 a 100. Si lo cuidás, trabaja 
 | Cada vicio que no falta                                                  | +5, hasta +15. Ver [generos.md](generos.md) |
 | Fue tomado y tiene menos de un soldado cada 6 vecinos                    | −20. Todavía no se puede tomar un pueblo    |
 
-El orden de los pueblos es el de sus expediciones, y si empatan, el más viejo va primero. Las ciudades históricas no tienen lealtad todavía ni cuentan como pueblo de más.
+El orden de los pueblos es el de sus expediciones, y si empatan, el más viejo va primero. Las ciudades históricas no cuentan como pueblo de más. Su lealtad empieza cuando se abren los sitios, en el valor que les toca ese día, y las metrópolis no tienen.
 
 **Un ataque es serio** si trajo por lo menos 10 soldados y por lo menos uno cada 10 vecinos del pueblo. Cuentan los auxiliares y no los cañones ni el caudillo. Así, un amigo de otra facción que manda un lancero por día no le regala nada a nadie. Los malones cuentan siempre. El saqueo resta con cualquier tamaño: si entraron con pocos, es que nadie cuidaba el pueblo.
 
@@ -76,7 +78,7 @@ Una causa nueva no cambia las horas que ya pasaron. Para eso, todo lo que cambia
 
 ## Lo que ya estaba en marcha
 
-Cuando se publica, el servidor cierra la cuenta de cada pueblo con las reglas de antes y lo hace arrancar directamente en el valor que le toca, sin subir ni bajar de a poco. La desatención empieza a contarse en ese momento, así que nadie arranca castigado por haber faltado. Las obras, los entrenamientos, los viajes, los tratos y las batallas siguen igual y terminan a la misma hora.
+El día de la revisión, el servidor cierra la cuenta de cada pueblo con las reglas de antes, hasta ese momento exacto, y lo hace arrancar directamente en el valor que le toca, sin subir ni bajar de a poco. Da igual cuándo se publicó el código o cuándo entre alguien a mirar. La desatención empieza a contarse ahí, así que nadie arranca castigado por haber faltado. Tampoco cuentan una leva, un saqueo ni una defensa de antes de ese día. Una sequía que siga ese día sí resta, mientras dure. Las obras, los entrenamientos, los viajes, los tratos y las batallas siguen igual y terminan a la misma hora.
 
 Un pueblo recién fundado también arranca en el valor que le toca.
 

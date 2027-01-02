@@ -217,10 +217,14 @@ test("Sin fecha, lo nuevo no está: ni lo lee ni lo cuenta como cierto", async (
   assert.match(said, /misma facción no se pueden atacar/);
   assert.doesNotMatch(said, /ya rigen|<pagina id="metropolis"/);
   // What does not wait for anything is as always.
-  for (const asked of ["¿cómo fundo un pueblo?", "¿qué es la lealtad?"])
-    assert.deepEqual(ids(await look(asked)).slice(0, 1), [
-      asked.includes("fundo") ? "fundar" : "lealtad",
-    ]);
+  assert.equal(ids(await look("¿cómo fundo un pueblo?"))[0], "fundar");
+  // Droughts exist today, but not the ones that are announced.
+  const loyal = await look("¿qué es la lealtad?");
+  assert.ok(!ids(loyal).includes("lealtad"));
+  assert.match(
+    sheets(loyal),
+    /no está en el juego[^.]*La lealtad[^.]*Las sequías que se anuncian/,
+  );
 });
 
 test("Cuando rigen, lee lo nuevo, y las peleas esperan sus 72 horas", async () => {

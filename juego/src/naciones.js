@@ -215,8 +215,10 @@ export const They = (n) => they(n).replace(/^l/, "L");
 export const verb = (n, many, one) => (Number(n) === 2 ? one : many);
 
 /** What a raid is, when one comes and what can be done about it. */
-export function raids({ draft, fmt, pace, rule }, n) {
-  const long = (which) => fmt(rule(40, which) / pace()),
+export function raids({ draft, fmt, pace, rule, state }, n) {
+  // Since the revision droughts come on their own, and the rest more apart.
+  const hours = (which) => rule(40, which, state?.revision ? 1 : 0),
+    long = (which) => fmt(hours(which) / pace()),
     temper = rule(94, n, 0),
     camps = `${fmt(rule(107, 0))} leguas`;
   const said = {
@@ -230,7 +232,7 @@ export function raids({ draft, fmt, pace, rule }, n) {
     ${points([
       [
         "Cuándo vienen",
-        `Cada ${long(3)} a ${fmt((rule(40, 3) + rule(40, 4)) / pace())} horas pasa algo en uno de tus pueblos, y a veces es un malón. Avisa al menos ${long(0)} horas antes, o ${fmt((rule(40, 0) + rule(150, 2)) / pace())} si ahí hay una capilla. Mientras dura tu protección no vienen.`,
+        `Cada ${long(3)} a ${fmt((hours(3) + hours(4)) / pace())} horas pasa algo en uno de tus pueblos, y a veces es un malón. Avisa al menos ${long(0)} horas antes, o ${fmt((hours(0) + rule(150, 2)) / pace())} si ahí hay una capilla. Mientras dura tu protección no vienen.`,
       ],
       [
         "Evitarlo",

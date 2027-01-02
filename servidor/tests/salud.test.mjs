@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules } from "./past.mjs";
+import { past, rules, zeal } from "./past.mjs";
 
 // Those who fall and do not die, on the compiled worker: who is saved, where
 // they lie, what they eat and what they go back to.
@@ -165,8 +165,7 @@ async function fed(t) {
   const eaten = 6 * rule(7, 2) + 4 * rule(88);
   assert.ok(Math.abs(well.rates[0] - sick.rates[0] - eaten) < 0.1);
   // Compare taxes and wages independently of the declining yield.
-  const balance = ({ gives, loyalty, rates }) =>
-    rates[2] - gives[2] * rule(501, loyalty.value);
+  const balance = (town) => town.rates[2] - town.gives[2] * zeal(rule, town);
   assert.ok(Math.abs(balance(sick) - balance(well)) < 1e-6);
   assert.deepEqual(sick.troops, well.troops);
   // Only the ten who are well can go.

@@ -141,3 +141,15 @@ test("Una visita junta las obras iguales y dice sus niveles", () => {
     assert.ok(!/undefined/.test(on.headline(r) + on.detail(r)));
   }
 });
+
+test("La lealtad se nombra recién desde la revisión", () => {
+  const visit = { at: NOW, kind: "visitante", place: "Los Talas", user: "Ana" };
+  const told = (state) => board(state).detail(visit);
+  assert.match(told(), /Vio tus edificios y sus niveles\./);
+  assert.match(
+    told({ revision: { desde: NOW - 1 } }),
+    /Vio tus edificios, sus niveles y la lealtad\./,
+  );
+  // Whoever came before did not see it.
+  assert.doesNotMatch(told({ revision: { desde: NOW + 1 } }), /lealtad/);
+});
