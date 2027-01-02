@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules, ways } from "./past.mjs";
+import { past, revised, rules, ways } from "./past.mjs";
 
 const NEW = "virreinato-2";
 const HASTE = 700;
@@ -48,13 +48,13 @@ const town = (id, owner, [x, y], more = {}) => [
     ...more,
   },
 ];
-async function open(t, rows) {
+async function open(t, rows, since = revised(0.0003)) {
   const { alive, write } = await past(t, {
     factions: [2],
     rows,
     world: NEW,
   });
-  let world = await alive({ DOMINIOS_PRISA: String(HASTE) });
+  let world = await alive({ ...since, DOMINIOS_PRISA: String(HASTE) });
   const ask = async (order, refused) => {
     const { data, status } = await world.play(0, order);
     if (refused) {
@@ -78,7 +78,7 @@ async function open(t, rows) {
   const reopen = async (haste, queries) => {
     await world.close();
     await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
-    world = await alive({ DOMINIOS_PRISA: String(haste) });
+    world = await alive({ ...since, DOMINIOS_PRISA: String(haste) });
   };
   const edit = (...queries) => reopen(HASTE, queries);
   /** From here on time goes by as in the real world. */
@@ -200,7 +200,7 @@ test("A chasqui can tell those on the way to take another one", async (t) => {
   const many = new Array(rule(606) + 1).fill(far);
   await ask({ ...order, ruta: { por: many } }, "como mucho");
   // Somewhere ahead of them, and not behind.
-  const middle = way(west, far).cells[24];
+  const middle = way(west, far, [], 1).cells[24];
   const spot = landmark(middle, far);
   state = await ask({ ...order, ruta: { por: [spot] } });
   assert.ok(state.marches.find((m) => m.id === army.id).word.way);
@@ -266,7 +266,7 @@ function country() {
       if (
         rule(24, ...from) &&
         rule(24, ...to) &&
-        way(from, to).cells.every((c) => !rule(58, ...c))
+        way(from, to, [], 1).cells.every((c) => !rule(58, ...c))
       ) {
         return [from, to];
       }
