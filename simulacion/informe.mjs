@@ -213,6 +213,43 @@ if (loyal.some((l) => l.length)) {
       ]),
     ),
   );
+  const share = (v, k) => `${show((100 * v[k]) / (v.pueblos || 1))} %`;
+  for (const { name, seeds } of runs) {
+    const weeks = seeds[0].dias.filter((d) => d.lealtad?.ahora);
+    if (!weeks.length) continue;
+    section(
+      many ? `La lealtad con el tiempo: ${name}` : "La lealtad con el tiempo",
+      "De los que siguen jugando. Cada día, como está en ese momento y no la última vez que alguien miró.",
+      table(
+        [
+          "Día de la simulación",
+          "Pueblos",
+          "Promedio",
+          "Bajo 60",
+          "Bajo 30",
+          "Rinden",
+          "Primer pueblo: bajo 60 · 30",
+          "Pueblos de más: bajo 60 · 30",
+          "Entran menos de una vez por día",
+          "De ellos, con algún pueblo bajo 30",
+          "Del resto, con algún pueblo bajo 30",
+        ],
+        weeks.map(({ dia, lealtad: { ahora: a } }) => [
+          dia,
+          show(a.juegan.pueblos),
+          show(a.juegan.promedio),
+          share(a.juegan, "bajo60"),
+          share(a.juegan, "bajo30"),
+          `${show(100 * (a.juegan.rinde - 1))} %`,
+          `${share(a.primeros, "bajo60")} · ${share(a.primeros, "bajo30")}`,
+          `${share(a.deMas, "bajo60")} · ${share(a.deMas, "bajo30")}`,
+          show(a.menosDeUnaVez.caudillos),
+          show(a.menosDeUnaVez.conAlgunoBajo30),
+          show(a.unaVezOMas.conAlgunoBajo30),
+        ]),
+      ),
+    );
+  }
 } else section("Lealtad", "Este servidor todavía no la tiene.");
 
 const goods = [
