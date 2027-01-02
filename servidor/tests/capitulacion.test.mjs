@@ -2,16 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   besiege,
-  HOUR,
+  LONG_AGO,
   march,
   open,
   RICH,
   reply,
+  still,
   told,
   town,
 } from "./cerco.mjs";
+import { landed } from "./past.mjs";
 
 // What both sides of a siege can talk. See servidor/src/parlamento.ts.
+
+const DAY = 86_400_000;
 
 /** The same, without filling its barns with wood. */
 const LUMBER = { levels: RICH.levels.with(2, 2) };
@@ -25,13 +29,16 @@ const offer = (camp, parte, dias, pago) => ({
 });
 
 test("A besieged caudillo and whoever is outside come to terms", async (t) => {
-  const { ask, camp, until } = await open(t, {
+  const { ask, camp, edit, jump, until } = await open(t, {
     rows: [
       town(1, 0, [200, 20, 0, 0], LUMBER),
       town(2, 1, [30, 0, 0, 0], RICH),
     ],
+    since: LONG_AGO,
   });
   const siege = await camp(0, besiege(2, [150, 0, 0]));
+  // They talk with an hour that takes an hour, so no offer ends meanwhile.
+  await jump(0, still(2, 60));
   const [{ id }] = siege.camps;
   // Whoever besieges may speak first.
   await ask(0, offer(id, 0.6, 5), "hasta la mitad");
@@ -60,7 +67,7 @@ test("A besieged caudillo and whoever is outside come to terms", async (t) => {
   theirs = await ask(1);
   assert.deepEqual(theirs.cercos, []);
   const deal = told(theirs, "acuerdo");
-  assert.ok(Math.abs(deal.until - closed - 7 * 24 * HOUR) < 5 * HOUR);
+  assert.ok(Math.abs(deal.until - closed - 7 * DAY) < DAY / 5);
   assert.deepEqual(
     theirs.acuerdos.map((a) => [a.user, a.tributo.parte, a.tributo.pago]),
     [["Persona0", 0.2, true]]
@@ -68,6 +75,7 @@ test("A besieged caudillo and whoever is outside come to terms", async (t) => {
   // Nobody attacks the other as long as it lasts, and nobody besieges.
   await ask(0, march(2, [0, 20, 0]), "Tenés un acuerdo");
   await ask(0, besiege(2, [0, 20, 0]), "al menos 30");
+  await edit(landed());
   const home = await until(0, (s) => !s.marches.length, 30);
   const after = home.towns[0].res[1];
   assert.ok(after >= before + 300, `the payment got home: ${before} ${after}`);
@@ -75,17 +83,20 @@ test("A besieged caudillo and whoever is outside come to terms", async (t) => {
 });
 
 test("Words do not look after a town, and what is spent in it does", async (t) => {
-  const { ask, camp, peek } = await open(t, {
+  const { ask, camp, jump, peek } = await open(t, {
     rows: [
       town(1, 0, [200, 20, 0, 0], LUMBER),
       town(2, 1, [30, 0, 0, 0], RICH),
     ],
+    since: LONG_AGO,
   });
   const tended = async () => {
     const { tables } = (await peek("respaldo")).data;
     return JSON.parse(tables.town.find((x) => x.id === 2).mood).tended;
   };
   const siege = await camp(0, besiege(2, [150, 0, 0]));
+  // They talk with an hour that takes an hour, so no offer ends meanwhile.
+  await jump(0, still(2, 60));
   const [{ id }] = siege.camps;
   const before = await tended();
   await ask(1, { op: "cerco", que: "consigna", sally: true, town: 2 });

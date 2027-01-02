@@ -4,6 +4,7 @@ import {
   besiege,
   FEED,
   HOUR,
+  LONG_AGO,
   nearest,
   nearly,
   open,
@@ -14,6 +15,7 @@ import {
   told,
   town,
 } from "./cerco.mjs";
+import { landed } from "./past.mjs";
 
 // The old cities are taken with a siege too, and not in an afternoon. And what
 // goes around a siege: friends, chasquis, food and carts.
@@ -97,13 +99,14 @@ test("Lancers go on horseback: as many as it takes do not close a city", async (
 });
 
 test("Friends know of a siege, and whoever is inside can ask for help", async (t) => {
-  const { ask, camp, edit, until } = await open(t, {
+  const { ask, camp, edit, jump, until } = await open(t, {
     rows: [
       town(1, 0, [200, 20, 0, 0], RICH),
       town(2, 1, [30, 0, 0, 0], RICH),
       town(3, 1, [30, 0, 0, 0], RICH),
       town(4, 2, [300, 300, 0, 0], RICH),
     ],
+    since: LONG_AGO,
   });
   const siege = await camp(
     0,
@@ -141,19 +144,22 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
   }
   const friend = await until(2, (s) => told(s, "auxilio"), 30);
   assert.equal(told(friend, "auxilio").parte.afuera, 170);
+  // From now on an hour takes an hour, so nobody eats while this looks.
+  await jump(0, still(2, 50));
   const larder = async () => (await ask(0)).cercos[0].camps[0].viveres.food;
   const before = await larder();
   await ask(0, { camp: id, food: 500, op: "cerco", que: "vianda", town: 1 });
+  await edit(landed());
   await until(0, (s) => told(s, "vianda"), 20);
   // What they ate in the meantime is next to nothing.
   const grew = (await larder()) - before;
   assert.ok(grew > 0 && grew <= 500, String(grew));
   // And leaving gives the town its roads back.
-  await edit(nearly(2, 50));
   await ask(0, { camp: id, op: "cerco", que: "levantar" });
   const free = await ask(1);
   assert.deepEqual(free.cercos, []);
   assert.ok(told(free, "levantado"));
+  await edit(landed());
   const home = await until(0, (s) => !s.marches.length, 30);
   assert.equal(home.towns[0].troops[0], 200);
 });
