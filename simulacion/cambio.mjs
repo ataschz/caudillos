@@ -225,8 +225,6 @@ await visitAll("apenas abre");
 // A bit of everything, from those who have the most in the copy, each against
 // the closest one of another faction. Both codes have to be asked the same: who
 // has the most after it opens is not the same in both.
-const tried = {},
-  whys = {};
 const parsed = (v) => (typeof v === "string" ? JSON.parse(v) : v);
 const sides = new Map(
   copy.tables.player.map((p) => [p.id, parsed(p.leader).faction]),
@@ -240,30 +238,63 @@ const mask = unnamed([
   ...copy.tables.player.map((p) => p.user),
   ...copy.tables.town.map((t) => t.name),
 ]);
-for (const t of rich) {
-  const go = seats.find((s) => s.id === t.owner)?.go;
-  const away = (o) => Math.hypot(o.x - t.x, o.y - t.y);
-  const [foe] = settled
-    .filter((o) => sides.get(o.owner) !== sides.get(t.owner))
-    .sort((a, b) => away(a) - away(b) || a.id - b.id);
-  for (const [op, rest] of [
-    ["construir", { what: 5 }],
-    ["entrenar", { what: 2, count: 1 }],
-    ["ofrecer", { give: 1, given: 20, ask: 0, asked: 20, to: 0 }],
-    ["cambiar", { give: 1, take: 0, amount: 20 }],
-    ["chasqui", { x: foe.x, y: foe.y }],
-    [
-      "marchar",
-      { kind: "ataque", troops: [1, 0, 0], x: foe.x, y: foe.y, hero: false },
-    ],
-  ]) {
-    const { data, status } = await go(op, { town: t.id, ...rest });
-    (tried[op] ??= [0, 0])[status === 200 ? 0 : 1]++;
-    if (status === 200) continue;
-    const why = mask(`${op}: ${plain(data.error)}`);
-    whys[why] = (whys[why] ?? 0) + 1;
+/** With `late` sieges are open too, and whoever has the men tries one. The code
+ * of before would take it for a raid, so only the new one is asked. */
+async function everyday(late = false) {
+  const tried = {},
+    whys = {};
+  const men = new Map(
+    w
+      .all("SELECT id, troops FROM town")
+      .map((t) => [t.id, JSON.parse(t.troops).slice(0, 3)]),
+  );
+  for (const t of rich) {
+    const go = seats.find((s) => s.id === t.owner)?.go;
+    const away = (o) => Math.hypot(o.x - t.x, o.y - t.y);
+    const [foe] = settled
+      .filter((o) => sides.get(o.owner) !== sides.get(t.owner))
+      .sort((a, b) => away(a) - away(b) || a.id - b.id);
+    for (const [op, rest] of [
+      ["construir", { what: 5 }],
+      ["entrenar", { what: 2, count: 1 }],
+      ["ofrecer", { give: 1, given: 20, ask: 0, asked: 20, to: 0 }],
+      ["cambiar", { give: 1, take: 0, amount: 20 }],
+      ["chasqui", { x: foe.x, y: foe.y }],
+      [
+        "marchar",
+        { kind: "ataque", troops: [1, 0, 0], x: foe.x, y: foe.y, hero: false },
+      ],
+      ...(late && !alone
+        ? [
+            [
+              "sitiar",
+              {
+                hero: false,
+                kind: "ataque",
+                play: false,
+                sitio: { hace: "sitiar" },
+                troops: men.get(t.id) ?? [0, 0, 0],
+                viveres: 2,
+                x: foe.x,
+                y: foe.y,
+              },
+            ],
+          ]
+        : []),
+    ]) {
+      const { data, status } = await go(op === "sitiar" ? "marchar" : op, {
+        town: t.id,
+        ...rest,
+      });
+      (tried[op] ??= [0, 0])[status === 200 ? 0 : 1]++;
+      if (status === 200) continue;
+      const why = mask(`${op}: ${plain(data.error)}`);
+      whys[why] = (whys[why] ?? 0) + 1;
+    }
   }
+  return { tried, whys };
 }
+const rounds = [await everyday()];
 
 /** Without a date everything new is tried by somebody who could do it. */
 async function leaks() {
@@ -358,32 +389,44 @@ check(
   !worse.length,
   worse.map((k) => `${k}: ${hung[k] ?? 0} → ${now[k]}`).join("; "),
 );
+const end = account(w.all);
+rounds.push(await everyday(true));
 check(
   "El servidor no tuvo errores",
   w.faults.total === 0,
   [...w.faults.seen].map(([k, n]) => `${k} ×${n}`).join("; "),
 );
-const end = account(w.all);
 if (dateless && !alone) await leaks();
 w.close();
 for (const more of ["", "-journal"]) rmSync(file + more, { force: true });
 
-if (alone) process.stdout.write(JSON.stringify({ checks, end, tried, whys }));
+if (alone) process.stdout.write(JSON.stringify({ checks, end, rounds }));
 else {
   const old = await other;
-  const broken = Object.keys(tried).filter(
-    (op) => old.tried[op][0] && !tried[op][0],
-  );
-  check(
-    "Las órdenes de siempre andan",
-    !broken.length,
-    Object.entries(tried)
-      .map(
-        ([op, [good]]) =>
-          `${op} ${good} de ${rich.length} (antes ${old.tried[op][0]})`,
-      )
-      .join("; "),
-  );
+  const whens = ["apenas abre", `${hours} horas después`];
+  for (const [n, { tried }] of rounds.entries()) {
+    const was = old.rounds[n].tried;
+    check(
+      `Las órdenes de siempre andan ${whens[n]}`,
+      !Object.keys(tried).some((op) => was[op]?.[0] && !tried[op][0]),
+      Object.entries(tried)
+        .map(
+          ([op, [good]]) =>
+            `${op} ${good} de ${rich.length} (antes ${was[op]?.[0] ?? "no había"})`,
+        )
+        .join("; "),
+    );
+  }
+  const refusals = rounds.map(({ whys }, n) => {
+    const was = old.rounds[n].whys;
+    const all = [...new Set([...Object.keys(whys), ...Object.keys(was)])];
+    const rows = all
+      .sort()
+      .map((why) => `| ${why} | ${was[why] ?? 0} | ${whys[why] ?? 0} |`);
+    return `### ${whens[n][0].toUpperCase()}${whens[n].slice(1)}\n
+| Qué contesta el servidor | Con lo de antes | Con la revisión |\n| --- | ---: | ---: |
+${rows.join("\n")}\n`;
+  });
   const mark = (c) => `| ${c.good ? "✅" : "❌"} | ${c.what} | ${c.more} |`;
   const show = (n) => n.toLocaleString("es-AR");
   console.log(`# Ensayo del día del cambio\n
@@ -400,11 +443,7 @@ ${Object.keys(start)
 ## Lo que no se pudo hacer
 
 Las mismas órdenes, de los mismos pueblos, con los dos códigos.\n
-| Qué contesta el servidor | Con lo de antes | Con la revisión |\n| --- | ---: | ---: |
-${[...new Set([...Object.keys(whys), ...Object.keys(old.whys)])]
-  .sort()
-  .map((why) => `| ${why} | ${old.whys[why] ?? 0} | ${whys[why] ?? 0} |`)
-  .join("\n")}\n
+${refusals.join("\n")}
 ${
   old.checks.every((c) => c.good)
     ? "Con el código de antes, las mismas pruebas pasan."
