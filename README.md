@@ -474,6 +474,10 @@ gh workflow run caudillos.yml -R ataschz/me
 
 **Para poner un aviso en la tarjeta de abajo a la derecha:** agregá una entrada al principio de `NOTICES` en [juego/src/tarjeta.js](juego/src/tarjeta.js), con un `id` que no se haya usado, un título, un texto corto y, si hace falta, una acción: `href` abre un enlace en otra pestaña y `open: "novedades"` abre las Novedades. Cada uno lo ve hasta que lo cierra, y uno nuevo aparece aunque antes se hayan cerrado otros.
 
+### El mundo de prueba
+
+Un país aparte, con reloj propio y caudillos simulados, para medir un cambio antes de publicarlo: [docs/mundo-de-prueba.md](docs/mundo-de-prueba.md).
+
 ### La portada
 
 Quien entra a caudillos.xyz sin una sesión abierta ve la portada, que cuenta de qué se trata. Con la sesión abierta ve el juego. Está en [juego/portada](juego/portada): HTML y CSS, sin el motor ni los dibujos del juego, y se lee también sin JavaScript.

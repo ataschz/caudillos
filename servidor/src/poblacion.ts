@@ -54,6 +54,8 @@ export interface Household extends Dependents, Land {
    * then it needs no firewood. See lena.blood. */
   fire: [dawn: number, spared: number];
   folk: Folk;
+  /** Its great works: see mayores.ts. */
+  grand?: Record<string, number>;
   /** Lancers, riflemen and riders at home. */
   guard: Three;
   /** Hired hands wanted for each of the goods. */
@@ -168,6 +170,7 @@ export function formerly(
 /** Lets the time go by in a settlement. */
 export function dwell(h: Household) {
   const herd = herdOf({
+    grand: h.grand,
     herd: h.herd,
     land: h.land,
     levels: h.works,

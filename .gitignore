@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-prueba/
 .blood/
 .DS_Store
 juego/art/sound/effects.*

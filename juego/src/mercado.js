@@ -2,11 +2,13 @@
 // what is missing for a deal, in words.
 import { wares } from "./game.js";
 import { BEASTS, drove, HORSE, isBeast } from "./establo.js";
+import { giftOf } from "../../reglas/mayores.js";
 import { helped, isWare, WARE_NAMES, wareIn } from "./generos.js";
 import { CARTS as CARTWRIGHTS, REACH } from "../../reglas/metropolis.js";
 import { STORE, working } from "../../reglas/negocios.js";
 
-const SHOP = 9;
+const SHOP = 9,
+  SAWMILL = 2;
 
 export const OPENS = 3; // level of the market that starts making deals
 export const KIN = -1; // an offer to nobody by name, only to one's own faction
@@ -18,16 +20,19 @@ const total = (goods) => goods.reduce((a, b) => a + b, 0);
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /** How far a market can deal. Friends are reached from twice as far, and with
  * animals everybody is much closer: they walk. */
-export const reach = (
-  rule,
-  { levels, region, shops = [] },
-  friend,
-  herd = false,
-) =>
-  rule(49, levels[SHOP], friend ? 1 : 0) *
+export const reach = (rule, town, friend, herd = false) =>
+  rule(49, town.levels[SHOP], friend ? 1 : 0) *
     (herd ? rule(332) : 1) *
-    (1 + helped({ region }, REACH)) +
-  working({ levels, shops }, STORE);
+    (1 + helped(town, REACH)) +
+  working({ shops: [], ...town }, STORE) +
+  giftOf(rule, town, SHOP, 1);
+/** What all the carts of a market take, with the great works of the town and
+ * what a great city close by adds. */
+export const fleetOf = (rule, town, level = town.levels[SHOP]) =>
+  Math.floor(
+    (rule(21, level) + giftOf(rule, town, SHOP, 2)) *
+      (1 + helped(town, CARTWRIGHTS) + giftOf(rule, town, SAWMILL, 1)),
+  );
 /** People a town can offer a deal to, the closest first. */
 export function partners(rule, from, towns, faction, herd = false) {
   return towns
@@ -43,12 +48,8 @@ export function circles(near, faction, chosen, most = 60) {
     some.filter((t) => t.faction !== faction),
   ];
 }
-/** What all the carts of a market take. A great city close by makes them bigger. */
-export const fleetOf = (rule, town, level) =>
-  Math.floor(rule(21, level) * (1 + helped(town, CARTWRIGHTS)));
 /** Room left in the carts, also before the server says it. */
-export const room = (rule, town, shop) =>
-  town.carts ?? fleetOf(rule, town, town.levels[shop]);
+export const room = (rule, town) => town.carts ?? fleetOf(rule, town);
 
 /** Why a load does not fit, and what to do about it. The carts are those of the
  * market: some may be away or keep what is on offer. `fleet` is what all of

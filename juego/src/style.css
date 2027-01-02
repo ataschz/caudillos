@@ -6572,6 +6572,45 @@ details.pass summary {
 #board .trespass {
   color: var(--aviso);
 }
+
+/* Levels 11 to 15: what each one gives and asks for */
+.grand {
+  padding: 10px 0 14px;
+  border-top: 1px solid var(--linea);
+}
+.grand h3 {
+  margin-top: 0;
+}
+.gift span,
+.grand .line span {
+  flex-shrink: 1;
+  max-width: none;
+}
+.gift b {
+  white-space: nowrap;
+}
+.grand .lack b {
+  color: var(--falta);
+}
+.ladder {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 0 8px;
+  list-style: none;
+  font-size: 14px;
+}
+.ladder b {
+  display: block;
+  font-size: 13px;
+}
+.ladder small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--apagado);
+}
+
 .gives {
   display: grid;
   gap: 4px;

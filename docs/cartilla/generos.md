@@ -3,7 +3,7 @@ titulo: Los géneros de cada región
 grupo: comercio
 orden: 15
 resumen: Lo que se hace en cada tierra, para qué sirve y cómo se consigue lo de las demás.
-buscar: tabaco, aguardiente, yerba, coca, tejidos, tasajo, efectos de ultramar, oficio, tabacal, telar, bodega, yerbal, cocal, vicios, ropa, fusiles, puerto, recargo
+buscar: tabaco, aguardiente, yerba, coca, tejidos, tasajo, efectos de ultramar, oficio, tabacal, telar, bodega, yerbal, cocal, vicios, ropa, fusiles, puerto, recargo, región, provincia, qué da cada región, qué se hace en cada provincia, litoral, cuyo, alto perú, paraguay, ponchos, charque, vestir a la tropa, fusileros más caros, cañones más caros
 ---
 
 ## Qué es
