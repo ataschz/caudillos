@@ -1,6 +1,5 @@
 // What changed in the game, told inside the game, with a short clip of it.
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide";
-import { addressOf } from "./cartilla.js";
 
 const AT = "caudillos/novedades/",
   GUIDE = "https://github.com/ataschz/caudillos/blob/main/CONTRIBUTING.md";
@@ -2338,13 +2337,17 @@ export function dateOf(id) {
   return `${day} de ${MONTHS[month - 1]}`;
 }
 
+/** With more things to tell than these, a phone has no room for a dot each. */
+const DOTS = 8;
 /** The dialog. `modal` paints the frame of every dialog of the game, `leave`
- * closes this one and `calm` tells whether clips must wait to be asked for. */
+ * closes this one, `calm` tells whether clips must wait to be asked for and
+ * `addressOf` where a page of the Cartilla is. */
 export function newsroom({
   modal,
   icon,
   leave,
   calm,
+  addressOf,
   updates = UPDATES,
   store = () => localStorage,
 }) {
@@ -2440,6 +2443,8 @@ export function newsroom({
       if (n === item) dot.setAttribute("aria-current", "true");
       else dot.removeAttribute("aria-current");
     });
+    const count = box.querySelector(".count");
+    if (count) count.textContent = `${item + 1} de ${items.length}`;
     const back = box.querySelector("#news-back"),
       next = box.querySelector("#news-next");
     if (item === 0 && document.activeElement === back) next.focus();
@@ -2490,12 +2495,16 @@ export function newsroom({
       <div class="told" aria-live="polite"></div>
       <nav aria-label="Novedades de esta actualización">
         <button type="button" id="news-back" aria-label="Anterior">${icon(ChevronLeft, 20)}</button>
-        <div class="dots" ${items.length < 2 ? "hidden" : ""}>${items
-          .map(
-            (it, n) =>
-              `<button type="button" aria-label="${n + 1} de ${items.length}: ${it.title}"></button>`,
-          )
-          .join("")}</div>
+        ${
+          items.length > DOTS
+            ? '<p class="count"></p>'
+            : `<div class="dots" ${items.length < 2 ? "hidden" : ""}>${items
+                .map(
+                  (it, n) =>
+                    `<button type="button" aria-label="${n + 1} de ${items.length}: ${it.title}"></button>`,
+                )
+                .join("")}</div>`
+        }
         <button type="button" id="news-next" class="primary"></button>
       </nav>`
       }

@@ -16,9 +16,7 @@ const at = (path) => new URL(path, import.meta.url);
 const SHEET = at("../dist/hoja.html");
 
 /** The worlds that there are, or that have a date. */
-export function worlds(
-  settings = settingsOf(),
-) {
+export function worlds(settings = settingsOf()) {
   const double = Date.parse(
     /"DOMINIOS_DOBLE":\s*"([^"]*)"/.exec(settings)?.[1] ?? "",
   );

@@ -123,7 +123,12 @@ import {
 } from "./tema.js";
 import { mostSize, rearrange, size } from "./tamano.js";
 import { workshop } from "./taller.js";
-import { handbook, requested, TITLE as CARTILLA } from "./cartilla.js";
+import {
+  addressOf,
+  handbook,
+  requested,
+  TITLE as CARTILLA,
+} from "./cartilla.js";
 import { chronicle } from "./cronica.js";
 import { ending } from "./epoca.js";
 import { inviting } from "./invitaciones.js";
@@ -1940,6 +1945,7 @@ const news = newsroom({
   icon,
   // A match that is over has nothing to go back to but its menu.
   leave: () => (!realm.on && (!game || w[2]) ? menu() : close()),
+  addressOf,
   updates: published(__REVISION__),
   calm: () =>
     saving === 2 ||

@@ -6292,6 +6292,9 @@ details.pass summary {
   display: inline-flex;
   align-items: center;
   min-height: 42px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .news nav {
   display: flex;
@@ -6322,6 +6325,11 @@ details.pass summary {
 .news .dots {
   display: flex;
   min-width: 0;
+}
+#dialog.news .count {
+  margin: 0 0 0 6px;
+  white-space: nowrap;
+  color: var(--apagado);
 }
 .news .dots button {
   width: 28px;
