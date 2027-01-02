@@ -10,12 +10,26 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2027-01-01-4",
+    id: "2027-01-02-2",
     title: "Si quien ataca se va, tu tropa vuelve",
     items: [
       {
         title: "Nadie se pierde en una batalla que se corta",
         text: "Arreglamos una falla que podía dejar a un pueblo, una ciudad o un puesto sin los soldados y cañones que habían salido a defender, y sin ningún parte. Ahora, si quien ataca ya no está, todos vuelven a su puesto y te llega un parte que lo cuenta. Lo avisaron jugadores en el Discord.",
+      },
+    ],
+  },
+  {
+    id: "2027-01-02",
+    title: "Un correo por cuenta",
+    items: [
+      {
+        title: "Agregá el tuyo esta semana",
+        text: "Desde ahora cada cuenta necesita un correo, y cada correo sirve para una sola. Así todos jugamos con la misma cantidad de cuentas. Si todavía no tenés uno, el juego te lo pide al entrar y tenés una semana. Con Google es un toque; si no, te mandamos un código.",
+      },
+      {
+        title: "Si se pasa la semana",
+        text: "La cuenta queda suspendida hasta que agregues el correo. No se borra nada: tu caudillo y tus pueblos siguen ahí. Los correos temporales no sirven. No lo ven los demás jugadores y podés cambiarlo en Mi cuenta.",
       },
     ],
   },

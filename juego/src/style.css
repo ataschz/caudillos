@@ -954,7 +954,7 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
   cursor: progress;
   opacity: 0.8;
 }
-#dialog #google {
+#dialog #google:not(#close) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -970,7 +970,7 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
     Arial,
     sans-serif;
 }
-#dialog #google:hover {
+#dialog #google:not(#close):hover {
   background: #1f1f21;
 }
 .or {
@@ -995,6 +995,15 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
 #recovery-key {
   font: 15px/1.5 monospace;
   overflow-wrap: anywhere;
+}
+.mail {
+  overflow-wrap: anywhere;
+  color: var(--apagado);
+}
+.mail button {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 #player-name {
   overflow-wrap: anywhere;
