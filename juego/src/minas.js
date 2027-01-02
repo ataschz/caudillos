@@ -1,3 +1,5 @@
+import { giftAt } from "../../reglas/mayores.js";
+
 const DAY = 86_400_000;
 const names = { 3: "mina", 4: "cantera" };
 export const mineral = (kind) => kind === 2 || kind === 3;
@@ -19,7 +21,7 @@ export function life(rule, t, n, now, pace = 1, level = t.levels[n] || 1) {
         (paused(t, n) ? -days / rest : days / (seam * rule(398, current))),
     ),
   );
-  const floor = rule(398, level, 1);
+  const floor = rule(398, level, 1) + giftAt(rule, t, n, 1);
   return {
     floor,
     share: 1 - wear * (1 - floor),

@@ -1,0 +1,196 @@
+/// The great works: levels 11 to 15 of every building. They take days and ask
+/// for goods of other regions, so nobody raises them without trading, and nobody
+/// has time for all of them: each town chooses what it is known for. A building
+/// that reached level 10 keeps that level everywhere else, and how many of these
+/// it has, from 0 to 5, goes apart. What each one gives is told in
+/// docs/obras-mayores.md.
+namespace dominios
+
+/// How many there are of each building, and how many a caudillo raises at once,
+/// in all their towns: whoever has a single one is not left behind.
+const GRAND: f64 = 5.0
+const MASTERS: f64 = 1.0
+/// Hours that each one takes.
+const LABOUR: [f64; 5] = [96.0,108.0,120.0,132.0,144.0]
+/// The dearest good of each, as a part of what the best store holds. The others
+/// keep the proportion they always had in that building.
+const FILLED: [f64; 5] = [0.5,0.6,0.7,0.8,0.9]
+/// Goods of other regions. What comes from overseas is counted apart. The others
+/// are so many of any vice, and fewer of what is dearer: cloth and jerky.
+const IMPORTED: f64 = 6.0
+const CRATES: [f64; 5] = [40.0,60.0,80.0,100.0,120.0]
+const BALES: [f64; 5] = [1000.0,1500.0,2000.0,2500.0,3000.0]
+const BOLT: f64 = 0.1
+const RASHER: f64 = 0.4
+fn amount_of(ware: f64, n: u64) -> f64 {
+    if ware == IMPORTED { CRATES[n] } else if ware == 4.0 { BALES[n]*BOLT } else if ware == 5.0 { BALES[n]*RASHER } else { BALES[n] }
+}
+
+/// The buildings that have them: the fifteen first ones and then the establo, the
+/// ditch, the trade of the land, any shop and the chapel.
+const KINDS_GRAND: u64 = 20
+const ROLL: [f64; 20] = [0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,20.0,21.0,22.0,30.0,31.0]
+/// Which two goods each one asks for: 0 tobacco, 1 liquor, 2 yerba, 3 coca, 4
+/// cloth, 5 jerky, 6 imports. Never two of the same region.
+const PAIRS: [f64; 40] = [
+    4.0,1.0, 0.0,1.0, 6.0,0.0, 3.0,1.0, 6.0,2.0,
+    6.0,5.0, 4.0,2.0, 4.0,5.0, 5.0,0.0, 6.0,4.0,
+    2.0,1.0, 5.0,1.0, 6.0,2.0, 6.0,1.0, 6.0,3.0,
+    0.0,4.0, 6.0,5.0, 4.0,0.0, 6.0,1.0, 6.0,0.0
+]
+/// What the trade of the land and the chapel take, in food, wood, gold, stone
+/// and hides: the others are in mundo.blood and negocios.blood.
+const CRAFTSMEN: [f64; 5] = [0.0,150.0,90.0,110.0,0.0]
+const TEMPLE: [f64; 5] = [0.0,100.0,90.0,140.0,0.0]
+
+fn nth_grand(work: f64) -> u64 {
+    for n in 0..KINDS_GRAND { if ROLL[n] == work { return n } }
+    KINDS_GRAND
+}
+fn base_cost(work: f64, r: u64) -> f64 {
+    if work == 20.0 { return BARN[r] }
+    if work == 21.0 { return MOAT[r] }
+    if work == 22.0 { return CRAFTSMEN[r] }
+    if work == 30.0 { return PREMISES[r] }
+    if work == 31.0 { return TEMPLE[r] }
+    COST[work.to_u64()*5+r]
+}
+fn grand_price(work: f64, n: u64, r: u64) -> f64 {
+    let most: f64 = 0.0
+    for i in 0..5u64 { most = std.num.max(most,base_cost(work,i)) }
+    tidy(storage(TOP)*FILLED[n]*base_cost(work,r)/most,50.0)
+}
+/// What n great works of a building give. `k` tells one thing from the other:
+///   0 comandancia: 0 more men in the party of its caudillo
+///   1 chacra: 0 more harvest of that lot, 1 part of a drought that it is spared
+///   2 aserradero: 0 the same, 1 more load in the carts of the town
+///   3 mina and 4 cantera: 0 the same, 1 what an exhausted vein still gives
+///   10 vaquería: 0 the same, 1 more meat for each hide
+///   22 trade of the land: 0 more of it
+///   5 galpón: 0 units of each good that nobody can loot
+///   6 houses: 0 room for more people
+///   7 cuartel: 0 more batches trained at once, 1 time that training is spared
+///   8 mangrullo: 0 cells farther that it sees, 1 levels more to find out spies
+///   9 mercado: 0 places for shops, 1 cells of reach, 2 load of its carts
+///   11 posta: 0 time that carts and chasquis are spared on the road
+///   12 smithy: 0 improvements that may reach a fourth level
+///   13 hospital: 0 levels more to save the fallen
+///   14 artillery: 0 guns, 1 time that guns are spared on the road
+///   20 establo: 0 room for each animal, 1 time that riders are spared
+///   21 ditch: 0 more soldiers that whoever lays a siege needs, as a part
+///   30 shops: 0 more of whatever the trade gives
+///   31 chapel: 0 loyalty of the town
+fn yields_of(work: f64, n: f64, k: f64) -> f64 {
+    if !(n >= 1.0 && n <= GRAND) { return 0.0 }
+    if k == 0.0 {
+        if work == 0.0 { return 4.0*n }
+        if work == 5.0 { return 4000.0+4000.0*n }
+        if work == 6.0 { return 40.0*n }
+        if work == 7.0 { return 1.0 }
+        if work == 8.0 { return 2.0*n }
+        if work == 9.0 { return std.f64.ceil(n/2.0) }
+        if work == 11.0 { return 0.05+0.05*n }
+        if work == 12.0 || work == 13.0 || work == 14.0 { return n }
+        if work == 20.0 { return 30.0*n }
+        if work == 21.0 || work == 30.0 { return 0.1+0.1*n }
+        if work == 31.0 { return 2.0+2.0*n }
+        return if nth_grand(work) < KINDS_GRAND { 0.1*n } else { 0.0 }
+    }
+    if k == 1.0 {
+        if work == 1.0 { return 0.12*n }
+        if work == 2.0 { return 0.08*n }
+        if work == 3.0 || work == 4.0 { return 0.05*n }
+        if work == 7.0 || work == 10.0 || work == 14.0 { return 0.06*n }
+        if work == 8.0 { return n }
+        if work == 9.0 { return 3.0*n }
+        if work == 20.0 { return 0.04+0.04*n }
+    }
+    if k == 2.0 && work == 9.0 { return 600.0*n }
+    0.0
+}
+
+/// 720: what level b (11 to 15) of building a takes of good c, or -1; 721: which
+/// good of the land it asks for, c 0 or 1; 722: how much of it; 723: seconds of
+/// level b; 724: what b great works of building a give, see `yields_of`; 725: 0 how
+/// many there are, 1 how many at once, 2 the comandancia they ask for.
+fn grand(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 724 { return yields_of(a,b,c) }
+    if op == 725 { return if a == 0.0 { GRAND } else if a == 1.0 { MASTERS } else { TOP } }
+    let n = b-TOP
+    if !(n >= 1.0 && n <= GRAND) { return -1.0 }
+    let i = n.to_u64()-1
+    if op == 723 { return 3600.0*LABOUR[i] }
+    let at = nth_grand(a)
+    if at == KINDS_GRAND { return -1.0 }
+    if op == 720 { return grand_price(a,i,c.to_u64()%5) }
+    let ware = PAIRS[at*2+c.to_u64()%2]
+    if op == 721 { return ware }
+    if op == 722 { return amount_of(ware,i) }
+    -1.0
+}
+
+test "Every great work fits in the store, and each one is dearer and longer than the last" {
+    for i in 0..KINDS_GRAND { for l in 11..16u64 {
+        let level = l.to_f64()
+        let all: f64 = 0.0
+        for r in 0..5u64 {
+            let v = grand(720,ROLL[i],level,r.to_f64())
+            assert v >= 0.0 && v <= storage(TOP)
+            if l > 11 { assert v >= grand(720,ROLL[i],level-1.0,r.to_f64()) }
+            all += v
+        }
+        assert all > 0.0
+        assert grand(723,0.0,level,0.0) >= 4.0*86400.0
+        if l > 11 { assert grand(723,0.0,level,0.0) > grand(723,0.0,level-1.0,0.0) }
+    } }
+    assert grand(720,0.0,10.0,0.0) == -1.0 && grand(720,0.0,16.0,0.0) == -1.0
+    assert grand(720,15.0,11.0,0.0) == -1.0
+}
+test "They cost more than any level before them" {
+    for b in 0..15u64 {
+        let before: f64 = 0.0
+        let now: f64 = 0.0
+        for r in 0..5u64 { before += works(b,TOP,r); now += grand(720,b.to_f64(),11.0,r.to_f64()) }
+        assert now > before
+        assert grand(723,0.0,11.0,0.0) > span(b,TOP,TOP,0.0)
+    }
+}
+test "They always ask for two goods of different regions" {
+    for i in 0..KINDS_GRAND {
+        let (a,b) = (PAIRS[i*2],PAIRS[i*2+1])
+        assert a != b && a >= 0.0 && a <= IMPORTED && b >= 0.0 && b <= IMPORTED
+        // Corrientes has both tobacco and the way in of the yerba.
+        assert !(a+b == 2.0 && a*b == 0.0)
+    }
+}
+test "A season has room for two or three buildings, and never for all" {
+    let whole: f64 = 0.0
+    for n in 0..5u64 { whole += LABOUR[n]/24.0 }
+    // Not even somebody who began on the tenth day would finish a fourth.
+    assert (SEASON-10.0)/whole < 4.0
+    // And whoever begins after the fiftieth still finishes one.
+    assert whole <= SEASON-50.0
+}
+test "Each level gives more than the one before, and none of them gives nothing" {
+    for i in 0..KINDS_GRAND {
+        let work = ROLL[i]
+        assert yields_of(work,0.0,0.0) == 0.0 && yields_of(work,1.0,0.0) > 0.0
+        for n in 1..5u64 {
+            let (a,b) = (n.to_f64(),n.to_f64()+1.0)
+            let better = false
+            for k in 0..3u64 {
+                assert yields_of(work,b,k.to_f64()) >= yields_of(work,a,k.to_f64())
+                if yields_of(work,b,k.to_f64()) > yields_of(work,a,k.to_f64()) { better = true }
+            }
+            assert better
+        }
+    }
+    // Time is spared, never given back.
+    for k in 0..3u64 { assert yields_of(7.0,GRAND,1.0) < 0.5 && yields_of(11.0,GRAND,0.0) < 0.5 && yields_of(20.0,GRAND,1.0) < 0.5 }
+    // A drought always takes something, and a vein that is over is not as new.
+    assert yields_of(1.0,GRAND,1.0) < 1.0 && minimum_yield(TOP)+yields_of(3.0,GRAND,1.0) < 1.0
+    // The store nobody can loot is a part of it, and more than what it hides.
+    assert yields_of(5.0,GRAND,0.0) < storage(TOP) && yields_of(5.0,1.0,0.0) > 3.0*hidden(TOP)
+    // Every trade has its place in the end, and not before.
+    assert PITCHES+yields_of(9.0,GRAND,0.0) == TRADES && PITCHES+yields_of(9.0,4.0,0.0) < TRADES
+}

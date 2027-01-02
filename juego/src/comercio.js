@@ -7,7 +7,7 @@ import { safe } from "./game.js";
 import { FAIR } from "./crisis.js";
 import { BEASTS, drove, HORSE, MULE } from "./establo.js";
 import { pick, wording } from "./cambio.js";
-import { crammed } from "./mercado.js";
+import { crammed, fleetOf } from "./mercado.js";
 import { RUNGS, TYPICAL } from "./trato.js";
 
 const SHOP = 9,
@@ -115,7 +115,7 @@ export function commerce(on) {
       return crammed({
         carts: on.carts(t),
         load: amount,
-        fleet: on.rule(21, t.levels[SHOP]),
+        fleet: fleetOf(on.rule, t),
       });
     return "";
   }
@@ -203,7 +203,7 @@ export function commerce(on) {
       ? crammed({
           carts: on.carts(t),
           load: gold,
-          fleet: on.rule(21, t.levels[SHOP]),
+          fleet: fleetOf(on.rule, t),
           need: "el oro son",
         })
       : "";
@@ -292,7 +292,7 @@ export function commerce(on) {
       ? crammed({
           carts: on.carts(t),
           load: least(),
-          fleet: on.rule(21, t.levels[SHOP]),
+          fleet: fleetOf(on.rule, t),
           need: "hacen falta",
           fixed: true,
         })

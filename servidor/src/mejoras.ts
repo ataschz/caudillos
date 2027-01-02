@@ -24,10 +24,12 @@ export const BARE: Kit = [0, 0];
 
 /** What the next level of something costs, takes and asks for, if there is one. */
 export function nextCraft(what: number, level: number) {
-  return level > rule(263)
+  return level > rule(263, 1)
     ? undefined
     : {
         forge: rule(262, what, level),
+        /** Only a great smithy teaches it. */
+        isMasterly: level > rule(263),
         price: [0, 1, 2, 3, 4].map((r) => rule(260, what, level, r)),
         seconds: rule(261, what, level),
       };
@@ -67,7 +69,7 @@ export class Crafts {
   }
 
   raise(town: number, what: number) {
-    const level = Math.min(rule(263), this.of(town)[what] + 1);
+    const level = Math.min(rule(263, 1), this.of(town)[what] + 1);
     this.known.delete(town);
     this.host.write(
       "INSERT INTO mejora (town,what,level) VALUES (?1,?2,?3) ON CONFLICT(town,what) DO UPDATE SET level=?3",

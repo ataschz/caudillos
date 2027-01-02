@@ -10,6 +10,7 @@ import { chill, hearth } from "./lena.js";
 import { manned } from "./minas.js";
 import { claimed } from "./obras.js";
 import { OUTER } from "../../reglas/lugares.js";
+import { finery, giftOf } from "../../reglas/mayores.js";
 import { street } from "../../reglas/negocios.js";
 import { placesOf } from "./tierra.js";
 
@@ -139,7 +140,11 @@ export function ledger(module) {
     a.set(herdSlots(rule, t, recruits[2]), 96);
     a.set(t.fire ?? [0, 0], 120);
     a.set(
-      street({ levels: t.levels, shops: t.shops ?? [] }, t.traffic ?? 0),
+      street(
+        { levels: t.levels, shops: t.shops ?? [] },
+        t.traffic ?? 0,
+        finery((op, x, y, z) => rule(op, x, y, z, 0, 0), t),
+      ),
       128,
     );
     live(page, LIFE);
@@ -218,7 +223,10 @@ export function ledger(module) {
 /** How many people would fit with a work at another level. */
 export function roomAt(rule, t, site, level) {
   const levels = t.levels.with(site, level);
-  return rule(82, levels[HOUSES], levels[HOME], sum(crops(t, levels)));
+  return (
+    rule(82, levels[HOUSES], levels[HOME], sum(crops(t, levels))) +
+    giftOf(rule, t, HOUSES)
+  );
 }
 /** Part of the harvest that reaches the store, with the works as they are or
  * with others: whatever a work gives, the peons who are missing take from it. */

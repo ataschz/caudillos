@@ -2,7 +2,11 @@
 // for the road. The sums are made by reglas/establo.blood together with those of
 // the people. Here is how it is told, and what its caudillo decides: only what
 // the foals are for.
+import { giftOf } from "../../reglas/mayores.js";
 import { STABLE } from "./plano.js";
+
+/** The stable, for the rules of the great works. */
+const GREAT = 20;
 
 export { STABLE };
 /** Kinds, in the order of the rules. */
@@ -49,6 +53,10 @@ const heads = (t) => KINDS.map(({ key }) => herdOf(t)[key]);
 /** What the land keeps on its grass, without counting a drought. */
 export const grass = (rule, land) =>
   total(land.slice(0, LOTS).map((kind) => rule(270, kind, 0, 0, 0, 0)));
+/** Room for each kind of animal, with the great works of the stable. */
+export const stalls = (rule, t) =>
+  rule(271, t.levels[STABLE] ?? 0, 0, 0, 0, 0) +
+  giftOf((op, x, y, z) => rule(op, x, y, z, 0, 0), t, GREAT);
 /** The herd as the rules read it, from slot 96 of a settlement. With so many new
  * `riders`, that many horses less. */
 export const herdSlots = (rule, t, riders = 0) => {
@@ -57,7 +65,7 @@ export const herdSlots = (rule, t, riders = 0) => {
     ...[mares, Math.max(0, horses - riders), mules],
     ...owed.slice(0, 3),
     ...plan,
-    rule(271, t.levels[STABLE] ?? 0, 0, 0, 0, 0),
+    stalls(rule, t),
     grass(rule, t.land),
     owed[3],
     // Those in the middle are for the rules to write.
@@ -86,7 +94,7 @@ export const spareFrom = (plan, kind) =>
 export function breeding(rule, t, sums) {
   const all = heads(t),
     level = t.levels[STABLE] ?? 0,
-    room = rule(271, level);
+    room = stalls(rule, t);
   if (!level) return { why: "Sin un Establo no nacen crías." };
   if (!all[0]) return { why: "Sin yeguas no nacen crías." };
   if (sums.sated < 1)
@@ -113,7 +121,7 @@ export function breeding(rule, t, sums) {
 export function arrivals(rule, t, sums, plan = herdOf(t).plan) {
   if (!breeding(rule, t, sums).hours) return [];
   const all = heads(t),
-    room = rule(271, t.levels[STABLE]),
+    room = stalls(rule, t),
     open = all.map((n, k) => (n < room ? plan[k] : 0));
   const wild =
     all[1] < rule(274) && total(all) < grass(rule, t.land) ? rule(275) : 0;

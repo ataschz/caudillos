@@ -17,14 +17,17 @@ const BEDRID: f64 = 24.0
 const SPARED: f64 = 0.05
 
 fn hospital(level: f64) -> f64 { std.num.max(0.0,std.num.min(TOP,level)) }
+/// The same with its great works, which save more but get nobody up sooner.
+fn ward(level: f64) -> f64 { std.num.max(0.0,std.num.min(TOP+GRAND,level)) }
 /// The part of the fallen that is saved: with a hospital of some level, a chapel
 /// or not, and `where` they fell: 0 defending their town, 1 far away and they
-/// won, 2 far away and they lost, 3 neighbours at their own door.
+/// won, 2 far away and they lost, 3 neighbours at their own door. From level 11
+/// on it has carts of its own, and those who lose far away are not left behind.
 fn saved(level: f64, chapel: f64, where: f64) -> f64 {
     if where == 3.0 { return MOST_SAVED }
-    let v = LUCKY+NURSED*hospital(level)
+    let v = LUCKY+NURSED*ward(level)
     if where == 0.0 && chapel > 0.0 { v += HELP[1] }
-    if where == 2.0 { v *= LEFT_BEHIND }
+    if where == 2.0 && level <= TOP { v *= LEFT_BEHIND }
     std.num.min(MOST_SAVED,v)
 }
 
@@ -40,7 +43,7 @@ fn health(op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
 }
 
 test "Nobody saves more than half, whatever helps" {
-    for l in 0..11u64 { for c in 0..2u64 { for k in 0..4u64 {
+    for l in 0..16u64 { for c in 0..2u64 { for k in 0..4u64 {
         let level = l.to_f64()
         let part = saved(level,c.to_f64(),k.to_f64())
         assert part > 0.0 && part <= MOST_SAVED
@@ -53,9 +56,12 @@ test "Nobody saves more than half, whatever helps" {
     assert saved(5.0,0.0,2.0) < saved(5.0,0.0,1.0)
     // Whatever help there is, war is not free.
     assert saved(TOP,1.0,0.0) <= MOST_SAVED && saved(TOP,0.0,1.0) < 0.4
+    assert saved(TOP+GRAND,1.0,0.0) == MOST_SAVED && saved(TOP+GRAND,0.0,1.0) < MOST_SAVED
+    assert saved(TOP+1.0,0.0,2.0) == saved(TOP+1.0,0.0,1.0)
 }
 test "A better hospital has them on their feet sooner, but never at once" {
     for l in 1..11u64 { assert health(267,l.to_f64(),0.0,0.0,0.0) < health(267,l.to_f64()-1.0,0.0,0.0,0.0) }
     assert health(267,0.0,0.0,0.0,0.0) == 86400.0
     assert health(267,TOP,0.0,0.0,0.0) == 43200.0
+    assert health(267,TOP+GRAND,0.0,0.0,0.0) == 43200.0
 }

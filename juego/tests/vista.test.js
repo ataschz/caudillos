@@ -112,6 +112,6 @@ test("Mirar no toca nada del pueblo de verdad", () => {
     { town: seen, doing } = later(t, { site: 28, level: 1, trade: 2 }, [28, 3]);
   assert.deepEqual(t, copy);
   assert.equal(seen.levels[28], 1);
-  assert.deepEqual(seen.shops, [2, 0, 0, 0]);
+  assert.deepEqual(seen.shops, [2, 0, 0, 0, 0, 0, 0]);
   assert.deepEqual(doing, [3]);
 });

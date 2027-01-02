@@ -81,6 +81,13 @@ export const SITES = [
   // The ditch and the palisade go around it all. One asks about them by the
   // gate of the way to the country.
   [-17.4, -2.1],
+  // The trade of the land, which has no place yet.
+  null,
+  // Three more shops, for a great mercado: on both sides of the comandancia and
+  // past the mercado.
+  spot(-6.5, -0.1),
+  spot(5.4, -0.8),
+  spot(5.4, 11.6),
 ];
 /** Where something of the town goes with the streets as they are now, from
  * where the rules put it, which is where it was with the old turn. A battle

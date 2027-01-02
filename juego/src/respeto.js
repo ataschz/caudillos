@@ -1,6 +1,7 @@
 // The caudillo on the board: the respect they have earned, what it takes to
 // earn more and the people who follow them for it. The numbers are in
 // reglas/respeto.blood.
+import { giftOf } from "../../reglas/mayores.js";
 import { ask } from "./ayuda.js";
 import { NATIONS } from "./naciones.js";
 
@@ -69,7 +70,9 @@ export function respect(on) {
     on.pace() > 1 ? `cada ${fmt(24 / on.pace())} horas` : "por día";
   const worth = (what) => Math.abs(on.rule(233, FEAT[what]));
   const count = () => total(Object.values(mine().men));
-  const most = () => on.rule(232, on.rule(230, mine().value));
+  const most = () =>
+    on.rule(232, on.rule(230, mine().value)) +
+    Math.max(0, ...(on.state.towns ?? []).map((t) => giftOf(on.rule, t, 0)));
   /** Those who are in a town, by kind of soldier. */
   const camped = (t) => (mine().town === t.id ? ranks(mine().men) : [0, 0, 0]);
   const spare = (t) => free(t, mine());

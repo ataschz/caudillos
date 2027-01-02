@@ -1,5 +1,7 @@
 import { workAt } from "../../reglas/lugares.js";
+import { raisedAt } from "../../reglas/mayores.js";
 import { tradeAt } from "../../reglas/negocios.js";
+import { giftOf, WORK } from "./mayores";
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
 
@@ -39,15 +41,25 @@ export interface Picture {
   why?: "cerrado" | "descubierto" | "nadie" | "protegido";
 }
 interface Place {
+  grand?: Record<string, number>;
   land: number[];
   levels: number[];
   shops: number[];
 }
 
 /** Works and shops that are standing, with their levels. */
-const standing = ({ land, levels, shops }: Place) => {
+const standing = (town: Place) => {
+  const { land, levels, shops } = town;
   const built = levels.flatMap((level, n) =>
-    level ? [{ level, trade: tradeAt(shops, n), work: workAt(n, land) }] : []
+    level
+      ? [
+          {
+            level: level + raisedAt(town, n),
+            trade: tradeAt(shops, n),
+            work: workAt(n, land),
+          },
+        ]
+      : []
   );
   return {
     negocios: built
@@ -69,7 +81,8 @@ export function spyOn(
   riders: number,
   luck: number
 ): Picture {
-  if (luck * 100 < rule(440, riders, town.levels[TOWER], guard)) {
+  const tower = town.levels[TOWER] + giftOf(town, WORK.tower, 1);
+  if (luck * 100 < rule(440, riders, tower, guard)) {
     return { why: "descubierto" };
   }
   const { negocios, obras } = standing(town);

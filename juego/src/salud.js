@@ -1,12 +1,17 @@
 // The hospital and the wounded on the board: how many of the fallen are saved,
 // how long they take and who is in bed now. They need no orders. The numbers
 // are in reglas/salud.blood and the reasons in docs/salud.md.
+import { giftOf } from "../../reglas/mayores.js";
 import { HOSPITAL } from "./plano.js";
 
 const HOME = 0,
   AWAY = 1,
-  BEATEN = 2;
+  BEATEN = 2,
+  GREAT = 13; // the hospital, for the rules of great works
 const percent = (n) => `${Math.round(n * 100)} %`;
+/** How good the hospital of a town is, past the level 10 of the others. */
+export const nursed = (rule, t) =>
+  (t.levels[HOSPITAL] ?? 0) + giftOf(rule, t, GREAT);
 /** What a hospital does, in the line that compares its levels. */
 export const cares = (rule, level, pace) =>
   `Se salva el ${percent(rule(266, level, 0, HOME))}, en pie en ${Math.round(rule(267, level) / 3600 / pace)} h`;
@@ -23,7 +28,7 @@ export function ward(on) {
   }
   function panel(t) {
     const { rule } = on,
-      level = t.levels[HOSPITAL],
+      level = nursed(rule, t),
       part = (where, chapel = 0) => percent(rule(266, level, chapel, where)),
       row = (name, more, value) =>
         `<div class="step"><span>${name}<small>${more}</small></span><b>${value}</b></div>`;

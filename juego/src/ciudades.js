@@ -5,7 +5,7 @@ import { ShieldOff, Store, Thermometer, WheatOff } from "lucide";
 import { clamp, safe } from "./game.js";
 import { FAIR, HISTORY, TROUBLES } from "./crisis.js";
 import { pick, unchosen, wording } from "./cambio.js";
-import { amountOf, crammed } from "./mercado.js";
+import { amountOf, crammed, fleetOf } from "./mercado.js";
 
 const ICONS = [null, WheatOff, Thermometer, ShieldOff, Store];
 const TINTS = ["", "#d98a3a", "#9fb08a", "#d8583f", "#e2c15a"];
@@ -156,7 +156,7 @@ export function cities(on) {
       return crammed({
         carts: on.carts(t),
         load: amount,
-        fleet: on.rule(21, t.levels[SHOP]),
+        fleet: fleetOf(on.rule, t),
       });
     return late(e, on.travel([0], ...spot(e.city)));
   }
@@ -187,7 +187,7 @@ export function cities(on) {
       return crammed({
         carts: on.carts(t),
         load: amount,
-        fleet: on.rule(21, t.levels[SHOP]),
+        fleet: fleetOf(on.rule, t),
       });
     return late(e, on.travel([0], ...spot(e.city)));
   }

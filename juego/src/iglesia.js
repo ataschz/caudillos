@@ -2,6 +2,7 @@
 // attack it: it is visited, it gets alms and it may be given a plot for a
 // chapel. The numbers are in reglas/iglesia.blood.
 import { clamp, safe } from "./game.js";
+import { CHAPEL, raisedAt } from "../../reglas/mayores.js";
 import { JESUITS, MISSIONS, phase, STANCES, standing } from "./misiones.js";
 import { NOBODY } from "./pano.js";
 import mision from "../art/pueblos/mision.webp";
@@ -138,7 +139,7 @@ export function church(on) {
     if (up) {
       const cost = on.rule(142, 50, 3) - 50,
         shut = value < on.rule(146, HELPS);
-      return `<div class="pact"><h3>Capilla en ${name}</h3>
+      return `<div class="pact"><h3>${raisedAt(t, CHAPEL) ? "Iglesia" : "Capilla"} en ${name}</h3>
         ${
           up === 1
             ? `<p>La están levantando junto a la plaza. Queda lista en ${clockTag(chapel(t).done)}</p>${gives()}`
@@ -146,9 +147,10 @@ export function church(on) {
               ? "<p>Está en pie, pero la Iglesia está ofendida con vos y no ayuda. Mejorá el trato para que vuelva a servir.</p>"
               : gives()
         }
+        ${up === 1 ? "" : on.great(t, CHAPEL)}
         ${
           on.draft.raze === t.id
-            ? `<div class="recall"><p>Lo que costó no vuelve y el trato baja ${-cost} puntos.</p><button class="go" data-rite="quitar">Sí, sacarla</button><button class="quiet" data-raze="0">Dejarla</button></div>`
+            ? `<div class="recall"><p>Lo que costó no vuelve${raisedAt(t, CHAPEL) ? ", tampoco lo de la iglesia," : ""} y el trato baja ${-cost} puntos.</p><button class="go" data-rite="quitar">Sí, sacarla</button><button class="quiet" data-raze="0">Dejarla</button></div>`
             : `<button class="quiet" data-raze="${t.id}">Sacar la capilla</button>`
         }</div>`;
     }

@@ -1,4 +1,5 @@
 import { workAt } from "../../reglas/lugares.js";
+import { giftAt } from "../../reglas/mayores.js";
 import { rule } from "./motor";
 
 const DAY = 86_400_000;
@@ -15,6 +16,7 @@ export const DUG = "dug TEXT NOT NULL DEFAULT '{}'";
 interface Place {
   at: number;
   dug: Dug;
+  grand?: Record<string, number>;
   land: number[];
   levels: number[];
   x: number;
@@ -52,21 +54,25 @@ export function nextFloor(town: Place, haste: number, legacy: boolean) {
   );
 }
 
+/** What a vein that is over still gives, as a part of a new one. */
+const floorOf = (town: Place, n: number) =>
+  rule(398, town.levels[n], 1) + giftAt(rule, town, n, 1);
+
 /** Current share and loss per world hour, up to the next floor. */
 export function yieldAt(town: Place, n: number) {
   const wear = Math.max(0, town.dug[n]?.[0] ?? 0);
-  const drop = 1 - rule(398, town.levels[n], 1);
+  const drop = 1 - floorOf(town, n);
   return {
     share: 1 - drop * wear,
     slope: wear >= 1 ? 0 : drop / (24 * duration(town, n, false)),
   };
 }
 
-function stageAt(level: number, wear: number) {
+function stageAt(floor: number, wear: number) {
   if (wear >= 1) {
     return 2;
   }
-  return wear * (1 - rule(398, level, 1)) >= 0.5 - 1e-12 ? 1 : 0;
+  return wear * (1 - floor) >= 0.5 - 1e-12 ? 1 : 0;
 }
 
 export function dig(
@@ -85,7 +91,7 @@ export function dig(
     const value = next > 1 - 1e-12 ? 1 : next;
     dug[n] = [
       value,
-      paused ? Math.min(told, stageAt(town.levels[n], value)) : told,
+      paused ? Math.min(told, stageAt(floorOf(town, n), value)) : told,
       paused,
     ];
   }
@@ -107,7 +113,10 @@ export function migrated(town: Place): Dug {
   return Object.fromEntries(
     Object.entries(town.dug).map(([key, [gone]]) => {
       const wear = Math.max(0, gone);
-      return [key, [wear, stageAt(town.levels[Number(key)] || 1, wear)]];
+      return [
+        key,
+        [wear, stageAt(rule(398, town.levels[Number(key)] || 1, 1), wear)],
+      ];
     })
   );
 }
@@ -116,7 +125,7 @@ export function omens(town: Place) {
   return [1, 2].flatMap((stage) => {
     const places = pits(town).filter((n) => {
       const [wear, told] = town.dug[n] ?? [0, 0];
-      return told < stage && stageAt(town.levels[n], wear) >= stage;
+      return told < stage && stageAt(floorOf(town, n), wear) >= stage;
     });
     return places.length
       ? [
@@ -125,7 +134,7 @@ export function omens(town: Place) {
             stage,
             works: places.map((n) => workAt(n, town.land)),
             yields: places.map((n) =>
-              stage === 1 ? 50 : Math.round(100 * rule(398, town.levels[n], 1))
+              stage === 1 ? 50 : Math.round(100 * floorOf(town, n))
             ),
           },
         ]
