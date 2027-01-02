@@ -5,7 +5,7 @@ import { isAllied } from "../src/auxiliares.js";
 import { apart, bearer, gathering } from "../src/sellos.js";
 
 /** A field with soldiers, each [kind, side, x, z, mark]. */
-function field(men, ground = 641) {
+function field(men, ground = 1281) {
   const w = new Float64Array(32 + 24 * men.length);
   w[28] = ground;
   w[31] = -1;

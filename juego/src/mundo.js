@@ -639,7 +639,7 @@ export function realm({
     );
   };
   /** Seconds that somebody takes by a way, and how much of it is mud. */
-  const lasting = ({ hero, kinds, t }, way) => {
+  const walk = ({ hero, kinds, t }, way) => {
     const treads = [...kinds, ...(hero ? [RIDER] : [])].map(treadOf),
       slow = mud(rule, storm(), treads, way);
     return { slow, seconds: way.cost * slowness(kinds, hero, t) * slow };
@@ -676,7 +676,7 @@ export function realm({
         [x, y],
         trip.free ? { who: FEET } : lanes.voyage(trip),
       ),
-      { seconds, slow } = lasting(trip, way);
+      { seconds, slow } = walk(trip, way);
     if (slow > 1) mired.push([span(seconds), slow]);
     heading = { x, y, route: way.route, seconds, slow };
     return seconds;
@@ -1034,7 +1034,7 @@ export function realm({
       ];
     },
     pace,
-    seconds: (who, way) => lasting(who, way).seconds,
+    seconds: (who, way) => walk(who, way).seconds,
     span,
     strangers: () => [],
     toll: fee,
