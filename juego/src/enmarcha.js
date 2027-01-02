@@ -2,6 +2,7 @@
 // the log of what began and ended. It only tells what the server already knows:
 // nothing is ordered from here. See docs/registro.md.
 import { craftName } from "./mejoras.js";
+import { armOf } from "./unidades.js";
 
 /** What a building makes one after the other, so that only the first goes on.
  * Works have their own turns: two at once, and not of the same place. */
@@ -202,7 +203,9 @@ export function agenda(on) {
     return [
       tile(
         { chasqui: "chasqui", lanza: "herreria", pieza: "canon" }[e.type] ??
-          on.faceOf({ troops: [2, 3, 4].map((k) => Number(k === e.what)) }),
+          on.faceOf({
+            troops: [2, 3, 4].map((k) => Number(k === armOf(e.what))),
+          }),
       ),
       e.qty ? plural(e.qty, one, many) : many[0].toUpperCase() + many.slice(1),
     ];

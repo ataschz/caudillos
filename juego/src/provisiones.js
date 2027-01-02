@@ -57,7 +57,7 @@ export function fewer(
       troops,
       hours,
       more,
-      Math.min(mounts, troops[0] + troops[1]),
+      Math.min(mounts, troops[1]),
       allied,
     );
     if (food <= stock.food && mules <= stock.mules) return some;

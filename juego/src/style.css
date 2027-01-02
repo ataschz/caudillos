@@ -3553,13 +3553,34 @@ button.chief:hover {
   padding-top: 14px;
   border-top: 1px solid var(--linea);
 }
-.recruit > .tile {
+.recruit > .tile,
+.recruit .sealed .tile {
   width: 48px;
+}
+/* A unit has the face of its arm, and two letters that say which one it is. */
+.sealed,
+.party .sealed {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+.sealed i {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  min-width: 16px;
+  padding: 2px 3px;
+  background: #f4ead2;
+  color: #1c140c;
+  border: 1px solid #1c140c;
+  border-radius: 3px;
+  font: 700 10px/1 var(--texto, sans-serif);
+  text-align: center;
 }
 .recruit h3 {
   margin: 0 !important;
 }
-.recruit > :not(.tile, .tile + div) {
+.recruit > :not(.tile, .tile + div, .sealed, .sealed + div) {
   grid-column: 1/-1;
 }
 .recruit .versus,

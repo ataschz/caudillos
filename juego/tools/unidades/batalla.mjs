@@ -66,13 +66,18 @@ export function play(module, setup) {
     engine.advance(ptr, world, desk, aux, ways, size, 0.05);
     steps++;
   }
-  const left = [0, 1].map(() => ({ kinds: {}, neighbours: 0, troops: [0, 0, 0] }));
+  const left = [0, 1].map(() => ({
+    kinds: {},
+    neighbours: 0,
+    troops: [0, 0, 0],
+  }));
   for (let i = 32; i < w[0]; i += 24) {
     if (!(w[i] >= 2 && w[i] <= 4) || w[i] === 3.5) continue;
     const side = left[w[i + 1]],
       mark = w[i + 11];
     if (mark === -1) side.neighbours++;
-    else if (mark <= -11) side.kinds[-mark - 10] = (side.kinds[-mark - 10] ?? 0) + 1;
+    else if (mark <= -11)
+      side.kinds[-mark - 10] = (side.kinds[-mark - 10] ?? 0) + 1;
     else side.troops[w[i] - 2]++;
   }
   return { left, seconds: w[1], won: w[2] === 1 };

@@ -117,7 +117,8 @@ test("Lancers learn something else for the difference, and riders take a horse",
   assert.equal(here.people, before.people);
   for (const r of [1, 2, 3, 4]) {
     const spent = before.res[r] - here.res[r];
-    assert.ok(Math.abs(spent - 5 * rule(321, 3, r, 2)) < 5, `${r}: ${spent}`);
+    const more = rule(673, 3, r, 2, ...HOME) - rule(673, 2, r, 2, ...HOME);
+    assert.ok(Math.abs(spent - 5 * Math.max(0, more)) < 5, `${r}: ${spent}`);
   }
   [here] = (await ask(teach(4, 6))).towns;
   assert.equal(here.herd.horses, 24);
@@ -136,7 +137,7 @@ test("Lancers learn something else for the difference, and riders take a horse",
 });
 
 test("They go as fast as riders only if nobody walks", async (t) => {
-  const { ask, look } = await open(t, {});
+  const { ask, look } = await open(t, { troops: [50, 60, 10, 0] });
   const send = async (troops, caballos) => {
     const { marches } = await ask(go(NEAR, troops, { caballos }));
     const march = marches.find((m) => !seen.has(m.id));
@@ -144,44 +145,44 @@ test("They go as fast as riders only if nobody walks", async (t) => {
     return march;
   };
   const seen = new Set();
-  const foot = lasts(await send([5, 0, 0], 0));
-  const some = await send([5, 5, 0], 6);
-  const all = await send([5, 5, 0], 10);
+  // Lancers have theirs, so only the riflemen ask for one.
+  const foot = lasts(await send([5, 5, 0], 0));
+  const some = await send([5, 5, 0], 3);
+  const all = await send([5, 5, 0], 5);
   const riders = await send([0, 0, 5], 0);
-  assert.equal(some.montados, 6);
+  assert.equal(some.montados, 3);
   assert.ok(Math.abs(lasts(some) - foot) < 5);
   assert.ok(Math.abs(lasts(all) - lasts(riders)) < 5);
   assert.ok(lasts(all) < 0.7 * foot);
-  assert.equal(herdOf(await look()).horses, 14);
-  await ask(go(NEAR, [5, 5, 0], { caballos: 11 }), "Son 10 a pie");
+  assert.equal(herdOf(await look()).horses, 22);
+  await ask(go(NEAR, [5, 5, 0], { caballos: 6 }), "Son 5 a pie");
   await ask(go(NEAR, [0, 0, 2], { caballos: 1 }), "ya van montados");
-  await ask(go(NEAR, [20, 0, 0], { caballos: 15 }), "caballo");
+  await ask(go(NEAR, [2, 0, 0], { caballos: 1 }), "ya van montados");
+  await ask(go(NEAR, [0, 30, 0], { caballos: 25 }), "caballo");
   await ask(go(NEAR, [5, 0, 0], { caballos: -1 }), "Elegí cuántos caballos");
-  assert.equal(herdOf(await look()).horses, 14);
+  assert.equal(herdOf(await look()).horses, 22);
 });
 
 test("Their horses eat on a long way, and come back with them", async (t) => {
   const { ask, edit, hurry, look, wait } = await open(t, {});
-  const state = await ask(go(FAR, [30, 20, 0], { caballos: 30 }));
+  const state = await ask(go(FAR, [30, 20, 0], { caballos: 20 }));
   const [{ viveres }] = state.marches;
-  assert.equal(viveres.each, 50 * rule(7, 2) + 30 * (rule(7, 4) - rule(7, 2)));
-  assert.equal(herdOf(state).horses, 0);
+  assert.equal(viveres.each, 50 * rule(7, 2) + 20 * (rule(7, 4) - rule(7, 2)));
+  assert.equal(herdOf(state).horses, 10);
   await hurry();
   const { marches, reports } = await wait((s) => s.reports.length);
   const [report] = reports;
   assert.equal(report.won, true);
   assert.deepEqual(report.sent, [30, 20, 0]);
-  const [out, left] = report.astride;
-  assert.equal(out, 30);
-  assert.ok(left <= report.left[0]);
-  // Lancers again, all of them, and nobody became a trained rider.
+  // Theirs waited behind: nobody fought on a horse of the herd.
+  assert.equal(report.astride, undefined);
   assert.equal(report.left[2], 0);
-  assert.equal(marches[0].montados, left || undefined);
+  assert.equal(marches[0].montados, 20);
   await hurry();
   await wait((s) => !s.marches.length);
   await edit("UPDATE town SET at=at");
   const here = (await look()).towns[0];
-  assert.equal(here.herd.horses, left + (report.horses ?? 0));
+  assert.equal(here.herd.horses, 30 + (report.horses ?? 0));
   assert.equal(here.troops[2], 10);
 });
 
@@ -190,12 +191,12 @@ test("Whoever turns round, or goes to live in another town, keeps the horses", a
   const { ask, hurry, look, wait } = await open(t, {
     rows: [town(2, 0, other, [0, 0, 0, 0])],
   });
-  const [{ id }] = (await ask(go(NEAR, [8, 0, 0], { caballos: 8 }))).marches;
+  const [{ id }] = (await ask(go(NEAR, [0, 8, 0], { caballos: 8 }))).marches;
   await ask({ march: id, op: "volver" });
   assert.equal((await look()).marches[0].montados, 8);
   await hurry();
   assert.equal(herdOf(await wait((s) => !s.marches.length)).horses, 30);
-  await ask(go(other, [8, 0, 0], { caballos: 8, kind: "refuerzo" }));
+  await ask(go(other, [0, 8, 0], { caballos: 8, kind: "refuerzo" }));
   await hurry();
   const { towns } = await wait((s) => !s.marches.length);
   const [here, there] = towns;
@@ -203,7 +204,7 @@ test("Whoever turns round, or goes to live in another town, keeps the horses", a
     [here.herd.horses, there.herd.horses - here.herd.horses],
     [22, there.herd.horses - 22]
   );
-  assert.equal(there.troops[0], 8);
+  assert.equal(there.troops[1], 8);
   assert.ok(there.herd.horses >= 8);
 });
 
@@ -215,15 +216,14 @@ test("If nobody comes back, their horses are for whoever stood up to them", asyn
   await edit("UPDATE town SET herd=json_set(herd,'$.horses',0) WHERE id=2");
   await ask({ mapa: true, op: "estado" });
   await edit("UPDATE town SET herd=json_set(herd,'$.horses',12) WHERE id=1");
-  await ask(go(there, [6, 6, 0], { caballos: 12 }));
+  await ask(go(there, [6, 6, 0], { caballos: 6 }));
   await hurry();
   const state = await wait((s) => s.reports.length, 1);
   const [report] = state.reports;
   assert.equal(report.won, true);
-  assert.equal(report.astride[0], 6);
   const got = herdOf(state).horses;
   // Half of the horses of the fallen, and none twice.
-  assert.ok(got >= 4 && got <= 12, `${got}`);
+  assert.ok(got >= 2 && got <= 6, `${got}`);
 });
 
 test("Those who were on their way before there were any go on as they left", async (t) => {

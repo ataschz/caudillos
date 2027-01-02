@@ -6,6 +6,7 @@ import { herdOf } from "./establo.js";
 import { spareRanks } from "./limite.js";
 import { PARK } from "./plano.js";
 import { recruitable } from "./poblacion.js";
+import { priceOf } from "./unidades.js";
 
 /** Where the guns go in the list of the troops, and what the rules call them. */
 export const GUNS = 4;
@@ -79,7 +80,7 @@ export function artillery(on) {
       { guns, room } = parks(rule, on.state),
       crew = rule(311),
       free = Math.max(0, room - guns),
-      price = on.each((r) => rule(8, CANNON, r, 0)),
+      price = priceOf(rule, CANNON, on.faction(), t),
       hands = Math.floor(recruitable(rule, t, 2) / crew),
       places = Math.floor(spareRanks(on.state) / crew),
       most = Math.max(

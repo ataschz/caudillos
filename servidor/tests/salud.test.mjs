@@ -5,7 +5,8 @@ import { past, rules } from "./past.mjs";
 // Those who fall and do not die, on the compiled worker: who is saved, where
 // they lie, what they eat and what they go back to.
 
-const LITORAL = 3;
+// Not the Litoral: its scattered soldiers gather again, hospital or not.
+const PORTENOS = 0;
 const LEVELS = [8, 3, 3, 3, 3, 9, 6, 3, 0, 0];
 const HOUR = 3_600_000;
 const rule = await rules();
@@ -58,7 +59,7 @@ const raid = () => [
 ];
 async function begin(t, queries, bindings) {
   const { alive, write } = await past(t, {
-    factions: [LITORAL],
+    factions: [PORTENOS],
     rows: [town],
     world: "virreinato-2",
   });

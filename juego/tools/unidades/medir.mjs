@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 import { ARM, setupOf } from "./batalla.mjs";
 
-export const ENGINE = process.env.MOTOR ?? fileURLToPath(
-  new URL("../../../reglas/engine.wasm", import.meta.url),
-);
+export const ENGINE =
+  process.env.MOTOR ??
+  fileURLToPath(new URL("../../../reglas/engine.wasm", import.meta.url));
 const { rule: ask } = new WebAssembly.Instance(
   new WebAssembly.Module(readFileSync(ENGINE)),
 ).exports;
@@ -50,13 +50,19 @@ export async function playAll(list, engine = ENGINE) {
 }
 
 /** Every field: the four maps, without woods and with them. */
-export const PLAIN = [0, 1, 2, 3].map((map) => rule(220, map) - (map === 1 ? 40 : 0));
+export const PLAIN = [0, 1, 2, 3].map(
+  (map) => rule(220, map) - (map === 1 ? 40 : 0),
+);
 export const WOODED = PLAIN.map((ground) => ground + 40);
 export const GROUNDS = [...PLAIN, ...WOODED];
 
 /** An army of so much money. `mix` gives what part of it goes to each arm of the
  * line, as [lancers, riflemen, riders], and to each kind, as { number: part }. */
-export function recruits(money, { mix = [0, 0, 0], kinds = {}, ...rest }, costs) {
+export function recruits(
+  money,
+  { mix = [0, 0, 0], kinds = {}, ...rest },
+  costs,
+) {
   const buy = (part, each) => Math.round((money * part) / each);
   return {
     ...rest,

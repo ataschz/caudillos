@@ -11,6 +11,7 @@ import { manned } from "./minas.js";
 import { claimed } from "./obras.js";
 import { OUTER } from "../../reglas/lugares.js";
 import { street } from "../../reglas/negocios.js";
+import { armOf, forNothing } from "./unidades.js";
 import { placesOf } from "./tierra.js";
 
 const HOUSES = 6,
@@ -96,14 +97,17 @@ export function ledger(module) {
       lads = false,
       mend = 0,
       recruits = [0, 0, 0, 0],
+      saddles = recruits[2],
       training = false,
+      unpaid = 0,
       wait = 0,
     } = {},
   ) => {
+    const saved = (k) => rule(87, armOf(k)) - rule(685, k);
     const queued = [0, 0, 0, 0];
     if (training)
       for (const j of t.jobs)
-        if (j.kind === "tropa") queued[j.what - 2] += j.qty;
+        if (j.kind === "tropa") queued[armOf(j.what) - 2] += j.qty;
     const extra = recruits.map((n, i) => n + queued[i]);
     const from = lads ? LADS : MEN;
     const folk = t.folk.map((n, g) =>
@@ -134,9 +138,19 @@ export function ledger(module) {
     a[35] = (t.wagons ?? 0) + recruits[3];
     a[36] = sum(t.draw ?? []);
     a[37] = beyond(manned(t));
+    // The militia is not paid, and neither are those who are about to join it.
+    a[39] =
+      forNothing(rule, t.troops) +
+      unpaid +
+      (training
+        ? t.jobs.reduce(
+            (n, j) => n + (j.kind === "tropa" ? j.qty * saved(j.what) : 0),
+            0,
+          )
+        : 0);
     a.set(folk, 64);
     // Every new rider takes a horse out of the herd.
-    a.set(herdSlots(rule, t, recruits[2]), 96);
+    a.set(herdSlots(rule, t, saddles), 96);
     a.set(t.fire ?? [0, 0], 120);
     a.set(
       street({ levels: t.levels, shops: t.shops ?? [] }, t.traffic ?? 0),
@@ -907,11 +921,19 @@ export function household({
   /** What recruiting some of a kind brings, before it is done. */
   function toll(t, kind, count, lads = false) {
     const recruits = [0, 0, 0, 0];
-    recruits[kind - 2] = count;
+    recruits[armOf(kind) - 2] = count;
     const before = sums()(t, { training: true }),
-      after = sums()(t, { lads, recruits, training: true });
-    const food = count * rule()(7, kind),
-      gold = count * rule()(87, kind),
+      gold = count * rule()(685, kind),
+      unpaid = count * rule()(87, armOf(kind)) - gold,
+      after = sums()(t, {
+        lads,
+        recruits,
+        // The militia comes on a horse of its own.
+        saddles: count * rule()(676, kind),
+        training: true,
+        unpaid,
+      });
+    const food = count * rule()(7, armOf(kind)),
       many = count > 1;
     const left = Math.round(sum(before.hands) - sum(after.hands)),
       missing = Math.ceil(after.needed - after.covered),
