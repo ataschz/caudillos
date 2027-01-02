@@ -14,11 +14,15 @@ import {
 // how long they take to be well. Meanwhile they eat, and neither fight, work nor
 // get paid. Nothing else says who is saved. The numbers are in salud.blood.
 
-/** Whoever scattered waits here too, with nobody to look after them. */
-export const LOOSE = "loose INTEGER NOT NULL DEFAULT 0";
-export const WARDS = `CREATE TABLE IF NOT EXISTS herido (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, troops TEXT NOT NULL, folk INTEGER NOT NULL, done INTEGER NOT NULL, ${LOOSE});
+export const WARDS = `CREATE TABLE IF NOT EXISTS herido (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, troops TEXT NOT NULL, folk INTEGER NOT NULL, done INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS herido_town ON herido (town);
 CREATE INDEX IF NOT EXISTS herido_done ON herido (done);`;
+
+/** Whoever scattered waits here too, with nobody to look after them. Nobody does
+ * until the revision, so the first one of them brings the column. */
+const LOOSE = "ALTER TABLE herido ADD COLUMN loose INTEGER NOT NULL DEFAULT 0";
+export const HAS_LOOSE =
+  "SELECT 1 FROM pragma_table_info('herido') WHERE name='loose'";
 
 /** Where they fell: see saved in salud.blood. */
 export const FELL = { away: 1, beaten: 2, door: 3, home: 0 } as const;
@@ -28,7 +32,7 @@ export interface Ward {
   folk: number;
   id: number;
   /** 1 if they scattered and are gathering again. */
-  loose: number;
+  loose?: number;
   town: number;
   troops: Troops;
 }
@@ -112,24 +116,31 @@ export class Wards {
     troops: Troops,
     folk: number,
     done: number,
-    loose = 0
+    loose = false
   ) {
     this.write(
       town,
-      "INSERT INTO herido (town,troops,folk,done,loose) VALUES (?,?,?,?,?)",
+      "INSERT INTO herido (town,troops,folk,done) VALUES (?,?,?,?)",
       town,
       written(troops),
       folk,
-      done,
-      loose
+      done
     );
+    if (loose) {
+      if (!this.host.rows(HAS_LOOSE).length) {
+        this.host.write(LOOSE);
+      }
+      this.host.write(
+        "UPDATE herido SET loose=1 WHERE id=(SELECT MAX(id) FROM herido)"
+      );
+    }
   }
 
   /** Militia who scattered and gather again at home. */
   gather(town: number, troops: Troops, road: number, now: number): Hurt {
     const until =
       now + road + Math.round((regathering() * 3_600_000) / this.host.haste);
-    this.admit(town, troops, 0, until, 1);
+    this.admit(town, troops, 0, until, true);
     return { n: count(troops), until };
   }
 

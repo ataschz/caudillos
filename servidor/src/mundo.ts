@@ -394,7 +394,7 @@ import {
   type Wait,
   type Way,
 } from "./rutas";
-import { FELL, type Hurt, LOOSE, rescued, WARDS, Wards } from "./salud";
+import { FELL, type Hurt, rescued, WARDS, Wards } from "./salud";
 import { Droughts } from "./sequias";
 import { PAID, SIEGES } from "./sitio";
 import { tablesOf } from "./tablas";
@@ -2163,7 +2163,6 @@ export class Mundo {
       ["town", "riders", RIDERS],
       ["town", "grand", GRAND],
       ["post", "passed", PASSED],
-      ["herido", "loose", LOOSE],
       ["apoyo", "giver", GIVER],
       ["post", "botin", "botin TEXT"],
       ["guardia_fija", "warned", WARNED],
@@ -5173,9 +5172,10 @@ export class Mundo {
     now: number
   ) {
     const { count, what } = order;
+    const isNew = this.musters(now);
     if (
       !(
-        (isUnit(what) || (natural(what, CART) && what >= 2)) &&
+        ((isNew && isUnit(what)) || (natural(what, CART) && what >= 2)) &&
         natural(count, 50) &&
         count
       )
@@ -5186,10 +5186,6 @@ export class Mundo {
       refuse(
         "Las carretas ya no se preparan antes. Elegí un lugar libre en el mapa y armá la expedición desde ahí."
       );
-    }
-    const isNew = this.musters(now);
-    if (isUnit(what) && !isNew) {
-      refuse("Esa tropa todavía no se recluta.");
     }
     if (town.levels[BARRACKS] < levelOf(what)) {
       refuse(`Necesitás el cuartel en nivel ${levelOf(what)}.`);

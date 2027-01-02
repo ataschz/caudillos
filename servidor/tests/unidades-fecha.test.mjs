@@ -75,7 +75,8 @@ test("Without a date nothing is recruited, priced or paced as new", async (t) =>
   const train = (what, no) =>
     ask({ count: 2, op: "entrenar", town: 1, what }, no);
   for (let unit = MILITIA; unit < MILITIA + SORTS; unit++) {
-    await train(unit, "todavía no se recluta");
+    // As if nobody had heard of them.
+    await train(unit, "Elegí qué tropa y cuántos.");
   }
   const after = here(await train(4));
   for (const r of [1, 2, 3, 4]) {
@@ -179,6 +180,7 @@ test("There is a way back: nobody is lost, and the code from before can read it"
       "UPDATE town SET troops=? WHERE id=2",
       [army([20, 6, 4], { [MILITIA]: 15, [CAZADOR]: 6 })],
     ],
+    "ALTER TABLE herido ADD COLUMN loose INTEGER NOT NULL DEFAULT 0",
     [
       "INSERT INTO herido (town,troops,folk,done,loose) VALUES (1,?,0,?,1)",
       [army([8, 0, 0], { [MILITIA]: 8 }), Date.now() + HOUR],

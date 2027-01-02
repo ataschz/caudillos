@@ -1,6 +1,7 @@
 import type { SqlStorage, SqlStorageValue } from "@cloudflare/workers-types";
 import { ARMY, FIRST_UNIT, NAMED } from "../../reglas/unidades.js";
 import { rule } from "./motor";
+import { HAS_LOOSE } from "./salud";
 
 // The way back from the units. The code from before them reads an army as a
 // list to add up, and would count everybody of a unit twice. This leaves a world
@@ -106,6 +107,8 @@ export function plain(sql: SqlStorage) {
     );
   }
   // Whoever had scattered gets a bed: the other code knows of no one else.
-  edit("herido", "UPDATE herido SET loose=0 WHERE loose=1");
+  if (sql.exec(HAS_LOOSE).toArray().length) {
+    edit("herido", "UPDATE herido SET loose=0 WHERE loose=1");
+  }
   return changed;
 }
