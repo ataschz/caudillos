@@ -245,7 +245,7 @@ export function raids({ draft, fmt, pace, rule }, n) {
         "Se llevan lo que el galpón no esconde, hasta lo que puedan cargar. El pueblo no se pierde. Vuelven despacio: los podés perseguir para recuperarlo, aunque eso baja un poco el trato.",
       ],
     ])}`,
-    { key: "malones", draft },
+    { key: "malones", draft, page: "malones" },
   );
 }
 

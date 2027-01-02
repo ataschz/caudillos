@@ -1,0 +1,28 @@
+---
+titulo: El marcador
+grupo: temporada
+orden: 20
+resumen: Gana la facción que más puntos junta gobernando ciudades.
+buscar: ganar, puntos, ranking, victoria, posiciones, ciudades
+---
+
+## Qué es
+
+No gana quien tiene más pueblos ni más tropa: gana la **facción** que más puntos junta gobernando [ciudades históricas](ciudades). Cada ciudad suma por el tiempo que la tienen, así que importa cuidarlas tanto como ganarlas.
+
+## Cómo hago
+
+### Cómo sumar puntos para mi facción
+
+1. Abrí el marcador y mirá cómo vienen. {ir marcador}
+2. Conquistá una ciudad, o ayudá a defender las que ya son de los tuyos.
+3. Pónganse de acuerdo en la [charla](charla) de la facción.
+
+## Números
+
+| Qué                                                | Cuánto                                     |
+| -------------------------------------------------- | ------------------------------------------ |
+| Una ciudad da por día                              | De {regla(28, 3)} a {regla(28, 24)} puntos |
+| En los últimos {regla(73) - regla(72, 33) \| dias} | {regla(76, regla(72, 33)) \| veces}        |
+
+Los pueblos y los lugares de la Iglesia no dan puntos.

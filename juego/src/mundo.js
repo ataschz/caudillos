@@ -33,6 +33,7 @@ import {
 import { dangers, inflow, SHOUTS, sidebar, signal } from "./barra.js";
 import { matches, seek, spell } from "./buscador.js";
 import { shelter } from "./amparo.js";
+import { bookLink, PAGE_OF } from "./ayuda.js";
 import { goods, most, swap } from "./cambio.js";
 import { boxes, listing } from "./casillas.js";
 import { banner, shield } from "./caudillo.js";
@@ -189,6 +190,7 @@ import { commerce } from "./comercio.js";
 import { cities } from "./ciudades.js";
 import { loyalty, zeal } from "./lealtad.js";
 import { ranks, spareRanks } from "./limite.js";
+import { placeOf, situation, WORKS as BOOKED } from "./situacion.js";
 import { homebound, isCart, recallable, stores } from "./reservas.js";
 import { faceOf, marks, sorted, wayOf } from "./rumbo.js";
 import { lands } from "./territorios.js";
@@ -2463,7 +2465,7 @@ export function realm({
       recruits.length && lacking
         ? `<details class="tuck upgrade" data-fold="ampliar" ${draft.ampliar ? "open" : ""}><summary>Ampliar al nivel ${next}<small>${lacking}</small></summary>${action}</details>`
         : action;
-    return `<header>${tile(face, me().faction)}<div><h2>${name}</h2><small>${level ? "Nivel " + level + ". " : ""}${about}</small></div></header>
+    return `<header>${tile(face, me().faction)}<div><h2>${name}${bookLink(PAGE_OF[work])}</h2><small>${level ? "Nivel " + level + ". " : ""}${about}</small></div></header>
       ${level && !over && !mineral(kind) && n !== CRAFT_PLACE ? `<div class="step"><span>Hoy${kind >= 0 && sums(t).share < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level) * zeal(rule, t))}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
       ${pits.panel(t, n, kind, gives)}
       ${kind >= 0 && !level ? `<p class="epoca">${LYING[kind]}</p>` : ""}
@@ -3002,8 +3004,8 @@ export function realm({
     said.closest("form").querySelector(".go").disabled = !!stop;
   }
 
-  const head = (face, skin, title, text, user) =>
-    `<header>${face ? decorated(user, tile(face, skin)) : ""}<div><h2>${safe(title)}</h2><small>${text}</small></div></header>`;
+  const head = (face, skin, title, text, user, page) =>
+    `<header>${face ? decorated(user, tile(face, skin)) : ""}<div><h2>${safe(title)}${page ? bookLink(page) : ""}</h2><small>${text}</small></div></header>`;
   const where = (x, y) =>
     provinces[land(x, y)]
       ? `${provinces[land(x, y)]}. ${terrain(x, y)}.`
@@ -3150,6 +3152,7 @@ export function realm({
           title,
           `${owner} ${where(x, y)}`,
           user,
+          city ? "ciudades" : mine ? "" : "atacar",
         ) + merit(user);
       const note = user && !mine ? letter(user, faction) : "";
       const dealer =
@@ -3194,13 +3197,13 @@ export function realm({
     if (parish.at(x, y)) return parish.place([x, y]);
     const deal = state.deals.find((d) => d.x === x && d.y === y);
     if (deal)
-      return `${head("carreta", NOBODY, "Contrabandistas", where(x, y))}
+      return `${head("carreta", NOBODY, "Contrabandistas", where(x, y), "", "contrabandistas")}
         ${road(x, y)}
         <p>${deal.town === town().id ? "Te ofrecen un trato desde el pueblo. " : ""}También podés mandar tropa y decomisar la carga: son ${fmt(rule(17, deal.level))} de cada recurso.</p>
         <h3>La cuidan</h3>${party([2, 3, 4].map((k) => rule(16, deal.level, k)))}${army(x, y, "ataque")}`;
     if (level && !wiped) {
       const empire = p >= 24;
-      return `${head(level > 3 ? "jinete" : "lancero", empire ? 10 : 11, empire ? "Patrulla imperial" : "Bandoleros", where(x, y))}
+      return `${head(level > 3 ? "jinete" : "lancero", empire ? 10 : 11, empire ? "Patrulla imperial" : "Bandoleros", where(x, y), "", "bandoleros")}
         ${road(x, y)}
         ${party([2, 3, 4].map((k) => rule(16, level, k)))}
         <p>Si los vencés te llevás ${fmt(rule(17, level))} de cada recurso.</p>${army(x, y, "ataque")}`;
@@ -3249,7 +3252,7 @@ export function realm({
       past = ruin
         ? `<p>Acá estuvo ${safe(ruin[2])}, que quedó abandonado ${onDay(ruin[3])}. No hay nada para llevarse, y el lugar está libre.</p>`
         : "";
-    return `${head("", 0, stop ? stop[3] : kind < 0 ? "Tierra libre" : `Tierra rica en ${wares[kind].toLowerCase()}`, misty(x, y) ? `${where(x, y)} Hoy nadie tuyo la está viendo.` : where(x, y))}${past}${halt}${choices(
+    return `${head("", 0, stop ? stop[3] : kind < 0 ? "Tierra libre" : `Tierra rica en ${wares[kind].toLowerCase()}`, misty(x, y) ? `${where(x, y)} Hoy nadie tuyo la está viendo.` : where(x, y), "", "fundar")}${past}${halt}${choices(
       [
         ["fundar", "Fundar", settle],
         lookout(x, y),
@@ -3328,7 +3331,7 @@ export function realm({
     const { html, stop } = attack
       ? larder.pack(t, { all, allied, mounts, troops }, seconds)
       : { html: "", stop: guns.stuck(t, all) };
-    return `${attack ? camp.redirect(x, y) : ""}<form data-form="${kind}" class="army"><h3>${attack ? "Atacar" : "Mandar tropa"} desde ${safe(t.name)}</h3>
+    return `${attack ? camp.redirect(x, y) : ""}<form data-form="${kind}" class="army"><h3>${attack ? "Atacar" : "Mandar tropa"} desde ${safe(t.name)}${bookLink(attack ? "provisiones" : "atacar")}</h3>
       ${muster(t)}${rides ? cavalry.row(t, chosen, attack) : ""}
       ${rule(15, x, y) && !rule(14, x, y) ? "" : guns.hitch(t)}
       ${commander(t)}${rides ? mounted.along(t, own, attack) : ""}
@@ -3369,7 +3372,7 @@ export function realm({
     const { html, kinds, seconds, spare, stop } = volunteers(x, y);
     if (!sum(spare.slice(0, 3)))
       return `<p>No tenés tropa en ${safe(t.name)} para mandar a defenderlo.</p>`;
-    return `<form data-form="defender" class="army"><h3>Mandar a defender desde ${safe(t.name)}</h3>
+    return `<form data-form="defender" class="army"><h3>Mandar a defender desde ${safe(t.name)}${bookLink("ayuda")}</h3>
       ${muster(t)}
       ${kinds.length ? camp.passage(false, true) : ""}
       ${html}
@@ -3867,7 +3870,7 @@ export function realm({
     if (!t) return "";
     const [give, given, ask, asked] = d.terms,
       space = cap(t) - has(t, give);
-    return `<section class="alarm event">${tile("carreta", NOBODY)}<div><h3>Contrabandistas cerca de ${safe(t.name)}</h3>
+    return `<section class="alarm event">${tile("carreta", NOBODY)}<div><h3>Contrabandistas cerca de ${safe(t.name)}${bookLink("contrabandistas")}</h3>
       <small>Se van en ${clockTag(d.until)}</small>
       <div class="swapped"><div><small>Te dan</small>${loot(only(give, given))}</div><div><small>Les das</small>${priceTag(t, only(ask, asked))}</div></div>
       ${space < given ? `<small>En tu galpón entran solo ${fmt(Math.max(0, space))}.</small>` : ""}
@@ -3901,12 +3904,12 @@ export function realm({
             : "Las chacras van a rendir la mitad. Si cavás pozos ahora, sirven para toda la sequía.",
           `Empieza en ${clockTag(t.drying.from)} y dura ${plural(rule(520, 0) / pace(), "hora", "horas")}.`,
         ];
-    return `<section class="alarm event dry">${icon(Sun, 18)}<div><h3>${title}</h3>
+    return `<section class="alarm event dry">${icon(Sun, 18)}<div><h3>${title}${bookLink("sequias")}</h3>
       <small>${about} ${when}</small>
       ${t.wells ? "" : `<div class="offer">${priceTag(t, price)}<button class="go" data-do="wells">Cavar pozos</button></div>`}</div></section>`;
   }
   const tempest = (t) =>
-    `<section class="alarm event wet">${icon(CloudRain, 18)}<div><h3>Temporal en ${provinces[land(t.x, t.y)]}</h3>
+    `<section class="alarm event wet">${icon(CloudRain, 18)}<div><h3>Temporal en ${provinces[land(t.x, t.y)]}${bookLink("clima")}</h3>
       <small>Escampa en ${clockTag(t.storm)}</small><p>${effects(rule)}</p></div></section>`;
   const stanceSwitch = (kind, id, on, text) =>
     `<label class="check"><input type="checkbox" data-stance="${kind}" data-id="${id}" ${on ? "checked" : ""}><span>${text}</span></label>`;
@@ -5662,6 +5665,23 @@ export function realm({
     chatSettings() {
       switchTo("charla");
       page.settings();
+    },
+    /** What the Cartilla says of whoever reads it: see situacion.js. */
+    get standing() {
+      const t = town();
+      return t
+        ? situation({ leader: me(), many: state.towns.length > 1, town: t })
+        : null;
+    },
+    /** To the screen that a page of the Cartilla talks about. */
+    go(where) {
+      const work = BOOKED[where],
+        site = work && placeOf(town(), work[0]);
+      switchTo(work || where === "caudillo" ? "pueblo" : where);
+      if (where === "caudillo") look({ chief: true });
+      else if (site !== undefined) look({ site });
+      else if (work)
+        notice(`La tierra de ${town().name} no da para ${work[1]}.`);
     },
     /** Puts the board away, or brings it back. */
     flip,
