@@ -2,7 +2,9 @@
 import { type Army, army } from "./artilleria";
 import { Assaults } from "./asalto";
 import { Conquest } from "./conquista";
-import { besiege, cheered, freed, seatOf, shaken, vicesOf } from "./lealtad";
+import { wholeLoad } from "./establo";
+import { loaded, some, vicesOf } from "./generos";
+import { besiege, cheered, freed, seatOf, shaken } from "./lealtad";
 import { rule } from "./motor";
 import type { Goods, March, Mundo, Player, Town } from "./mundo";
 import { Parley } from "./parlamento";
@@ -53,6 +55,12 @@ export interface Task {
   /** Who ruled the town that they went to help. */
   of?: string;
 }
+/** Whether some carts, or an army, carry anything that can be taken from them. */
+const bears = ({ loot, trip }: March) =>
+  loot.some((n) => n >= 1) ||
+  (trip.horses ?? 0) + (trip.mules ?? 0) > 0 ||
+  some(trip.wares) ||
+  some(trip.spoils);
 /** Those who do not go into a town, or go around whoever is outside. */
 const PASSES = new Set(["chasqui", "fundar", "persecucion"]);
 /** Every order of the world, and whether a town with its circle closed still
@@ -106,6 +114,7 @@ const ORDERS: Record<string, boolean> = {
   milicia: true,
   negocio: true,
   nombrar: true,
+  oficio: true,
   ofrecer: false,
   pactar: true,
   parlamentar: false,
@@ -132,7 +141,7 @@ const ORDERS: Record<string, boolean> = {
 };
 const nothing = (): Goods => [0, 0, 0, 0, 0];
 /** Some of them, and luck decides about the last one. */
-const some = (n: number) =>
+const roughly = (n: number) =>
   Math.floor(n) + Number(Math.random() < n - Math.floor(n));
 
 export class Asedio {
@@ -322,6 +331,9 @@ export class Asedio {
     if (!m["isOpen"](now)) {
       m.refuse("Todavía no se puede sitiar a nadie en este mundo.");
     }
+    if (m["regions"].isGreat(rule(14, x, y), now)) {
+      m.refuse("Es una metrópoli: no se sitia, no se ataca ni se gobierna.");
+    }
     if (!(known || rule(14, x, y))) {
       m.refuse("Ahí no ves a nadie. Mandá a mirar antes de atacar.");
     }
@@ -344,7 +356,7 @@ export class Asedio {
     } else if (errand.hace === "tomar") {
       this.checkEntry(town, soldiers(troops));
     } else {
-      this.checkSite(player, town, { troops, x, y });
+      this.checkSite(player, town, troops);
     }
   }
 
@@ -363,15 +375,8 @@ export class Asedio {
   }
 
   /** Whether an army may go to camp around a town. */
-  private checkSite(
-    player: Player,
-    town: Town | undefined,
-    { troops, x, y }: { troops: Army; x: number; y: number }
-  ) {
+  private checkSite(player: Player, town: Town | undefined, troops: Army) {
     const { m } = this;
-    if (rule(562, rule(14, x, y))) {
-      m.refuse("Las capitales de cada región no se pueden sitiar.");
-    }
     if (soldiers(troops) < number(LEAST) && !this.campOf(town?.id, player.id)) {
       m.refuse(`Para acampar hacen falta al menos ${number(LEAST)} soldados.`);
     }
@@ -530,7 +535,7 @@ export class Asedio {
     if (soldiers(troops) && isHelp) {
       return !hasRisen && this.breakIn(player, march, town, now);
     }
-    if (!isOwn || march.loot.some((n) => n >= 1)) {
+    if (!isOwn || bears(march)) {
       if (other) {
         this.back(player, { ...march, origin: other.id }, now);
         return true;
@@ -539,6 +544,13 @@ export class Asedio {
     }
     // Neighbours who come home find a way in, with nothing on them.
     march.loot = nothing();
+    march.trip = {
+      ...trip,
+      horses: undefined,
+      mules: undefined,
+      spoils: undefined,
+      wares: undefined,
+    };
     return !isOwn;
   }
 
@@ -577,21 +589,30 @@ export class Asedio {
   /** What was going to a closed town stays with those outside. */
   private seize(march: March, town: Town, now: number) {
     const [camp] = this.besiegers(town.id);
-    const load = march.loot.map(Math.floor);
-    if (!(camp && load.some((n) => n > 0))) {
+    if (!(camp && bears(march))) {
       return;
     }
+    const load = march.loot.map(Math.floor);
+    const { horses = 0, mules = 0, spoils, wares } = march.trip;
+    const bales = loaded(wares, spoils);
     const [food, ...others] = load;
     this.feed(camp, now);
     this.book.store({
       ...camp,
       food: camp.food + food,
       loot: camp.loot.map((n, r) => n + (r ? others[r - 1] : 0)),
+      trip: {
+        ...camp.trip,
+        horses: (camp.trip.horses ?? 0) + horses || undefined,
+        mules: (camp.trip.mules ?? 0) + mules || undefined,
+        wares: loaded(camp.trip.wares, bales),
+      },
     });
-    this.tell(camp.owner, now, "captura", town, { loot: load });
+    const all = wholeLoad(load, { horses, mules, wares: bales });
+    this.tell(camp.owner, now, "captura", town, { loot: all });
     for (const who of new Set([march.owner, town.owner])) {
       if (who !== camp.owner) {
-        this.tell(who, now, "capturado", town, { loot: load });
+        this.tell(who, now, "capturado", town, { loot: all });
       }
     }
     this.m["note"]("sitio:captura", now);
@@ -689,8 +710,8 @@ export class Asedio {
     if (town.owner === player.id) {
       return "propia";
     }
-    if (!m["isOpen"](now) || rule(562, town.city)) {
-      return "capital";
+    if (!m["isOpen"](now) || m["regions"].isGreat(town.city, now)) {
+      return "metropoli";
     }
     if (!(town.owner || town.city)) {
       return "libre";
@@ -743,6 +764,7 @@ export class Asedio {
         mules: both("mules"),
         party: trip.party || more.party,
         told: undefined,
+        wares: loaded(trip.wares, more.wares),
       },
       troops: old.troops.map((n, k) => n + troops[k]) as Army,
     });
@@ -773,7 +795,16 @@ export class Asedio {
       this.review(town.id, now);
       return;
     }
-    const { allied, food = 0, horses, kit, mounts, mules, party } = march.trip;
+    const {
+      allied,
+      food = 0,
+      horses,
+      kit,
+      mounts,
+      mules,
+      party,
+      wares,
+    } = march.trip;
     const strangers = this.strangers(town.id, player.id);
     const camp = book.pitch({
       at: now,
@@ -792,6 +823,7 @@ export class Asedio {
         mounts,
         mules,
         party,
+        wares,
       },
       troops: march.troops,
       waits: strangers.length ? now + this.hours(number(PATIENCE)) : 0,
@@ -930,7 +962,7 @@ export class Asedio {
       this.m["tend"](camp.origin, now);
       const before = camp.troops;
       camp.troops = before.map((n, k) =>
-        k < 3 ? some(n * (1 - rule(559)) ** hungry) : n
+        k < 3 ? roughly(n * (1 - rule(559)) ** hungry) : n
       ) as Army;
       if (camp.trip.party) {
         this.m["renown"].cut(camp.owner, before, camp.troops);
@@ -1286,7 +1318,7 @@ export class Asedio {
     }
     const before = [...town.troops];
     const gone = [0, 1, 2].map((k) =>
-      Math.min(town.troops[k], some(town.troops[k] * share * hours))
+      Math.min(town.troops[k], roughly(town.troops[k] * share * hours))
     );
     if (gone.some(Boolean)) {
       town.troops = town.troops.map((n, k) => n - (gone[k] ?? 0)) as Army;
@@ -1338,7 +1370,7 @@ export class Asedio {
     }
     const { x, y } = town;
     const { hero, origin, trip, troops } = camp;
-    const { allied, horses, mounts, mules, party } = trip;
+    const { allied, horses, mounts, mules, party, wares } = trip;
     const { food } = camp;
     this.m["tend"](origin, now);
     this.m["goHome"](
@@ -1346,7 +1378,7 @@ export class Asedio {
       {
         hero,
         origin,
-        trip: { allied, food, horses, mounts, mules, party },
+        trip: { allied, food, horses, mounts, mules, party, wares },
         x,
         y,
       },
@@ -1393,8 +1425,9 @@ export class Asedio {
   goIn(camp: Camp, town: Town, now: number) {
     const player = this.m["player"](camp.owner);
     if (player) {
-      const { allied, horses, mounts, mules, party } = camp.trip;
-      const trip = { allied, food: camp.food, horses, mounts, mules, party };
+      const { allied, horses, mounts, mules, party, wares } = camp.trip;
+      const { food } = camp;
+      const trip = { allied, food, horses, mounts, mules, party, wares };
       this.fights.receive(
         player,
         {

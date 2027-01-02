@@ -65,6 +65,11 @@ export const ways = async () => {
   };
 };
 
+/** What a world is told for the general revision to have begun some days ago. */
+export const revised = (days) => ({
+  DOMINIOS_REVISION: new Date(Date.now() - days * 86_400_000).toISOString(),
+});
+
 /** The first province where a faction may begin. */
 export const landFor = (faction) => HOMELANDS[faction][0];
 

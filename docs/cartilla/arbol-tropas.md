@@ -27,7 +27,7 @@ Hay {fijo tres} familias y ninguna le gana a todas: el **lancero** frena al jine
     - [Lancero montado](montar): pide caballos del establo
     - Se especializa en [fusilero o jinete](tropa)
   - {Pide cuartel regla(10, fusilero)}
-    - [Fusilero](tropa): le gana al lancero
+    - [Fusilero](tropa): le gana al lancero. Sus armas vienen de [un puerto](generos)
   - {Pide cuartel regla(10, jinete)}
     - [Jinete](tropa): le gana al fusilero. Usa un caballo del [establo](establo)
 - {Pide herreria 1}

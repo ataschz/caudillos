@@ -1,3 +1,4 @@
+import type { Wares } from "../../reglas/generos.js";
 import type { Army } from "./artilleria";
 import { type Kit, rule } from "./motor";
 import type { Host } from "./pueblos";
@@ -121,6 +122,8 @@ export interface Camp {
     thrown?: boolean;
     /** Whether they know that they have nothing to eat. */
     told?: boolean;
+    /** Wares of the regions that they took from whoever wanted to go in. */
+    wares?: Wares;
   };
   troops: Army;
   /** Until when they wait for a pact with those who were there, or 0. */

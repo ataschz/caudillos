@@ -388,6 +388,9 @@ export class Conquest {
     const refuse = m.refuse;
     const old = this.capitalOf(player.id);
     const root = m["roots"].of(town.id);
+    if (!m["isOpen"](now)) {
+      refuse("Todavía no se puede mudar la capital en este mundo.");
+    }
     if (town.city) {
       refuse("Una ciudad histórica no puede ser tu capital.");
     }

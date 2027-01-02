@@ -6,7 +6,9 @@ import { past, rules, seat } from "./past.mjs";
 const NEW = "virreinato-2";
 const DAY = 86_400_000;
 const rule = await rules();
-const [CAPITAL, SMALL, MENDOZA, SALTA] = [1, 4, 12, 8];
+/** Three that somebody can still rule, the last two in Cuyo, and one in the
+ * north that nobody can. */
+const [CAPITAL, SMALL, SAN_JUAN, SAN_LUIS, SALTA] = [36, 2, 11, 13, 8];
 /** Days in the middle of a chapter, by its historic date. */
 const during = (date) => {
   for (let n = 0; ; n++) {
@@ -125,10 +127,10 @@ test("Each chapter changes one thing, there and only while it lasts", async (t) 
   const { jump, play } = await open(t, {
     factions: [2],
     rows: [
-      city(MENDOZA, 0, { troops }),
-      city(11, 0),
+      city(SAN_JUAN, 0, { troops }),
+      city(SAN_LUIS, 0),
       city(CAPITAL, 0, { troops }),
-      city(2, 0),
+      city(SMALL, 0),
     ],
   });
   const lasts = async (from, to) => {
@@ -166,17 +168,17 @@ test("Each chapter changes one thing, there and only while it lasts", async (t) 
   ];
   const quiet = {
     drill: await drill(),
-    far: await lasts(CAPITAL, 2),
-    west: await lasts(MENDOZA, 11),
+    far: await lasts(CAPITAL, SMALL),
+    west: await lasts(SAN_JUAN, SAN_LUIS),
     works: await works(),
   };
   await jump(ANDES, clean);
-  near((await lasts(MENDOZA, 11)) / quiet.west, 0.85, "from Cuyo");
-  near((await lasts(CAPITAL, 2)) / quiet.far, 1, "from elsewhere");
+  near((await lasts(SAN_JUAN, SAN_LUIS)) / quiet.west, 0.85, "from Cuyo");
+  near((await lasts(CAPITAL, SMALL)) / quiet.far, 1, "from elsewhere");
   near((await works()) / quiet.works, 1, "works");
   await jump(ASSEMBLY, clean);
   near((await drill()) / quiet.drill, 0.85, "training");
-  near((await lasts(MENDOZA, 11)) / quiet.west, 1, "it has not begun");
+  near((await lasts(SAN_JUAN, SAN_LUIS)) / quiet.west, 1, "it has not begun");
   await jump(RIVADAVIA, clean);
   near((await works()) / quiet.works, 0.85, "works with Rivadavia");
   near((await drill()) / quiet.drill, 1, "training is over");
@@ -216,7 +218,7 @@ test("The first faction gets the customs, and the rest may join against it", asy
     rows: [
       city(CAPITAL, 0),
       city(SMALL, 1, { troops: [40, 0, 0, 0] }),
-      city(MENDOZA, 2),
+      city(SAN_JUAN, 2),
       place(101, 3, rule(22, 5, 0) + 3, rule(22, 5, 1)),
     ],
   });
@@ -256,8 +258,8 @@ test("The first faction gets the customs, and the rest may join against it", asy
     op: "marchar",
     town: SMALL,
     troops: [5, 0, 0],
-    x: rule(22, MENDOZA, 0),
-    y: rule(22, MENDOZA, 1),
+    x: rule(22, SAN_JUAN, 0),
+    y: rule(22, SAN_JUAN, 1),
   };
   await play(2, { op: "coalicion" });
   // One of them alone is still an enemy.
@@ -289,13 +291,14 @@ test("The first faction gets the customs, and the rest may join against it", asy
 test("The Coalition does not fight itself, and people join it in the cities", async (t) => {
   const { jump, play } = await open(t, {
     factions: [2, 3, 1],
-    rows: [city(CAPITAL, 0), city(SMALL, 1), city(MENDOZA, 2)],
+    rows: [city(CAPITAL, 0), city(SMALL, 1), city(SAN_JUAN, 2)],
   });
   await jump(BLOCKADE, [
+    ["DELETE FROM puntos", []],
     ["INSERT INTO puntos VALUES ('',2,100)", []],
     ["INSERT INTO pacto VALUES ('persona-1',2,1)", []],
     ["INSERT INTO pacto VALUES ('persona-2',2,1)", []],
-    army(1, at(SMALL), at(MENDOZA)),
+    army(1, at(SMALL), at(SAN_JUAN)),
     army(1, at(SMALL), at(CAPITAL)),
   ]);
   const { reports, towns } = await until(async () => {
@@ -317,16 +320,17 @@ test("The Coalition does not fight itself, and people join it in the cities", as
 test("Whoever waits at a city that the Coalition takes is told so", async (t) => {
   const { jump, play } = await open(t, {
     factions: [2, 3, 1],
-    rows: [city(CAPITAL, 0), city(SMALL, 1), city(MENDOZA, 2)],
+    rows: [city(CAPITAL, 0), city(SMALL, 1), city(SAN_JUAN, 2)],
   });
   await jump(BLOCKADE, [
+    ["DELETE FROM puntos", []],
     ["INSERT INTO puntos VALUES ('',2,100)", []],
     ["INSERT INTO pacto VALUES ('persona-1',2,1)", []],
     ["INSERT INTO pacto VALUES ('persona-2',2,1)", []],
     army(1, at(SMALL), at(CAPITAL)),
     // This one means to lead the battle, so it waits.
     ["UPDATE march SET play=1, arrive=arrive-1000", []],
-    army(2, at(MENDOZA), at(CAPITAL)),
+    army(2, at(SAN_JUAN), at(CAPITAL)),
     // And this one gets there when all is over.
     army(1, at(SMALL), at(CAPITAL), [9, 0, 0, 0]),
     ["UPDATE march SET arrive=arrive+2000 WHERE troops LIKE '[9,%'", []],
@@ -358,6 +362,7 @@ test("After Caseros nobody attacks and the end can be told", async (t) => {
     ],
   });
   await jump(END + 0.1, [
+    ["DELETE FROM puntos", []],
     ["INSERT INTO puntos VALUES ('',2,300)", []],
     ["INSERT INTO puntos VALUES ('persona-0',2,300)", []],
     ["INSERT INTO annal VALUES ('2027-01-01','batalla:sola',7)", []],

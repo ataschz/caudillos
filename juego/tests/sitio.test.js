@@ -75,7 +75,14 @@ const outer = (more) =>
     ...more,
   });
 /** The panels in front of Ata, of the faction 0. */
-function board({ draft = {}, marks = [], open = true, people, ...more } = {}) {
+function board({
+  draft = {},
+  friends = [],
+  marks = [],
+  open = true,
+  people,
+  ...more
+} = {}) {
   const state = {
     hero: { home: 1 },
     revision: { abre: open ? NOW - 1 : NOW + HOUR, desde: NOW - 72 * HOUR },
@@ -107,6 +114,10 @@ function board({ draft = {}, marks = [], open = true, people, ...more } = {}) {
     now: () => NOW,
     pace: () => 1,
     party: (troops) => `{${troops.join()}}`,
+    peace: (user) =>
+      friends.includes(user)
+        ? { html: `<p>Pacto con ${user}</p>`, stop: draft.traicion !== user }
+        : null,
     people: () => people ?? [{ note: "pacto", user: "Ciro" }],
     plural: (n, one, many) => `${n} ${n === 1 ? one : many}`,
     rule,
@@ -147,8 +158,8 @@ test("Qué se le puede mandar a hacer a una tropa según el lugar", () => {
   const ways = (more) => errands({ city: 0, open: true, rule, ...more });
   assert.deepEqual(ways({ open: false }), ["atacar"]);
   assert.deepEqual(ways(), ["atacar", "sitiar"]);
-  // The capitals of the regions, where nobody camps, and another old city.
-  assert.deepEqual(ways({ city: 1 }), ["atacar"]);
+  // Nobody goes against a great city, and the other old ones are besieged.
+  assert.deepEqual(ways({ city: 1 }), []);
   assert.deepEqual(ways({ city: 2 }), ["atacar", "sitiar"]);
   assert.deepEqual(ways({ mark: free }), ["atacar", "tomar"]);
   assert.deepEqual(ways({ mark: seen }), ["atacar", "sitiar", "romper"]);
@@ -422,10 +433,121 @@ test("La ficha de un lugar dice si lo sitian o si no tiene dueño", () => {
   assert.equal(wild.orphan(9, 0), "No tiene dueño.");
   assert.ok(!wild.held(9));
   assert.equal(board().card(9), "");
-  assert.match(board().how(1), /nadie se la queda/);
   assert.match(board().how(2), /Tiene puerto/);
   assert.equal(board({ open: false }).how(2), "");
   assert.equal(listed(["Ana", "Beto", "Ciro"]), "Ana, Beto y Ciro");
+});
+
+test("Contra un cerco de alguien con pacto hay que romperlo antes", () => {
+  const go = (draft) =>
+    board({ draft, friends: ["Ciro"], marks: [seen] }).errand({
+      city: 0,
+      id: 9,
+      party: { allied: 0, mounts: 0, troops: [30, 0, 0, 0, 0] },
+      seconds: 60,
+      side: true,
+      t: town(1),
+    });
+  assert.match(go({}).supplies, /Pacto con Ciro/);
+  assert.ok(go({}).stop);
+  assert.ok(!go({ traicion: "Ciro" }).stop);
+});
+
+test("Quien ayuda al sitiado ve cuántos son afuera, y nada de adentro", () => {
+  const brief = {
+    amigo: true,
+    camps: [],
+    cerrado: true,
+    city: 0,
+    desde: NOW,
+    dueno: "Beto",
+    etapa: "cerco",
+    place: "Los <Talas>",
+    propio: false,
+    quienes: ["Dora", "Ciro"],
+    town: 9,
+    tropa: 130,
+    x: 9,
+    y: 0,
+  };
+  const it = board({ cercos: [brief], marks: [seen] });
+  for (const html of [it.panel(9), it.card(9), it.alarms()[0]()]) {
+    assert.match(ok(html), /Lo sitian Dora y Ciro con 130 soldados/);
+    assert.match(html, /El cerco está cerrado/);
+    assert.doesNotMatch(html, /Lealtad|de 120/);
+  }
+  const risen = { ...brief, etapa: "alzado", until: NOW + HOUR };
+  assert.match(ok(board({ cercos: [risen] }).panel(9)), /se sublevó/);
+});
+
+test("Solo el dueño sabe a qué hora cae; los demás, más o menos", () => {
+  assert.match(
+    ok(board({ cercos: [siege({ cerrado: true })] }).panel(1)),
+    /por lo menos hasta mañana/,
+  );
+  const far = (aguanta) =>
+    ok(
+      board({
+        cercos: [outer({ aguanta, cae: undefined, cerrado: true })],
+      }).panel(9),
+    );
+  assert.match(far(0), /menos de un día/);
+  assert.match(far(1), /de uno a dos días/);
+  assert.match(far(2), /más de dos días/);
+});
+
+test("Un trato con uno avisa si otro se queda, antes y después", () => {
+  const oferta = { dias: 7, mia: false, pago: [0, 0, 0, 0, 0], parte: 0.2 };
+  const one = camp({ oferta }),
+    two = camp({ id: 8, user: "Ciro" });
+  const both = board({ cercos: [siege({ camps: [one, two] })] });
+  assert.match(ok(both.panel(1)), /Ciro se queda: el sitio sigue/);
+  assert.match(
+    both.press({ camp: "7", cerco: "aceptar" })[1],
+    /el sitio sigue: Ciro/,
+  );
+  const alone = board({ cercos: [siege({ camps: [one] })] });
+  assert.match(ok(alone.panel(1)), /Se levanta el sitio/);
+  assert.match(
+    alone.press({ camp: "7", cerco: "aceptar" })[1],
+    /El sitio se levanta/,
+  );
+  const told = { kind: "sitio", que: "acuerdo", side: 1, until: NOW };
+  assert.match(
+    board().detail({ ...told, quedan: ["Ciro"] }),
+    /El sitio sigue: se queda Ciro/,
+  );
+  assert.match(board().detail(told), /El sitio se levantó/);
+});
+
+test("El formulario del trato dice cuánto se puede pagar y por qué no", () => {
+  const form = (pago, more) =>
+    ok(
+      board({
+        cercos: [siege({ camps: [camp({ pago })] })],
+        draft: { tienda: "trato7" },
+        ...more,
+      }).panel(1),
+    );
+  const html = form({ hasta: 900 });
+  assert.match(html, /hasta 900 en total/);
+  assert.match(html, /max="900"/);
+  const paid = form({ desde: NOW + 48 * HOUR, hasta: 0 });
+  assert.match(paid, /Puede haber otro en <48 h>/);
+  assert.doesNotMatch(paid, /cpago0/);
+  assert.match(form({ hasta: 0, nuevo: true }), /protección de bienvenida/);
+});
+
+test("No se ofrece otra salida ni otro asalto mientras hay uno en marcha", () => {
+  const inside = board({ cercos: [siege({ salen: true })] }).panel(1);
+  assert.match(ok(inside), /Ya hay una salida en marcha/);
+  assert.doesNotMatch(inside, /data-tienda="salir"/);
+  const out = board({ cercos: [outer({ asalto: true })] }).panel(9);
+  assert.match(ok(out), /Ya hay un asalto en marcha/);
+  assert.doesNotMatch(out, /data-tienda="asaltar"/);
+  // There is nobody to come to terms with in a city of its own.
+  const city = board({ cercos: [outer({ city: 2, dueno: undefined })] });
+  assert.doesNotMatch(ok(city.panel(9)), /Negociar|rendición/);
 });
 
 test("La capital se muda con el caudillo ahí y con una confirmación", () => {

@@ -12,6 +12,8 @@ Van entre las casas. Dan trabajo a pocos vecinos y dejan oro solos, según quié
 
 El saladero y la curtiembre compran **lo que sobra de la cosecha de esa hora**. Nunca tocan lo que tenés guardado.
 
+En las tierras de ganado, el saladero puede **guardar tasajo** en vez de vender la carne: entonces no deja oro. Está en [Los géneros](generos).
+
 ## Cómo hago
 
 ### Cómo abrir un negocio

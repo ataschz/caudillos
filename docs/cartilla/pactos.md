@@ -30,7 +30,7 @@ Tu facción no es un pacto: a un compañero también lo podés atacar, y él a v
 2. Tocá **Pedir protección** y elegí a un caudillo fuerte de cerca.
 3. Elegí qué parte de tu producción le ofrecés y mandá el chasqui.
 
-El tributo se descuenta solo, cada hora, de lo que te sobra después de comer y pagar sueldos. Nada lo obliga a defenderte: vale su palabra. Si otro caudillo le gana un asalto a un pueblo tuyo, el tributo termina. Perder un puesto no lo termina.
+El tributo se descuenta solo, cada hora, de lo que te sobra después de comer y pagar sueldos. Son recursos: los [géneros](generos) no se pagan de tributo. Nada lo obliga a defenderte: vale su palabra. Si otro caudillo le gana un asalto a un pueblo tuyo, el tributo termina. Perder un puesto no lo termina.
 
 Mientras te dure la protección de bienvenida no pagás nada, aunque ya hayas firmado.
 

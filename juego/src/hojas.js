@@ -7,11 +7,16 @@ import { WORKS } from "./situacion.js";
 
 const TROOPS = { lancero: 2, fusilero: 3, canon: 3.5, jinete: 4 };
 const GOODS = { alimento: 0, madera: 1, oro: 2, piedra: 3, cueros: 4 };
+const GENEROS = {
+  ...{ tabaco: 0, aguardiente: 1, yerba: 2, coca: 3, tejidos: 4, tasajo: 5 },
+  efectos: 6,
+};
 export const WARES = Object.keys(GOODS);
 const NAMES = {
   ...Object.fromEntries(Object.entries(WORKS).map(([name, [n]]) => [name, n])),
   ...TROOPS,
   ...GOODS,
+  ...GENEROS,
 };
 /** Other screens that a button may open, and what it says. */
 export const DOORS = {

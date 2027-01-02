@@ -1,7 +1,8 @@
 // biome-ignore-all lint/complexity/useLiteralKeys: this is a part of the world that lives in its own file, and TypeScript only lets another file name what is private like this.
 import { army } from "./artilleria";
 import type { Asedio } from "./asedio";
-import { vicesOf } from "./lealtad";
+import { wholeLoad } from "./establo";
+import { vicesIn, vicesOf } from "./generos";
 import { rule } from "./motor";
 import type { Goods, Mundo, Player, Town } from "./mundo";
 import type { Letter } from "./pactos";
@@ -49,6 +50,9 @@ export class Parley {
 
   /** It tells in which of their towns something was done, or 0. */
   order(player: Player, order: Record<string, unknown>, now: number) {
+    if (!this.m["isOpen"](now)) {
+      this.m.refuse("Todavía no se puede sitiar a nadie en este mundo.");
+    }
     const camp = this.siege.book.camp(order.camp);
     this.obey(player, order, now);
     if (SPENT.has(order.que)) {
@@ -760,7 +764,11 @@ export class Parley {
       faction: chief?.leader.faction,
       hero: hero > 0,
       id,
-      loot: isMine ? camp.loot.map(Math.floor) : undefined,
+      loot: isMine
+        ? wholeLoad(camp.loot.map(Math.floor), {
+            wares: trip.wares?.map(Math.floor),
+          })
+        : undefined,
       mio: isMine,
       // Offers are between the two of them.
       oferta:
@@ -780,7 +788,9 @@ export class Parley {
       puede: isParty ? (trip.talks?.[Number(isOwner)] ?? 0) : undefined,
       troops,
       user: chief?.user,
-      vicios: isMine && home ? vicesOf(home) : undefined,
+      vicios: isMine
+        ? Math.max(home ? vicesOf(home) : 0, vicesIn(trip.wares ?? []))
+        : undefined,
       viveres: isMine ? { come: each, campo: forage, food } : undefined,
     };
   }

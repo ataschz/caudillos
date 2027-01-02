@@ -8,7 +8,7 @@ buscar: saquear, ejército, botín, invadir, marcha, cancelar, volver, prisioner
 
 ## Qué es
 
-Mandás un ejército a un lugar que ya viste. **Atacar es saquear**: te llevás recursos y el pueblo sigue siendo de su dueño. Para [quedártelo](conquista), sea un pueblo o una [ciudad histórica](ciudades), hay que [sitiarlo](sitio).
+Mandás un ejército a un lugar que ya viste. **Atacar es saquear**: te llevás recursos y el pueblo sigue siendo de su dueño. Para [quedártelo](conquista), sea un pueblo o una [ciudad histórica](ciudades), hay que [sitiarlo](sitio). Las [metrópolis](metropolis) no se atacan.
 
 No se ataca a quien recién empieza ni a quien tiene un [pacto](pactos) con vos. Ser de la misma facción no frena a nadie.
 
@@ -42,6 +42,7 @@ No se ataca a quien recién empieza ni a quien tiene un [pacto](pactos) con vos.
 | Una batalla dirigida dura, como mucho  | {codigo(servidor/mundo, FIGHT_LIMIT) \| ms fijos} |
 
 - El botín es lo que el [galpón](galpon) no esconde, hasta lo que tu tropa pueda cargar.
+- También te llevás [géneros](generos), y una parte de las armas de los que caen.
 - Se rinde {regla(293, 100) / 100 | parte} de los vencidos. Si llevás comida de más, algunos se vienen con vos: hasta uno por cada {1 / regla(294, 100) * 100 | letras} soldados que mandaste.
 - Si dirige uno solo, al que falta lo maneja la máquina.
 - Si se resuelve sola, la suerte puede dar vuelta una batalla pareja, nunca una perdida.

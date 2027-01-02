@@ -2,13 +2,15 @@
 titulo: Las ciudades históricas
 grupo: ciudades
 orden: 10
-resumen: Le sirven a toda tu facción y dan puntos en el marcador. Casi todas se pueden sitiar.
-buscar: conquistar, sitiar, voluntarios, buenos aires, córdoba, montevideo, guarnición, puntos, puerto, gobernar
+resumen: Unas se sitian y otras se ganan comerciando. Todas dan puntos.
+buscar: conquistar, sitiar, santa fe, paraná, porto alegre, guarnición, puntos, voluntarios, puerto, gobernar
 ---
 
 ## Qué es
 
-Son {codigo(servidor/mundo, CITIES)} y están en su lugar del mapa. Al principio se defienden solas. Quien las gana **las gobierna**: suman puntos para su facción y dan una ventaja a todos los suyos. Si nadie la gobernaba, se le suman voluntarios a quien la toma.
+Son {codigo(servidor/mundo, CITIES)} y están en su lugar del mapa. Las {fijo 14} más grandes son [metrópolis](metropolis): nadie las ataca, y favorecen a la facción que mejor comercia con ellas.
+
+Las demás se toman igual que un pueblo: con un [sitio](sitio). Al principio se defienden solas. Quien las gana **las gobierna**: suman puntos para su facción y dan una ventaja a todos los suyos. Si nadie la gobernaba, se le suman voluntarios a quien la toma.
 
 Por dentro es un pueblo más, pero sus obras no cuentan para tu límite de pueblos ni bajan la [lealtad](lealtad) de los otros.
 
@@ -18,7 +20,7 @@ Se toman igual que un pueblo: con un [sitio](sitio). Las capitales de región no
 
 ### Cómo tomar una ciudad
 
-1. Tocala en el mapa: dice cuántos puntos vale y qué da. {ir mapa}
+1. Tocala en el mapa: dice si se puede conquistar, cuántos puntos vale y qué da. {ir mapa}
 2. Empezá por una chica, de las que valen menos.
 3. [Sitiala](sitio) con más gente que a un pueblo. Mejor con [cañones](canones): solo con caballería no se puede asaltar.
 4. Cuando se subleve, pagá el obsequio y dejá la [guarnición](conquista).

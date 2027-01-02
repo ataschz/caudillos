@@ -4,7 +4,8 @@ import type { Report } from "../../reglas/partes.js";
 import { type Army, army, barrage, kept } from "./artilleria";
 import type { Asedio, Task } from "./asedio";
 import { portions } from "./auxilio";
-import { shaken, vicesOf } from "./lealtad";
+import { loaded, vicesIn, vicesOf } from "./generos";
+import { shaken } from "./lealtad";
 import { type Outcome, rule, type Troops } from "./motor";
 import type { Battle, Goods, March, Mundo, Player, Town } from "./mundo";
 import { BLOW, type Camp, fresh, number, type Siege, soldiers } from "./sitio";
@@ -98,7 +99,7 @@ export class Assaults {
     return rule(
       556,
       this.siege.clock(camp.since, now),
-      home ? vicesOf(home) : 0
+      Math.max(home ? vicesOf(home) : 0, vicesIn(camp.trip.wares ?? []))
     );
   }
 
@@ -281,7 +282,7 @@ export class Assaults {
     { followers, guns }: { followers: number; guns: number },
     now: number
   ) {
-    const { campo, allied, horses = 0, mounts = 0, party } = battle.trip;
+    const { campo, allied, horses = 0, mounts = 0, party, wares } = battle.trip;
     const camp = this.siege.book.camp(campo?.camp);
     const town = this.m["town"](battle.town);
     const left = plus(army(outcome.left, guns), [followers]);
@@ -300,6 +301,7 @@ export class Assaults {
         horses: (trip.horses ?? 0) + horses || undefined,
         mounts: (trip.mounts ?? 0) + mounts || undefined,
         party: trip.party || party,
+        wares: loaded(trip.wares, wares),
       },
       troops: plus(camp.troops, left),
     });
@@ -332,7 +334,10 @@ export class Assaults {
     errand: Pick<Task, "enters" | "of">,
     now: number
   ) {
-    const { hero, origin, trip, troops } = march;
+    const { spoils, wares, ...rest } = march.trip;
+    const trip = { ...rest, wares: loaded(wares, spoils) };
+    march.trip = trip;
+    const { hero, origin, troops } = march;
     const play = march.play > 0 && !this.waiting(town.id).relief.length;
     this.clash(
       { hero, origin, owner: player.id, play, trip, troops },
@@ -487,7 +492,7 @@ export class Assaults {
       leads: who.hero > 0,
       sent: who.troops,
     };
-    const { allied, food, horses, kit, mounts, mules, party } = trip;
+    const { allied, food, horses, kit, mounts, mules, party, wares } = trip;
     this.insert(
       {
         ...who,
@@ -495,7 +500,7 @@ export class Assaults {
         foeowner: foes[0]?.owner ?? null,
         play,
         town: 0,
-        trip: { allied, food, horses, kit, mounts, mules, party },
+        trip: { allied, food, horses, kit, mounts, mules, party, wares },
         until: now + (play ? m["patience"]() : 0),
       },
       town,
@@ -799,6 +804,9 @@ export class Assaults {
       });
       if (won) {
         spoils = plus(spoils, camp.loot.map(Math.floor)) as never;
+        const { trip } = battle;
+        trip.wares = loaded(trip.wares, next.trip.wares);
+        next.trip = { ...next.trip, wares: undefined };
         this.siege.dismiss({ ...next, loot: nothing() }, battle, now);
       } else {
         book.store(next);
@@ -857,7 +865,7 @@ export class Assaults {
   ) {
     const { campo, loot = nothing(), ...trip } = battle.trip;
     const { camp: own, de, town: id } = campo as Campo;
-    const { allied, food = 0, horses, mounts, mules, party } = trip;
+    const { allied, food = 0, horses, mounts, mules, party, wares } = trip;
     const load = {
       allied,
       food: food >= 1 ? food : undefined,
@@ -865,6 +873,7 @@ export class Assaults {
       mounts,
       mules,
       party,
+      wares,
     };
     const hero = Number(hasHero);
     const camp = this.siege.book.camp(own);
@@ -955,7 +964,7 @@ export class Assaults {
     load: March["trip"],
     loot: Goods
   ): Camp {
-    const { allied, horses = 0, mounts, mules = 0, party } = load;
+    const { allied, horses = 0, mounts, mules = 0, party, wares } = load;
     const { trip } = camp;
     return {
       ...camp,
@@ -968,6 +977,7 @@ export class Assaults {
         mounts,
         mules: (trip.mules ?? 0) + mules || undefined,
         party,
+        wares: loaded(trip.wares, wares),
       },
       troops: plus(camp.troops, left),
     };

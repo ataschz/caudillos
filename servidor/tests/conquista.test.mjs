@@ -78,8 +78,8 @@ test("Nobody can pay to go in, and the town is on its own", async (t) => {
   );
   // Whoever comes with a present and a garrison keeps it.
   await ask(
-    2,
-    { ...march(2, [12, 0, 0]), sitio: { hace: "tomar" }, town: 4 },
+    0,
+    { ...march(2, [12, 0, 0]), sitio: { hace: "tomar" } },
     "al menos"
   );
   await ask(2, { ...march(2, [250, 0, 0]), sitio: { hace: "tomar" }, town: 4 });

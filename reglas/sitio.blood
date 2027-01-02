@@ -45,16 +45,12 @@ const FREE_MANY: f64 = 60.0
 /// port and food comes in by the water.
 const BY_WATER: f64 = 1.5
 
-/// Historic cities with a port. The others, and the capitals of regions, where
-/// nobody can camp, by their number.
-const PORTS: [f64; 8] = [2.0,3.0,21.0,23.0,24.0,30.0,32.0,36.0]
-const CAPITALS: [f64; 14] = [1.0,4.0,5.0,7.0,8.0,12.0,14.0,15.0,16.0,17.0,18.0,19.0,22.0,31.0]
+/// Historic cities with a port, by their number, and 2 for those where ships
+/// from overseas arrive or 1 for the others, on a river or on the coast. This is
+/// the only list: see regiones.ts for the first ones.
+const PORTS: [f64; 22] = [1.0,2.0, 14.0,2.0, 31.0,2.0, 2.0,1.0, 3.0,1.0, 21.0,1.0, 23.0,1.0, 24.0,1.0, 30.0,1.0, 32.0,1.0, 36.0,1.0]
 fn has_port(city: f64) -> f64 {
-    for n in 0..8u64 { if PORTS[n] == city { return 1.0 } }
-    0.0
-}
-fn is_capital(city: f64) -> f64 {
-    for n in 0..14u64 { if CAPITALS[n] == city { return 1.0 } }
+    for n in 0..11u64 { if PORTS[n*2] == city { return PORTS[n*2+1] } }
     0.0
 }
 
@@ -109,7 +105,6 @@ fn sieges(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 559 { return STARVED }
     if op == 560 { return garrison_for(a) }
     if op == 561 { return freemen(a) }
-    if op == 562 { return is_capital(a) }
     if op == 563 { return has_port(a) }
     if op == 564 { return if has_port(a) > 0.0 { b*BY_WATER } else { b } }
     // Numbers to tell: soldiers for each neighbour and each one inside, points in
@@ -150,7 +145,9 @@ test "A town that was taken asks for its soldiers" {
 test "Twenty two cities can be taken, and those with a port hold out longer" {
     let historic: u64 = 0
     for n in 1..37u64 {
-        if is_capital(n.to_f64()) == 0.0 { historic += 1 } else { assert has_port(n.to_f64()) == 0.0 }
+        // Ships from overseas only get to cities that nobody besieges.
+        if great(n.to_f64()) { assert has_port(n.to_f64()) != 1.0 }
+        else { historic += 1; assert has_port(n.to_f64()) != 2.0 }
     }
     assert historic == 22
     // Real hours: a city, one with a port, a town and one that has just fallen.

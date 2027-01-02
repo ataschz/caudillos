@@ -39,7 +39,7 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
   });
   const goal = { x: city.x, y: city.y };
   const capital = { x: rule(22, 1, 0), y: rule(22, 1, 1) };
-  await ask(0, { ...besiege(2, [100, 0, 0]), ...capital }, "capitales");
+  await ask(0, { ...besiege(2, [100, 0, 0]), ...capital }, "metrópoli");
   await ask(0, { ...besiege(2, [0, 0, 60]), ...goal });
   let mine = await until(0, (s) => s.cercos.length, 30);
   assert.equal(mine.cercos[0].cerrado, false, "only riders");
@@ -53,8 +53,8 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
   assert.equal(siege.city, city.k);
   mine = await until(0, (s) => s.cercos[0].cerrado, 3);
   // From eighty, and half more if food comes by water.
-  const hours = (mine.cercos[0].cae - mine.cercos[0].desde) / HOUR;
-  assert.ok(hours >= 60, String(hours));
+  assert.equal(mine.cercos[0].aguanta, 2);
+  assert.equal(mine.cercos[0].cae, undefined);
   // Whoever goes in has its garrison, and volunteers that nobody had called.
   await edit(FEED, nearly(siege.town, 1));
   await until(0, (s) => s.cercos[0]?.etapa === "alzado", 40);
@@ -126,6 +126,7 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
   await sleep(HOUR);
   assert.ok(food > 0);
   // And leaving gives the town its roads back.
+  await edit(nearly(2, 50));
   await ask(0, { camp: id, op: "cerco", que: "levantar" });
   const free = await ask(1);
   assert.deepEqual(free.cercos, []);

@@ -86,6 +86,7 @@ Es un pacto con un tributo adentro y cuenta como uno de los 12. Lo ofrece quien 
 - **No se cobra con protección de bienvenida.** Se puede firmar antes, y el cobro arranca cuando termina la protección de quien paga. El panel y el parte lo dicen.
 - **Hay un tope a lo que se recibe:** entre todos los tributos, lo mismo que producen los pueblos de quien cobra (regla 537). Se mide en cada cobro, así que en un día nunca pasa de lo que uno produce en 24 horas. Si no alcanza para todos, a cada uno se le cobra la misma proporción. Lo que pasa del tope se queda con quien paga. Así, juntar cuentas que pagan no rinde más que los pueblos propios.
 - **Pasa de un galpón al otro** sin carretas ni viaje. Va al primer pueblo con lugar. Lo que no entra se queda con quien paga: no se pierde ni se crea nada.
+- **Son los cinco recursos, no los [géneros](generos.md).** Los géneros son lo que a cada tierra le falta: el protector los consigue comerciando. Con el galpón sin tabaco o sin tejidos, además, quien paga perdería lealtad y pagaría más sueldos por el tributo.
 - **Con varios tributos** a la vez, cada uno cobra de lo que dejó el anterior.
 - **Defender es de palabra.** El juego no obliga a nadie.
 - **Termina** si otro caudillo le gana un asalto en un pueblo o una ciudad a quien paga. El pacto sigue, sin tributo. Perder un puesto o una veta no lo termina. Un malón o unos bandoleros no lo terminan.

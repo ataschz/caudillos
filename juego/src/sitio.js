@@ -3,6 +3,7 @@
 // where the capital is and the reports. The numbers are in reglas/sitio.blood
 // and the reasons in docs/sitio.md.
 import { ask, bookLink, points } from "./ayuda.js";
+import { isMetropolis } from "../../reglas/metropolis.js";
 import { herdOf } from "./establo.js";
 import { appetite, outfit } from "./provisiones.js";
 
@@ -22,14 +23,11 @@ export const listed = (names) =>
  * or of somebody I do not fight. */
 export function errands({ city, mark, mine, open, rule, side }) {
   if (!open) return ["atacar"];
+  if (isMetropolis(rule, city)) return [];
   if (mark?.etapa === "libre") return ["atacar", "tomar"];
   const others = mark && (!mine || mark.quienes.length > 1);
   if (side) return others ? ["romper"] : [];
-  return [
-    "atacar",
-    ...(rule(562, city) ? [] : ["sitiar"]),
-    ...(others ? ["romper"] : []),
-  ];
+  return ["atacar", "sitiar", ...(others ? ["romper"] : [])];
 }
 
 /** Food and mules for an army that stays so many real hours besides the trip. */
@@ -186,7 +184,10 @@ export function sieges(on) {
           ? '<p class="why">Para quedarse a defender a otro no van el caudillo, los cañones, los caballos ni los auxiliares.</p>'
           : ""
       }`;
-      out.stop = !!heavy;
+      // Whoever camps there may be somebody they have promised not to fight.
+      const kept = (seen?.quienes ?? []).map(on.peace).filter(Boolean);
+      out.supplies += kept.map(({ html }) => html).join("");
+      out.stop = !!heavy || kept.some(({ stop }) => stop);
       out.label = "Atacar el cerco";
     }
     if (what === "tomar") {
@@ -232,13 +233,19 @@ export function sieges(on) {
     }</small></span><b>${fmt(s.fuerza)} de ${fmt(s.hace)}</b></div><progress class="yield" max="1" value="${s.cubierto}" aria-label="Cuánto del pueblo está rodeado"></progress>`;
   }
   const MOODS = ["baja", "media", "alta"];
+  /** What those who are not its caudillo know of how long it can take. */
+  const LASTS = [
+    "Puede aguantar menos de un día",
+    "Aguanta de uno a dos días",
+    "Aguanta más de dos días",
+  ];
   function spirits(s) {
     if (s.etapa !== "cerco") return "";
     return `<div class="step"><span>Lealtad${s.propio ? "" : " del pueblo"}<small>${
       s.cae > on.now()
         ? `Aguanta por lo menos hasta ${on.when(s.cae)}`
         : s.cerrado
-          ? "Se puede sublevar en cualquier momento"
+          ? (LASTS[s.aguanta] ?? "Se puede sublevar en cualquier momento")
           : `Con el cerco abierto no baja de ${told(5)}`
     }</small></span><b>${s.lealtad === undefined ? MOODS[s.tono] : fmt(Math.round(s.lealtad))}</b></div>`;
   }
@@ -264,10 +271,33 @@ export function sieges(on) {
       .filter(Boolean)
       .join(", más ");
   }
+  /** Those who go on with the siege if one of the camps comes to terms. */
+  const staying = (c, s) =>
+    around(s)
+      .filter(({ id }) => id !== c.id)
+      .map(({ mio, user }) => (mio ? "Tu campamento" : user));
+  /** How much can be paid at once, or why not. */
+  function payment({ pago, user }, s) {
+    if (pago?.nuevo)
+      return `<p>${s.propio ? "Tenés" : `${safe(s.dueno)} tiene`} la protección de bienvenida: no hay pago de una vez.</p>`;
+    if (pago?.desde > on.now())
+      return `<p>Ya hubo un pago entre ustedes. Puede haber otro en ${clockTag(pago.desde)}</p>`;
+    const most = pago?.hasta ?? 0;
+    return `<p>Y de una vez, hasta ${fmt(most)} en total. Es lo que puede cargar esa tropa, y no más que lo que ${s.propio ? safe(user) : "tus pueblos"} produce${s.propio ? "" : "n"} en un día.</p><div class="pay">${GOODS.map((face, k) => `<label>${on.tile(face)}<input type="number" name="cpago${k}" min="0" max="${most}" value="${safe(on.draft[`cpago${k}`] ?? 0)}" aria-label="${face}"></label>`).join("")}</div>`;
+  }
   function pending(c, s) {
     const { oferta } = c;
     if (!oferta) return "";
-    const peace = `Se levanta el sitio y no se pueden atacar por ${plural(oferta.dias, "día", "días")}.`;
+    const stay = staying(c, s);
+    const peace = `${
+      stay.length
+        ? `${c.mio ? "Tu tropa" : `La tropa de ${safe(c.user)}`} se vuelve y`
+        : "Se levanta el sitio y"
+    } no se pueden atacar por ${plural(oferta.dias, "día", "días")}.${
+      stay.length
+        ? ` <b>${listed(stay.map(safe))} ${stay.length > 1 ? "se quedan" : "se queda"}: el sitio sigue.</b>`
+        : ""
+    }`;
     const body = `<p>${
       oferta.mia
         ? s.propio
@@ -301,8 +331,8 @@ export function sieges(on) {
     return `<form data-form="cerco" data-que="ofrecer" data-camp="${c.id}" class="deal-form"><h3>${s.propio ? `Qué le ofrecés a ${safe(c.user)}` : `Qué le pedís a ${safe(s.dueno)}`}</h3>
       <label>Parte de ${s.propio ? "tu" : "su"} producción<select name="cparte">${SHARES.map((v) => `<option value="${v}" ${v === Number(draft.cparte ?? 0.2) ? "selected" : ""}>${v ? percent(v) : "Nada"}</option>`).join("")}</select></label>
       <label>Cuántos días dura la paz<input type="number" name="cdias" min="1" max="${n(5)}" value="${safe(draft.cdias ?? 7)}" required></label>
-      <p>Y de una vez:</p><div class="pay">${GOODS.map((face, k) => `<label>${on.tile(face)}<input type="number" name="cpago${k}" min="0" value="${safe(draft[`cpago${k}`] ?? 0)}" aria-label="${face}"></label>`).join("")}</div>
-      <p class="why">Si aceptan, se levanta el sitio. La parte se descuenta sola cada hora. Una oferta cada ${plural(n(4), "hora", "horas")}.</p>
+      ${payment(c, s)}
+      <p class="why">${staying(c, s).length ? `Si aceptan, ${listed(staying(c, s).map(safe))} ${staying(c, s).length > 1 ? "se quedan" : "se queda"} y el sitio sigue.` : "Si aceptan, se levanta el sitio."} La parte se descuenta sola cada hora. Una oferta cada ${plural(n(4), "hora", "horas")}.</p>
       <button class="go">${s.propio ? "Ofrecer" : "Intimar la rendición"}</button>${button("ver", "Ahora no")}</form>`;
   }
   const talks = (c, s) => `${pending(c, s)}${bargain(c, s)}`;
@@ -320,6 +350,8 @@ export function sieges(on) {
         ? `<form data-form="cerco" data-que="salir" data-town="${s.town}" class="army"><p>Tu gente espera afuera: es la última oportunidad de recuperar el pueblo.</p>${on.stance()}<button class="go">Atacar el campamento</button></form>`
         : '<p class="why">No te queda tropa afuera. Mandá un ejército desde otro pueblo a atacar el cerco.</p>';
     }
+    if (s.salen)
+      return '<p class="why">Ya hay una salida en marcha: esperá a que se decida.</p>';
     if (!t) return "";
     const { all: men, hero } = on.going(t);
     return tuck(
@@ -401,6 +433,8 @@ export function sieges(on) {
   }
   function storm(mine, s) {
     if (s.etapa !== "cerco" || s.peleando) return "";
+    if (s.asalto)
+      return '<p class="why">Ya hay un asalto en marcha: esperá a que se decida.</p>';
     const riders =
       s.city && !sum([mine.troops[0], mine.troops[1], mine.troops[CANNONS]]);
     return tuck("asaltar", "Asaltar el pueblo", () =>
@@ -431,7 +465,7 @@ export function sieges(on) {
   function outside(s, mine) {
     const others = s.camps.filter((c) => c !== mine);
     return `<section><h3>Tu campamento</h3>${on.party(mine.troops)}${mine.espera ? `<p class="why">Esperan a que los que llegaron antes acepten un pacto. Quedan ${clockTag(mine.espera)}</p>` : ""}${provisions(mine)}${weary(mine)}${mine.loot && sum(mine.loot) ? `<p>Capturaron:</p>${on.loot(mine.loot)}` : ""}</section>
-      ${s.etapa === "cerco" && !mine.espera ? `<section><h3>Negociar</h3>${talks(mine, s)}</section>` : ""}
+      ${s.etapa === "cerco" && s.dueno && !mine.espera ? `<section><h3>Negociar</h3>${talks(mine, s)}</section>` : ""}
       <section><h3>Qué podés hacer</h3><div class="doings">${mine.espera ? "" : storm(mine, s)}${feed(mine, s)}${s.peleando ? '<p class="why">Están peleando.</p>' : quit(mine, s)}</div></section>
       ${others.length ? `<section><h3>También están</h3>${others.map((c) => tent(c, s) + fellow(c, s)).join("")}</section>` : ""}
       ${mine.espera ? "" : price(s, mine)}`;
@@ -456,7 +490,7 @@ export function sieges(on) {
         ],
         [
           "Con lealtad 0",
-          `El pueblo se subleva. Su dueño tiene ${n(7)} horas para vencer a los de afuera. Si no, entra el que sitia.`,
+          `El pueblo se subleva, si el cerco lleva ${n(24)} horas cerrado. También si vencieron a sus defensores y el sitio empezó hace ${n(24)} horas. Su dueño tiene ${n(7)} horas para vencer a los de afuera. Si no, entra el que sitia.`,
         ],
         [
           "Un arreglo",
@@ -478,14 +512,17 @@ export function sieges(on) {
             : `Falta ${clockTag(s.until)} para saber de quién es.`
     }</p>`;
   }
+  /** What a friend of the besieged sees: that there is a siege, and no more. */
+  const seenBy = (s) =>
+    `Lo sitia${s.quienes.length > 1 ? "n" : ""} ${listed(s.quienes.map(safe))} con ${people(s.tropa)}. ${s.cerrado ? "El cerco está cerrado." : "El cerco está abierto."}`;
   function panel(id) {
     const s = of(id);
     if (!s)
       return "<header><div><h2>El sitio terminó</h2><small>Mirá los partes para saber cómo.</small></div></header>";
     const mine = camping(s);
     return `<header>${on.icon}<div><h2>Sitio de ${safe(s.place)}${bookLink("sitio")}</h2><small>${s.propio ? "Es tuyo" : s.dueno ? `De ${safe(s.dueno)}` : "Sin caudillo"}. Desde ${on.when(s.desde)}</small></div></header>
-      ${risen(s)}${s.etapa === "cerco" ? circle(s) + spirits(s) : ""}
-      ${s.propio ? inside(s) : mine ? outside(s, mine) : `<section><h3>Afuera</h3>${s.camps.map((c) => tent(c, s)).join("")}</section>`}
+      ${risen(s)}${s.amigo ? `<p>${seenBy(s)}</p>` : s.etapa === "cerco" ? circle(s) + spirits(s) : ""}
+      ${s.propio ? inside(s) : mine ? outside(s, mine) : ""}
       <button class="quiet" data-post="${s.x},${s.y}">${s.propio || mine ? "Ver en el mapa" : "Ver cómo ayudar"}</button>${lessons()}`;
   }
 
@@ -503,7 +540,7 @@ export function sieges(on) {
         : mine
           ? `Tu sitio a ${safe(s.place)}`
           : `Sitian ${safe(s.place)}, de ${safe(s.dueno || "nadie")}`;
-    const lacks = Math.max(0, Math.ceil(s.hace - s.fuerza));
+    const lacks = s.amigo ? 0 : Math.max(0, Math.ceil(s.hace - s.fuerza));
     const text = risenNow
       ? s.propio
         ? `Tenés ${clockTag(s.until)} para vencer a los que sitian`
@@ -512,7 +549,9 @@ export function sieges(on) {
           : `${mine ? "Entrás" : "Se decide"} en ${clockTag(s.until)}`
       : mine?.espera
         ? "Esperan a que los otros acepten un pacto"
-        : `${s.cerrado ? "El cerco está cerrado" : `Cerco abierto: faltan ${people(lacks)}`}${s.propio ? `. Lealtad ${fmt(Math.round(s.lealtad))}` : ""}`;
+        : s.amigo
+          ? seenBy(s).replace(/\.$/, "")
+          : `${s.cerrado ? "El cerco está cerrado" : `Cerco abierto: faltan ${people(lacks)}`}${s.propio ? `. Lealtad ${fmt(Math.round(s.lealtad))}` : ""}`;
     const waits = mine && !mine.espera && waiting(s).length;
     return `<section class="alarm${s.propio ? "" : " event"}">${on.icon}<div><h3>${title}</h3><small>${text}${offer ? `. ${safe(s.propio ? offer.user : s.dueno)} te ofrece un trato` : ""}${waits ? `. ${safe(waiting(s)[0].user)} quiere sumarse` : ""}</small>${button("panel", "Ver el sitio", { kind: "go", town: s.town })}</div></section>`;
   }
@@ -521,11 +560,11 @@ export function sieges(on) {
     const s = of(id),
       seen = mark(id);
     if (s)
-      return `<section class="siege">${s.etapa === "cerco" ? circle(s) : risen(s)}${button("panel", "Ver el sitio", { kind: "go", town: id })}</section>`;
+      return `<section class="siege">${s.etapa !== "cerco" ? risen(s) : s.amigo ? `<p class="why">${seenBy(s)}</p>` : circle(s)}${button("panel", "Ver el sitio", { kind: "go", town: id })}</section>`;
     if (!seen) return "";
     if (seen.etapa === "libre")
       return `<section class="siege"><p>Nadie lo gobierna y no produce para nadie. Lo defienden sus vecinos con lanza. Si nadie lo toma, en ${clockTag(seen.until)} queda en ruinas.</p><p>Para quedártelo mandá ${people(seen.guarnicion)} y este obsequio, que sale de uno de tus pueblos:</p>${on.loot(seen.obsequio)}</section>`;
-    return `<section class="siege"><p class="why">${seen.etapa === "alzado" ? "Se sublevó. " : ""}Lo sitia${seen.quienes.length > 1 ? "n" : ""} ${listed(seen.quienes.map(safe))} con ${people(seen.tropa)}. ${seen.cerrado ? "El cerco está cerrado." : "El cerco está abierto."}</p></section>`;
+    return `<section class="siege"><p class="why">${seen.etapa === "alzado" ? "Se sublevó. " : ""}${seenBy(seen)}</p></section>`;
   }
   /** Who rules a place that has no caudillo, and how it can be had. */
   const orphan = (id, city) => {
@@ -535,11 +574,7 @@ export function sieges(on) {
   /** How one of the old cities can be had. */
   const how = (city) =>
     open()
-      ? `<p>${
-          on.rule(562, city)
-            ? "Es capital de región: se la puede atacar, pero nadie se la queda."
-            : `Para quedártela hay que sitiarla hasta que se subleve.${on.rule(563, city) ? " Tiene puerto: aguanta más, porque le entra comida por el agua." : ""}`
-        }</p>`
+      ? `<p>Para quedártela hay que sitiarla hasta que se subleve.${on.rule(563, city) ? " Tiene puerto: aguanta más, porque le entra comida por el agua." : ""}</p>`
       : "";
   const ROADS = {
     romper: "A atacar el cerco de ",
@@ -596,6 +631,13 @@ export function sieges(on) {
 
   // What is pressed -------------------------------------------------------------------
   const send = (que, more, said) => [{ op: "cerco", que, ...more }, said];
+  const accepted = (camp) => {
+    const s = all().find(({ camps }) => camps.some((c) => c.id === camp));
+    const stay = s ? staying({ id: camp }, s) : [];
+    return stay.length
+      ? `Hay acuerdo, pero el sitio sigue: ${listed(stay)}.`
+      : "Hay acuerdo. El sitio se levanta.";
+  };
   /** What a button asks for: an order and what to say then, or nothing if it was
    * only about the panel. */
   function press(d) {
@@ -603,7 +645,7 @@ export function sieges(on) {
       id = { camp: Number(d.camp) };
     switch (d.cerco) {
       case "aceptar":
-        return send("aceptar", id, "Hay acuerdo. El sitio se levanta.");
+        return send("aceptar", id, accepted(id.camp));
       case "rechazar":
         return send("rechazar", id, "Le dijiste que no.");
       case "levantar":
@@ -733,7 +775,8 @@ export function sieges(on) {
     levantado: (p) => `Se levantó el sitio de ${p}`,
     nadie: (p) => `Tu comida no encontró a nadie en ${p}`,
     negado: (p) => `No te dejaron sumarte al sitio de ${p}`,
-    nopasan: (p) => `Tu tropa pelea para entrar a ${p}`,
+    nopasan: (p) => `Tu tropa no pudo entrar a ${p}`,
+    nopelea: (p, r) => `Tu tropa no peleó con ${safe(r.user)} en ${p}`,
     oferta: (p, r) => `${safe(r.user)} ofrece un trato por ${p}`,
     espera: (p, r) => `Tu tropa espera un pacto con ${safe(r.user)} en ${p}`,
     pedido: (p, r) => `Salió de ${p} un chasqui para ${safe(r.user)}`,
@@ -769,7 +812,7 @@ export function sieges(on) {
     acampo: () =>
       "Mientras les dure la comida se quedan ahí. Mirá en el sitio si alcanzan para cerrar el cerco.",
     acuerdo: (r) =>
-      `${r.side ? "Le das" : "Te da"} ${deal(r, r.side)}El sitio se levantó. No se pueden atacar hasta ${on.when(r.until)}.`,
+      `${r.side ? "Le das" : "Te da"} ${deal(r, r.side)}${r.quedan?.length ? `El sitio sigue: ${r.quedan.length > 1 ? "se quedan" : "se queda"} ${listed(r.quedan.map(safe))}.` : "El sitio se levantó."} No se pueden atacar hasta ${on.when(r.until)}.`,
     afuera: (r) =>
       `${r.user ? `Lo tomó ${safe(r.user)}. ` : ""}Podés volver a empezar de cero con esta misma cuenta.`,
     amigo: () => "Podés mandarle tropa o atacar el cerco.",
@@ -808,7 +851,9 @@ export function sieges(on) {
     levantado: () => "El pueblo vuelve a trabajar y las carretas pueden pasar.",
     nadie: () => "Las carretas vuelven con la carga.",
     negado: () => "Vuelven a casa.",
-    nopasan: () => "El cerco está cerrado y salieron a abrirse paso.",
+    nopasan: () => "El cerco está cerrado. Vuelven a casa.",
+    nopelea: () =>
+      "Está sitiando el pueblo. Hay un pacto o un acuerdo entre ustedes, o todavía te dura la protección. Vuelven a casa.",
     oferta: (r) =>
       `Ofrece ${deal(r)}Podés aceptar, rechazar o contestar con otra oferta.`,
     espera: (r) => `Espera hasta ${on.when(r.until)}.`,

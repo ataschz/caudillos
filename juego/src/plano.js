@@ -29,6 +29,8 @@ export const plot = (x, z) => [
   SIN * (x + 13) + COS * (z - 14),
 ];
 
+/** Where the craft of the land stands, in the grid of the streets. */
+export const WORKSHOP = [-18.6, 16.2];
 // Where each place is, in the order of the world. Those that belong to nobody
 // yet are null, and nobody sees them.
 export const SITES = [
@@ -81,6 +83,8 @@ export const SITES = [
   // The ditch and the palisade go around it all. One asks about them by the
   // gate of the way to the country.
   [-17.4, -2.1],
+  // The craft of the land, where carts come in from the country.
+  spot(...WORKSHOP),
 ];
 /** Where something of the town goes with the streets as they are now, from
  * where the rules put it, which is where it was with the old turn. A battle
@@ -117,6 +121,8 @@ export const PARK = 19;
 export const STABLE = 32;
 /** The ditch and the palisade: see src/zanja.js. */
 export const MOAT = 33;
+/** The craft of the land: see src/generos.js. */
+export const CRAFT = 34;
 /** The numbers of the places that there are. */
 export const PLACED = SITES.flatMap((at, n) => (at ? [n] : []));
 export const FIRST_LAND = [0, 1, 2, 3, 4, 4, 1, 1, 0, 4, 0, 2, 3, 2];
@@ -317,6 +323,7 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = [], map = 1) {
   if (levels[FORGE]) yard(1.9, 16.6 - UP, 2.3, 1.7);
   if (levels[HOSPITAL]) yard(-2, 15.9, 2.1, 1.3);
   if (levels[PARK]) yard(-17.7, 5.7, 2.2, 1.9);
+  if (levels[CRAFT]) yard(WORKSHOP[0], WORKSHOP[1] + 0.3, 1.9, 1.4);
   for (const n of STALLS)
     if (levels[n]) {
       const [u, v] = plot(...SITES[n]);
@@ -639,6 +646,14 @@ export function pieces(
     add("hospital", at(-2, 15.1), 0.72 + 0.012 * levels[HOSPITAL], 2.1);
   if (levels[PARK])
     add("parque", at(-17.7, 5.2), 0.8 + 0.012 * levels[PARK], 2);
+  // A shed to begin with, and a store once there is something to keep.
+  if (levels[CRAFT])
+    add(
+      levels[CRAFT] > 4 ? "barraca" : "cobertizo",
+      at(...WORKSHOP),
+      0.5 + 0.008 * levels[CRAFT],
+      1.9,
+    );
   for (const [i, n] of STALLS.entries()) {
     const face = FRONTS[Math.abs(shops[i] ?? 0)];
     if (levels[n] && face) add(face, SITES[n], 0.72 + 0.012 * levels[n], 1.75);
