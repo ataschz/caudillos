@@ -119,7 +119,14 @@ test("They go home when there is no pact, or nobody to stay with", async (t) => 
 });
 
 test("They go to an assault, and each one has their own fallen", async (t) => {
-  const { ask, mine, until } = await together(t, [400, 200], [300, 100], 120);
+  const { ask, edit, mine, until } = await together(
+    t,
+    [400, 200],
+    [300, 100],
+    120
+  );
+  // Whoever camped first is more tired, and sends fewer. Here both are the same.
+  await edit(`UPDATE campamento SET since=${Date.now()}`);
   await ask(0, { camp: both(mine)[0].id, op: "cerco", que: "asaltar" });
   const fought = (s) => s.reports.find((r) => r.won !== undefined);
   const ours = await until(0, fought, 60);

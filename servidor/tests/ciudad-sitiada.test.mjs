@@ -126,9 +126,10 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
   await ask(0, { camp: id, food: 500, op: "cerco", que: "vianda", town: 1 });
   await edit(landed());
   await until(0, (s) => told(s, "vianda"), 20);
-  // What they ate in the meantime is next to nothing.
+  // What they ate in the meantime is next to nothing, or nothing at all if the
+  // fields give enough. Then the sum may be off in the last decimal.
   const grew = (await larder()) - before;
-  assert.ok(grew > 0 && grew <= 500, String(grew));
+  assert.ok(grew > 0 && grew < 500 + 1e-6, String(grew));
   // And leaving gives the town its roads back.
   await ask(0, { camp: id, op: "cerco", que: "levantar" });
   const free = await ask(1);

@@ -163,7 +163,6 @@ export class Parley {
     }
     this.calm(camp.town);
     const town = this.m["town"](camp.town) as Town;
-    this.siege.feed(camp, now);
     this.siege.dismiss(camp, town, now);
     for (const { owner } of this.siege.besiegers(town.id)) {
       this.siege.tell(owner, now, "sefue", town, { user: player.user });
@@ -214,6 +213,8 @@ export class Parley {
     }
     this.calm(foe.town);
     const town = this.m["town"](foe.town) as Town;
+    // While they fight, the fields give nothing to anybody.
+    this.siege.serve(foe.town, now);
     this.m["embassy"].betray(player, rival, now);
     if (this.m["bond"](rival, player, now)) {
       this.m.refuse(`${rival.user} está de tu lado: no pueden pelear.`);
@@ -442,7 +443,7 @@ export class Parley {
     this.siege.book.truce(inside.id, outside.id, until);
     // Whoever takes the payment takes it home.
     const loot = camp.loot.map((n, r) => n + deal.paid[r]);
-    this.siege.feed(camp, now);
+    this.siege.serve(town.id, now);
     const { deal: _, ...trip } = camp.trip;
     this.siege.dismiss({ ...camp, loot, trip }, town, now);
     // Nobody else goes home because of it.
@@ -930,8 +931,10 @@ export class Parley {
     const chief = this.m["player"](owner);
     const each = this.siege.appetite(camp);
     const world = ((now - camp.at) * this.m["haste"]) / 3_600_000;
-    const { forage } = this.siege.book.of(camp.town)?.state ?? { forage: 0 };
-    const food = Math.max(0, pantry(camp) - each * world);
+    // The same that they are going to be charged.
+    const campo = this.siege.gathers(camp);
+    const eaten = Math.max(0, each - campo) * world;
+    const food = Math.max(0, pantry(camp) - eaten);
     const isParty = (isMine || isOwner) && !trip.under;
     const inside = this.m["player"](town.owner);
     return {
@@ -974,8 +977,7 @@ export class Parley {
       troops: isMine || counts || trip.under === player.id ? troops : undefined,
       user: chief?.user,
       vicios: isMine ? this.siege.fights.vices(camp) : undefined,
-      viveres:
-        isMine && !trip.under ? { come: each, campo: forage, food } : undefined,
+      viveres: isMine && !trip.under ? { come: each, campo, food } : undefined,
     };
   }
 

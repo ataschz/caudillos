@@ -282,7 +282,7 @@ export class Assaults {
     if (!(campo?.hace === "asalto" && isCity && camp)) {
       return false;
     }
-    this.siege.feed(camp, now);
+    this.siege.serve(camp.town, now);
     return !storms(this.going(camp, campo, now).troops);
   }
 
@@ -308,7 +308,7 @@ export class Assaults {
     }
     const { band: _, leads, sent: __, ...rest } = campo;
     const { allied, kit, mounts, party } = camp.trip;
-    this.siege.feed(camp, now);
+    this.siege.serve(camp.town, now);
     const isLed = leads === true && camp.hero > 0;
     const { lent, own, troops } = this.going(camp, campo, now);
     battle.troops = troops;
@@ -822,9 +822,10 @@ export class Assaults {
   /** There will be no battle, and everybody goes back to where they were. */
   callOff(battle: Battle, now: number) {
     const { m } = this;
-    const { camp: id, march, sent } = battle.trip.campo as Campo;
+    const { camp: id, march, sent, town } = battle.trip.campo as Campo;
     const { allied, horses, loot = nothing(), mounts, party } = battle.trip;
     const player = m["player"](battle.owner);
+    this.siege.serve(town, now);
     m["sql"].exec("DELETE FROM battle WHERE id=?", battle.id);
     if (!player || sent) {
       return;
@@ -901,6 +902,7 @@ export class Assaults {
     const { book } = this.siege;
     const campo = battle.trip.campo as Campo;
     const attacker = m["player"](battle.owner);
+    this.siege.serve(campo.town, now);
     m["sql"].exec("DELETE FROM battle WHERE id=?", battle.id);
     m["tend"](battle.origin, now);
     const fight = m["fight"](battle);
