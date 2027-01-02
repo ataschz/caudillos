@@ -2,6 +2,14 @@
 
 Las reglas están en `reglas/pasos.blood` (610 a 614) y en `reglas/caminos.blood`. En el servidor, en `servidor/src/pasos.ts`, `servidor/src/peaje.ts` y las funciones de puestos de `servidor/src/mundo.ts`. La página del jugador es [pasos](cartilla/pasos.md). El mapa y las rutas están en [caminos.md](caminos.md).
 
+## A quién para
+
+**En un paso, solo a quien lo cruza.** Se mira qué escalón de la ruta pasa el río o la cordillera, y si ese escalón toca el paso. Quien viene de la misma orilla entra y sale de un pueblo o de una ciudad pegados al paso como si no hubiera nadie, sea tropa, carretas, víveres o lo que sea (`reached` en `pasos.ts`). Antes se paraba a todo el que entraba en el cuadrado de 2 leguas: con una guardia de 4 quedaban sin entrada 54 de los 831 pueblos, 5 ciudades y 1.732 celdas donde se puede fundar.
+
+Un puesto que no está sobre un paso, aunque lo tenga al lado, para a todo el que entra en su cuadrado, como siempre.
+
+Para buscar camino, un paso cerrado que se conoce no cerca las celdas de alrededor: encarece solo los escalones que lo cruzan (`held` en `caminos.blood`). Si alguien pide «Pasar por» ese paso, no lo esquiva.
+
 ## Tenerlo
 
 Un paso sin dueño está abierto y es gratis. Lo tiene el primero que llega, de una de estas maneras:
@@ -19,7 +27,13 @@ Un paso sin dueño está abierto y es gratis. Lo tiene el primero que llega, de 
 
 ## Sacárselo a otro
 
-Una guardia que llega a un paso que ya tiene alguien, a 2 leguas o menos, pelea con quien lo tiene y, si gana, se queda. Si tienen un pacto o están juntos en la Coalición, si el otro tiene la protección de los recién llegados, o si es de su facción y todavía no pasaron las 72 horas de la revisión, no pelea y vuelve. Lo mismo vale para un puesto vacío de alguien a quien no se puede atacar: nadie se lo saca. El que lo tiene recibe el mismo aviso que con un ataque y puede dirigir la defensa. Quien ataca con esa protección la pierde, como en cualquier ataque.
+Una guardia que llega a un paso que ya tiene alguien, a 2 leguas o menos, pelea con quien lo tiene y, si gana, se queda. Si tienen un pacto o están juntos en la Coalición, o si es de su facción y todavía no pasaron las 72 horas de la revisión, no pelea y vuelve. Lo mismo vale para un puesto vacío de alguien a quien no se puede atacar: nadie se lo saca. El que lo tiene recibe el mismo aviso que con un ataque y puede dirigir la defensa.
+
+**La protección de los recién llegados cubre los pueblos, no la guardia de un paso.** A la de un protegido se la puede forzar y sacar como a cualquiera, esté sobre el paso o al lado. La pelea no le saca nada más a nadie ni da respeto, y el protegido sigue protegido en sus pueblos. Al revés, el protegido que manda una guardia a un paso que sabe ocupado pierde la protección al salir, como en cualquier ataque. Si no sabía que había alguien, la pierde al llegar.
+
+**Un puesto que tiene el paso desde al lado** vale igual que uno de encima: recibe el aviso, puede elegir cómo defenderse y la batalla es en el terreno del paso. Quien va a sacárselo no es frenado por ese mismo puesto.
+
+La guardia sale con las armas y la ropa de la herrería de su pueblo, como cualquier tropa que puede pelear.
 
 También sirve atacarlo como siempre: la guardia se va y la tropa vuelve a su pueblo. Y quien va de paso con la orden de pelear sigue viaje si gana.
 
@@ -53,10 +67,25 @@ Siempre pasan, aunque esté cerrado:
 - Los recién llegados con protección.
 - Quien vuelve a su casa y los chasquis.
 - Las carretas vacías. Antes, un puesto cerrado las paraba.
+- **Una carga sin pueblo al que volver:** la de una casa de comercio que cerró, lo cobrado en un puesto que ya se levantó, o la que salió de un pueblo que se perdió. Antes se daba por perdida. Ahora pasa gratis y llega.
 
 **Los pasos de las metrópolis nunca se cierran.** Son los que están a 10 celdas o menos de una de 14 ciudades. Tampoco puede cerrar un puesto que los alcance desde al lado. Sí se puede cobrar. Uno que ya estaba cerrado ahí pasa a cobrar el máximo.
 
 Un paso cerrado para quien no tiene trato se ve en el mapa con un cartel: «Cerrado por» y el nombre. Lo ve cualquiera que esté viendo ese lugar, también a quien sí dejan pasar. Si lo dejó de ver, queda el recuerdo con su fecha.
+
+## Antes de la fecha de la revisión
+
+Nada de esto existe hasta `DOMINIOS_REVISION`. Se publica antes y el juego sigue como en `main`:
+
+- Los ríos se cruzan por cualquier lado y las rutas y los tiempos son los mismos. En `travel`, quien viaja es `ANYWHERE`. Comparadas 1.500 rutas al azar con el motor de `main`, ninguna cambia.
+- No hay rezagados, ni rutas para elegir, ni aviso de «demora» en los envíos.
+- Mandar una guardia se rechaza, y un puesto va solo sobre un camino.
+- Un puesto cerrado al lado de una metrópolis sigue cerrado, y las carretas vacías lo rodean como cualquiera.
+- Un temporal cuenta los 14 vados viejos.
+
+El parte que cuenta por dónde van los envíos sale una sola vez, cuando empieza la revisión.
+
+Tres cosas mínimas cambian desde que se publica: 8 campamentos de bandoleros estaban sobre un paso y no están más, el mapa ya dibuja los 217 pasos, y a nadie le toca empezar encima de uno. Además, las cargas sin pueblo ya no se pierden.
 
 ## Lo que ya estaba
 

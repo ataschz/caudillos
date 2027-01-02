@@ -14,7 +14,7 @@ Un [paso](caminos) sin dueño está abierto y es gratis. El primero que llega se
 - **Con una guardia**: tropa apostada, sin levantar nada. Come de lo que lleva y, cuando se le acaba, se vuelve y el paso queda libre.
 - **Desde tu pueblo**, si está pegado al paso. La guardia come de tu galpón, y no cuenta como un puesto.
 
-Quien lo tiene decide si deja pasar, si cobra o si cierra. Puede ser distinto para su facción, para quienes tienen un pacto con él y para los demás. Un río no se puede rodear por al lado: al que le cierran tiene que ir hasta otro paso o pelear.
+Quien lo tiene decide si deja pasar, si cobra o si cierra. Puede ser distinto para su facción, para quienes tienen un pacto con él y para los demás. **Solo para a quien cruza**: si vivís de este lado, entrás y salís de tu pueblo igual. Un río no se puede rodear por al lado: al que le cierran tiene que ir hasta otro paso o pelear.
 
 Si un paso está cerrado, en el mapa dice quién lo cerró.
 
@@ -48,7 +48,7 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 | Nivel de comandancia, si el pueblo no está pegado       | {regla(55, 4, 2)}                                   |
 | Comida que pueden llevar                                | Hasta {regla(55, 4, 3)}                             |
 | Lo más lejos de tu pueblo                               | {regla(55, 4, 4)} leguas                            |
-| Alcanzan a quien cruza a                                | {regla(57)} leguas                                  |
+| Un puesto al lado tiene el paso si está a               | {regla(57)} leguas o menos                          |
 | A una carreta le cobran                                 | Hasta {regla(60, 0)} % de la carga                  |
 | A un ejército le cobran                                 | Hasta {regla(60, 1)} de oro por soldado             |
 | Lo que pierde de fuerza quien ataca, si nadie lo dirige | {1 - regla(612) \| %}                               |
@@ -57,6 +57,8 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 **Una guardia cuenta como un puesto:** juntos no pueden pasar los que te deja tener tu comandancia. Las de un pueblo pegado al paso no cuentan.
 
 **Quien tiene un [pacto](pactos) con el dueño** cruza gratis, aunque esté cerrado para los demás, salvo que el dueño elija otra cosa.
+
+**La protección del recién llegado cuida sus pueblos, no su guardia.** A esa se la pueden sacar.
 
 **Siempre cruzan gratis** los recién llegados, quien vuelve a su casa, las carretas vacías y los chasquis.
 
