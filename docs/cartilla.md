@@ -52,12 +52,13 @@ Cada página tiene el suyo: `https://caudillos.xyz/cartilla/fundar`. Pegado en l
 
 ## Dónde está cada cosa
 
-| Archivo                     | Qué hace                                                                |
-| --------------------------- | ----------------------------------------------------------------------- |
-| `docs/cartilla/*.md`        | Las páginas                                                             |
-| `juego/tools/cartilla.mjs`  | Las lee, avisa qué está mal y las suma al juego                         |
-| `juego/src/hojas.js`        | Le pregunta los números a las reglas y busca                            |
-| `juego/src/cartilla.js`     | Abre los enlaces dentro del juego. Es lo único que se baja siempre      |
-| `juego/src/estante.js`      | La pantalla del juego                                                   |
-| `juego/portada/cartilla.js` | Arma las páginas públicas; `lector.js` es lo que hacen además de leerse |
-| `juego/public/avisos.js`    | Guarda lo leído para cuando no hay conexión                             |
+| Archivo                     | Qué hace                                                                    |
+| --------------------------- | --------------------------------------------------------------------------- |
+| `docs/cartilla/*.md`        | Las páginas                                                                 |
+| `juego/tools/cartilla.mjs`  | Las lee, avisa qué está mal y las suma al juego                             |
+| `juego/src/hojas.js`        | Le pregunta los números a las reglas y busca                                |
+| `juego/src/cartilla.js`     | Abre los enlaces dentro del juego. Es lo único que se baja siempre          |
+| `juego/src/estante.js`      | La pantalla del juego                                                       |
+| `juego/portada/cartilla.js` | Arma las páginas públicas; `lector.js` es lo que hacen además de leerse     |
+| `juego/public/avisos.js`    | Guarda lo leído para cuando no hay conexión                                 |
+| `discord/bot/cartilla.js`   | Elige qué páginas lee el bot de Discord: [bot-cartilla.md](bot-cartilla.md) |

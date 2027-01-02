@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { rehearse, remote } from "../ensayo.js";
+import { preview, rehearse, remote } from "../ensayo.js";
 
 const said = (more) => ({
   choices: [
@@ -19,10 +19,16 @@ const said = (more) => ({
   ],
   usage: { neurons: 40 },
 });
+const find = async () => ({
+  pages: [{ id: "campo", title: "El campo", text: "Da cueros." }],
+  world: "Mundo 1",
+  worlds: ["Mundo 1"],
+});
 const setup = (run, more) => {
   const lines = [];
   const done = rehearse({
     run,
+    find,
     guide: "La guía.",
     questions: [{ dice: "¿una?" }, { dice: "¿dos?" }],
     pause: 0,
@@ -35,10 +41,28 @@ const setup = (run, more) => {
 test("Muestra pregunta, respuesta, neuronas y tiempo de cada modelo", async () => {
   const { done, text } = setup(async () => said());
   assert.deepEqual(await done, { spent: 160, whole: true });
-  assert.match(text(), /# @cf\/zai-org.+\n\nP: ¿una\?\nR: Sí\. \/ ::w/);
+  assert.match(
+    text(),
+    /# @cf\/zai-org.+\n\nP: ¿una\?\n   campo\nR: Sí\. \/ ::w/,
+  );
   assert.match(text(), /40\.0 neuronas, \d+\.\d s/);
   assert.match(text(), /2 respuestas, 0 fallas, 80\.0 neuronas/);
   assert.doesNotMatch(text(), /^::/m);
+});
+
+test("Muestra qué páginas leería sin preguntarle a nadie", async () => {
+  const lines = [];
+  const mean = await preview({
+    find,
+    guide: "La guía.",
+    questions: [{ dice: "¿una?" }],
+    say: (line) => lines.push(line),
+  });
+  assert.ok(mean > 1000);
+  assert.match(
+    lines.join("\n"),
+    /P: ¿una\?\n   campo; \d+ letras, \d+ neuronas/,
+  );
 });
 
 test("Se corta antes de pasar el tope", async () => {

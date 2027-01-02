@@ -23,7 +23,14 @@ Las postas que se ven en el mapa son otra cosa: paradas de los caminos viejos.
 ### Cómo desviar un ejército en marcha
 
 1. Tocá tu ejército en el mapa y elegí el nuevo rumbo.
-2. Sale un chasqui a alcanzarlo. Si lo hacés volver antes, la orden se cancela.
+2. Sale un chasqui a alcanzarlo. Si lo hacés volver antes, la orden se cancela. Si lo retienen, el ejército sigue por donde iba.
+
+### Cómo detener un chasqui
+
+1. Marcá **Detener chasquis** en la posta de tu pueblo o en un [puesto](puestos) con guardia. {ir posta}
+2. Si agarran uno, leé el recado y elegí si lo dejás seguir o lo [retenés](cruce). Si lo retenés, perdés tu protección de bienvenida y el dueño pierde el chasqui para siempre.
+
+Si el chasqui es tuyo, podés sospechar cuando pasa la hora de entrega y no hay respuesta. Lo confirmás cuando no vuelve.
 
 ## Números
 

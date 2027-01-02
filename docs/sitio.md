@@ -103,6 +103,14 @@ En partes, y al celular si los tiene prendidos: cuando empieza un sitio, cuando 
 
 La visión del mapa nunca se comparte: el que ayuda sabe lo que dice el parte y nada más.
 
+## Salir al cruce
+
+La tropa que va a un sitio es una columna como cualquier otra: se le puede salir al cruce, y si gana sigue a hacer lo que le mandaron. También a las carretas con comida para un campamento. Quien pierde un pueblo pierde la guardia de chasquis que tenía ahí, y quien entra la prende de nuevo si quiere. El pedido de ayuda lo puede detener el cerco al salir y, después, la guardia de cualquiera por donde pase.
+
+## Cuando termina la guerra
+
+Después de Caseros nadie ataca a nadie: no se empieza ningún sitio y los que había se levantan, también los de las ciudades sin dueño. La tropa vuelve con lo que llevaba.
+
 ## Lo que ya estaba en marcha
 
 Nada de esto cambia hasta que se abren los sitios, tres días después de la fecha. Las obras, los entrenamientos, los viajes, los tratos y las batallas siguen igual. Un pueblo que ya existe no arranca sitiado ni con tropa de menos, y su capital es el primero que fundó. Las ciudades con dueño lo conservan, y su lealtad empieza en el valor que le toca cuando se abren los sitios. Un ejército que salió a atacar una ciudad antes de ese momento y llega después, la saquea.
@@ -136,4 +144,6 @@ Eso es un techo y no un pronóstico: la cuenta no tiene ayudas, salidas, tratos 
 - [servidor/tests/conquista.test.mjs](../servidor/tests/conquista.test.mjs): quedar afuera, el pueblo libre, el reparto, la capital y los pueblos que van y vienen.
 - [servidor/tests/ciudad-sitiada.test.mjs](../servidor/tests/ciudad-sitiada.test.mjs): las ciudades, los amigos, los chasquis y las carretas.
 - [servidor/tests/pueblo-libre.test.mjs](../servidor/tests/pueblo-libre.test.mjs): el saqueo, la ruina y las cuentas que se borran.
+- [servidor/tests/sitio-caminos.test.mjs](../servidor/tests/sitio-caminos.test.mjs): un sitio entero con un río en el medio.
+- [servidor/tests/sitio-cruce.test.mjs](../servidor/tests/sitio-cruce.test.mjs): la tropa que pelea en el camino, la guardia de un pueblo que cae y el fin de la temporada.
 - [juego/tests/sitio.test.js](../juego/tests/sitio.test.js): las pantallas.

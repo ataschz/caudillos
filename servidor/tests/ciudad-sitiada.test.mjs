@@ -4,9 +4,9 @@ import {
   besiege,
   FEED,
   HOUR,
+  nearest,
   nearly,
   open,
-  PLACES,
   pact,
   RICH,
   rule,
@@ -17,15 +17,6 @@ import {
 
 // The old cities are taken with a siege too, and not in an afternoon. And what
 // goes around a siege: friends, chasquis, food and carts.
-
-/** The closest city to where these tests are that is not a capital. */
-function nearest() {
-  const all = Array.from({ length: 40 }, (_, k) => k + 1)
-    .map((k) => ({ k, x: rule(22, k, 0), y: rule(22, k, 1) }))
-    .filter((c) => c.x > 0 && !rule(562, c.k));
-  const far = (c) => Math.hypot(c.x - PLACES[0][0], c.y - PLACES[0][1]);
-  return all.sort((a, b) => far(a) - far(b))[0];
-}
 
 test("An old city is taken with a siege, and not with cavalry alone", async (t) => {
   const city = nearest();

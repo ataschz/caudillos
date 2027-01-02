@@ -12,7 +12,7 @@ Un ejército acampa alrededor de un pueblo y no deja pasar nada. La [lealtad](le
 
 Solo un **cerco cerrado**, con soldados para rodear todo, o los asaltos tumban un pueblo. Nadie lo pierde por no entrar al juego: hay que sitiarlo.
 
-Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [pactos](pactos). No se sitia a quien recién empieza, a quien tiene un pacto con vos ni a las capitales de región.
+Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [pactos](pactos). No se sitia a quien recién empieza, a quien tiene un pacto con vos ni a las capitales de región. Cuando termina la guerra se levantan todos los sitios.
 
 ## Cómo hago
 
@@ -37,6 +37,7 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 1. Tocá el pueblo en el mapa y elegí **Atacar el cerco**. {ir mapa}
 2. Marcá si tu tropa entra después a defender o se vuelve.
 3. Si el cerco está abierto, también podés [mandarle](ayuda) tropa y carretas.
+4. También podés [salir al cruce](cruce) de las carretas y los refuerzos que van al campamento.
 
 ## Números
 

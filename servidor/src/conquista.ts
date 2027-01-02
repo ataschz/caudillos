@@ -225,6 +225,7 @@ export class Conquest {
     m["wards"].empty(id);
     m["crafts"].lose(id);
     m["church"].lose(id);
+    m["crossing"].guards.remove(id);
     m["withdraw"](town);
   }
 
@@ -510,6 +511,7 @@ export class Conquest {
       m["volunteers"],
       m["choices"],
       m["fortunes"],
+      m["crossing"].guards,
     ]) {
       part.forget(id);
     }

@@ -29,6 +29,15 @@ function cells(count, apart = 5) {
 }
 export const PLACES = cells(5);
 
+/** The closest city to where these tests are that is not a capital. */
+export function nearest() {
+  const all = Array.from({ length: 40 }, (_, k) => k + 1)
+    .map((k) => ({ k, x: rule(22, k, 0), y: rule(22, k, 1) }))
+    .filter((c) => c.x > 0 && !rule(562, c.k));
+  const far = (c) => Math.hypot(c.x - PLACES[0][0], c.y - PLACES[0][1]);
+  return all.sort((a, b) => far(a) - far(b))[0];
+}
+
 export const town = (id, owner, troops, more = {}) => [
   "town",
   {

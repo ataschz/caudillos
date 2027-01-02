@@ -7416,3 +7416,39 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
 .army > label > select.wide {
   grid-column: 3/-1;
 }
+.escolta,
+.guardia-cruce {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.escolta summary,
+.guardia-cruce label,
+.army .guardia-cruce label {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  cursor: pointer;
+  min-height: 44px;
+}
+.escolta summary::before {
+  content: "+";
+}
+.escolta[open] summary::before {
+  content: "−";
+}
+.escolta label,
+.army .escolta label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+.escolta input,
+.army .escolta input {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
