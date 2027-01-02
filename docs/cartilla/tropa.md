@@ -43,11 +43,11 @@ Los precios son sin el oro de más por ropa o por armas: el cuartel te dice cuá
 
 Cada nivel del cuartel acorta la espera un {(1 - regla(9, lancero, 6) / regla(9, lancero, 1)) / 5 | %}.
 
-| Soldado  | Come por hora        | Cobra por hora              | Carga de botín        | Tarda en {fijo 10} leguas              |
-| -------- | -------------------- | --------------------------- | --------------------- | -------------------------------------- |
-| Lancero  | {regla(7, lancero)}  | {regla(87, lancero)} de oro | {regla(11, lancero)}  | {10 * regla(12, lancero) \| segundos}  |
-| Fusilero | {regla(7, fusilero)} | {regla(87, fusilero)}       | {regla(11, fusilero)} | {10 * regla(12, fusilero) \| segundos} |
-| Jinete   | {regla(7, jinete)}   | {regla(87, jinete)}         | {regla(11, jinete)}   | {10 * regla(12, jinete) \| segundos}   |
+| Soldado  | Come por hora                    | Cobra por hora                          | Carga de botín        | Tarda en {fijo 10} leguas              |
+| -------- | -------------------------------- | --------------------------------------- | --------------------- | -------------------------------------- |
+| Lancero  | {regla(7, lancero) \| por hora}  | {regla(87, lancero) \| por hora} de oro | {regla(11, lancero)}  | {10 * regla(12, lancero) \| segundos}  |
+| Fusilero | {regla(7, fusilero) \| por hora} | {regla(87, fusilero) \| por hora}       | {regla(11, fusilero)} | {10 * regla(12, fusilero) \| segundos} |
+| Jinete   | {regla(7, jinete) \| por hora}   | {regla(87, jinete) \| por hora}         | {regla(11, jinete)}   | {10 * regla(12, jinete) \| segundos}   |
 
 Sin tejidos en el pueblo de donde salió, la tropa cobra {regla(639, 2) | %} más.
 

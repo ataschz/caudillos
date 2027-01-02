@@ -39,4 +39,4 @@ Si no vuelve nadie, la comida y las mulas quedan para quien se defendió.
 
 ## De dónde sale
 
-El Ejército de los Andes salió de Cuyo en 1817 con más mulas que soldados, y con charqui y galleta para quince días. Después de la batalla de Salta, Belgrano soltó a los rendidos y varios se pasaron a su causa. Las cantidades las decidió el juego.
+Hubo ejércitos que salieron con más mulas que soldados, y con charqui y galleta para quince días. Y hubo jefes que soltaron a los rendidos, y varios se pasaron a su causa. Las cantidades las decidió el juego.

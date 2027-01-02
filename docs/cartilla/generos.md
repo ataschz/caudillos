@@ -46,23 +46,23 @@ Ninguno es obligatorio. Sin vicios no baja nada, y sin ropa ni efectos se paga u
 
 ::: niveles 1 10
 
-| Nivel del oficio | Da por hora             | Si es telar              | Ocupa vecinos    |
-| ---------------- | ----------------------- | ------------------------ | ---------------- |
-| {n}              | {regla(631, n, tabaco)} | {regla(631, n, tejidos)} | {n * regla(307)} |
+| Nivel del oficio | Da por hora                         | Si es telar                          | Ocupa vecinos    |
+| ---------------- | ----------------------------------- | ------------------------------------ | ---------------- |
+| {n}              | {regla(631, n, tabaco) \| por hora} | {regla(631, n, tejidos) \| por hora} | {n * regla(307)} |
 
 :::
 
 El primer nivel cuesta {precio(oficio, 1)}. Como todo lo demás, rinde según la [lealtad](lealtad).
 
-| Qué se gasta                            | Cuánto                                                              |
-| --------------------------------------- | ------------------------------------------------------------------- |
-| De cada vicio, por hora                 | {fijo 1} cada {regla(639, 0)} vecinos                               |
-| Un tejido le dura a un soldado          | {regla(639, 1) \| horas}                                            |
-| Sueldo de más sin ropa                  | {regla(639, 2) \| %}                                                |
-| Un recluta sin tejidos cuesta           | {regla(635, 0) \| %} más                                            |
-| Un fusilero, un cañón                   | {regla(636, fusilero)} y {regla(636, canon)} de efectos             |
-| Cada nivel de una mejora de la herrería | {regla(637, 1)}, {regla(637, 2)} y {regla(637, 3)} de efectos       |
-| Un tasajo                               | Sale de {regla(639, 3)} de alimento y alimenta como {regla(639, 4)} |
+| Qué se gasta                                      | Cuánto                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------- |
+| De cada vicio, por hora, cada {fijo cien} vecinos | {100 / regla(639, 0) \| por hora}                                   |
+| Un tejido le dura a un soldado                    | {regla(639, 1) \| horas}                                            |
+| Sueldo de más sin ropa                            | {regla(639, 2) \| %}                                                |
+| Un recluta sin tejidos cuesta                     | {regla(635, 0) \| %} más                                            |
+| Un fusilero, un cañón                             | {regla(636, fusilero)} y {regla(636, canon)} de efectos             |
+| Cada nivel de una mejora de la herrería           | {regla(637, 1)}, {regla(637, 2)} y {regla(637, 3)} de efectos       |
+| Un tasajo                                         | Sale de {regla(639, 3)} de alimento y alimenta como {regla(639, 4)} |
 
 | Qué                                                                                 | Cuánto                                                                                              |
 | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |

@@ -21,9 +21,9 @@ No gana quien tiene más pueblos ni más tropa: gana la **facción** que más pu
 
 ## Números
 
-| Qué                                                | Cuánto                                     |
-| -------------------------------------------------- | ------------------------------------------ |
-| Una ciudad da por día                              | De {regla(28, 3)} a {regla(28, 24)} puntos |
-| En los últimos {regla(73) - regla(72, 33) \| dias} | {regla(76, regla(72, 33)) \| veces}        |
+| Qué                                                | Cuánto                                                           |
+| -------------------------------------------------- | ---------------------------------------------------------------- |
+| Una ciudad da por día                              | De {regla(28, 3) \| por día} a {regla(28, 24) \| por día} puntos |
+| En los últimos {regla(73) - regla(72, 33) \| dias} | {regla(76, regla(72, 33)) \| veces}                              |
 
 Los pueblos y los lugares de la Iglesia no dan puntos.

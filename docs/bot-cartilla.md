@@ -16,7 +16,7 @@
 
 Del que nombre la pregunta («mundo 2», «x2»), si está abierto. Si no, del Mundo 1. Con más de un mundo abierto tiene que decir de cuál habla. Qué mundos hay y en qué día van sale de la misma página pública. De un mundo que no abrió no dice nada, tampoco la fecha.
 
-Lo que empieza más adelante en la temporada no está en lo que lee hasta ese día.
+Lo que empieza más adelante en la temporada no está en lo que lee hasta ese día. Lo tiene solo el servidor del juego: cuando la cartilla avisa que puede haber algo más, el bot le pregunta por ese mundo.
 
 ## Qué queda de la guía
 
@@ -25,7 +25,7 @@ De `discord/bot/guia.md` se mandan solo tres partes: «Qué es Caudillos», «Lo
 ## Seguridad
 
 - Lo que escribe la gente viaja aparte, como datos entre comillas. Las instrucciones y las páginas van en otros mensajes, y las pruebas controlan que no cambien ni una letra con mensajes tramposos.
-- El bot no tiene cómo ver cuentas, pueblos ni jugadores. Del juego solo pide `/cartilla`, sus páginas y sus archivos. Lo que alguien escribe nunca forma parte de una dirección.
+- El bot no tiene cómo ver cuentas, pueblos ni jugadores. Del juego solo pide `/cartilla`, sus páginas, sus archivos y `/api/dominios/cartilla`, que da lo que ya empezó. Lo que alguien escribe nunca forma parte de una dirección.
 - Los enlaces a otros sitios se borran de la respuesta.
 
 Eso limita lo que puede pasar. Que el modelo no se deje convencer se mira leyendo el ensayo.

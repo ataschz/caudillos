@@ -34,4 +34,4 @@ Dura {regla(483, 0) | horas}, y el campo de esa provincia da {regla(486) - 1 | %
 
 ## De dónde sale
 
-En los pantanos de los alrededores de Buenos Aires quedaban carretas y bueyes atascados, y a fines de 1810 Belgrano marchó al Paraguay entre ríos crecidos. Cuánto atrasa cada cosa lo decidió el juego.
+En los pantanos de los alrededores de Buenos Aires quedaban carretas y bueyes atascados, y más de un ejército marchó entre ríos crecidos. Cuánto atrasa cada cosa lo decidió el juego.

@@ -51,9 +51,9 @@ Cada una pasa por distintas épocas, con la Crónica: cambia lo que vende, lo qu
 | Y se termina a                        | {regla(652)} leguas                                                |
 | Sin nada de reputación, ayuda         | {regla(643, 1, 0, 0) \| parte} de lo que puede                     |
 | Lo que viene de lejos se paga         | Hasta {1 + codigo(reglas/metropolis, FAR_TIMES)} veces lo que vale |
-| Le vendés por día a una, de un vicio  | Hasta {codigo(reglas/metropolis, BOUGHT_DAILY, 0)}                 |
-| Le comprás por día, de un vicio       | Hasta {codigo(reglas/metropolis, SOLD_DAILY, 0)}                   |
-| De efectos de ultramar                | Hasta {codigo(reglas/metropolis, SOLD_DAILY, 6)}                   |
+| Le vendés por día a una, de un vicio  | Hasta {codigo(reglas/metropolis, BOUGHT_DAILY, 0) \| por día}      |
+| Le comprás por día, de un vicio       | Hasta {codigo(reglas/metropolis, SOLD_DAILY, 0) \| por día}        |
+| De efectos de ultramar, por día       | Hasta {codigo(reglas/metropolis, SOLD_DAILY, 6) \| por día}        |
 
 En una época floja compran y venden menos que eso.
 

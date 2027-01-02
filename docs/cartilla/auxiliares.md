@@ -27,7 +27,7 @@ Son pocos y salen junto a tropa tuya. Atacan y defienden, pero nunca contra su n
 | Trato que hace falta   | {regla(108, 3)}                                               |
 | Cuántos vienen         | De {regla(105, 0, 0)} a {regla(105, 999, 0)}, según tu pueblo |
 | Cuestan                | {regla(105, 0, 1) / regla(105, 0, 0)} de alimento cada uno    |
-| Comen                  | {regla(7, jinete)} por hora                                   |
+| Comen                  | {regla(7, jinete) \| por hora} por hora                       |
 | Entre un pedido y otro | {regla(106, 6) \| horas}                                      |
 | Cada uno que cae       | {0 - regla(402, 1)} menos de trato                            |
 

@@ -35,7 +35,7 @@ Además esconde una parte: si te saquean, eso no se lo pueden llevar.
 Sin galpón guardás {regla(4, 0)} y escondés {regla(5, 0)}. Los [negocios](negocios) hacen que esconda menos oro. De los géneros esconde según lo que valen: pocos efectos de ultramar, mucho tabaco.
 
 ::: tuyo
-Hoy guardás {regla(4, nivel(galpon))} de cada cosa, y {regla(5, nivel(galpon))} están a salvo de un saqueo.
+Hoy guardás {regla(4, nivel(galpon))} de cada cosa. De un saqueo están a salvo {entero(regla(5, nivel(galpon)) * regla(306, negocios))} de oro y {regla(5, nivel(galpon))} de cada una de las demás. El oro puede ser menos porque una parte está a la vista en tus [negocios](negocios).
 
 :::
 
