@@ -6908,7 +6908,7 @@ export class Mundo {
       ? this.marches().get(order.march)
       : undefined;
     if (march?.owner !== player.id || FREE.has(march.kind)) {
-      return refuse("Ya llegaron.");
+      return refuse("Ese ejército ya llegó.");
     }
     if (!(natural(x, rule(23, 0) - 1) && natural(y, rule(23, 1) - 1))) {
       return refuse("Elegí un destino.");
@@ -8990,6 +8990,9 @@ export class Mundo {
     this.respect(player, this.church.near(x, y), now);
     if (this.veins.at(x, y)) {
       refuse("Ahí hay un lugar rico: se manda gente a trabajarlo.");
+    }
+    if (rule(600, x, y)) {
+      refuse("Encima de un paso no se puede fundar. Al lado, sí.");
     }
     // Neighbours that nobody has seen are a surprise for later.
     if (!rule(24, x, y) || this.neighbours(player, x, y, now)) {

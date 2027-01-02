@@ -194,11 +194,14 @@ fn band(x: f64, y: f64) -> f64 {
     if p >= EMPIRE { return if luck < 50 { 3.0 } else if luck < 80 { 4.0 } else { 5.0 } }
     if luck < 42 { 1.0 } else if luck < 68 { 2.0 } else if luck < 85 { 3.0 } else if luck < 95 { 4.0 } else { 5.0 }
 }
-/// Whether a caudillo may found a settlement on a cell.
+/// Whether nobody lives on a cell and a caudillo could.
 fn vacant(x: f64, y: f64) -> bool {
     let p = tract(x,y)%32
     p > 0 && p < EMPIRE && city(x,y) == 0.0 && band(x,y) == 0.0
 }
+/// Whether a caudillo may found a settlement on a cell: beside a pass, never on
+/// it. Those who were on one before stay.
+fn clearing(x: f64, y: f64) -> bool { vacant(x,y) && pass_at(x,y) == 0 }
 const BAND: [f64; 15] = [3.0,0.0,0.0, 5.0,3.0,0.0, 9.0,6.0,2.0, 14.0,11.0,6.0, 22.0,18.0,12.0]
 fn outlaws(level: f64, k: f64) -> f64 {
     if level < 1.0 || level > 5.0 || k < 2.0 || k > 4.0 { return 0.0 }
@@ -392,7 +395,7 @@ fn hideout(x: f64, y: f64, near: f64, far: f64, roll: f64) -> f64 {
                 let dx = i.to_f64()-half
                 let dy = j.to_f64()-half
                 let d = dx*dx+dy*dy
-                if d >= near*near && d <= far*far && vacant(x+dx,y+dy) {
+                if d >= near*near && d <= far*far && clearing(x+dx,y+dy) {
                     if pass == 1 && seen == want { return (y+dy)*COLS.to_f64()+x+dx }
                     seen += 1.0
                 }
@@ -516,7 +519,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 20 { return 0.5+0.03*a }
     if op == 21 { return 600.0*a }
     if op == 22 { return if a >= 1.0 && a <= CITIES.to_f64() { (if b == 0.0 { CITY_X[a.to_u64()-1] } else { CITY_Y[a.to_u64()-1] }).to_f64() } else { -1.0 } }
-    if op == 24 { return if vacant(a,b) { 1.0 } else { 0.0 } }
+    if op == 24 { return if clearing(a,b) { 1.0 } else { 0.0 } }
     if op == 25 { return garrison(a,b) }
     // Bodies beyond the usual ones that a battle with a men needs: see aforo.blood.
     if op == 26 { return berths(a) }

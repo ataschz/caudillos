@@ -3165,7 +3165,9 @@ export function realm({
           ? "Tierra del Imperio. No se puede fundar, pero sus ciudades se conquistan."
           : wiped
             ? "Los bandoleros van a volver."
-            : "Territorio de las naciones indígenas. No se puede fundar.",
+            : rule(600, x, y)
+              ? "Encima de un paso no se puede fundar. Al lado, sí."
+              : "Territorio de las naciones indígenas. No se puede fundar.",
       )}${halt}${choices([lookout(x, y), ...barrier(x, y), scouting(x, y)])}`;
     const t = town();
     const crowded = country.towns.some(

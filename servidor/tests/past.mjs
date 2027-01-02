@@ -37,6 +37,13 @@ export const harvest = (rule, { folk, people, rates }) => {
   return Math.round(all * 1e6) / 1e6;
 };
 
+/** Whether somebody can walk so many cells to the east without finding a river
+ * or a ridge, so that distances are easy to tell. */
+export const dry = (rule, x, y, far) =>
+  Array.from({ length: far }, (_, n) => x + n).every(
+    (at) => !rule(601, at, y, at + 1, y)
+  );
+
 /** What it costs to go from one cell to another, and through where. */
 export const ways = async () => {
   const { exports: blood } = new WebAssembly.Instance(

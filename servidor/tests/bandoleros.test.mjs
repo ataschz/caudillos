@@ -18,12 +18,12 @@ test("Nobody camps on a posta, a ford or a pass", async () => {
   const source = await readFile("../reglas/postas.blood", "utf8");
   const [xs, ys] = ["STOP_X", "STOP_Y"].map((name) =>
     source
-      .split(`${name}: [u8; 71] = [`)[1]
+      .split(`const ${name}: [u8; 56] = [`)[1]
       .split("]")[0]
       .split(",")
       .map((n) => Number.parseInt(n, 10))
   );
-  assert.equal(xs.length, 71);
+  assert.equal(xs.length, 56);
   assert.deepEqual(
     xs.map((x, n) => [x, ys[n]]).filter((c) => rule(15, ...c)),
     []
@@ -31,13 +31,14 @@ test("Nobody camps on a posta, a ford or a pass", async () => {
 });
 
 test("All the other outlaws are where they were", () => {
-  // Every one of them, by cell and level, except the one of the posta.
+  // Every one of them, by cell and level, except the one of the posta and the
+  // eight that were on a pass of a river.
   const all = cells.filter((c) => rule(15, ...c));
   let mark = 0;
   for (const [x, y] of all) {
     mark = (mark * 31 + (y * COLS + x) * 8 + rule(15, x, y)) % 1_000_000_007;
   }
-  assert.deepEqual([all.length, mark], [1317, 819_717_106]);
+  assert.deepEqual([all.length, mark], [1309, 858_349_177]);
 });
 
 /** Somebody who attacks some outlaws near home. */
