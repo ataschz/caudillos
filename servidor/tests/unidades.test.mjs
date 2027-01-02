@@ -382,8 +382,10 @@ test("An army with units adds up, and keeps everybody", () => {
     [1, 2, 20].map((n) => back(n, 3)[0]),
     [0, 1, 13]
   );
-  assert.equal(units.scattered([8, 0, 0], 3), undefined);
-  assert.deepEqual(units.scattered([0, 25, 0], 3), [0, 3, 0]);
+  // Sixteen of a hundred of the line: six leave nobody, and seven leave one.
+  assert.equal(units.scattered([6, 0, 0], 3), undefined);
+  assert.deepEqual(units.scattered([7, 0, 0], 3), [1, 0, 0]);
+  assert.deepEqual(units.scattered([0, 25, 0], 3), [0, 4, 0]);
 });
 
 test("A misfortune of a city turns nobody into somebody else", async () => {
