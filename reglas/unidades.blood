@@ -432,7 +432,7 @@ priv fn levy_of(mut aux: [f64], s: u64, v: u64, n: f64) {
 test "Each soldier of a kind is in the field with what he is, and counts in his arm" {
     let w = Vec.filled<f64>(8192,0.0)
     let aux = Vec.filled<f64>(9600,0.0)
-    aux[IDS] = battleground(1.0)
+    aux[IDS] = battleground(1.0)+640.0
     for side in 0..2u64 { aux[IDS+1+side*6] = 2.0 }
     aux[IDS+4] = 3.0
     for v in 1..SORTS+1 { levy_of(mut aux,IDS+1,v,2.0) }
@@ -456,7 +456,7 @@ test "Each soldier of a kind is in the field with what he is, and counts in his 
 test "An older battle has no kinds and its lancers go on foot" {
     let w = Vec.filled<f64>(8192,0.0)
     let aux = Vec.filled<f64>(9600,0.0)
-    aux[IDS] = battleground(0.0)-640.0
+    aux[IDS] = battleground(0.0)
     for side in 0..2u64 { aux[IDS+1+side*6] = 2.0 }
     levy_of(mut aux,IDS+1,CORRENTINO,5.0)
     aux[IDS+10] = 4.0
@@ -470,7 +470,7 @@ test "An older battle has no kinds and its lancers go on foot" {
 }
 test "On paper the kinds are worth more against their prey and who is left adds up" {
     let aux = Vec.filled<f64>(9600,0.0)
-    aux[IDS] = battleground(0.0)
+    aux[IDS] = battleground(0.0)+640.0
     levy_of(mut aux,IDS+1,CAZADOR,20.0)
     aux[IDS+5] += 10.0
     aux[IDS+12] = 20.0

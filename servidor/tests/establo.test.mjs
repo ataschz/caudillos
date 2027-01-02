@@ -39,7 +39,8 @@ const row = (id, owner, more = {}) => [
 
 async function open(t, rows, haste = 1) {
   const world = await past(t, {
-    factions: [2, 3],
+    // Nobody of the Litoral, who would get some of the fallen back.
+    factions: [2, 4],
     rows,
     world: "virreinato-2",
   });

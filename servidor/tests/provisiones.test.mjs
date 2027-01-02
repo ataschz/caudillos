@@ -222,7 +222,7 @@ test("Nobody is sent farther than their food goes", async (t) => {
   let state = await ask(go(NEAR, [5, 0, 0]));
   await edit(`UPDATE march SET arrive=arrive+${HOUR}`);
   await ask(turn(state.marches[0].id, FAR), "Salieron con lo puesto");
-  state = await ask(go(FAR, [10, 0, 0]));
+  state = await ask(go(FAR, [0, 10, 0]));
   const { id } = state.marches.find((m) => m.viveres);
   await ask(turn(id, beyond), "No les alcanza la comida");
   await ask(turn(id, NEAR));
@@ -302,8 +302,8 @@ test("With their home lost, the army and its load go to another town", async (t)
 
 test("In the hasty world the same trip takes the same food", async (t) => {
   const { ask } = await open(t, { haste: 2 });
-  const { food, mules } = needs(FAR, [30, 0, 10]);
-  const { marches } = await ask(go(FAR, [30, 0, 10]));
+  const { food, mules } = needs(FAR, [20, 20, 10]);
+  const { marches } = await ask(go(FAR, [20, 20, 10]));
   assert.deepEqual(
     [marches[0].viveres.food, marches[0].viveres.mules],
     [food, mules]

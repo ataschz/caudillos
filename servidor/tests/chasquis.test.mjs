@@ -40,7 +40,8 @@ async function between(t, a, b, more, haste = HASTE) {
     hero: false,
     kind: "refuerzo",
     op: "marchar",
-    troops: [5, 0, 0],
+    // On foot, so that there is time for a chasqui to ride ahead.
+    troops: [0, 5, 0],
     x: b[0],
     y: b[1],
   };

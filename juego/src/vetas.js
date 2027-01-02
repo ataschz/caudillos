@@ -1,6 +1,6 @@
 // Rich places on the map: what each one has, the people who go to work it and
 // how they are doing. The numbers are those of reglas/vetas.blood.
-import { picket } from "./unidades.js";
+import { picket, told } from "./unidades.js";
 import { safe } from "./game.js";
 import { ago } from "./niebla.js";
 
@@ -260,7 +260,7 @@ export function veins(on) {
     y,
     hands: on.draft.brazos,
     troops: on.going(on.town()).troops,
-    unidades: on.going(on.town()).unidades,
+    ...told(on.going(on.town()).troops, on.town().troops),
     paso: on.pass(),
   });
   /** Where to draw them. Those of others may be of a place not heard of. */

@@ -120,7 +120,7 @@ fn timbered(x: f64, y: f64) -> bool {
     n >= 6
 }
 /// The ground of a new battle on a cell of the world.
-fn terrain_at(x: f64, y: f64) -> f64 { scene(x,y)+(if timbered(x,y) { 70.0 } else { 30.0 })+banks(scene(x,y)) }
+fn terrain_at(x: f64, y: f64) -> f64 { scene(x,y)+(if timbered(x,y) { 70.0 } else { 30.0 })+banks(scene(x,y))+640.0 }
 
 /// 360: whether the battles of a cell have woods; 361: the ground of a battle on
 /// a cell; 362: a = 0 how far one sees in a wood, 1 pace left on foot, 2 on
@@ -309,5 +309,5 @@ test "The north and the Litoral have woods and the pampa does not" {
         }
     } }
     assert some > 10000.0
-    assert battleground(0.0) == 1150.0 && battleground(1.0) == 1031.0
+    assert battleground(0.0) == 510.0 && battleground(1.0) == 391.0
 }

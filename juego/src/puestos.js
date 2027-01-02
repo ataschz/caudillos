@@ -1,6 +1,6 @@
 // Chasquis and mangrullos on the board: who goes to have a look, who stays on
 // watch and what they need. What each thing costs is in reglas/caminos.blood.
-import { picket } from "./unidades.js";
+import { picket, told } from "./unidades.js";
 import { ask, points } from "./ayuda.js";
 import { entrance, whereabouts } from "./caminos.js";
 import { ago } from "./niebla.js";
@@ -634,7 +634,7 @@ export function outposts(on) {
         x,
         y,
         troops: on.going(t).troops,
-        unidades: on.going(t).unidades,
+        ...told(on.going(t).troops, t.troops),
         food: draft.food,
         name: post?.name ?? draft.name,
         paso: on.usual.pass(draft),

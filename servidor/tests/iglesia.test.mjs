@@ -323,7 +323,8 @@ async function mercy(t) {
   // The same town and the same raid, with a chapel and without it.
   const tell = async (rows, value) => {
     const { alive, write } = await past(t, {
-      factions: [LITORAL],
+      // In the Litoral some of the fallen gather again, chapel or not.
+      factions: [BONAERENSES],
       rows: [town(1, 0, spot, { troops: [40, 40, 40, 0] }), raid(7, spot)],
       world: WORLD,
     });
