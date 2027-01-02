@@ -182,15 +182,30 @@ const reaped = (town) =>
 test("It is announced, whoever digs in time is ready, and it ends", async (t) => {
   // It is announced once the world is awake, however long that takes, and then
   // only smugglers come.
-  const { ask, wait } = await open(t, [], {
+  // Slow enough to dig before it begins, whatever this machine is busy with.
+  const haste = HASTE / 40;
+  const hour = 3_600_000 / haste;
+  const date = revised(2);
+  const { again, ask, wait } = await open(t, [], {
+    date,
     fates: [0],
+    haste,
     luck: `3${"2".repeat(40)}`,
   });
+  let gone = 0;
+  /** What is going on, or about to, began some time before. */
+  const pass = async (ms) => {
+    gone += Math.ceil(ms);
+    await again(date, [
+      "UPDATE happening SET since=since-?1, until=until-?1",
+      [Math.ceil(ms)],
+    ]);
+  };
   let state = await ask(0, { mapa: true, op: "estado" });
   const [{ drying, id: town }] = state.towns;
   const usual = reaped(state.towns[0]);
   assert.equal(state.towns[0].dry, undefined);
-  assert.ok(Math.abs(drying.until - drying.from - LASTS * HOUR) <= 1);
+  assert.ok(Math.abs(drying.until - drying.from - LASTS * hour) <= 1);
   assert.deepEqual(state.map.drying, [
     [land(HOMES[0]), drying.from, drying.until],
   ]);
@@ -206,19 +221,20 @@ test("It is announced, whoever digs in time is ready, and it ends", async (t) =>
   assert.equal(state.towns[0].wells, true);
   assert.equal(reaped(state.towns[0]), usual);
   await ask(0, { op: "pozos", town }, 409);
+  assert.ok(Date.now() < drying.from);
+  await pass(drying.from - Date.now());
   state = await wait(0, (s) => s.towns[0].dry);
-  assert.ok(Date.now() >= drying.from);
-  assert.equal(state.towns[0].dry, drying.until);
+  assert.equal(state.towns[0].dry, drying.until - gone);
   assert.equal(state.towns[0].drying, undefined);
   assert.equal(state.towns[0].wells, true);
   assert.equal(reaped(state.towns[0]), Math.floor(usual * rule(37, 1)));
   assert.deepEqual(state.map.drying, []);
-  await sleep(NOTICE * HOUR);
+  await pass(NOTICE * hour);
   // A day later there are still wells.
   state = await ask(0, { op: "estado" });
   assert.equal(reaped(state.towns[0]), Math.floor(usual * rule(37, 1)));
+  await pass(drying.until - gone - Date.now());
   state = await wait(0, (s) => !s.towns[0].dry);
-  assert.ok(Date.now() >= drying.until);
   assert.equal(state.towns[0].wells, false);
   assert.equal(reaped(state.towns[0]), usual);
   const kinds = state.reports.map(({ kind }) => kind);

@@ -11,6 +11,9 @@ export const HOUR = 3_600_000 / RUSH;
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const rule = await rules();
 const BEGAN = new Date(Date.now() - 86_400_000).toISOString();
+/** For those that end with an hour that takes an hour: sieges begin some days
+ * after the revision does. */
+export const LONG_AGO = new Date(Date.now() - 30 * 86_400_000).toISOString();
 
 /** Free cells on dry land, in a row. */
 function cells(count, apart = 5) {
