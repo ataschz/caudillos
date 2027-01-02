@@ -20,6 +20,8 @@ if (!names.length) throw new Error("Falta el nombre de una simulación");
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const mean = (list) => (list.length ? sum(list) / list.length : 0);
+const middle = (list) =>
+  [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 const show = (n) =>
   n === undefined || !Number.isFinite(n)
     ? "–"
@@ -450,6 +452,62 @@ function hoard() {
 }
 if (runs.some((r) => r.seeds[0].freno)) hoard();
 
+/** Those who lost the only town they had, and how many soldiers somebody would
+ * need to have before they may be besieged for it not to happen. */
+function homeless(name, seeds) {
+  const all = seeds.flatMap((s) =>
+    (s.dias.at(-1).sitios?.sitios ?? []).filter((x) => !x.ciudad),
+  );
+  const falls = (x) => x.como === "tomado" || x.como === "libre";
+  const out = all.filter((x) => x.unico && x.activo && falls(x));
+  if (!out.length) return;
+  const spread = (k) => {
+    const l = out.map((x) => x[k]).filter((n) => n !== undefined);
+    return l.length
+      ? `${show(middle(l))} (de ${show(Math.min(...l))} a ${show(Math.max(...l))})`
+      : "–";
+  };
+  const held = (x) => x.activo && x.unico;
+  section(
+    many
+      ? `Los que pierden su único pueblo: ${name}`
+      : "Los que pierden su único pueblo",
+    `Son ${out.length} sitios a gente que seguía jugando, sin multiplicar por la parte que juega. El del medio, y entre qué dos números.`,
+    table(
+      ["Cómo estaban el día que los sitiaron", ""],
+      [
+        ["Soldados adentro", spread("tropa")],
+        ["Soldados que pedía el cerco", spread("pide")],
+        ["Soldados que acamparon", spread("acampan")],
+        ["Vecinos", spread("gente")],
+        [
+          "Días desde que se les terminó la protección de bienvenida",
+          spread("escudo"),
+        ],
+      ],
+    ),
+    "Si no se pudiera sitiar el único pueblo de quien sigue jugando mientras tenga menos de tantos soldados:",
+    table(
+      [
+        "Soldados",
+        "De esos pueblos, se salvan",
+        "Sitios que no empiezan, de todos",
+        "De ellos, los que igual aguantaban",
+      ],
+      [5, 10, 15, 20, 30].map((n) => {
+        const spared = all.filter((x) => held(x) && x.tropa < n);
+        return [
+          n,
+          `${out.filter((x) => x.tropa < n).length} de ${out.length}`,
+          `${spared.length} de ${all.length}`,
+          spared.filter((x) => !falls(x)).length,
+        ];
+      }),
+    ),
+  );
+}
+for (const { name, seeds } of runs) homeless(name, seeds);
+
 /** What those who besiege spend, next to others who play as much. */
 function war(name, seeds) {
   // Only since towns may be besieged.
@@ -504,8 +562,6 @@ function war(name, seeds) {
     ),
   );
 }
-const middle = (list) =>
-  [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 for (const { name, seeds } of runs) {
   const last = seeds.map((s) => s.dias.at(-1).sitios).filter(Boolean);
   const all = last.flatMap((s) => s.sitios);

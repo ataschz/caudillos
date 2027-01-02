@@ -58,6 +58,7 @@ const other = alone
 
 const { clock, HOUR, rule, stopwatch, world } = await import("./mundo.mjs");
 const { plain } = await import("./jugadores.mjs");
+const { unnamed } = await import("./sin-nombres.mjs");
 const copy = readCopy(path),
   took = stopwatch(),
   checks = [];
@@ -221,18 +222,30 @@ async function visitAll(when) {
 }
 await visitAll("apenas abre");
 
-// A bit of everything, from those who have the most.
-const tried = {};
-const rich = w
-  .all(
-    "SELECT id, owner, x, y, res FROM town WHERE owner IS NOT NULL AND city=0",
-  )
-  .map((t) => ({ ...t, has: sum(JSON.parse(t.res)) }))
-  .sort((a, b) => b.has - a.has)
+// A bit of everything, from those who have the most in the copy, each against
+// the closest one of another faction. Both codes have to be asked the same: who
+// has the most after it opens is not the same in both.
+const tried = {},
+  whys = {};
+const parsed = (v) => (typeof v === "string" ? JSON.parse(v) : v);
+const sides = new Map(
+  copy.tables.player.map((p) => [p.id, parsed(p.leader).faction]),
+);
+const settled = copy.tables.town.filter((t) => t.owner && !t.city);
+const rich = settled
+  .map((t) => ({ ...t, has: sum(parsed(t.res)) }))
+  .sort((a, b) => b.has - a.has || a.id - b.id)
   .slice(0, 40);
-for (const [n, t] of rich.entries()) {
+const mask = unnamed([
+  ...copy.tables.player.map((p) => p.user),
+  ...copy.tables.town.map((t) => t.name),
+]);
+for (const t of rich) {
   const go = seats.find((s) => s.id === t.owner)?.go;
-  const foe = rich[(n + 7) % rich.length];
+  const away = (o) => Math.hypot(o.x - t.x, o.y - t.y);
+  const [foe] = settled
+    .filter((o) => sides.get(o.owner) !== sides.get(t.owner))
+    .sort((a, b) => away(a) - away(b) || a.id - b.id);
   for (const [op, rest] of [
     ["construir", { what: 5 }],
     ["entrenar", { what: 2, count: 1 }],
@@ -244,8 +257,11 @@ for (const [n, t] of rich.entries()) {
       { kind: "ataque", troops: [1, 0, 0], x: foe.x, y: foe.y, hero: false },
     ],
   ]) {
-    const { status } = await go(op, { town: t.id, ...rest });
+    const { data, status } = await go(op, { town: t.id, ...rest });
     (tried[op] ??= [0, 0])[status === 200 ? 0 : 1]++;
+    if (status === 200) continue;
+    const why = mask(`${op}: ${plain(data.error)}`);
+    whys[why] = (whys[why] ?? 0) + 1;
   }
 }
 
@@ -352,7 +368,7 @@ if (dateless && !alone) await leaks();
 w.close();
 for (const more of ["", "-journal"]) rmSync(file + more, { force: true });
 
-if (alone) process.stdout.write(JSON.stringify({ checks, end, tried }));
+if (alone) process.stdout.write(JSON.stringify({ checks, end, tried, whys }));
 else {
   const old = await other;
   const broken = Object.keys(tried).filter(
@@ -380,6 +396,14 @@ ${Object.keys(start)
     (k) =>
       `| ${k} | ${show(start[k])} | ${show(old.end[k])} | ${show(end[k])} |`,
   )
+  .join("\n")}\n
+## Lo que no se pudo hacer
+
+Las mismas órdenes, de los mismos pueblos, con los dos códigos.\n
+| Qué contesta el servidor | Con lo de antes | Con la revisión |\n| --- | ---: | ---: |
+${[...new Set([...Object.keys(whys), ...Object.keys(old.whys)])]
+  .sort()
+  .map((why) => `| ${why} | ${old.whys[why] ?? 0} | ${whys[why] ?? 0} |`)
   .join("\n")}\n
 ${
   old.checks.every((c) => c.good)
