@@ -32,9 +32,9 @@ export function findings(on) {
           safe(name),
           gone ? "Ya no trabaja nadie" : `Trabaja gente ${person}`,
         ];
-      const kind = id === MANGRULLO ? "Mangrullo" : "Puesto";
+      const kind = { [MANGRULLO]: "Mangrullo", 4: "Guardia" }[id] ?? "Puesto";
       return [
-        kind.toLowerCase(),
+        id === 4 ? "lancero" : kind.toLowerCase(),
         safe(name),
         gone
           ? "Ya no está"

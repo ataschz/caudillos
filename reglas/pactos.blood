@@ -21,6 +21,9 @@ const TRIBUTE: [f64; 3] = [0.1,0.2,0.3]
 const HARDEST: f64 = 0.5
 /// How likely it is that a spy who was not found out learns of each pact.
 const OVERHEARD: f64 = 0.5
+/// The most that somebody gets in a day from all their tributes together, in
+/// hours of what their own towns make: more accounts do not give more.
+const RECEIVED: f64 = 24.0
 
 /// What leaves a town in an hour that makes `gives` of a good, and is left with
 /// `rate` after everybody ate and was paid. It never takes more than that.
@@ -32,7 +35,8 @@ fn tithe(gives: f64, rate: f64, share: f64) -> f64 {
 /// a proposal waits, 2 hours after a refusal, 3 proposals without an answer;
 /// 532: 0 cells to look for protection in, 1 how many are shown; 533: share
 /// number a, or 0; 534: the most that a tribute may be; 535: what a tribute of c
-/// takes from a good; 536: how likely a spy is to learn of a pact.
+/// takes from a good; 536: how likely a spy is to learn of a pact; 537: the most
+/// that comes in from tributes in b hours to somebody who makes a in each.
 fn bonds(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 530 { return TRUCE }
     if op == 531 {
@@ -45,6 +49,7 @@ fn bonds(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 534 { return HARDEST }
     if op == 535 { return tithe(a,b,c) }
     if op == 536 { return OVERHEARD }
+    if op == 537 { return std.num.max(0.0,a)*RECEIVED/24.0*std.num.max(0.0,b) }
     0.0
 }
 
@@ -62,5 +67,6 @@ test "A tribute leaves everybody fed and paid, and is never more than its share"
             }
         }
     }
+    assert bonds(537,100.0,24.0,0.0) == 2400.0 && bonds(537,-5.0,1.0,0.0) == 0.0
     assert tithe(100.0,100.0,TRIBUTE[0]) == 10.0 && tithe(100.0,5.0,TRIBUTE[2]) == 5.0
 }

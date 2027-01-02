@@ -3,12 +3,15 @@ import test, { describe } from "node:test";
 import {
   country,
   FRIEND,
+  HOME,
   HOUR,
   heard,
+  signed,
   spying,
   sum,
   THEIRS,
   THIRD,
+  WIDE,
 } from "./pactos.mjs";
 
 // Pacts between caudillos on the compiled worker: how they are signed, what they
@@ -41,25 +44,119 @@ describe("Pacts", { concurrency: 4 }, () => {
     await attack(THEIRS, {}, "Tenés un pacto con Persona1");
   });
 
+  test("An army cannot leave before the factions open to get there later", async (t) => {
+    // Persona3 is of the same faction, and out of sight.
+    const factions = [2, 3, 2, 2];
+    const [x, y] = THIRD;
+    const what = [4, x, y, 0, 2, "Pueblo 4", "Persona3", 8, 0];
+    const known = {
+      news: [],
+      posts: {},
+      towns: { [`${x},${y}`]: { at: Date.now(), what } },
+    };
+    const remember = [
+      "INSERT OR REPLACE INTO known (owner,data) VALUES ('persona-0',?)",
+      [JSON.stringify(known)],
+    ];
+    const before = await country(t, { factions, haste: 1000, since: 0 });
+    await before.edit([remember]);
+    await before.attack(THIRD, {}, "Persona3 es de tu misma facción");
+    const after = await country(t, { factions });
+    await after.edit([remember]);
+    await after.attack(THIRD);
+    await after.wait(3, (s) => s.reports.some((r) => r.kind === "batalla"));
+  });
+
   test("Afterwards anybody of the same faction can be fought", async (t) => {
     const { ask, attack, edit, look, wait } = await country(t);
-    // What Persona0 had lent them does not fight against its own.
-    await edit([
-      [
-        "INSERT INTO auxilio (town,owner,origin,troops,since,until,due) VALUES (3,'persona-0',1,'[4,0,0]',?1,0,?1)",
-        [Date.now()],
-      ],
-    ]);
+    // What they had lent to each other does not fight against its own.
+    const lent = (place, owner, origin) => [
+      "INSERT INTO auxilio (town,owner,origin,troops,since,until,due) VALUES (?1,?2,?3,'[4,0,0]',?4,0,?4)",
+      [place, owner, origin, Date.now()],
+    ];
+    await edit([lent(3, "persona-0", 1), lent(1, "persona-2", 3)]);
     await ask(0, spying(FRIEND));
     await attack(FRIEND, { troops: [30, 20, 0] });
     const state = await wait(0, (s) =>
       s.reports.some((r) => r.kind === "batalla")
     );
-    assert.ok(
-      state.reports.some((r) => r.kind === "auxilio" && r.why === "ataque")
+    const back = ({ reports }) =>
+      reports
+        .filter((r) => r.kind === "auxilio" && r.why === "ataque")
+        .map((r) => r.side)
+        .sort();
+    assert.deepEqual(back(state), [0, 1]);
+    const other = await look(2);
+    assert.deepEqual(back(other), [0, 1]);
+    assert.ok(other.reports.some((r) => r.kind === "batalla"));
+  });
+
+  test("An empty post of whoever has a pact is not burnt", async (t) => {
+    const { attack, edit, look, wait } = await country(t);
+    const place = [HOME[0] + 4, HOME[1]];
+    await edit(
+      [
+        [
+          "INSERT INTO post (owner,kind,x,y,name,town,troops,food,at,due,warned,refill) VALUES ('persona-1',1,?1,?2,'El Ombú',2,'[0,0,0]',0,?3,?4,0,0)",
+          [...place, Date.now(), Date.now() + 90 * HOUR],
+        ],
+      ],
+      1
     );
-    const { reports } = await look(2);
-    assert.ok(reports.some((r) => r.kind === "batalla"));
+    await attack(place);
+    // They signed it while the army was out there, and it did not hear of it.
+    await edit([signed(0, 1), ["UPDATE march SET arrive=?+900", [Date.now()]]]);
+    const { reports } = await wait(0, (s) =>
+      s.reports.some((r) => r.kind === "protegido")
+    );
+    assert.equal(reports.find((r) => r.kind === "protegido").reason, "pacto");
+    assert.ok(!reports.some((r) => r.kind === "quemado"));
+    assert.equal((await look(1)).posts.length, 1);
+  });
+
+  test("Whoever denounces a pact never learns where the other one lives", async (t) => {
+    const { edit, look, pact } = await country(t);
+    const nothing = JSON.stringify({ news: [], posts: {}, towns: {} });
+    await edit([
+      signed(0, 3),
+      [
+        "INSERT OR REPLACE INTO known (owner,data) VALUES ('persona-3',?)",
+        [nothing],
+      ],
+    ]);
+    const state = await pact(3, { que: "denunciar", user: "Persona0" });
+    assert.deepEqual([state.marches, state.pactos.vigentes], [[], []]);
+    assert.equal(heard(state, "terminado")[0].user, "Persona0");
+    assert.equal(heard(await look(0), "denuncia")[0].user, "Persona3");
+    const { map } = await look(3);
+    assert.ok(!map.towns.some((p) => p[6] === "Persona0"));
+  });
+
+  test("Help from another faction is told without a name to everybody else", async (t) => {
+    const { ask, edit, look } = await country(t);
+    await edit([
+      signed(1, 2),
+      [
+        "UPDATE town SET res='[900,0,0,0,0]', levels=json_set(?,'$[4]',0) WHERE id=3",
+        [JSON.stringify(WIDE)],
+      ],
+    ]);
+    await ask(2, { n: 500, op: "pedir", town: 3, what: 4 });
+    const key = (await look(2)).apoyo.open[0].id;
+    await ask(1, { n: 100, op: "apoyar", pedido: key, town: 2 });
+    await ask(0, { n: 50, op: "apoyar", pedido: key, town: 1 });
+    const read = async (n) =>
+      (await ask(n, { op: "estado", pedidos: [key] })).tarjetas[0];
+    const named = [
+      { n: 100, user: "Persona1" },
+      { n: 50, user: "Persona0" },
+    ];
+    assert.deepEqual((await read(2)).gave, named);
+    assert.deepEqual((await read(1)).gave, named);
+    const card = await read(0);
+    assert.deepEqual(card.gave, [named[1], { n: 100 }]);
+    assert.ok(!JSON.stringify(card).toLowerCase().includes("persona1"));
+    assert.ok(!JSON.stringify(card).includes("persona-1"));
   });
 
   test("It is signed from the report, and then nobody goes against the other", async (t) => {
@@ -137,7 +234,8 @@ describe("Pacts", { concurrency: 4 }, () => {
     assert.equal(pactos.pedidos[0].id, key);
     assert.equal(pactos.pedidos[0].user, "Persona1");
     await ask(0, { n: 100, op: "apoyar", pedido: key, town: 1 });
-    await ask(0, help);
+    // They may also go by the land of those with a pact.
+    await ask(0, { ...help, ruta: { modo: "aliada" } });
     await wait(1, (s) => s.auxilio && sum(s.auxilio.tengo?.[0]?.troops ?? [5]));
     // Persona3 attacks Persona1, and both of them hear it.
     await ask(3, {

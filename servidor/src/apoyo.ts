@@ -318,7 +318,7 @@ export class Support<T extends Place> {
     return owners.flatMap((owner) =>
       this.host.helps(player.id, owner)
         ? this.openOf(owner, now).map((request) => ({
-            ...this.show(request, now),
+            ...this.show(request, now, player),
             user: this.host.player(owner)?.user,
           }))
         : []
@@ -340,7 +340,7 @@ export class Support<T extends Place> {
       }
       return [
         {
-          ...this.show(request, now),
+          ...this.show(request, now, player),
           mine: other.id === player.id,
           user: other.user,
         },
@@ -348,16 +348,38 @@ export class Support<T extends Place> {
     });
   }
 
-  private show(request: Request, now: number) {
+  /** Who gave something, as somebody may know it. Help from another faction
+   * tells of a pact, so only the two of them read whose it was: the rest see all
+   * of it together, without a name. */
+  private givers(request: Request, reader: Person) {
+    const side = this.host.player(request.owner)?.leader.faction;
+    const open: { n: number; user: string }[] = [];
+    let hidden = 0;
+    for (const [who, n] of this.given(request)) {
+      const giver = this.host.player(who);
+      if (!giver) {
+        continue;
+      }
+      const isPlain =
+        reader.id === request.owner ||
+        reader.id === who ||
+        giver.leader.faction === side;
+      if (isPlain) {
+        open.push({ n, user: giver.user });
+      } else {
+        hidden += n;
+      }
+    }
+    return hidden ? [...open, { n: hidden }] : open;
+  }
+
+  private show(request: Request, now: number, reader: Person) {
     const { asked, id, until, what } = request;
     const open = this.live(request, now);
     const place = this.place(request);
     return {
       asked,
-      gave: this.given(request).flatMap(([who, n]) => {
-        const user = this.host.player(who)?.user;
-        return user ? [{ n, user }] : [];
-      }),
+      gave: this.givers(request, reader),
       id,
       open,
       place: place?.name ?? "",
@@ -371,11 +393,11 @@ export class Support<T extends Place> {
 
   /** What somebody asked for, and how much more they may. `made` is what their
    * towns make in an hour. */
-  view(owner: string, made: number, now: number) {
-    const open = this.openOf(owner, now);
+  view(player: Person, made: number, now: number) {
+    const open = this.openOf(player.id, now);
     return {
-      ...this.left(owner, open, made, now),
-      open: open.map((r) => ({ ...this.show(r, now), town: r.town })),
+      ...this.left(player.id, open, made, now),
+      open: open.map((r) => ({ ...this.show(r, now, player), town: r.town })),
     };
   }
 

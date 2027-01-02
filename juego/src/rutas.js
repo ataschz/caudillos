@@ -2,9 +2,8 @@
 // takes, pays and crosses, where to go by, and what to do if it is closed. The
 // server finds the same way again, so only the choice is sent. What was chosen
 // for a destination is there the next time. It stays in this device.
-import { friendly } from "./aliados.js";
 import { bookLink } from "./ayuda.js";
-import { crossings, entrance, stops, wild } from "./caminos.js";
+import { along, crossings, entrance, stops, wild } from "./caminos.js";
 import { safe } from "./game.js";
 
 const KEY = "caudillos-rutas",
@@ -57,6 +56,45 @@ export function strayed({ ill, kind, lost }) {
     .join(". ")}. Por el camino no se pierde nadie.</p>`;
 }
 
+/** Only so many places can be kept off at once: those next to where they are
+ * going, as in servidor/src/rutas.ts. */
+const nearest = (spots, { x, y }) =>
+  spots
+    .map((spot) => ({ far: Math.hypot(spot[0] - x, spot[1] - y), spot }))
+    .sort(
+      (a, b) => a.far - b.far || a.spot[0] - b.spot[0] || a.spot[1] - b.spot[1],
+    )
+    .slice(0, 300)
+    .map(({ spot }) => spot);
+
+/** The places to go by with one more, in the order in which they get to them. */
+export const through = (route, por, spot) =>
+  [...por, spot].sort((a, b) => along(route, a) - along(route, b));
+
+/** What a report says of carts that leave on their own, and of a way that could
+ * not be done. */
+export function rerouted(r, { name, span }) {
+  const place = (spot) => safe(name(...spot) || spot.join(", "));
+  const why = {
+    oro: "No les alcanzó el oro para el peaje",
+    peaje: "Les pedían peaje",
+  }[r.why];
+  if (r.kind === "desvio")
+    return `<p>${why ?? `${safe(r.user)} no los dejó pasar`}. Fueron por otro camino, sin pasar por ${list(r.por.map(place))}.</p>`;
+  if (r.kind === "cerrado" && why)
+    return `<p>${why} a ${safe(r.user)}, y no había otro camino.</p>`;
+  if (r.kind === "demora")
+    return `<p>Tarda más que las ${r.every} horas entre un envío y el otro. Cada uno va a salir recién cuando el anterior termine el viaje. Si querés, programalo más espaciado.</p>`;
+  if (r.kind === "envios")
+    return `<p>Ahora los ríos grandes se cruzan solo por un paso, y a campo abierto las carretas van más lento. Así quedan:</p>${r.lista
+      .map(
+        ({ every, from, lasts, late, over, to }) =>
+          `<div class="line"><span>De ${safe(from)} a ${safe(to)}<small>${over.length ? `Cruza por ${list([...new Set(over.map(place))])}` : "No cruza ningún río grande"}</small>${late ? `<small class="why">Tarda más que las ${every} horas que elegiste: cada uno sale cuando el anterior termina el viaje.</small>` : ""}</span><b>${span(lasts / 1000)}</b></div>`,
+      )
+      .join("")}<p>${bookLink("caminos", "Más en la cartilla")}</p>`;
+  return "";
+}
+
 export function routes(on, store = () => localStorage) {
   const kept = read(store);
   const key = ({ t, x, y }) => `${t.id}:${x},${y}`;
@@ -74,7 +112,7 @@ export function routes(on, store = () => localStorage) {
   /** What the search of a way needs, for somebody who goes to a place. */
   const voyage = (trip, { modo = "corta", por = [] } = chosen(trip)) => ({
     around: on.avoided(trip, modo === "barata"),
-    shy: modo === "aliada" ? on.strangers() : [],
+    shy: modo === "aliada" ? nearest(on.strangers(), trip) : [],
     via: por,
     who: trip.who,
   });
@@ -114,7 +152,7 @@ export function routes(on, store = () => localStorage) {
       modes = [
         "corta",
         ...(on.barriers(trip.trade).length ? ["barata"] : []),
-        ...(friendly().length ? ["aliada"] : []),
+        ...(on.mates().size ? ["aliada"] : []),
       ],
       seen = new Map();
     for (const modo of modes) {
@@ -136,10 +174,14 @@ export function routes(on, store = () => localStorage) {
     names.length > 3
       ? `${names.slice(0, 3).join(", ")} y ${names.length - 3} más`
       : list(names);
-  /** Soldiers who will not get there, in words. */
+  /** Soldiers who will not get there, in words. It is drawn by lot, so this is
+   * what usually happens. */
   function lost({ men = 0 }, out, seconds) {
-    const n = on.rule(604, men, (seconds * out * on.pace()) / 3600);
-    return n
+    const likely = on.rule(604, men, (seconds * out * on.pace()) / 3600),
+      n = Math.round(likely);
+    if (!n && men > 1 && likely >= 0.01)
+      return `En ese tramo puede quedar atrás 1 soldado: pasa ${Math.round(likely * 100)} de cada 100 veces.`;
+    return n && men > 1
       ? `En ese tramo se ${n === 1 ? "queda atrás 1 soldado" : `quedan atrás unos ${n} soldados`}, entre enfermos y perdidos.`
       : "";
   }
