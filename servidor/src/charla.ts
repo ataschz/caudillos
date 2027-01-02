@@ -333,10 +333,13 @@ const opens = (faction: string, now: string) =>
 const SILENT = "SELECT other FROM mute WHERE person=";
 
 /** Whether they are an admin now. Only the panel says who is. */
-export const isAdmin = async (db: D1Database, id: string) =>
+export const isAdmin = async (db: D1Database, id: string, owner?: string) =>
+  id === owner ||
   Boolean(
     await db
-      .prepare("SELECT 1 AS yes FROM admin WHERE user_id=?")
+      .prepare(
+        "SELECT 1 AS yes FROM admin WHERE user_id=?1 UNION ALL SELECT 1 FROM panel_roles WHERE user_id=?1 AND role='admin'"
+      )
       .bind(id)
       .first()
   );
@@ -356,6 +359,7 @@ export const chatRoom = NAME;
 
 export class Charla {
   private readonly ctx: DurableObjectState;
+  private readonly owner?: string;
   private readonly db: D1Database;
   private readonly sql: SqlStorage;
   // Lives as long as the object is awake, which is longer than it measures.
@@ -363,6 +367,7 @@ export class Charla {
 
   constructor(ctx: DurableObjectState, env: Bindings) {
     this.ctx = ctx;
+    this.owner = env.DOMINIOS_OWNER_ID;
     this.db = env.DOMINIOS_DB;
     this.sql = ctx.storage.sql;
     prepare(this.sql);
@@ -375,6 +380,7 @@ export class Charla {
     }
     const body = (await request.json()) as {
       act: string;
+      author?: string;
       admin: boolean;
       days: number;
       id: string;
@@ -384,9 +390,14 @@ export class Charla {
     switch (new URL(request.url).pathname) {
       case "/denuncias":
         return Response.json({ reports: this.reports() });
-      case "/resolver":
-        this.settle(body.message, body.act, body.days);
-        return Response.json({ reports: this.reports() });
+      case "/denunciado":
+        return Response.json(this.reported(body.message) ?? null);
+      case "/resolver": {
+        const settled = this.ctx.storage.transactionSync(() =>
+          this.settle(body.message, body.act, body.days, body.author)
+        );
+        return Response.json({ settled, reports: this.reports() });
+      }
       case "/cuenta":
         return Response.json({ days: this.volume(body.now) });
       case "/limpiar":
@@ -562,7 +573,7 @@ export class Charla {
   /** Asked for every call: a page open since before may not know better. */
   private async confirmed(id: string) {
     try {
-      return await isAdmin(this.db, id);
+      return await isAdmin(this.db, id, this.owner);
     } catch {
       return refuse("No se pudo mandar. Probá en unos segundos.");
     }
@@ -1275,16 +1286,16 @@ export class Charla {
     }
     const answers = new Map(
       this.rows<Message & { n: number }>(
-        `SELECT t.n, m.*, p.user FROM (
+        `SELECT t.n, m.*, p.user, p.name FROM (
            SELECT thread, COUNT(*) AS n, MAX(id) AS last FROM message
            WHERE thread IN (SELECT value FROM json_each(?1)) AND thread>0 AND hidden=0 AND author NOT IN (${SILENT}?2)
            GROUP BY thread
          ) t JOIN message m ON m.id=t.last JOIN person p ON p.id=m.author`,
         ids,
         person.id
-      ).map((m) => [
-        m.thread,
-        { last: { at: m.at, id: m.id, text: m.text, user: m.user }, n: m.n },
+      ).map(({ thread, n, at, id, name, text, user }) => [
+        thread,
+        { last: { at, id, name, text, user }, n },
       ])
     );
     const called = new Set(calls.map((m) => m.id));
@@ -1937,14 +1948,23 @@ export class Charla {
     ).map((r) => ({ ...r, before: JSON.parse(String(r.before)) }));
   }
 
-  /** "nada" shows it again, "borrar" removes it and "callar" also its author. */
-  private settle(message: number, act: string, days: number) {
+  private reported(message: number) {
     const [found] = this.rows<{ author: string }>(
       "SELECT author FROM report WHERE message=? AND done=0",
       message
     );
-    if (!(found && ["nada", "borrar", "callar"].includes(act))) {
-      return;
+    return found;
+  }
+
+  private settle(message: number, act: string, days: number, author?: string) {
+    const found = this.reported(message);
+    if (
+      !found ||
+      (author !== undefined && author !== found.author) ||
+      !["nada", "borrar", "callar"].includes(act) ||
+      (act === "callar" && ![1, 7, 36_500].includes(days))
+    ) {
+      return false;
     }
     if (act === "nada" && message < 0) {
       this.veil(-message, 0);
@@ -1965,6 +1985,7 @@ export class Charla {
       act === "nada" ? 1 : 2,
       message
     );
+    return true;
   }
 
   private forget(id: string) {

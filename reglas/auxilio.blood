@@ -1,24 +1,41 @@
 /// Soldiers that a friend lends to defend a town. They go on being of whoever
-/// sent them. The two numbers that say how far it goes are here and nowhere
-/// else. Reasons: docs/auxilio.md.
+/// sent them, and there is no limit to how many or for how long. Reasons:
+/// docs/auxilio.md.
 namespace dominios
 
-/// Lent soldiers that a town may have at once, whoever sends them. Those on
-/// their way count, and also those who do not fit at the walls and only fight
-/// when another one falls: with more, a big faction could make a town that
-/// nobody can beat. Half of a full wall.
-const LENT: f64 = 55.0
-/// Hours they stay, unless they are asked for again.
-const LOAN: f64 = 48.0
+/// Whoever comes without being asked stays as long as they have what to eat: only
+/// what they brought. Then they go home.
+///
+/// Hours that they can do without food, with what each one has on them.
+const FAST: f64 = 2.0
+/// Of those who were left without food, how many die in each hour after that.
+const FAMINE: f64 = 0.1
+/// How many times a day somebody may send them to the same town.
+const SENDS: f64 = 3.0
+/// Hours before trying again, once whoever rules that town sent them back.
+const REBUFF: f64 = 24.0
 
-/// 340: lent soldiers that fit in a town; 341: hours they stay.
-fn aid(op: u32) -> f64 {
-    if op == 340 { return LENT }
-    if op == 341 { return LOAN }
+/// Part of some soldiers who are still alive after so many hours without food.
+fn surviving(hours: f64) -> f64 { std.num.max(0.0,1.0-std.num.max(0.0,hours-FAST)*FAMINE) }
+
+/// Of those that nobody asked for, 342: hours without food that they stand; 343:
+/// part of them alive after a hours without it; 344: how many times a day they may
+/// be sent; 345: hours to wait after they were sent back.
+fn aid(op: u32, a: f64) -> f64 {
+    if op == 342 { return FAST }
+    if op == 343 { return surviving(a) }
+    if op == 344 { return SENDS }
+    if op == 345 { return REBUFF }
     0.0
 }
 
-test "Lent soldiers are a help and not the defence of a town" {
-    assert aid(340) > 0.0 && aid(340)*2.0 <= 110.0
-    assert aid(341) > 0.0
+test "Hunger takes nobody on a short way, and everybody on one without end" {
+    assert surviving(0.0) == 1.0 && surviving(FAST) == 1.0
+    let last: f64 = 1.0
+    for n in 0..60u64 {
+        let alive = surviving(n.to_f64()/2.0)
+        assert alive <= last && alive >= 0.0
+        last = alive
+    }
+    assert last == 0.0
 }

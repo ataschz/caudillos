@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
-import { origin, site } from "./site.mjs";
+import { endpoint } from "./panel.mjs";
+import { site } from "./site.mjs";
 
 const PHONE =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
@@ -10,13 +11,14 @@ const VERSION = "2026-12-29 23:10 UTC";
 async function town(t) {
   const { db, mf } = await site(t, { DOMINIOS_SUERTE: "calma" });
   const call = async (action, body, who, expected = 200) => {
-    const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+    const { url, from } = endpoint(action, who?.name === "Cartero");
+    const res = await mf.dispatchFetch(url, {
       body: JSON.stringify({ name: who?.name ?? "nobody", ...body }),
       headers: {
         "cf-connecting-ip": randomBytes(4).join("."),
         "content-type": "application/json",
         cookie: who?.cookie ?? "",
-        origin,
+        origin: from,
         "user-agent": PHONE,
       },
       credentials: "omit",
@@ -81,7 +83,7 @@ test("A note carries what the page says and only the team reads it", async (t) =
   await call("recados", {}, carrier, 404);
   await db
     .prepare(
-      `INSERT INTO staff SELECT id FROM "user" WHERE username='gobierno'`
+      `INSERT INTO panel_roles SELECT id,'admin','seed',1 FROM "user" WHERE username='gobierno'`
     )
     .run();
   await db

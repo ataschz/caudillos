@@ -7,6 +7,7 @@ import "@fontsource/archivo/latin-700.css";
 import "./style.css";
 import "./vestido.css";
 import "./colores.css";
+import "./bordes.css";
 import {
   Copy,
   createElement,
@@ -55,11 +56,14 @@ import {
   ListOrdered,
   Shield,
   Star,
+  Settings,
   Sword,
   Pin,
   Ban,
   Plus,
   RefreshCw,
+  Ellipsis,
+  Undo2,
 } from "lucide";
 
 import {
@@ -74,7 +78,10 @@ import {
 } from "./sonido.js";
 import { DISCORD, playerAccounts } from "./accounts.js";
 import {
+  byTouch,
+  commandsTroops,
   DRILL,
+  firstSelection,
   FORMATIONS,
   formations,
   infantry,
@@ -87,6 +94,9 @@ import {
 import { HIGH } from "./lomas.js";
 import { Stages, posts } from "./etapas.js";
 import { Groups, digit } from "./grupos.js";
+import { refuge, small, Thumb } from "./pulgar.js";
+import "./pulgar.css";
+import { Sample, share } from "./muestra.js";
 import { Duel, Siege } from "./duel.js";
 import { realm as openRealm } from "./mundo.js";
 import {
@@ -116,10 +126,11 @@ import { ending } from "./epoca.js";
 import { inviting } from "./invitaciones.js";
 import { scoreboard } from "./marcador.js";
 import { newsroom } from "./novedades.js";
-import { phoneNotices } from "./push.js";
+import { phoneNotices, ready } from "./push.js";
 import { noticeCard } from "./tarjeta.js";
-import { LEAST, Rig } from "./camara.js";
-import { heading, steers, WRITING } from "./teclas.js";
+import { installer } from "./instalar.js";
+import { GLIDE, LEAST, Rig } from "./camara.js";
+import { grip, heading, heart, steers, WRITING } from "./teclas.js";
 import { World, loadArt, needsDetail } from "./world.js";
 import {
   cloth,
@@ -183,7 +194,7 @@ $("#hud").innerHTML = `
    <button id="faction" data-tip="Caudillo y mapa"><span class="pennant"></span><span><h2></h2><small></small></span></button>
    <div id="stock">${[...resources, "Población"].map((name, i) => '<div data-tip="' + name + '">' + (i === 4 ? icon(Users, 18) : tile(["alimento", "madera", "oro", "piedra"][i])) + "<b></b></div>").join("")}</div>
    <div id="tally"></div>
-   <div id="controls"><time>00:00</time><button id="pause" data-tip="Pausa · Espacio">${icon(Pause, 17)}</button><button id="speed" data-tip="Velocidad de juego">1×</button><button id="menu" data-tip="Menú · Esc">${icon(Menu, 20)}</button><span id="alpha">Alpha</span></div>
+   <div id="controls"><time>00:00</time><button id="pause" aria-label="Pausa" data-tip="Pausa · Espacio">${icon(Pause, 17)}</button><button id="speed" data-tip="Velocidad de juego">1×</button><button id="menu" aria-label="Menú" data-tip="Menú · Esc">${icon(Menu, 20)}</button><span id="alpha">Alpha</span></div>
   </header>
   <section id="console">
    <div id="ranks" hidden><div id="groups" role="group" aria-label="Grupos"></div><div id="squad" hidden></div></div>
@@ -196,7 +207,7 @@ $("#hud").innerHTML = `
   <aside id="chart"><canvas id="mini" width="400" height="320"></canvas><div id="region"></div><button id="locate" data-tip="Ir a tu comandancia · H">${icon(LocateFixed, 16)}</button></aside>
  </div>
  <div id="dragbox"></div><div id="notice" role="status"></div><div id="tooltip"></div><div id="bars"></div>
- <div id="veil" hidden><section id="dialog"></section></div>
+ <div id="veil" hidden><section id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"></section></div>
  <div id="loading"><h1>Caudillos</h1><p>Comprobando sesión…</p></div>`;
 // Whoever touches the camera stops it from following the charge.
 const rig = new Rig({ touched: () => (escort = null) });
@@ -206,6 +217,7 @@ let world,
   game,
   w,
   selected = [],
+  commanding = false,
   hover = 0,
   speed = 1,
   paused = false,
@@ -297,7 +309,7 @@ function relieve() {
   applyPower();
   world.resize();
   notice(
-    "Pasamos a gráficos livianos para que ande fluido. Se cambia en el menú.",
+    "Pasamos a gráficos livianos para que ande fluido. Se cambia en el menú, en Ajustes.",
     6000,
   );
 }
@@ -378,10 +390,11 @@ function start(match, saved = false) {
   w = game.w;
   world.load(game);
   world.reach = law(315);
+  thumb.begin();
   rig.stop();
   rig.least = LEAST;
   setMood("batalla");
-  selected = game.battle ? troops() : [game.bases[me]];
+  selected = firstSelection(game, small(), troops());
   groups = new Groups(game.id ?? link?.code);
   stages = new Stages();
   hover = 0;
@@ -493,9 +506,14 @@ function call(n, add = false) {
   recent = [n, now];
   select(add ? [...new Set([...movable(), ...ids])] : ids);
   if (!twice || add) return;
+  visit(ids);
+}
+/** Takes the camera to some of your people: to whoever is nearest the middle of
+ * them all, since between two halves there may be nobody. */
+function visit(ids) {
   escort = null;
-  const mean = (k) => ids.reduce((sum, i) => sum + w[i + k], 0) / ids.length;
-  rig.go(mean(2), mean(3));
+  const [x, z] = heart(ids.map((i) => [w[i + 2], w[i + 3]]));
+  rig.go(x, z);
 }
 const movable = () =>
   selected.filter((i) => w[i] && w[i] <= 4 && w[i + 1] === game.me);
@@ -666,24 +684,40 @@ const forward = () => ({
   tip: "Avanzar peleando\nMarchan al lugar que elijas y enfrentan lo que encuentren.",
   run: () => aim(!aiming),
 });
+const assault = () => ({
+  label: "Asaltar",
+  image: icon(Flag, 24),
+  tip: "Atacar la comandancia enemiga",
+  run: () => order(game.bases[1 - game.me], 0, 0),
+});
 /** In a battle there is nothing to buy: only men to move. */
 function manoeuvres() {
   const { me } = game,
     list = [];
-  for (const [k, label] of [
-    [2, "Lanceros"],
-    [3, "Fusileros"],
-    [4, "Jinetes"],
-    [CANNON, "Cañones"],
+  // Each one keeps its letter, also when another kind is missing.
+  for (const [k, label, letter] of [
+    [2, "Lanceros", "Q"],
+    [CANNON, "Cañones", "W"],
+    [3, "Fusileros", "E"],
+    [4, "Jinetes", "R"],
   ]) {
     const ids = troops(k);
     if (ids.length)
       list.push({
         label,
+        letter,
         image: tile(k, game.skins[me]),
-        tip: "Seleccionar solo " + label.toLowerCase(),
-        run: () => {
-          select(troops(k));
+        tip: `Seleccionar solo ${label.toLowerCase()}\nCon la ${letter}, la cámara va hasta ellos. Si la mantenés apretada, los sigue.`,
+        run: (event) => {
+          const men = troops(k);
+          select(men);
+          // A click only selects: whoever clicks may be looking elsewhere.
+          if (men.length && event?.type === "keydown") {
+            visit(men);
+            const key = letter.toLowerCase();
+            gripped = gripped.filter((h) => h.key !== key);
+            gripped.push({ key, ids: men, game, since: performance.now() });
+          }
           if (k === CANNON)
             notice("Cañones · Tocá a quién tirarle, o un lugar para ir", 2200);
         },
@@ -693,18 +727,21 @@ function manoeuvres() {
     forward(),
     {
       label: "Todos",
+      letter: "G",
       image: icon(Swords, 24),
       tip: "Seleccionar toda la tropa · G",
       run: army,
     },
     {
       label: "Cargar",
+      letter: "Y",
       image: icon(Flag, 24),
       tip: "Cada uno ataca al enemigo que tiene más cerca",
-      run: charge,
+      run: () => charge(),
     },
     {
       label: "Alto",
+      letter: "U",
       image: icon(Hand, 24),
       tip: "Cancela las órdenes actuales",
       run: () => {
@@ -713,6 +750,7 @@ function manoeuvres() {
       },
     },
   );
+  if (!game.battle) list.push({ ...assault(), letter: "T" });
   return list;
 }
 // Where the troops of the other side draw up, seen from the first. The same as
@@ -729,6 +767,43 @@ function follow(dt) {
   world.z += (mean(3) - world.z) * near;
   world.focus();
 }
+// While the letter of a kind of troops is down, the camera stays on them.
+let gripped = [];
+/** Where that camera has to be, or nothing if no letter holds it. */
+function tied() {
+  gripped = grip(gripped, keys).filter((h) => {
+    if (h.game !== game || w[2]) return false;
+    h.ids = h.ids.filter(
+      (i) => w[i] && w[i] <= 4 && w[i + 1] === game.me && !homebound(w, i),
+    );
+    return h.ids.length;
+  });
+  return gripped.length
+    ? heart(gripped.at(-1).ids.map((i) => [w[i + 2], w[i + 3]]))
+    : null;
+}
+/** A picture of the camera that is held. The trip that took it there goes on,
+ * now to where they are, and the wheel only brings it nearer. */
+function hug([x, z], dt) {
+  escort = null;
+  rig.push(0, 0);
+  // Once there, letting go leaves it still. A quick touch ends its trip.
+  const there =
+    Math.hypot(x - world.x, z - world.z) < 1 &&
+    performance.now() - gripped.at(-1).since > 300;
+  if (there) rig.goal = null;
+  if (rig.goal) {
+    Object.assign(rig.goal, { x, z });
+    rig.step(dt);
+    return;
+  }
+  const from = [world.x, world.z],
+    near = 1 - Math.exp(-dt * GLIDE);
+  rig.step(dt);
+  world.x = from[0] + (x - from[0]) * near;
+  world.z = from[1] + (z - from[1]) * near;
+  world.focus();
+}
 /** With nobody in sight a charge goes to where the others drew up. */
 function seek(mine) {
   const s = game.me ? -1 : 1,
@@ -741,13 +816,14 @@ function seek(mine) {
   notice("Nadie a la vista · Van hacia el otro lado", 2200);
   play(2);
 }
-function charge() {
+/** Each one at who he has nearest, of all of them or only of `targets`. */
+function charge(only) {
   let mine = selected.filter((i) => w[i + 1] === game.me && w[i] <= 4);
   const all = game
       .all(1 - game.me)
       .filter((i) => (w[i] <= 5 || w[i] === 8) && game.known(i) > 1),
     men = all.filter((i) => w[i] <= 4),
-    foes = men.length ? men : all;
+    foes = only?.length ? only : men.length ? men : all;
   if (!mine.length) return notice("Seleccioná tu tropa primero");
   if (!foes.length) return seek(mine);
   const groups = new Map(),
@@ -773,8 +849,135 @@ function charge() {
   notice("¡A la carga!", 850);
   play(2);
 }
+// The command for a phone ----------------------------------------------------
+const RIVALS = 1; // side of the banners that are not yours
+const foes = (k) =>
+  game
+    .all(1 - game.me)
+    .filter(
+      (i) => (k ? w[i] === k : w[i] > 1 && w[i] <= 4) && game.known(i) > 1,
+    );
+const spots = (ids) => ids.map((i) => [w[i + 2], w[i + 3]]);
+/** The people who get the order of the bar: all of them if nobody was chosen. */
+function led() {
+  const men = movable();
+  if (!men.length) select(troops());
+  return movable();
+}
+/** Marks which kinds of the bar fall back, to say it under each one. */
+function flee(men, on) {
+  for (const k of ROSTER)
+    if (men.some((i) => w[i] === k)) thumb.fleeing[on ? "add" : "delete"](k);
+}
+function attack(targets) {
+  if (paused) return notice("Reanudá la partida para dar órdenes");
+  const men = led();
+  if (!men.length) return;
+  flee(men, false);
+  game.act([[11, men, 0, 0]]);
+  charge(targets);
+}
+function hold() {
+  if (paused) return notice("Reanudá la partida para dar órdenes");
+  const men = led();
+  if (!men.length) return;
+  flee(men, false);
+  escort = null;
+  send([3, men], [11, men, 0, 2]);
+  notice("Aguantan en el lugar", 1100);
+  play();
+  say("orden", 0.6);
+}
+function retreat() {
+  if (paused) return notice("Reanudá la partida para dar órdenes");
+  const men = led();
+  if (!men.length) return;
+  const s = game.me ? 1 : -1,
+    to = refuge(
+      spots(men),
+      spots(foes()),
+      FRONT.map((n) => n * s * 2.2),
+      (x, z) => game.land(x, z, 0.6),
+    );
+  if (!to) return notice("No tienen para dónde retirarse");
+  // Once there they fight whoever comes near, and nothing else.
+  if (send([11, men, 0, 1], [2, men, 0, 0, ...to])[1] < 0)
+    return notice("No tienen para dónde retirarse");
+  flee(men, true);
+  rig.stop();
+  escort = { ids: men };
+  world.pulse(...to, [0.95, 0.91, 0.8]);
+  notice("¡Retirada!", 1100);
+  play();
+  say("marcha", 0.7);
+}
+const thumb = new Thumb({
+  tile,
+  kinds: {
+    all: icon(Swords, 24),
+    2: "Lanceros",
+    3: "Fusileros",
+    [CANNON]: "Cañones",
+    4: "Jinetes",
+  },
+  icons: {
+    attack: icon(Swords, 22),
+    hold: icon(Shield, 22),
+    retreat: icon(Undo2, 22),
+    more: icon(Ellipsis, 22),
+  },
+  orders: { attack: () => attack(), hold, retreat },
+  pick(k) {
+    const men = troops(k);
+    if (!men.length) return;
+    select(men);
+    // Whoever is off the picture is worth a trip.
+    const [x, y] = world.screen(...((p) => [p[0], 0, p[1]])(heart(spots(men))));
+    if (x < 20 || x > innerWidth - 20 || y < 70 || y > innerHeight - 170)
+      visit(men);
+  },
+  strike: (k) => attack(foes(k)),
+});
+/** Whether this battle has that command, and how many each figure stands for. */
+function fit() {
+  const on = !!game && commanding && small();
+  thumb.show(on);
+  if (!game || !world) return;
+  if (!on) return (world.sample = null);
+  // In the fog, the others count as many as yours: how many figures there are
+  // must not tell how many come.
+  game.crowd ??= Math.max(2 * troops().length, troops().length + foes().length);
+  const ratio = share(game.crowd);
+  if (world.sample?.ratio !== ratio || world.sample.game !== game)
+    world.sample = Object.assign(new Sample(ratio), { game });
+}
+addEventListener("resize", () => fit());
+/** What the bar says now. */
+function reins() {
+  if (!thumb.on) return;
+  thumb.draw(
+    w,
+    ROSTER.map((k) => [k, troops(k)]),
+    movable(),
+    game.skins[game.me],
+  );
+}
+function banners() {
+  if (!thumb.on) return;
+  const men = movable(),
+    sides = [troops, foes].map((of) => {
+      const ids = of();
+      return ROSTER.map((k) => [k, spots(ids.filter((i) => w[i] === k))]);
+    });
+  thumb.wave(
+    sides,
+    [game.skins[game.me], game.skins[RIVALS - game.me]],
+    (x, z) => world.screen(x, world.floor(x, z) + 1.6, z),
+    new Set(men.map((i) => w[i])),
+  );
+}
 function actions(i) {
-  if (game.battle) return manoeuvres();
+  if (commanding) return manoeuvres();
   const k = i ? w[i] : 0,
     list = [];
   const add = (label, image, tip, run, dim = false) =>
@@ -806,7 +1009,8 @@ function actions(i) {
           building = n;
           notice(
             unitName(n, game.civs[game.me]) +
-              " · Elegí dónde construir · Esc para cancelar",
+              " · Elegí dónde construir" +
+              (byTouch() ? "" : " · Esc para cancelar"),
             0,
           );
           play();
@@ -847,11 +1051,7 @@ function actions(i) {
         send([3, selected]);
         play();
       });
-      if (k !== 1)
-        add("Asaltar", icon(Flag, 24), "Atacar la comandancia enemiga", () =>
-          order(game.bases[1 - game.me], 0, 0),
-        );
-      if (k !== 1) list.push(forward());
+      if (k !== 1) list.push(assault(), forward());
     }
   }
   if (k !== 1 || w[i + 1] !== game.me) {
@@ -1070,8 +1270,9 @@ function update() {
     k = i ? w[i] : 0,
     team = w[i + 1];
   if (!game.battle) production.draw(game, selected);
+  commanding = commandsTroops(game, selected);
   const state = [
-    game.battle ? ROSTER.map((n) => troops(n).length > 0) : "",
+    commanding ? ROSTER.map((n) => troops(n).length > 0) : "",
     selected.join(","),
     mixture(),
     atop(),
@@ -1088,9 +1289,12 @@ function update() {
   ].join(":");
   if (state !== dirty) {
     dirty = state;
+    fit();
     const list = actions(i);
     // The letters go in order. Who has one of its own does not take another.
-    hotkeys = list.filter((a) => !a.key);
+    hotkeys = list.filter((a) => !a.key && !a.letter);
+    for (const [n, a] of hotkeys.entries()) a.letter = LETTERS[n];
+    hotkeys = list.filter((a) => a.letter);
     const civ = game.civs[team],
       isLeader = k === 4 && selected.length === 1 && i === game.leader(team),
       face =
@@ -1156,7 +1360,7 @@ function update() {
     $("#commands").innerHTML = list
       .map(
         (a) =>
-          `<button class="${a.dim ? "dim" : ""}"${a.key ? ` data-key="${a.key}" aria-pressed="${aiming}"` : ""}><span>${a.image}</span><em>${a.label}</em><kbd>${a.key ?? LETTERS[hotkeys.indexOf(a)]}</kbd></button>`,
+          `<button class="${a.dim ? "dim" : ""}"${a.key ? ` data-key="${a.key}" aria-pressed="${aiming}"` : ""}><span>${a.image}</span><em>${a.label}</em><kbd>${a.key ?? a.letter}</kbd></button>`,
       )
       .join("");
     document.querySelectorAll("#commands button").forEach((el, j) => {
@@ -1203,10 +1407,12 @@ function update() {
   }
   ranks();
   stances();
+  reins();
   chart();
 }
 const healthBars = new Map();
 function bars() {
+  banners();
   for (const [i, el] of healthBars) {
     if (!world.objects.has(i)) {
       el.remove();
@@ -1223,6 +1429,11 @@ function bars() {
       found = true;
     }
     const existing = healthBars.get(i);
+    // With the banners, the life of each group is on its button.
+    if (thumb.on) {
+      if (existing) existing.hidden = true;
+      continue;
+    }
     if (
       !w[i] ||
       (w[i] > 9 && w[i] !== STAKES) ||
@@ -1502,7 +1713,8 @@ field.onpointermove = (e) => {
     field.style.cursor = "grabbing";
     // A finger always trembles a little when it only wants to tap.
     if (rig.held) rig.drag(x, y);
-    else if (Math.hypot(dx, dy) > (drag.touch ? 6 : 1)) rig.grab(x, y);
+    else if (!tied() && Math.hypot(dx, dy) > (drag.touch ? 6 : 1))
+      rig.grab(x, y);
   } else if (!building && !aiming) {
     if (Math.hypot(dx, dy) < 6) {
       previewIds = null;
@@ -1566,13 +1778,20 @@ window.onpointerup = (e) => {
     (producer(w, selected[0], game.me) ||
       selected.some((i) => w[i + 1] === game.me && w[i] <= 4)) &&
     (!j || w[j + 1] !== game.me || w[j] >= 9 || w[j + 11] > 0)
-  )
-    order(j, tx, tz);
-  else if (e.shiftKey && j && w[j] < 5 && w[j + 1] === game.me) {
+  ) {
+    const men = thumb.on ? movable() : [];
+    flee(men, false);
+    // Those who are told to attack go fighting; the others only go there.
+    if (men.length && !j && men.every((i) => w[i + 12] === 0))
+      advanceTo(0, tx, tz);
+    else order(j, tx, tz);
+  } else if (e.shiftKey && j && w[j] < 5 && w[j + 1] === game.me) {
     const group = selected.filter((i) => w[i] < 5 && w[i + 1] === game.me);
     select(group.includes(j) ? group.filter((i) => i !== j) : [...group, j]);
   } else {
-    select(j ? [j] : []);
+    // With the bar, a finger on one of yours means all of his kind.
+    if (j && small() && soldiers([j])) select(troops(w[j]));
+    else select(j ? [j] : []);
     if (!j && lofty(tx, tz))
       notice(
         "Loma · Desde arriba se ve más lejos y se tira mejor. Subir cuesta.",
@@ -1643,7 +1862,12 @@ function pause() {
   if (mode || game.link) return;
   paused = !paused;
   $("#pause").innerHTML = icon(paused ? Play : Pause, 17);
-  if (paused) notice("Partida en pausa · Espacio para continuar", 0);
+  $("#pause").setAttribute("aria-label", paused ? "Continuar" : "Pausa");
+  if (paused)
+    notice(
+      `Partida en pausa · ${byTouch() ? "Tocá ▶" : "Espacio"} para continuar`,
+      0,
+    );
   else notice("Partida reanudada", 950);
   play();
 }
@@ -1653,13 +1877,33 @@ function close() {
   if (mode === "duel" && !room?.began) leaveRoom();
   news.left();
   book.left();
-  ui.inert = false;
+  veiled(false);
   mode = "";
-  $("#veil").hidden = true;
   tooltip.hidden = true;
   keys.clear();
+  // Whoever goes with the keyboard or a screen reader goes on from there.
+  if (opener?.isConnected) opener.focus({ preventScroll: true });
+  opener = null;
+}
+/** What had the focus before the first dialog. */
+let opener = null;
+/** Nothing behind a dialog can be used, nor read by a screen reader. */
+function veiled(on) {
+  for (const it of document.querySelectorAll("#interface, #realm"))
+    it.inert = on;
+  $("#veil").hidden = !on;
+}
+/** How to find a button again in a dialog that is written anew. */
+function handle(el) {
+  if (el.id) return "#" + CSS.escape(el.id);
+  const [at] = [...el.attributes].filter((a) => a.name.startsWith("data-"));
+  return at && `[${at.name}="${CSS.escape(at.value)}"]`;
 }
 function modal(title, id, body) {
+  const dialog = $("#dialog"),
+    held = document.activeElement,
+    same = mode === id && dialog.contains(held) && handle(held);
+  if (!mode) opener = held;
   cancel();
   news.left();
   book.left();
@@ -1669,20 +1913,24 @@ function modal(title, id, body) {
   mode = id;
   onField = false;
   hover = 0;
-  ui.inert = true;
-  $("#veil").hidden = false;
-  $("#dialog").scrollTop = 0;
-  $("#dialog").className = id;
-  $("#dialog").innerHTML =
+  veiled(true);
+  dialog.scrollTop = 0;
+  dialog.className = id;
+  dialog.innerHTML =
     (!realm.on && (!game || w[2])
       ? ""
       : '<button id="close" aria-label="Cerrar">' + icon(X) + "</button>") +
-    "<h1>" +
+    '<h1 id="dialog-title">' +
     title +
     "</h1>" +
     body;
   if ($("#close")) $("#close").onclick = close;
-  $("#dialog").onscroll = () => (tooltip.hidden = true);
+  dialog.onscroll = () => (tooltip.hidden = true);
+  // The whole sheet and not its first field, which would bring the keyboard of
+  // a phone. What was pressed keeps the focus when it only changes the sheet.
+  ((same && dialog.querySelector(same)) || dialog).focus({
+    preventScroll: true,
+  });
 }
 const news = newsroom({
   modal,
@@ -1767,6 +2015,8 @@ const realm = openRealm({
   menu: () => menu(),
   chronicle: () => book.open()?.catch(unread),
   score: () => table.open(),
+  modal: (...a) => modal(...a),
+  close: () => close(),
   waiting: () => book.waiting,
   rig,
   saving: () => saving,
@@ -1780,9 +2030,17 @@ const friends = inviting({
   notice,
   shield,
 });
-noticeCard({
+const install = installer({
   icon,
+  modal,
+  close: () => close(),
+  changed: () => redrawNotices(),
+});
+const redrawNotices = noticeCard({
+  icon,
+  fits: ({ id }) => id !== "instalar" || install.can,
   doors: {
+    instalar: () => install.open(),
     celular: () => phone.open(),
     invitar: () => friends.open(),
     novedades: () => news.open(),
@@ -1975,9 +2233,9 @@ async function home(report = false) {
   news.left();
   book.left();
   game = w = null;
+  thumb.show(false);
   mode = "";
-  ui.inert = false;
-  $("#veil").hidden = true;
+  veiled(false);
   $("#loading p").textContent = "Llegando a tu provincia…";
   $("#loading").hidden = false;
   arriving = true;
@@ -1985,6 +2243,7 @@ async function home(report = false) {
     await realm.open(report);
     failed = 0;
     $("#loading").hidden = true;
+    ready();
     phone.mend();
     // Whoever comes back from a battle wants its report, not the news.
     if (!report && !mode && !newSeason())
@@ -2099,11 +2358,6 @@ const preferences = () => `<div class="scale-control sizes">
    ).join("")}</div>
    <small>${COLOURS[Number(isClear())][1]}.</small>
  </div>
- <button id="guide">${icon(BookOpen)}Cómo jugar</button>
- <button id="updates">${icon(Megaphone)}Novedades</button>
- ${realm.on && realm.leaderLocked ? `<button id="chat-settings">${icon(AtSign)}Ajustes de la charla</button>` : ""}
- <button id="discord">${icon(MessagesSquare)}Sumate al Discord</button>
- ${accounts.player?.staff ? `<button id="workshop" aria-pressed="${panel.on}">${icon(Activity)}Panel dev: ${panel.on ? "a la vista" : "oculto"}</button><button id="metrics">${icon(ChartColumn)}Abrir el panel del juego</button>` : ""}
  <div class="switches" role="group" aria-label="Sonido">${[
    ["musica", "Música"],
    ["ambiente", "Ambiente"],
@@ -2126,7 +2380,6 @@ const preferences = () => `<div class="scale-control sizes">
    <input type="range" id="volume" min="0" max="100" step="5" value="${wanted.volumen}">
  </div>`;
 function bindPreferences(back) {
-  accounts.bind();
   applyScale(uiScale, false);
   $("#ui-scale").oninput = (e) => applyScale(e.target.valueAsNumber);
   $("#ui-scale").onchange = settle;
@@ -2175,6 +2428,18 @@ function bindPreferences(back) {
       wearColours(Number(b.dataset.colours));
       back();
     };
+}
+/** The rows that every menu ends with. */
+const rows = () =>
+  `<button id="tuning">${icon(Settings)}Ajustes<small>Tamaño, papel, sonido</small></button>
+ <button id="guide">${icon(BookOpen)}Cómo jugar</button>
+ <button id="updates">${icon(Megaphone)}Novedades</button>
+ ${realm.on && realm.leaderLocked ? `<button id="chat-settings">${icon(AtSign)}Ajustes de la charla</button>` : ""}
+ <button id="discord">${icon(MessagesSquare)}Sumate al Discord</button>
+ ${accounts.player?.staff ? `<button id="workshop" aria-pressed="${panel.on}">${icon(Activity)}Panel dev: ${panel.on ? "a la vista" : "oculto"}</button><button id="metrics">${icon(ChartColumn)}Abrir el panel del juego</button>` : ""}`;
+function bindRows(back) {
+  accounts.bind();
+  $("#tuning").onclick = () => tuning(back);
   $("#guide").onclick = guide;
   $("#updates").onclick = () => news.open();
   if ($("#chat-settings"))
@@ -2189,7 +2454,20 @@ function bindPreferences(back) {
       back();
     };
   if ($("#metrics"))
-    $("#metrics").onclick = () => open("/panel", "_blank", "noopener");
+    $("#metrics").onclick = () => open("https://panel.caudillos.xyz/", "_blank", "noopener");
+}
+/** How the game looks and sounds, on a sheet of its own. */
+function tuning(back) {
+  modal(
+    "Ajustes",
+    "options",
+    `${preferences()}
+    ${realm.on ? `<button id="reload">${icon(RefreshCw)}Recargar el juego</button>` : ""}
+    <button id="back" class="primary">Volver</button>`,
+  );
+  $("#back").onclick = back;
+  if ($("#reload")) $("#reload").onclick = (e) => reload(e.currentTarget);
+  bindPreferences(() => tuning(back));
 }
 /** The menu of the persistent world. */
 function settings() {
@@ -2204,12 +2482,14 @@ function settings() {
     ${accounts.player.worlds.length > 1 ? `<button id="worlds">${icon(Globe)}Mundos</button>` : ""}
     <button id="practice">${icon(Swords)}Practicar una batalla</button>
     <button id="phone">${icon(BellRing)}Avisos en el celular</button>
-    ${preferences()}
-    <button id="reload"${version.waiting ? ' class="primary"' : ""}>${icon(RefreshCw)}${version.waiting ? "Hay una versión nueva · Actualizar" : "Recargar el juego"}</button>`,
+    ${install.button()}
+    ${rows()}
+    ${version.waiting ? `<button id="reload" class="primary">${icon(RefreshCw)}Hay una versión nueva · Actualizar</button>` : ""}`,
   );
   $("#resume").onclick = close;
   $("#phone").onclick = () => phone.open();
-  $("#reload").onclick = (e) => reload(e.currentTarget);
+  if ($("#install")) $("#install").onclick = () => install.open();
+  if ($("#reload")) $("#reload").onclick = (e) => reload(e.currentTarget);
   if ($("#score")) $("#score").onclick = () => table.open();
   if ($("#chronicle"))
     $("#chronicle").onclick = () => book.index()?.catch(unread);
@@ -2217,7 +2497,7 @@ function settings() {
   $("#edit-leader").onclick = () => edit();
   $("#invite").onclick = () => friends.open();
   $("#practice").onclick = () => configure();
-  bindPreferences(settings);
+  bindRows(settings);
 }
 function battleMenu() {
   modal(
@@ -2227,7 +2507,7 @@ function battleMenu() {
     <button id="resume" class="primary">${icon(Play)}Continuar</button>
     <button id="delegate">${icon(Users)}Irme y dejar a la IA al mando</button>
     <button id="surrender">${icon(Flag)}Ordenar la retirada</button>
-    ${preferences()}`,
+    ${rows()}`,
   );
   $("#resume").onclick = close;
   $("#delegate").onclick = () => home();
@@ -2241,8 +2521,12 @@ function battleMenu() {
       b.lastChild.textContent = "Tocá de nuevo: se da por perdida";
     }
   };
-  bindPreferences(battleMenu);
+  bindRows(battleMenu);
 }
+/** The seal of how it ended. It falls on the sheet as it opens, and stays there
+ * if the same sheet is drawn again. */
+const waxed = (won) =>
+  `<i class="waxed${won ? "" : " lost"}${$("#veil").hidden ? " falls" : ""}"></i>`;
 /** Waits for the server's word, then shows the report. */
 async function aftermath() {
   const { id, me } = game,
@@ -2251,9 +2535,10 @@ async function aftermath() {
   modal(
     won ? "Victoria" : "Derrota",
     "options",
-    "<p>Contando a los que quedaron…</p>",
+    waxed(won) + "<p>Contando a los que quedaron…</p>",
   );
-  for (let n = 0; n < 40 && !link.finished; n++)
+  // At least 0.9 s, or a quick answer would take the seal away as it falls.
+  for (let n = 0; n < 40 && (n < 6 || !link.finished); n++)
     await new Promise((resolve) => setTimeout(resolve, 150));
   if (game?.id === id) home(true);
 }
@@ -2278,7 +2563,7 @@ function menu() {
         ? "Duelo en curso"
         : "Partida en pausa",
     "options",
-    `
+    `${ended ? waxed(won) : ""}
  <p>${maps[game.map][0]} · ${clock(w[1])}</p>
  ${ended ? "<p>" + (game.w[game.bases[won ? 1 - game.me : game.me]] === 5 ? (won ? "Tu rival abandonó o se rindió." : "Abandonaste la partida.") : won ? "Destruiste la comandancia rival." : "Cayó tu comandancia.") + "</p>" : '<button id="resume" class="primary">' + icon(Play) + "Continuar</button>"}
  ${accounts?.render() ?? ""}
@@ -2286,9 +2571,9 @@ function menu() {
  ${ended || !duel ? leaveButton : ""}
  ${ended || duel ? "" : '<button id="save">' + icon(Save) + "Guardar en este equipo</button>"}
  ${saved && (ended || !duel) ? '<button id="load">' + icon(FolderOpen) + "Cargar local · " + civs[saved.civ][0] + " · " + clock(saved.data[1]) + "</button>" : ""}
- ${preferences()} `,
+ ${rows()} `,
   );
-  bindPreferences(menu);
+  bindRows(menu);
   if ($("#to-realm")) $("#to-realm").onclick = () => home();
   if (!ended) {
     $("#resume").onclick = () => {
@@ -2325,12 +2610,17 @@ function menu() {
 }
 /** What the trees take from the pace of each, or from a charge, in percent. */
 const slower = (what) => Math.round((1 - law(362, what)) * 100);
+const battleHelp = () =>
+  `<p>${icon(MousePointerClick)} En la batalla: ${byTouch() ? "tocá la tropa y después adónde va o a quién ataca. En un teléfono, abajo tenés un botón por cada tipo de tropa y tres órdenes: Atacar, Aguantar y Retirarse. Con los tres puntos aparecen las posturas y las formaciones. En las batallas grandes, cada figura representa a varios soldados. Arrastrá con un dedo para mover la vista y separá dos para acercarla." : "arrastrá para seleccionar, clic derecho para mover o atacar. Con Mayús, esa orden espera a que terminen la anterior. Q elige a los lanceros, W a los cañones, E a los fusileros y R a los jinetes, y la cámara va hasta ellos. Si mantenés apretada la letra, los sigue hasta que la soltás. G selecciona a todos. El mapa se mueve con las flechas o llevando el mouse al borde."}</p>`;
 /** What is the same in a battle and in practice. */
-const command =
-  () => `<p>${icon(Users)} <b>Grupos.</b> Seleccioná unidades y tocá + para guardarlas con un número, o apretá N y un número. Tocá el grupo, o su número, para llamarlo. Dos toques llevan la cámara y Mayús lo suma. Mantenelo apretado para cambiar quiénes son.</p>
- <p>${icon(Shield)} <b>Posturas.</b> En Ataque persiguen a quien vean. En Defensiva pelean cerca y vuelven a su lugar. En Mantener no se mueven. En Alto el fuego no atacan solos. Una orden directa de atacar se cumple siempre.</p>
+const command = () => `${
+  small()
+    ? ""
+    : `<p>${icon(Users)} <b>Grupos.</b> Seleccioná unidades y tocá + para guardarlas con un número${byTouch() ? ". Tocá el grupo para llamarlo. Dos toques llevan la cámara." : ", o apretá N y un número. Tocá el grupo, o su número, para llamarlo. Dos toques llevan la cámara y Mayús lo suma."} Mantenelo apretado para cambiar quiénes son.</p>
+ `
+}<p>${icon(Shield)} <b>Posturas.</b> En Ataque persiguen a quien vean. En Defensiva pelean cerca y vuelven a su lugar. En Mantener no se mueven. En Alto el fuego no atacan solos. Una orden directa de atacar se cumple siempre.</p>
  <p>${icon(spread)} <b>Formaciones.</b> Abierta contra fusiles y torres: reciben menos daño, pero sufren a los jinetes. Cerrada contra jinetes: aguantan más, pero marchan lento y sufren a los fusiles; es solo para los de a pie. Contra un poco de todo, Línea. Formarse lleva ${DRILL} segundos, así que hacelo antes del choque.</p>
- <p>${icon(Sword)} <b>Avanzar.</b> Con F o el botón, elegí un lugar: marchan peleando con lo que encuentren. La marcha común no se detiene a pelear, y sirve para retirarse.</p>${
+ <p>${icon(Sword)} <b>Avanzar.</b> ${small() ? "Con la postura en Ataque, tocá" : `Con ${byTouch() ? "" : "F o "}el botón, elegí`} un lugar: marchan peleando con lo que encuentren. La marcha común no se detiene a pelear, y sirve para retirarse.</p>${
    game && !game.foggy
      ? ""
      : `
@@ -2362,14 +2652,24 @@ function guide() {
     "Cómo jugar",
     "help",
     `<p>Destruí la comandancia rival y protegé la tuya. Enfrente: ${civs[game.civs[1 - game.me]][0]}.</p>
- <p>${icon(MousePointerClick)} Clic para seleccionar, arrastrá para formar un grupo. Mayús suma unidades. Clic derecho para mover, recoger, construir o atacar. Con Mayús, esa orden espera a que terminen la anterior.</p>
- <p>${icon(Move)} Llevá el mouse al borde del mapa o arrastrá con el botón central. La rueda acerca y el minimapa te lleva a cualquier punto. También andan WASD y las flechas.</p>
+ ${
+   byTouch()
+     ? `<p>${icon(MousePointerClick)} Tocá una unidad o un edificio para seleccionarlo, y después tocá el destino: el suelo para ir, un recurso para recoger, una obra para construir o un enemigo para atacar.</p>
+ <p>${icon(Move)} Arrastrá con un dedo para mover la vista y separá dos para acercarla. El minimapa te lleva a cualquier punto.</p>`
+     : `<p>${icon(MousePointerClick)} Clic para seleccionar, arrastrá para formar un grupo. Mayús suma unidades. Clic derecho para mover, recoger, construir o atacar. Con Mayús, esa orden espera a que terminen la anterior.</p>
+ <p>${icon(Move)} Llevá el mouse al borde del mapa o arrastrá con el botón central. La rueda acerca y el minimapa te lleva a cualquier punto. También andan las flechas y, cuando no dirigís la tropa, WASD.</p>`
+ }
  <p>${icon(Pickaxe)} Mandá peones a una granja, frutales, monte, oro o piedra. Poné varios en una obra para acelerarla. Las casas aumentan tu límite hasta 60.</p>
- <p>${icon(Flag)} Seleccioná la comandancia o un cuartel y hacé clic derecho para fijar el destino de las próximas unidades. Los peones pueden ir directo a trabajar o reparar. Clic en un puesto de la cola para cancelarlo. Mayús + clic entrena hasta cinco.</p>
- <p>${icon(Swords)} Entrená soldados en el cuartel. Con G los seleccionás a todos y Asaltar para atacar. Completá la movilización en la comandancia para desbloquear jinetes.</p>
+ <p>${icon(Flag)} Seleccioná la comandancia o un cuartel y ${byTouch() ? "tocá un lugar" : "hacé clic derecho"} para fijar el destino de las próximas unidades. Los peones pueden ir directo a trabajar o reparar. ${byTouch() ? "Tocá un puesto de la cola para cancelarlo." : "Clic en un puesto de la cola para cancelarlo. Mayús + clic entrena hasta cinco."}</p>
+ <p>${icon(Swords)} Entrená soldados en el cuartel. ${byTouch() ? "Tocá Ejército o a un soldado para volver al mando de batalla. Tocá un peón o un edificio para ver sus órdenes." : "Con G los seleccionás a todos y pasás a las teclas de batalla. Con Asaltar atacan la comandancia."} Completá la movilización en la comandancia para desbloquear jinetes.</p>
+ ${battleHelp()}
  ${command()}
- <p>Con − y + cambiás el tamaño de los paneles. Con 0 vuelve al normal.</p>
- <p>C · Caudillo &nbsp; H · Comandancia &nbsp; B · Cuartel &nbsp; I · Peón inactivo<br>Espacio · Pausa &nbsp; Esc · Cancelar o abrir menú</p>
+ ${
+   byTouch()
+     ? ""
+     : `<p>Con − y + cambiás el tamaño de los paneles. Con 0 vuelve al normal.</p>
+ <p>C · Caudillo &nbsp; H · Comandancia &nbsp; B · Cuartel &nbsp; I · Peón inactivo<br>Espacio · Pausa &nbsp; Esc · Cancelar o abrir menú</p>`
+ }
  <button id="back" class="primary">Volver</button>`,
   );
   $("#back").onclick = menu;
@@ -2387,7 +2687,7 @@ function rules() {
  <p>${icon(Star)} Tu caudillo gana respeto peleando parejo, tratando bien a los vecinos y ayudando a las ciudades. No pega más fuerte: con 25 de respeto lo empieza a seguir una partida de bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Se cuentan con la tropa del pueblo, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel para ver cómo le va.</p>
  <p>${icon(Handshake)} Una nación que tiene tratado con vos y te tiene confianza te puede mandar auxiliares: jinetes que pelean con vos sin cobrar ni ocupar lugar. No son tuyos. Se vuelven a su tierra si se vence o se rompe el tratado, si te quedás sin comida o si cae la mitad.</p>
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
- <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. Con Mayús, esa orden espera a que terminen la anterior. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
+ ${battleHelp()}
  ${command()}
  <p>${icon(Castle)} Las ciudades históricas se conquistan y le dan ventajas a toda tu facción. Los pueblos sólo se saquean: nadie te puede quitar uno.</p>
  <p>${icon(WheatOff)} A las ciudades históricas les pasan cosas: hambrunas, epidemias y motines, que las dejan con menos defensa mientras duran, y ferias, donde se cambia mejor. Se anuncian un día antes en el mapa. Desde la ficha de la ciudad podés mandar carretas con alimento u oro: si entre todos juntan lo que falta, termina antes. La guarnición no pierde a nadie.</p>
@@ -2640,14 +2940,13 @@ window.onkeydown = (e) => {
     const i = game.all(game.me).find((i) => w[i] === 7);
     if (i) center(i);
   }
-  if (k === "g") army();
+  if (k === "g" && !commanding) return army();
   if (k === "i" && !game.battle) idle();
   if (k === "f1") {
     e.preventDefault();
     guide();
   }
-  const idx = k.length === 1 ? LETTERS.toLowerCase().indexOf(k) : -1;
-  if (idx >= 0) hotkeys[idx]?.run(e);
+  hotkeys.find((a) => a.letter.toLowerCase() === k)?.run(e);
 };
 // Returning what `delete` says would keep the space bar from pressing buttons.
 window.onkeyup = (e) => {
@@ -2722,7 +3021,8 @@ function turn(t) {
   const gap = last ? t - last : 0,
     dt = Math.min(0.2, gap / 1000);
   last = t;
-  const [dx, dz] = heading(keys);
+  // In a battle the letters go to the troops, and only the arrows move it.
+  const [dx, dz] = heading(keys, realm.on || !commanding);
   // A match against a person goes on behind any open panel.
   if (realm.on) {
     last = t;
@@ -2737,9 +3037,13 @@ function turn(t) {
   if (!game) return;
   const link = !w[2] ? game.link : null;
   if (!mode) {
-    rig.push(dx + edge[0], dz + edge[1]);
-    rig.step(dt);
-    if (escort) follow(dt);
+    const place = tied();
+    if (place) hug(place, dt);
+    else {
+      rig.push(dx + edge[0], dz + edge[1]);
+      rig.step(dt);
+      if (escort) follow(dt);
+    }
     if (building) {
       const [x, z] = world.spot(...pointer);
       world.preview(building, x, z, game.valid(building, x, z));

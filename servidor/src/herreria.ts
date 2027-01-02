@@ -1,4 +1,4 @@
-import { rule, type Troops } from "./motor";
+import { rule } from "./motor";
 import type { Host } from "./pueblos";
 
 // The smithy of each town. For now it makes lances, and the neighbours take them
@@ -20,6 +20,8 @@ export interface Toll {
   hurt: number;
   /** How many came out. */
   out: number;
+  /** When the hurt go back to work. Only for the owner of the town. */
+  until?: number;
 }
 
 export class Smithy {
@@ -68,10 +70,10 @@ export class Smithy {
     this.keep(town, { ...this.rack(town), home: out ? 0 : 1 });
   }
 
-  /** Who comes out, with so many men at home and some soldiers. */
-  called(town: number, men: number, troops: Troops) {
+  /** Who comes out, with so many men at home. */
+  called(town: number, men: number) {
     const { home, many } = this.rack(town);
-    return home ? 0 : rule(253, many, men, troops[0] + troops[1] + troops[2]);
+    return home ? 0 : rule(253, many, men);
   }
 
   /** After a battle: how many fell, each with their lance, which is lost. */

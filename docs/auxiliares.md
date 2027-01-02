@@ -14,16 +14,16 @@ Jinetes que una nación manda a pelear con vos mientras dura un tratado. Qué se
 
 Desde la ficha de una nación con la que tenés tratado y 50 de trato, **Pedir auxiliares**. Llegan en el momento.
 
-| Qué            | Cuánto                                                                                                   |
-| -------------- | -------------------------------------------------------------------------------------------------------- |
-| Cuántos vienen | De 2 a 8 según el tamaño del pueblo                                                                      |
-| Qué cuestan    | 25 de alimento cada uno, una sola vez                                                                    |
-| Qué gastan     | Comen como un jinete, 4 por hora. No cobran, no ocupan lugar ni cuentan en el límite de tropa            |
-| Cuántas veces  | Un grupo por caudillo, de una sola nación. Entre un pedido y otro a la misma, 72 horas                   |
-| Cómo salen     | Con cualquier ejército de ese pueblo, vaya o no el caudillo. Cuentan en los 90 del ejército y en la comida del viaje |
-| Para atacar    | Al menos tantos soldados propios como auxiliares                                                         |
-| Defensa        | Defienden solos el pueblo donde están, menos contra su nación o contra una amiga de la suya              |
-| Adónde no van  | A cuidar un puesto ni a perseguir un malón                                                               |
+| Qué            | Cuánto                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| Cuántos vienen | De 2 a 8 según el tamaño del pueblo                                                           |
+| Qué cuestan    | 25 de alimento cada uno, una sola vez                                                         |
+| Qué gastan     | Comen como un jinete, 4 por hora. No cobran, no ocupan lugar ni cuentan en el límite de tropa |
+| Cuántas veces  | Un grupo por caudillo, de una sola nación. Entre un pedido y otro a la misma, 72 horas        |
+| Cómo salen     | Con cualquier ejército de ese pueblo, vaya o no el caudillo. Cuentan en la comida del viaje   |
+| Para atacar    | Al menos tantos soldados propios como auxiliares                                              |
+| Defensa        | Defienden solos el pueblo donde están, menos contra su nación o contra una amiga de la suya   |
+| Adónde no van  | A cuidar un puesto ni a perseguir un malón                                                    |
 
 **Con la partida del caudillo** la diferencia es de quién son. La partida se queda, cuenta como tropa del pueblo, cobra y sale solo con el caudillo. Los auxiliares van con cualquiera, no cobran y se vuelven.
 

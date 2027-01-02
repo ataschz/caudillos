@@ -1,13 +1,16 @@
 import { CircleUserRound, Cloud, CloudUpload, LogOut, Copy } from "lucide";
 import { award, merit } from "./insignia.js";
 import { answered, invitation, invited as called, sender } from "./convite.js";
+import { mute } from "./corte.js";
 import { civs, maps, safe } from "./game.js";
+import { suspension, tally, unread, warnings } from "./limpio.js";
 import { meter } from "./medidor.js";
 import { stock } from "./motor.js";
 import { asked, chosen, keep, keepsake, kept, MAIN } from "./mundos.js";
 import { arrive, origin, settle } from "./origen.js";
 import { at, forgets, leaves, marked, plays, seen } from "./puerta.js";
 import { silence } from "./push.js";
+import { hands } from "./senal.js";
 import { version } from "./version.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -17,8 +20,23 @@ const $ = (selector) => document.querySelector(selector);
 export const DISCORD = "https://discord.gg/rmhdMX7Fsk";
 const ALSO = `<a href="${DISCORD}" target="_blank" rel="noopener">Discord</a><a href="/privacidad" target="_blank">Política de privacidad</a>`;
 const GOOGLE = `<button type="button" id="google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continuar con Google</button>`;
+const MAIL =
+  '<label>Correo<input name="mail" type="email" autocomplete="email" required maxlength="254" autocapitalize="off" spellcheck="false" placeholder="Uno por cuenta. Te mandamos un código"></label>';
 const NAME =
   '<label>Nombre de jugador<input name="name" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocapitalize="off" spellcheck="false" placeholder="3–20 letras sin tildes, números o _"></label>';
+
+/** A week away at most: the day and the month are enough. */
+const dayOf = (time) =>
+  new Date(time).toLocaleDateString("es-AR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+/** Why an account needs an address, for whoever has none yet. */
+export const plea = ({ suspended, until }, day = dayOf) =>
+  suspended
+    ? "Se cumplió la semana para agregar un correo, así que tu cuenta está suspendida. Tu caudillo y tus pueblos siguen ahí: agregalo ahora y volvés a entrar."
+    : `Desde ahora cada cuenta necesita un correo, y cada correo sirve para una sola. Tenés hasta el <b>${day(until)}</b> para agregarlo. Después tu cuenta queda suspendida hasta que lo hagas.`;
 
 const invited = () => new URLSearchParams(location.search).has("sala");
 
@@ -39,6 +57,13 @@ function returned() {
   return "No se pudo entrar con Google. Probá de nuevo.";
 }
 
+/** The practice battle in the cloud, only for whoever has one or could save one.
+ * Many took it for their town, which needs no saving. */
+export const practice = (saved, savable) =>
+  saved || savable
+    ? `<div><small>Batalla de práctica</small><p>${saved ? `Guardada en la nube: ${saved}` : "Todavía no guardaste ninguna"}. Tu pueblo se guarda solo.</p></div>`
+    : "";
+
 export function playerAccounts({
   modal,
   canSave,
@@ -50,6 +75,7 @@ export function playerAccounts({
   locked,
   notice,
 }) {
+  const given = hands(window);
   const badge = document.createElement("button");
   badge.id = "account";
   badge.innerHTML = icon(CircleUserRound, 19) + "<span></span>";
@@ -92,9 +118,11 @@ export function playerAccounts({
           chat: data.chat,
           google: data.google,
           password: data.password,
+          mail: data.mail,
           worlds: pinned(data.worlds),
           keepsakes: data.keepsakes ?? [],
           brought: data.brought ?? 0,
+          fair: data.fair,
         }
       : null;
     badge.querySelector("span").textContent = player?.user ?? "Cuenta";
@@ -103,6 +131,7 @@ export function playerAccounts({
       : "Iniciar sesión o crear cuenta";
     badge.setAttribute("aria-label", badge.dataset.tip);
     badge.classList.toggle("connected", !!player);
+    badge.classList.toggle("warned", unread(player?.fair));
   }
   async function request(action, body = {}, refresh = true) {
     let response,
@@ -147,6 +176,7 @@ export function playerAccounts({
         { cause },
       );
       failure.spot = `${action} ${response?.status ?? ""} ${cause?.name ?? ""}`;
+      failure.mute = mute(response?.status, cause, navigator.onLine);
       throw failure;
     }
     if (response.status === 401) {
@@ -162,12 +192,20 @@ export function playerAccounts({
       // Nobody has to be told that it failed: the page is on its way out.
       if (!response.ok) return new Promise(() => {});
     }
+    // Suspended, or its time to give an address is over: the page opens again
+    // and says so.
+    if (result.suspended && player) {
+      location.reload();
+      return new Promise(() => {});
+    }
+    if (response.headers.get("x-alerta")) warned();
     if (!response.ok) {
       const refusal = new Error(
         result.error || "No se pudo completar la operación.",
       );
       // The server said no, which is not a mistake of the game.
       refusal.refused = response.status < 500;
+      refusal.mute = mute(response.status);
       refusal.spot = `${action} ${response.status}`;
       throw refusal;
     }
@@ -186,6 +224,12 @@ export function playerAccounts({
       if (player) at("/");
     }
     return result;
+  }
+  /** Nobody is stopped in the middle of something: it waits in their account,
+   * and is told on the next entrance. */
+  function warned() {
+    badge.classList.add("warned");
+    notice("Hay un aviso sobre tu cuenta. Miralo en Mi cuenta.", 8000);
   }
   function message(text) {
     const status = $("#account-status");
@@ -229,6 +273,82 @@ export function playerAccounts({
       await new Promise((resolve) => setTimeout(resolve, 10000));
       message("Google tarda en responder. Probá de nuevo.");
     });
+  /** Into the game, once they know what they have to, and the account has an
+   * address or still has time. */
+  function proceed(refusal) {
+    if (player?.fair?.ban) banned();
+    else if (unread(player?.fair)) warns(() => proceed(refusal));
+    else if (player?.mail && !player.mail.address) askMail(refusal);
+    else lobby();
+  }
+  /** Asks for the address of an account, or for another one. */
+  function askMail(refusal) {
+    const { mail } = player,
+      changes = !!mail.address;
+    show(
+      changes
+        ? "Cambiar correo"
+        : mail.suspended
+          ? "Cuenta suspendida"
+          : "Agregá tu correo",
+      `
+      <p>${changes ? `Ahora es <b>${safe(mail.address)}</b>. Cambia cuando escribas el código que mandamos al nuevo.` : plea(mail)}</p>
+      ${!changes && player.google !== undefined ? GOOGLE + '<div class="or">o con un código</div>' : ""}
+      <form id="player-form">
+       ${MAIL}
+       <button class="primary" type="submit">Mandarme el código</button>
+      </form>
+      <div class="links">${changes ? '<button id="mail-later">Volver</button>' : (mail.suspended ? "" : '<button id="mail-later">Ahora no</button>') + '<button id="mail-account">Mi cuenta</button>'}${ALSO}</div>`,
+    );
+    if (refusal) message(refusal);
+    if ($("#google")) $("#google").onclick = () => toGoogle("vincular");
+    if ($("#mail-later")) $("#mail-later").onclick = changes ? profile : lobby;
+    if ($("#mail-account")) $("#mail-account").onclick = profile;
+    $("#player-form").onsubmit = (e) => {
+      e.preventDefault();
+      const body = {
+        name: player.user,
+        mail: new FormData(e.currentTarget).get("mail").trim(),
+      };
+      run(async () => {
+        const { mailing } = await request("correo", body);
+        askCode({
+          mailing,
+          send: (mailCode) => request("correo", { ...body, mailCode }),
+          back: () => askMail(),
+          done: () => {
+            if (changes) profile();
+            else lobby();
+            notice("Correo guardado");
+          },
+        });
+      });
+    };
+  }
+  /** The code that went to an address. Sending nothing asks for another. */
+  function askCode({ mailing, send, back, done }) {
+    show(
+      "Revisá tu correo",
+      `
+      <p>Mandamos un código de 6 números a <b>${safe(mailing)}</b>. Puede tardar un minuto y a veces cae en spam.</p>
+      <form id="player-form">
+       <label>Código<input name="mailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]{6,9}" maxlength="9" required></label>
+       <button class="primary" type="submit">Confirmar</button>
+      </form>
+      <div class="links"><button id="other-mail">Usar otro correo</button><button id="again-code">Mandar otro código</button></div>`,
+    );
+    $("#other-mail").onclick = back;
+    $("#again-code").onclick = () =>
+      run(async () => {
+        await send();
+        message("Te mandamos otro código. El anterior ya no sirve.");
+      });
+    $("#player-form").onsubmit = (e) => {
+      e.preventDefault();
+      const code = new FormData(e.currentTarget).get("mailCode");
+      run(async () => done(await send(code.replaceAll(" ", ""))));
+    };
+  }
   /** The first time with Google. Whoever played before keeps their account. */
   function arrival() {
     show(
@@ -252,7 +372,7 @@ export function playerAccounts({
       old ? "Usar mi cuenta" : "Elegí tu nombre",
       `
       ${old ? "" : welcomed()}
-      <p>${old ? "Entrá una vez con tu contraseña. Desde ahí, tu cuenta y tus pueblos también se abren con Google." : "Es el nombre que van a ver los demás jugadores. No se puede cambiar después."}</p>
+      <p>${old ? "Entrá una vez con tu contraseña. Desde ahí, tu cuenta y tus pueblos también se abren con Google." : "Es el nombre que van a ver los demás jugadores. No se puede cambiar después. Una cuenta por persona."}</p>
       <form id="player-form">
        ${NAME}
        ${old ? '<label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>' : ""}
@@ -274,13 +394,91 @@ export function playerAccounts({
       const body = Object.fromEntries(new FormData(e.currentTarget));
       run(async () => {
         if (!old) Object.assign(body, { from: origin(), invite: invitation() });
-        await request(old ? "unir" : "nombre", body);
+        const { refusal } = await request(old ? "unir" : "nombre", body);
         nameless = false;
-        lobby();
+        proceed(refusal);
       });
     };
   }
-  function form(action = "login") {
+  /** An answer, a dispute or an appeal, with what they wrote. */
+  function answers(again) {
+    for (const b of document.querySelectorAll("#dialog [data-fair]"))
+      b.onclick = () => {
+        const one = b.closest("[data-alert]");
+        run(async () => {
+          const { fair } = await request(
+            "alerta",
+            {
+              name: player.user,
+              act: b.dataset.fair,
+              message: Number(one.dataset.alert),
+              nota: one.querySelector("textarea").value,
+            },
+            false,
+          );
+          player.fair = fair;
+          again();
+          message("Listo. Ya lo tiene el equipo.");
+        });
+      };
+  }
+  function warns(next) {
+    show("Un aviso sobre tu cuenta", warnings(player.fair));
+    answers(() => warns(next));
+    $("#fair-done").onclick = () =>
+      run(async () => {
+        if (unread(player.fair)) {
+          const { fair } = await request(
+            "alerta",
+            { name: player.user, act: "vista" },
+            false,
+          );
+          player.fair = fair;
+          badge.classList.remove("warned");
+        }
+        next();
+      });
+  }
+  function banned() {
+    if (!player.fair?.ban) return proceed();
+    show(
+      "Cuenta suspendida",
+      `${suspension(player.fair)}<div class="links"><button id="logout">Cerrar sesión</button><button id="remove-player">Eliminar cuenta</button>${ALSO}</div>`,
+    );
+    answers(banned);
+    $("#remove-player").onclick = () => form("delete");
+    $("#logout").onclick = () =>
+      run(async () => {
+        await silence();
+        await request("logout", { name: player.user });
+        leaves();
+      });
+  }
+  /** The team changed their name. They go in once they know, and only once. */
+  function renamed(refusal) {
+    const mark = "caudillos-nombre";
+    try {
+      if (localStorage.getItem(mark) === player.user) return proceed(refusal);
+    } catch {
+      // A browser that cannot remember says it again.
+    }
+    show(
+      "Te cambiamos el nombre",
+      `
+      <p>Desde ahora sos <b>${safe(player.user)}</b>. El nombre que tenías ofende a otras personas y no se puede usar en Caudillos.</p>
+      <p>Tu caudillo, tus pueblos y la forma de entrar siguen igual.</p>
+      <button class="primary" id="understood">Entendido</button>`,
+    );
+    $("#understood").onclick = () => {
+      try {
+        localStorage.setItem(mark, player.user);
+      } catch {
+        // The same.
+      }
+      proceed(refusal);
+    };
+  }
+  function form(action = "login", kept = {}) {
     if (nameless) return arrival();
     const register = action === "register",
       recover = action === "recover",
@@ -297,10 +495,11 @@ export function playerAccounts({
       title,
       `
       ${register ? welcomed() : ""}
-      <p>${remove ? "Se eliminarán tu cuenta, tu caudillo, tus pueblos, los recuerdos de tus temporadas y tu partida en la nube. Tus ciudades vuelven a quedar libres. Esta acción es permanente." : recover ? "Ingresá el código que guardaste al crear tu cuenta. Se cerrarán las sesiones anteriores." : "Entrá con tu cuenta para dirigir a tu caudillo. El mundo sigue aunque no estés, y lo ves desde cualquier equipo."}</p>
+      <p>${remove ? "Se eliminarán tu cuenta, tu caudillo, tus pueblos, los recuerdos de tus temporadas y tu partida en la nube. Tus ciudades vuelven a quedar libres. Esta acción es permanente." : recover ? "Ingresá el código que guardaste al crear tu cuenta. Se cerrarán las sesiones anteriores." : "Entrá con tu cuenta para dirigir a tu caudillo. El mundo sigue aunque no estés, y lo ves desde cualquier equipo."}${register ? " Una cuenta por persona." : ""}</p>
       ${google && (register || action === "login") ? GOOGLE + '<div class="or">o con tu contraseña</div>' : ""}
       <form id="player-form">
        ${remove ? "" : NAME}
+       ${register ? MAIL : ""}
        ${recover ? '<label>Código de recuperación<input name="code" autocomplete="off" required maxlength="45" spellcheck="false" autocapitalize="off"></label>' : ""}
        ${keyless ? '<label>Escribí tu nombre de jugador para confirmar<input name="sure" autocomplete="off" required maxlength="20" autocapitalize="off" spellcheck="false"></label>' : ""}
        <label${keyless ? " hidden" : ""}>${recover ? "Nueva contraseña" : "Contraseña"}<input name="password" type="password" autocomplete="${register || recover ? "new-password" : "current-password"}" minlength="8" maxlength="128" ${keyless ? "disabled" : "required"} placeholder="Mínimo 8 caracteres"></label>
@@ -310,6 +509,8 @@ export function playerAccounts({
       <div class="links">${remove ? '<button id="back-account">Cancelar</button>' : register || recover ? '<button data-form="login">Volver a iniciar sesión</button>' : '<button data-form="register">Crear cuenta</button><button data-form="recover">Olvidé mi contraseña</button><a href="/portada">Qué es Caudillos</a>'}${remove ? "" : ALSO}</div>
     `,
     );
+    for (const [name, value] of Object.entries(kept))
+      $(`#player-form [name="${name}"]`).value = value;
     if (remove) $("#back-account").onclick = profile;
     if ($("#google")) $("#google").onclick = () => toGoogle("google");
     document
@@ -328,7 +529,11 @@ export function playerAccounts({
         password,
       };
       if (register)
-        Object.assign(body, { from: origin(), invite: invitation() });
+        Object.assign(body, {
+          mail: fields.get("mail").trim(),
+          from: origin(),
+          invite: invitation(),
+        });
       if (recover) body.code = fields.get("code").trim().toLowerCase();
       run(async () => {
         const result = await request(action, body);
@@ -338,12 +543,20 @@ export function playerAccounts({
           notice("Cuenta eliminada");
           return;
         }
-        if (result.recoveryCode) backup(result.recoveryCode);
-        else lobby();
+        if (result.mailing)
+          askCode({
+            mailing: result.mailing,
+            send: (mailCode) => request(action, { ...body, mailCode }),
+            back: () => form("register", { name: body.name, mail: body.mail }),
+            done: ({ recoveryCode }) => backup(recoveryCode),
+          });
+        else if (result.recoveryCode)
+          backup(result.recoveryCode, result.refusal);
+        else proceed(result.refusal);
       });
     };
   }
-  function backup(code) {
+  function backup(code, refusal) {
     show(
       "Guardá tu código",
       `
@@ -361,7 +574,7 @@ export function playerAccounts({
         message("Seleccioná el código y copialo a mano.");
       }
     };
-    $("#done").onclick = lobby;
+    $("#done").onclick = () => proceed(refusal);
   }
   function confirm(title, description, label, task) {
     show(
@@ -379,12 +592,12 @@ export function playerAccounts({
         save: snapshot(),
       });
       profile();
-      message("Partida guardada en la nube.");
+      message("Práctica guardada en la nube.");
     };
     if (player.saved)
       confirm(
-        "Reemplazar partida",
-        "Tu partida actual va a reemplazar a la que guardaste en la nube.",
+        "Reemplazar práctica",
+        "Tu práctica de ahora va a reemplazar a la que guardaste en la nube.",
         "Reemplazar",
         send,
       );
@@ -392,15 +605,15 @@ export function playerAccounts({
   }
   function load() {
     confirm(
-      "Cargar partida",
-      "Se cargará tu última partida de la nube. Si estás jugando, vas a perder los cambios sin guardar.",
+      "Cargar práctica",
+      "Se carga tu última práctica de la nube. Si estás en una, perdés lo que no guardaste. A tu pueblo no le pasa nada.",
       "Cargar",
       async () => {
         const result = await request("load", { name: player.user });
         if (!result.save)
-          throw new Error("La cuenta no tiene ninguna partida guardada.");
+          throw new Error("La cuenta no tiene ninguna práctica guardada.");
         await restore(result.save);
-        notice("Partida recuperada de la nube");
+        notice("Práctica recuperada de la nube");
       },
     );
   }
@@ -411,7 +624,12 @@ export function playerAccounts({
     if (!player || busy) return;
     const { user } = player,
       seen = () =>
-        JSON.stringify([player.saved, player.google, player.keepsakes]),
+        JSON.stringify([
+          player.saved,
+          player.google,
+          player.keepsakes,
+          player.fair,
+        ]),
       before = seen(),
       name = $("#player-name");
     try {
@@ -428,15 +646,23 @@ export function playerAccounts({
       form();
       return;
     }
-    const saved = player.saved;
+    if (player.fair?.ban) return banned();
+    const saved = player.saved,
+      slot = practice(
+        saved &&
+          `${civs[saved.civ][0]} · ${maps[saved.map][0]} · ${clock(saved.seconds)}`,
+        canSave(),
+      );
     show(
       "Mi cuenta",
       `
       <h3 id="player-name"></h3>
       ${merit(player.user, true)}
-      <div class="save-slot">${icon(Cloud, 24)}<div><small>Práctica guardada en la nube</small><p>${saved ? civs[saved.civ][0] + " · " + maps[saved.map][0] + " · " + clock(saved.seconds) : "Todavía no hay una partida guardada."}</p></div></div>
-      ${saved && player.caudillo ? '<button class="primary" id="cloud-load">Cargar partida</button>' : ""}
-      ${canSave() ? '<button id="cloud-save">' + icon(CloudUpload, 19) + "Guardar en la nube</button>" : ""}
+      ${player.mail ? `<p class="mail">${player.mail.address ? safe(player.mail.address) : "Sin correo"} <button id="change-mail">${player.mail.address ? "Cambiar" : "Agregar"}</button></p>` : ""}
+      ${player.fair ? `<button id="to-fair">${unread(player.fair) ? "Hay un aviso nuevo" : "Avisos sobre tu cuenta"}: ${tally(player.fair)}</button>` : ""}
+      ${slot && `<div class="save-slot">${icon(Cloud, 24)}${slot}</div>`}
+      ${saved && player.caudillo ? '<button class="primary" id="cloud-load">Cargar práctica</button>' : ""}
+      ${canSave() ? '<button id="cloud-save">' + icon(CloudUpload, 19) + "Guardar práctica</button>" : ""}
       ${locked() ? '<button class="primary" id="to-setup">Volver al juego</button>' : ""}
       ${player.keepsakes.length ? `<div class="keepsakes"><h3>Tus temporadas</h3><ul>${player.keepsakes.map((k) => `<li>${keepsake(k, player.worlds)}</li>`).join("")}</ul></div>` : ""}
       ${player.google === false ? GOOGLE.replace("Continuar", "Vincular") : ""}
@@ -446,7 +672,9 @@ export function playerAccounts({
     );
     if ($("#google")) $("#google").onclick = () => toGoogle("vincular");
     $("#player-name").textContent = player.user;
-    if (locked()) $("#to-setup").onclick = lobby;
+    if ($("#change-mail")) $("#change-mail").onclick = () => askMail();
+    if (locked()) $("#to-setup").onclick = () => proceed();
+    if ($("#to-fair")) $("#to-fair").onclick = () => warns(profile);
     if ($("#cloud-load")) $("#cloud-load").onclick = load;
     if ($("#cloud-save")) $("#cloud-save").onclick = save;
     $("#remove-player").onclick = () => form("delete");
@@ -479,11 +707,13 @@ export function playerAccounts({
         history.replaceState(null, "", location.pathname + location.search);
       try {
         called();
-        [, friend] = await Promise.all([
+        const [session, host] = await Promise.all([
           request("session", { from: arrive() || undefined, seen: seen() }),
           sender(),
         ]);
-        if (player) lobby();
+        friend = host;
+        if (player)
+          session.renamed ? renamed(session.refusal) : proceed(session.refusal);
         else {
           // The mark said there was a session. Whoever did not come to sign in,
           // nor with an invitation, reads about the game instead.
@@ -519,7 +749,14 @@ export function playerAccounts({
     world: (order) =>
       request(
         "mundo",
-        { name: player.user, order, world: place, season: realmAt().season },
+        {
+          name: player.user,
+          order,
+          world: place,
+          season: realmAt().season,
+          // Looking again happens alone: only what somebody orders tells how.
+          senal: order.op === "estado" ? undefined : given(),
+        },
         false,
       ),
     /** Who invited them and what is known of that caudillo in this world. */
@@ -589,7 +826,9 @@ export function playerAccounts({
       const user = player.user;
       try {
         const result = await request("session", {}, false);
-        if (result.user !== user) location.reload();
+        if (result.user !== user || result.fair?.ban) location.reload();
+        player.fair = result.fair;
+        if (unread(result.fair)) warned();
       } catch {
         notice("Sin conexión. No se pudo comprobar la sesión.");
       }

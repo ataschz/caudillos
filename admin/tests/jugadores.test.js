@@ -2,10 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { sheetPage } from "../src/jugadores.js";
 
-const page = (medal) =>
+const page = (medal, medalKind) =>
   sheetPage(
     undefined,
-    { player: { name: "Rosa", medal, towns: [], chief: null } },
+    { player: { name: "Rosa", medal, medalKind, towns: [], chief: null } },
     { today: "2026-12-30", players: [] },
   );
 
@@ -13,10 +13,19 @@ test("La ficha deja dar, cambiar y sacar la medalla", () => {
   assert(page(null).includes("Dar la medalla"));
   assert(!page(null).includes('data-medal="quitar"'));
   const html = page('el "arte" <b>');
-  assert(html.includes("Cambiar el texto"));
+  assert(html.includes("Cambiar la medalla"));
   assert(html.includes('data-medal="quitar"'));
   assert(html.includes("Colaborador: el &quot;arte&quot; &lt;b&gt;"));
   assert(page("").includes("«Colaborador»"));
+});
+test("Se elige cuál, y la ficha muestra la que tiene", () => {
+  const chosen = (html) => html.match(/value="(\w+)" selected/g);
+  for (const html of [page(null), page(""), page("", "colaborador")])
+    assert.deepEqual(chosen(html), ['value="colaborador" selected']);
+  const html = page("avisa", "cazador");
+  assert.deepEqual(chosen(html), ['value="cazador" selected']);
+  assert(html.includes("Todos leen: «Cazador de bugs: avisa»"));
+  assert(page(null).includes(">Cazador de bugs</option>"));
 });
 test("Con un servidor de antes no se ofrece", () => {
   assert(!page(undefined).includes("medal"));

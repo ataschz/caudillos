@@ -79,6 +79,10 @@ function geometry(json, bin, mesh) {
       normal: read("NORMAL") ?? new Float32Array(count * 3),
       uv: read("TEXCOORD_0") ?? new Float32Array(count * 2),
       mask,
+      // Opaque is cloth or skin; the less of it, the more it shines like metal.
+      shine: Float32Array.from({ length: count }, (_, n) =>
+        wide > 3 ? 1 - color[n * wide + 3] : 0,
+      ),
       joints: read("JOINTS_0") ?? new Float32Array(count * 4),
       weights:
         read("WEIGHTS_0") ??
@@ -113,6 +117,7 @@ function geometry(json, bin, mesh) {
     normal: join("normal"),
     uv: join("uv"),
     mask: join("mask"),
+    shine: join("shine"),
     joints: join("joints"),
     weights: join("weights"),
   };
@@ -143,11 +148,13 @@ export function parse(buffer) {
   const lods = ["0", "1"]
     .map((k) => bodies.filter((n) => level(n) === k))
     .filter((list) => list.length)
-    .map((list) =>
-      geometry(json, bin, {
+    .map((list) => ({
+      ...geometry(json, bin, {
         primitives: list.flatMap((n) => json.meshes[n.mesh].primitives),
       }),
-    );
+      // What is worn on top of another figure, and at which levels.
+      galas: json.meshes[list[0].mesh].extras?.galas,
+    }));
   const skin = json.skins[bodies[0].skin];
   const clips = {};
   for (const a of json.animations ?? []) {

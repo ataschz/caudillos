@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { prepare } from "../src/charla.ts";
+import { endpoint } from "./panel.mjs";
 import { landFor } from "./past.mjs";
 import { answered, heard, plaza, said, warned } from "./plaza.mjs";
 import { listen, origin, site } from "./site.mjs";
@@ -14,13 +15,14 @@ const TOWNS = /Posta|Otro Pago/;
 async function town(t) {
   const { db, mf } = await site(t, { DOMINIOS_SUERTE: "calma" });
   const call = async (action, body, who, expected = 200) => {
-    const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+    const { url, from } = endpoint(action);
+    const res = await mf.dispatchFetch(url, {
       body: JSON.stringify({ name: who?.name ?? "nobody", ...body }),
       headers: {
         "cf-connecting-ip": who?.name ?? "nobody",
         "content-type": "application/json",
         cookie: who?.cookie ?? "",
-        origin,
+        origin: from,
       },
       credentials: "omit",
       method: "POST",
@@ -161,7 +163,7 @@ test("Players talk, choose whom to hear and the staff keeps order", async (t) =>
   await call("resolver", { message: offer.id, act: "nada" }, rosario, 404);
   await db
     .prepare(
-      `INSERT INTO staff SELECT id FROM "user" WHERE username='gobierno'`
+      `INSERT INTO panel_roles SELECT id,'admin','seed',1 FROM "user" WHERE username='gobierno'`
     )
     .run();
   const { reports } = await call("denuncias", {}, owner);
@@ -172,7 +174,7 @@ test("Players talk, choose whom to hear and the staff keeps order", async (t) =>
   assert.equal(reports[0].before.at(-1).text, "Oferta 0");
   const left = await call(
     "resolver",
-    { act: "callar", days: 1, message: offer.id },
+    { act: "callar", days: 1, reason: "spam", message: offer.id },
     owner
   );
   assert.deepEqual(left.reports, []);
@@ -262,6 +264,7 @@ test("Messages gather reactions and answers", async (t) => {
   const { answers } = late.rooms[0].messages[0];
   assert.equal(answers.n, 2);
   assert.equal(answers.last.text, "A mí me sobra");
+  assert.equal(answers.last.name, "Ana Benicio");
   assert.deepEqual(
     late.threads.map((o) => [o.id, o.unread]),
     [[id, 2]]
@@ -311,7 +314,9 @@ test("Messages gather reactions and answers", async (t) => {
   la.send({ t: "denunciar", id: answers.last.id, why: "spam" });
   await la.next(warned("Gracias"));
   await db
-    .prepare(`INSERT INTO staff SELECT id FROM "user" WHERE username='lautaro'`)
+    .prepare(
+      `INSERT INTO panel_roles SELECT id,'admin','seed',1 FROM "user" WHERE username='lautaro'`
+    )
     .run();
   const { reports } = await call("denuncias", {}, who[2]);
   assert.equal(reports[0].thread, id);
@@ -319,7 +324,11 @@ test("Messages gather reactions and answers", async (t) => {
     reports[0].before.map((m) => m.text),
     ["Cambio madera por plata", "¿Cuánta?"]
   );
-  await call("resolver", { act: "borrar", message: answers.last.id }, who[2]);
+  await call(
+    "resolver",
+    { act: "borrar", reason: "spam", message: answers.last.id },
+    who[2]
+  );
   assert.equal((await be.next((m) => m.t === "borrado")).thread, id);
 
   // Too many taps are refused and the page learns how it stayed.

@@ -85,6 +85,21 @@ export function founding({
     store: (t, e) =>
       `En el galpón de ${safe(t.name)} no entra todo lo que se llevan: hace falta que guarde ${fmt(Math.max(...e.load))}.`,
   };
+  /** Why they cannot leave yet, right where the order is given. */
+  function held(t, e, not) {
+    const poor = short(t, e.load);
+    if (!not && !poor) return "";
+    const lack = e.load
+      .map((v, r) => [v - Math.floor(has(t, r)), r])
+      .filter(([v]) => v > 0)
+      .map(([v, r]) => `${fmt(v)} de ${wares[r].toLowerCase()}`);
+    const last = lack.pop();
+    return `<section class="verdict short"><h3>Todavía no podés fundar</h3><p>${
+      not
+        ? why[not](t, e)
+        : `En ${safe(t.name)} te falta juntar ${lack.length ? `${lack.join(", ")} y ` : ""}${last}. ${poor}`
+    }</p></section>`;
+  }
   /** What the town they leave stops having. */
   function loss(t, e) {
     const before = sums()(t),
@@ -110,7 +125,7 @@ export function founding({
     const rank = state().reach.planned,
       e = expedition(rule(), rank),
       not = lacking(rule(), t, state().reach);
-    const poor = short(t, e.load);
+    const reason = held(t, e, not);
     if (not === "home" || not === "reach")
       return `<p>${why[not](t, e)}</p><p>Fundar otro pueblo es una decisión grande. Se van familias enteras y hay que mantenerlo hasta que se sostenga solo.</p>`;
     return `<div class="expedition"><p>Se van familias enteras de ${safe(t.name)}, y el pueblo nuevo arranca solo con lo que lleven.</p>
@@ -124,8 +139,8 @@ export function founding({
       ${row("Después rinde", percent(e.share), "De lo que rinden las mismas obras en tu primer pueblo. Es para siempre")}
       ${another?.(rank) ?? ""}
       <p>Si le falta el alimento, la gente se vuelve de a poco a ${safe(t.name)}. Nadie muere, y sigue cuando vuelva a llegar.</p>
-      <form data-form="fundar" class="inline"><input name="name" minlength="2" maxlength="24" required placeholder="Nombre del pueblo" value="${safe(name ?? "")}"><button class="go" ${not || poor ? "disabled" : ""}>Fundar</button></form>
-      <p class="why">${not ? why[not](t, e) : poor || ""}</p>
+      ${reason}
+      <form data-form="fundar" class="inline"><input name="name" minlength="2" maxlength="24" required placeholder="Nombre del pueblo" value="${safe(name ?? "")}"><button class="go" ${reason ? "disabled" : ""}>Fundar</button></form>
       <p>Llegan en ${span(seconds)}. En el camino los podés hacer volver. ${unseen ? "No ves si ya vive alguien: si está ocupado, vuelven con todo." : ""}</p></div>`;
   }
   /** In the comandancia: that it can be done, and what it is. */

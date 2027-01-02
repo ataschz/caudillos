@@ -4,13 +4,24 @@ import type {
   DurableObjectNamespace,
   ExecutionContext,
   RateLimit,
+  SendEmail,
 } from "@cloudflare/workers-types";
 import { betterAuth } from "better-auth";
 import { isAPIError } from "better-auth/api";
 import { username } from "better-auth/plugins/username";
 import engine from "../../reglas/engine.wasm?url&inline";
+import { PanelError } from "./auditoria";
 import { settings } from "./avisos";
 import { chat, chatRoom, isAdmin, RESERVED } from "./charla";
+import {
+  claim,
+  claimGoogle,
+  mailOf,
+  NEW,
+  prove,
+  SUSPENDED,
+  solicit,
+} from "./correo";
 import { christen, googleOptions, hasGoogle, join } from "./google";
 import {
   bring,
@@ -20,32 +31,33 @@ import {
   invitations,
   welcomeBy,
 } from "./invitaciones";
-import { medals, setMedal } from "./medallas";
+import { medals } from "./medallas";
 import {
   arrive,
   credit,
-  isStaff,
   knock,
-  metrics,
   type Pulse,
-  player,
-  players,
-  present,
   pulse,
-  setAdmin,
-  setApart,
   stumble,
   touch,
 } from "./metricas";
 import { type Pass, Refusal, world } from "./mundo";
 import { elective, MAIN, type Realm, roomsOf } from "./mundos";
-import { isCarrier, leaveNote, type Note, notes } from "./recados";
+import { panel } from "./panel";
+import { leaveNote, type Note } from "./recados";
+import { PANEL } from "./roles";
+import { fairness, respond, standing } from "./sanciones";
 import { everywhere, keepsakesOf, opened, realmOf, signs } from "./temporadas";
+import { forgetWatched, observe, tie } from "./vigia";
 
 export interface Bindings {
   DOMINIOS_AUTH_SECRET: string;
   DOMINIOS_BATALLA: DurableObjectNamespace;
   DOMINIOS_CHARLA: DurableObjectNamespace;
+  /** Takes the codes to whoever says an address. */
+  DOMINIOS_CORREO?: SendEmail;
+  /** Domains of thrown away addresses that are not in the list yet. */
+  DOMINIOS_CORREO_VEDADOS?: string;
   DOMINIOS_DB: D1Database;
   /** When the double speed world opens, as a date. */
   DOMINIOS_DOBLE?: string;
@@ -54,9 +66,15 @@ export interface Bindings {
   /** When the first season of the first world began. Only the tests say so. */
   DOMINIOS_MAYO?: string;
   DOMINIOS_MUNDO: DurableObjectNamespace;
+  DOMINIOS_OWNER_ID?: string;
   DOMINIOS_PRISA?: string;
   DOMINIOS_SALA: DurableObjectNamespace;
   DOMINIOS_SUERTE?: string;
+  DOMINIOS_VIGIA: DurableObjectNamespace;
+  /** Turns a device or a network into a mark. Without it there are none. */
+  DOMINIOS_VIGIA_HMAC?: string;
+  /** What to watch for and how much it weighs. Without it nobody watches. */
+  DOMINIOS_VIGIA_REGLAS?: string;
   /** Tests make the move of the world fail when everything is loaded. */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
@@ -78,20 +96,11 @@ const PRIVATE = new Set([
   "delete",
   "engine",
   "caudillo",
+  "correo",
   "avisos",
   "mundo",
   "mundos",
   "pulso",
-  "metricas",
-  "enlinea",
-  "jugadores",
-  "jugador",
-  "medalla",
-  "admin",
-  "apartar",
-  "respaldo",
-  "denuncias",
-  "resolver",
   "vincular",
   "nombre",
   "unir",
@@ -99,22 +108,14 @@ const PRIVATE = new Set([
   "invitar",
   "recado",
   "recados",
+  "alerta",
 ]);
+/** What a suspended account may still do. */
+const SPARED = new Set(["session", "logout", "delete", "alerta"]);
 /** The version of the game that is published: the name of its main file. */
 const PAGE = typeof __PAGE__ === "string" ? __PAGE__ : "";
-const STAFF = new Set([
-  "admin",
-  "apartar",
-  "denuncias",
-  "enlinea",
-  "jugador",
-  "jugadores",
-  "medalla",
-  "metricas",
-  "recados",
-  "resolver",
-  "respaldo",
-]);
+/** What somebody whose account waits for an address may still do. */
+const WAITING = new Set(["alerta", "delete", "logout", "pulso", "session"]);
 const digest = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 
@@ -131,6 +132,15 @@ function reply(data: unknown, status = 200, session?: Headers) {
 }
 const error = (message: string, status = 400) =>
   reply({ error: message }, status);
+/** The page loads again when it reads `suspended`, and says what happened. */
+const suspended = (until: number) =>
+  reply(
+    {
+      error: `Tu cuenta está suspendida hasta el ${dayName(until)}.`,
+      suspended: until,
+    },
+    403
+  );
 /** The world said no. It may be because the page is from another version. */
 const denied = ({ message }: Error) =>
   reply({ error: message, page: PAGE }, 409);
@@ -139,9 +149,13 @@ const reserved = () => error("Ese nombre está reservado. Probá con otro.", 409
 const limited = () => error("Demasiados intentos. Espera un minuto.", 429);
 interface Command {
   act?: string;
+  action?: string;
+  actor?: string;
+  before?: number;
   caudillo?: Caudillo;
   caudilloRevision?: number;
   code?: string;
+  date?: string;
   days?: number;
   /** Where the browser of a phone is told things. */
   device?: unknown;
@@ -151,10 +165,16 @@ interface Command {
   from?: string;
   /** The code of the friend who invited them. */
   invite?: string;
-  /** What the medal of a player says. */
+  /** Their address, and the code that arrived there. */
+  mail?: unknown;
+  mailCode?: unknown;
+  /** Which medal, and what it says. */
+  medalKind?: unknown;
   merit?: unknown;
   message?: number;
   name: string;
+  /** Why somebody of the team decided what they did. */
+  nota?: unknown;
   /** What they tell the team. */
   note?: Note;
   order?: Record<string, unknown>;
@@ -162,6 +182,7 @@ interface Command {
   page?: string;
   password?: string;
   pulse?: Pulse;
+  reason?: string;
   revision?: number;
   save?: Snapshot;
   /** The one the page thinks its world is in. */
@@ -170,6 +191,8 @@ interface Command {
   seen?: boolean;
   /** Notes to the team that were read. */
   seenNotes?: unknown;
+  /** How the order was given: see juego/src/senal.js. */
+  senal?: unknown;
   /** It has loaded again already, and this is still the version it gets. */
   sure?: boolean;
   /** What that phone wants to hear about. */
@@ -357,14 +380,17 @@ async function sharedAuth(env: Bindings): Promise<Auth> {
   return ready;
 }
 interface Player {
+  /** What Better Auth keeps next to the name. Empty when the team changed the
+   * name of somebody, who has to be told. */
+  displayUsername?: string | null;
   id: string;
   name: string;
 }
 
 async function profile(env: Bindings, user: Player, load = false) {
-  const [row, worlds, keepsakes, worn] = await Promise.all([
+  const [row, mail, worlds, keepsakes, worn, fair] = await Promise.all([
     env.DOMINIOS_DB.prepare(
-      'SELECT revision, snapshot, caudillo, caudillo_revision, skill_at, EXISTS(SELECT 1 FROM staff WHERE staff.user_id=player.user_id) AS staff, (SELECT group_concat("providerId") FROM account WHERE "userId"=player.user_id) AS doors, (SELECT COUNT(*) FROM guest WHERE host_id=player.user_id AND played IS NOT NULL) AS brought FROM player WHERE user_id = ?'
+      'SELECT revision, snapshot, caudillo, caudillo_revision, skill_at, EXISTS(SELECT 1 FROM panel_roles WHERE panel_roles.user_id=player.user_id) AS staff, (SELECT group_concat("providerId") FROM account WHERE "userId"=player.user_id) AS doors, (SELECT COUNT(*) FROM guest WHERE host_id=player.user_id AND played IS NOT NULL) AS brought FROM player WHERE user_id = ?'
     )
       .bind(user.id)
       .first<{
@@ -377,14 +403,18 @@ async function profile(env: Bindings, user: Player, load = false) {
         doors: string | null;
         brought: number;
       }>(),
+    mailOf(env.DOMINIOS_DB, user.id),
     signs(env),
     // Nobody stays out of the game because of these.
     keepsakesOf(env.DOMINIOS_DB, user.id).catch(() => []),
     medals(env.DOMINIOS_DB).catch(() => []),
+    fairness(env.DOMINIOS_DB, user.id),
   ]);
   const save: Snapshot | null = row?.snapshot ? JSON.parse(row.snapshot) : null;
   return {
     user: user.name,
+    // Only they read it. Without an address, until when they may play.
+    mail,
     revision: row?.revision ?? 0,
     caudillo: row?.caudillo ? JSON.parse(row.caudillo) : null,
     caudilloRevision: row?.caudillo_revision ?? 0,
@@ -395,7 +425,7 @@ async function profile(env: Bindings, user: Player, load = false) {
       : null,
     save: load ? save : undefined,
     // Whoever runs the game also sees its numbers.
-    staff: row?.staff ? true : undefined,
+    staff: row?.staff || user.id === env.DOMINIOS_OWNER_ID ? true : undefined,
     // Tells the game that this server has where to talk.
     chat: true,
     // Where one can play, now or soon.
@@ -406,10 +436,55 @@ async function profile(env: Bindings, user: Player, load = false) {
     brought: row?.brought ?? 0,
     // Everybody who helped to make the game, to show it next to their name.
     medals: worn,
+    // Their warnings and their suspension, if there are any.
+    fair,
     // How this account may enter.
     google: hasGoogle(env) ? row?.doors?.includes("google") : undefined,
     password: row?.doors?.includes("credential"),
   };
+}
+
+/** Nobody has an account before proving that the address is theirs. Gives what
+ * to answer while the code is on its way. */
+async function applies(
+  env: Bindings,
+  username: string,
+  input: Command,
+  headers: Headers
+) {
+  if (RESERVED.test(username)) {
+    return reserved();
+  }
+  const taken = await env.DOMINIOS_DB.prepare(
+    'SELECT 1 AS yes FROM "user" WHERE username=?'
+  )
+    .bind(username)
+    .first();
+  if (taken) {
+    return error("Ese nombre ya está en uso. Probá con otro.", 409);
+  }
+  const mailing = await prove(env, NEW, input, headers);
+  return mailing && reply({ mailing, user: null });
+}
+
+/** The address they proved goes to the account that was just made. */
+async function begins(
+  env: Bindings,
+  id: string,
+  input: Command,
+  ctx: ExecutionContext
+) {
+  try {
+    await claim(env, id, input.mail);
+  } catch (cause) {
+    // Somebody took it meanwhile, and there is no account without one.
+    await env.DOMINIOS_DB.prepare('DELETE FROM "user" WHERE id=?')
+      .bind(id)
+      .run();
+    throw cause;
+  }
+  await credited(env, id, input, ctx);
+  return undefined;
 }
 
 // Recovery is a one-time offline code. Only Better Auth changes credentials
@@ -435,10 +510,14 @@ async function enter(
   if (!attempt.success) {
     return limited();
   }
-  if (action === "register" && RESERVED.test(name)) {
-    return reserved();
+  if (action === "register") {
+    const waiting = await applies(env, normalized, input, headers);
+    if (waiting) {
+      return waiting;
+    }
   }
-  // Better Auth requires an email identifier. Users only supply a username.
+  // Better Auth requires an email identifier. The one they give is kept apart,
+  // in correo.ts, and may change.
   const email = `${normalized}@players.invalid`;
   let resetToken = "";
   let resetUser = "";
@@ -505,11 +584,12 @@ async function enter(
       .bind(user.id, digest(recoveryCode))
       .run();
   }
-  if (action === "register") {
-    await credited(env, user.id, input, ctx);
-  }
+  const refusal =
+    action === "register"
+      ? await begins(env, user.id, input, ctx)
+      : await solicit(env, user.id);
   return reply(
-    { ...(await profile(env, user)), recoveryCode },
+    { ...(await profile(env, user)), recoveryCode, refusal },
     200,
     result.headers
   );
@@ -733,6 +813,7 @@ async function playKnown(
     return null;
   }
   const { name, order } = input;
+  const start = Date.now();
   try {
     const known = await world<{ id?: string; state?: object }>(
       env,
@@ -744,6 +825,7 @@ async function playKnown(
       return null;
     }
     visited(env, known.id, input, headers, ctx);
+    observe(env, ctx, known.id, input, headers, start);
     await follow(env, known.id, input);
     return reply({ ...known.state, page: PAGE, user: name });
   } catch (cause) {
@@ -790,6 +872,10 @@ function visited(
 const changeRooms = (env: Bindings, id: string) =>
   chat(env, "mudar", { id }).catch(() => undefined);
 
+/** Somebody was just suspended: whoever still trusts them stops doing it. */
+export const expel = (env: Bindings, id: string) =>
+  Promise.all([leaveWorlds(env, id), changeRooms(env, id)]);
+
 /** The faction of the account, which duels and practices use, is the one of the
  * first world. The world has just said that this one is good. */
 async function follow(
@@ -814,8 +900,12 @@ async function playWorld(
   env: Bindings,
   input: Command,
   user: Player,
-  pass?: Pass
+  headers: Headers,
+  ctx: ExecutionContext,
+  end: Date
 ) {
+  const pass = passOf(headers, end);
+  const start = Date.now();
   const seat = await seatOf(env, user);
   if (!(seat && input.order && typeof input.order === "object")) {
     return error("Creá tu caudillo para entrar al mundo.");
@@ -831,6 +921,7 @@ async function playWorld(
       { host, order: input.order, pass, seat },
       await place(env, input.world)
     );
+    observe(env, ctx, user.id, input, headers, start);
     await follow(env, user.id, input);
     return reply({ ...state, page: PAGE, user: user.name });
   } catch (cause) {
@@ -884,44 +975,9 @@ async function leaveAccount(
   await Promise.all([
     ...all.map((realm) => world(env, "olvidar", { id }, realm)),
     chat(env, "olvidar", { id }),
+    forgetWatched(env, id),
   ]);
   return reply({ user: null }, 200, gone.headers);
-}
-
-/** Nobody else learns that this exists. */
-async function forStaff(
-  env: Bindings,
-  action: string,
-  input: Command,
-  user: { id: string; name: string }
-) {
-  const db = env.DOMINIOS_DB;
-  if (
-    !(
-      (await isStaff(db, user.id)) ||
-      (action === "recados" && (await isCarrier(db, user.id)))
-    )
-  ) {
-    return error("Ruta desconocida.", 404);
-  }
-  const { act, days, message, who } = input;
-  const fresh = input.fresh === true;
-  const realm = (await realmOf(env, input.world)) ?? (await place(env, MAIN));
-  const answers: Record<string, () => Promise<object>> = {
-    admin: () => setAdmin(env, who, act === "dar"),
-    apartar: () => setApart(env.DOMINIOS_DB, who, act === "apartar"),
-    denuncias: () => chat<object>(env, action, {}),
-    enlinea: () => present(env, fresh, realm),
-    jugador: () => player(env, who, realm),
-    jugadores: () => players(env, fresh, realm),
-    medalla: () => setMedal(db, who, act === "dar", input.merit),
-    metricas: () => metrics(env, fresh, realm),
-    recados: () => notes(db, input.seenNotes),
-    resolver: () => chat<object>(env, action, { act, days, message }),
-    respaldo: () => world<object>(env, action, {}, realm),
-  };
-  const data = await answers[action]();
-  return reply({ ...data, user: user.name });
 }
 
 /** Sends somebody to Google. They come back through returnFromGoogle. */
@@ -1000,6 +1056,13 @@ async function newcomer(
     if (RESERVED.test(input.name)) {
       return reserved();
     }
+    const mail = await mailOf(db, id);
+    if (!(mail?.address || (await claimGoogle(env, id)))) {
+      return error(
+        "Google no nos dijo tu correo, y hace falta uno para jugar. Tocá Volver, después Cancelar, y entrá de nuevo con Google.",
+        409
+      );
+    }
     if (!(await christen(db, id, input.name))) {
       return error("Ese nombre ya está en uso. Probá con otro.", 409);
     }
@@ -1026,9 +1089,15 @@ async function newcomer(
     returnHeaders: true,
   });
   const { user } = entered.response;
-  return (await join(db, id, user.id))
-    ? reply(await profile(env, user), 200, entered.headers)
-    : error("Esa cuenta ya tiene otro Google vinculado.", 409);
+  if (!(await join(db, id, user.id))) {
+    return error("Esa cuenta ya tiene otro Google vinculado.", 409);
+  }
+  const refusal = await solicit(env, user.id);
+  return reply(
+    { ...(await profile(env, user)), refusal },
+    200,
+    entered.headers
+  );
 }
 
 /** What to tell the phone they are using. */
@@ -1057,11 +1126,63 @@ async function sendNote(
   }
 }
 
+/** They read a warning, answer it or ask the team to look again. */
+async function answerAlert(env: Bindings, input: Command, user: Player) {
+  const db = env.DOMINIOS_DB;
+  try {
+    await respond(db, user.id, input);
+  } catch (cause) {
+    if (cause instanceof Refusal) {
+      return error(cause.message, 409);
+    }
+    throw cause;
+  }
+  return reply({ fair: await fairness(db, user.id), user: user.name });
+}
+
+/** Gives an address to an account that had none, or changes it. */
+async function keepMail(
+  env: Bindings,
+  input: Command,
+  user: Player,
+  headers: Headers
+) {
+  const mailing = await prove(env, user.id, input, headers);
+  if (!mailing) {
+    await claim(env, user.id, input.mail);
+  }
+  return reply({ ...(await profile(env, user)), mailing });
+}
+
+const isWaiting = async (env: Bindings, id: string) =>
+  Boolean((await mailOf(env.DOMINIOS_DB, id))?.suspended);
+
+/** What an account without an address may still do to have one, and nothing else
+ * once its time is over. */
+async function beforePlaying(
+  env: Bindings,
+  action: string,
+  input: Command,
+  user: Player,
+  headers: Headers
+) {
+  if (action === "correo") {
+    return keepMail(env, input, user, headers);
+  }
+  if (action === "vincular") {
+    return goToGoogle(env, input, headers, user.name);
+  }
+  return !WAITING.has(action) && (await isWaiting(env, user.id))
+    ? reply({ error: SUSPENDED, page: PAGE, suspended: true }, 403)
+    : null;
+}
+
 /** What only needs to know who asks. */
 const TASKS: Record<
   string,
   (env: Bindings, input: Command, user: Player) => Promise<Response>
 > = {
+  alerta: answerAlert,
   anfitrion: async (env, input, user) =>
     reply({
       ...(await hostFor(env, user.id, input.world)),
@@ -1078,6 +1199,59 @@ const TASKS: Record<
   save: saveGame,
 };
 
+const isPanelRequest = (action: string) =>
+  action.startsWith("panel/") || action === "recados";
+
+async function panelRequest(
+  env: Bindings,
+  action: string,
+  input: Command,
+  user: { id: string; name: string; username?: unknown }
+) {
+  if (!user.username) {
+    return error("Ruta desconocida.", 404);
+  }
+  if (action !== "panel/session" && user.name !== input.name) {
+    return error("La cuenta ha cambiado. Recargá la página.", 409);
+  }
+  const legacy = action === "recados";
+  return reply(
+    await panel(
+      env,
+      legacy ? action : action.slice(6),
+      input,
+      { id: user.id, name: user.name },
+      legacy
+    )
+  );
+}
+
+function giveEngine(input: Command) {
+  // The rules of today break a page from before them. All the versions there
+  // have been load again when they are told this, and a new one says which it
+  // is. Only once: while a version is being published both may be around.
+  if (PAGE && input.page !== PAGE && !input.sure) {
+    return reply(
+      {
+        error: "Hay una versión nueva del juego.",
+        page: PAGE,
+        turned: true,
+      },
+      409
+    );
+  }
+  const bytes = Uint8Array.from(atob(engine.split(",")[1]), (c) =>
+    c.charCodeAt(0)
+  );
+  return new Response(bytes, {
+    headers: {
+      "Content-Type": "application/wasm",
+      "Cache-Control": "private, no-store",
+      "Cross-Origin-Resource-Policy": "same-origin",
+    },
+  });
+}
+
 async function authenticated(
   env: Bindings,
   action: string,
@@ -1093,14 +1267,41 @@ async function authenticated(
       : error("La sesión ha caducado. Vuelve a entrar.", 401);
   }
   const { user } = session;
+  if (isPanelRequest(action)) {
+    const blocked = await beforePlaying(env, action, input, user, headers);
+    return blocked ?? panelRequest(env, action, input, user);
+  }
   if (!user.username) {
     return newcomer(env, auth, action, input, headers, user.id, ctx);
   }
   if (action !== "session" && user.name !== input.name) {
     return error("La cuenta ha cambiado. Recarga la página.", 409);
   }
-  if (action === "vincular") {
-    return goToGoogle(env, input, headers, user.name);
+  const { news, until } = await standing(env.DOMINIOS_DB, user.id);
+  if (until && !SPARED.has(action)) {
+    return suspended(until);
+  }
+  const answer = await serve(env, auth, action, input, headers, ctx, session);
+  if (news && action === "mundo") {
+    // Whoever never leaves the page hears of it too.
+    answer.headers.set("x-alerta", "1");
+  }
+  return answer;
+}
+
+/** The answer to somebody who may be here. */
+async function serve(
+  env: Bindings,
+  auth: Auth,
+  action: string,
+  input: Command,
+  headers: Headers,
+  ctx: ExecutionContext,
+  { session, user }: { session: { expiresAt: Date }; user: Player }
+) {
+  const first = await beforePlaying(env, action, input, user, headers);
+  if (first) {
+    return first;
   }
   const { DOMINIOS_DB: db } = env;
   const agent = headers.get("user-agent");
@@ -1111,49 +1312,42 @@ async function authenticated(
   if (action === "recado") {
     return sendNote(db, input, user, agent);
   }
-  if (STAFF.has(action)) {
-    return forStaff(env, action, input, user);
-  }
   if (action === "session" || action === "mundo") {
     visited(env, user.id, input, headers, ctx);
   }
   if (action === "engine") {
-    // The rules of today break a page from before them. All the versions there
-    // have been load again when they are told this, and a new one says which it
-    // is. Only once: while a version is being published both may be around.
-    if (PAGE && input.page !== PAGE && !input.sure) {
-      return reply(
-        {
-          error: "Hay una versión nueva del juego.",
-          page: PAGE,
-          turned: true,
-        },
-        409
-      );
-    }
-    const bytes = Uint8Array.from(atob(engine.split(",")[1]), (c) =>
-      c.charCodeAt(0)
-    );
-    return new Response(bytes, {
-      headers: {
-        "Content-Type": "application/wasm",
-        "Cache-Control": "private, no-store",
-        "Cross-Origin-Resource-Policy": "same-origin",
-      },
-    });
+    return giveEngine(input);
   }
   if (action === "delete" || action === "logout") {
     return leaveAccount(env, auth, action, input, headers, user.id);
   }
   if (action === "mundo") {
-    const { expiresAt } = session.session;
-    return playWorld(env, input, user, passOf(headers, expiresAt));
+    return playWorld(env, input, user, headers, ctx, session.expiresAt);
   }
   const task = TASKS[action];
   if (task) {
     return task(env, input, user);
   }
-  return reply(await profile(env, user, action === "load"));
+  return action === "session"
+    ? arrives(env, user, headers, ctx)
+    : reply(await profile(env, user, action === "load"));
+}
+
+/** Somebody opened the game with a session. */
+async function arrives(
+  env: Bindings,
+  user: Player,
+  headers: Headers,
+  ctx: ExecutionContext
+) {
+  const renamed = user.displayUsername === "" || undefined;
+  const refusal = await solicit(env, user.id);
+  const answer = reply({ ...(await profile(env, user)), refusal, renamed });
+  const device = tie(env, ctx, user.id, headers);
+  if (device) {
+    answer.headers.append("set-cookie", device);
+  }
+  return answer;
 }
 
 /** The faction of the account is the one of the first world. Where it is chosen
@@ -1234,6 +1428,13 @@ async function greet(request: Request, env: Bindings, url: URL) {
   if (!session) {
     return error("La sesión ha caducado. Vuelve a entrar.", 401);
   }
+  const { until } = await standing(env.DOMINIOS_DB, session.user.id);
+  if (until) {
+    return suspended(until);
+  }
+  if (await isWaiting(env, session.user.id)) {
+    return error(SUSPENDED, 403);
+  }
   const seat = await seatOf(env, session.user);
   const version = url.searchParams.get("version") ?? "";
   const born = new Date(session.user.createdAt).getTime();
@@ -1296,7 +1497,11 @@ async function talkIn(
     faction: (elective(realm) ? faction : null) ?? seat.caudillo.faction,
   };
   // Nobody stays out of the chat because of these.
-  const admin = await isAdmin(env.DOMINIOS_DB, seat.id).catch(() => false);
+  const admin = await isAdmin(
+    env.DOMINIOS_DB,
+    seat.id,
+    env.DOMINIOS_OWNER_ID
+  ).catch(() => false);
   const brought = await broughtBy(env.DOMINIOS_DB, seat.id).catch(() => 0);
   return connect(
     env.DOMINIOS_CHARLA,
@@ -1403,8 +1608,14 @@ const fromOurPage = ({ headers, method }: Request, url: URL) =>
   headers.get("origin") === ORIGIN &&
   headers.get("content-type")?.startsWith("application/json");
 
-/** What to say when Better Auth says no. */
-function refusal(action: string) {
+/** What to say when it was a no, and not a failure. */
+function refusal(action: string, cause: unknown) {
+  if (cause instanceof Refusal) {
+    return denied(cause);
+  }
+  if (!isAPIError(cause)) {
+    return null;
+  }
   if (action === "register") {
     return error("No se pudo registrar ese nombre. Prueba con otro.", 409);
   }
@@ -1414,6 +1625,8 @@ function refusal(action: string) {
   return error("Comprueba el nombre de jugador y la contraseña.", 403);
 }
 
+const PANEL_ACTION = /^panel\/[a-z]{1,24}$/;
+
 export async function accounts(
   request: Request,
   env: Bindings,
@@ -1421,6 +1634,44 @@ export async function accounts(
 ) {
   const url = new URL(request.url);
   const action = url.pathname.slice("/api/dominios/".length);
+  if (!PANEL_ACTION.test(action)) {
+    return handle(request, env, ctx, url, action);
+  }
+  const { headers, method } = request;
+  if (url.origin !== ORIGIN || headers.get("origin") !== PANEL) {
+    return error("Solicitud no permitida.", 403);
+  }
+  const cors = {
+    "Access-Control-Allow-Origin": PANEL,
+    "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Allow-Methods": "POST",
+    "Access-Control-Allow-Headers": "Content-Type",
+    Vary: "Origin",
+  };
+  if (method === "OPTIONS") {
+    if (headers.get("access-control-request-method") !== "POST") {
+      return error("Solicitud no permitida.", 403);
+    }
+    return new Response(null, { status: 204, headers: cors });
+  }
+  const response =
+    method === "POST" &&
+    headers.get("content-type")?.split(";")[0].trim() === "application/json"
+      ? await dispatch(request, env, ctx, action)
+      : error("Solicitud no permitida.", 403);
+  for (const [k, v] of Object.entries(cors)) {
+    response.headers.set(k, v);
+  }
+  return response;
+}
+
+function handle(
+  request: Request,
+  env: Bindings,
+  ctx: ExecutionContext,
+  url: URL,
+  action: string
+) {
   const door = DOORS.get(action);
   if (door) {
     return door(request, env, url);
@@ -1434,6 +1685,15 @@ export async function accounts(
   if (!fromOurPage(request, url)) {
     return error("Solicitud no permitida.", 403);
   }
+  return dispatch(request, env, ctx, action);
+}
+
+async function dispatch(
+  request: Request,
+  env: Bindings,
+  ctx: ExecutionContext,
+  action: string
+) {
   const { headers } = request;
   if (
     action === "session" &&
@@ -1450,7 +1710,7 @@ export async function accounts(
     return limited();
   }
   const body =
-    action === "session"
+    action === "session" || action === "panel/session"
       ? { name: "" }
       : await bodyOf(request, action === "google");
   if (!body) {
@@ -1461,8 +1721,12 @@ export async function accounts(
       ? await enter(env, action, body, headers, ctx)
       : await insider(env, action, body, headers, ctx);
   } catch (e) {
-    if (isAPIError(e)) {
-      return refusal(action);
+    if (e instanceof PanelError) {
+      return error(e.message, e.status);
+    }
+    const no = refusal(action, e);
+    if (no) {
+      return no;
     }
     const what = e instanceof Error ? e.message : String(e);
     ctx.waitUntil(

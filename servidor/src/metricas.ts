@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import type { Audit } from "./auditoria";
 import type { Census, Folk, sheet } from "./censo";
 import { chat } from "./charla";
 import type { Bindings } from "./cuentas";
@@ -29,6 +30,7 @@ export const ORDERS: ReadonlySet<unknown> = new Set([
   "fundacion",
   "construir",
   "quitarobra",
+  "cancelarobra",
   "entrenar",
   "especializar",
   "faena",
@@ -36,6 +38,7 @@ export const ORDERS: ReadonlySet<unknown> = new Set([
   "lanzas",
   "licenciar",
   "conchabar",
+  "pausarmina",
   "negocio",
   "criar",
   "faenar",
@@ -60,6 +63,8 @@ export const ORDERS: ReadonlySet<unknown> = new Set([
   "apoyar",
   "desistir",
   "devolver",
+  "defender",
+  "tranquera",
   "nombrar",
   "postura",
   "volver",
@@ -307,15 +312,6 @@ export async function pulse(
   if (writes.length) {
     await db.batch(writes);
   }
-}
-
-export async function isStaff(db: D1Database, user: string) {
-  return Boolean(
-    await db
-      .prepare("SELECT 1 AS yes FROM staff WHERE user_id=?")
-      .bind(user)
-      .first()
-  );
 }
 
 const CREATED = `date("createdAt",'-3 hours')`;
@@ -614,15 +610,20 @@ export const players = (env: Bindings, fresh: boolean, realm: Realm) =>
 /** What somebody has built and done, for their page of the panel. */
 export async function player(env: Bindings, who: unknown, realm: Realm) {
   const account = await env.DOMINIOS_DB.prepare(
-    `SELECT id, name, id IN (SELECT user_id FROM staff) AS staff, id IN (SELECT user_id FROM apart) AS apart, id IN (SELECT user_id FROM admin) AS admin, (SELECT text FROM medal WHERE user_id=id) AS medal FROM "user" WHERE username=?`
+    `SELECT id, name, CASE WHEN id=?2 THEN 'owner' ELSE (SELECT role FROM panel_roles WHERE user_id=id) END AS panelRole, id IN (SELECT user_id FROM staff) AS staff, id IN (SELECT user_id FROM apart) AS apart, id IN (SELECT user_id FROM admin) AS admin, (SELECT text FROM medal WHERE user_id=id) AS medal, (SELECT kind FROM medal WHERE user_id=id) AS medalKind FROM "user" WHERE username=?1`
   )
-    .bind(typeof who === "string" ? who.toLowerCase() : "")
+    .bind(
+      typeof who === "string" ? who.toLowerCase() : "",
+      env.DOMINIOS_OWNER_ID ?? ""
+    )
     .first<{
+      panelRole: string | null;
       admin: number;
       apart: number;
       id: string;
       /** What their medal says, or null without one. */
       medal: string | null;
+      medalKind: string | null;
       name: string;
       staff: number;
     }>();
@@ -640,41 +641,24 @@ export async function player(env: Bindings, who: unknown, realm: Realm) {
 }
 
 /** A test account stops counting as a player, or counts again. */
-export async function setApart(db: D1Database, who: unknown, out: boolean) {
+export async function setApart(
+  db: D1Database,
+  who: unknown,
+  out: boolean,
+  audit: Audit
+) {
   const name = typeof who === "string" ? who.toLowerCase() : "";
-  await db
-    .prepare(
-      out
-        ? 'INSERT OR IGNORE INTO apart (user_id) SELECT id FROM "user" WHERE username=?'
-        : 'DELETE FROM apart WHERE user_id=(SELECT id FROM "user" WHERE username=?)'
-    )
-    .bind(name)
-    .run();
+  await audit.write(
+    db
+      .prepare(
+        out
+          ? 'INSERT OR IGNORE INTO apart (user_id) SELECT id FROM "user" WHERE username=?'
+          : 'DELETE FROM apart WHERE user_id=(SELECT id FROM "user" WHERE username=?)'
+      )
+      .bind(name)
+  );
   known.clear();
   return { apart: out };
-}
-
-/** Whether somebody may call everybody in the chat. It is asked for every call,
- * so the open pages only have to learn what to offer. */
-export async function setAdmin(env: Bindings, who: unknown, on: boolean) {
-  const name = typeof who === "string" ? who.toLowerCase() : "";
-  const [, found] = await env.DOMINIOS_DB.batch<{ id: string }>([
-    env.DOMINIOS_DB.prepare(
-      on
-        ? 'INSERT OR IGNORE INTO admin (user_id) SELECT id FROM "user" WHERE username=?'
-        : 'DELETE FROM admin WHERE user_id=(SELECT id FROM "user" WHERE username=?)'
-    ).bind(name),
-    env.DOMINIOS_DB.prepare('SELECT id FROM "user" WHERE username=?').bind(
-      name
-    ),
-  ]);
-  const [account] = found.results;
-  if (account) {
-    await chat(env, "rol", { admin: on, id: account.id }).catch(
-      () => undefined
-    );
-  }
-  return { admin: Boolean(account) && on };
 }
 
 /** The steps of somebody new, in order, and how to know they took each. */
@@ -740,6 +724,24 @@ function factions(people: Folk[]) {
     }
   }
   return groups;
+}
+
+function chatVolume(env: Bindings, fresh: boolean, month: string) {
+  return lately("charla", 5 * MINUTE, fresh, () =>
+    chat<{ days: unknown[] }>(env, "cuenta", {
+      now: Date.parse(`${month}T03:00:00Z`),
+    })
+  );
+}
+
+export async function chatMetrics(env: Bindings, fresh: boolean) {
+  const now = Date.now();
+  const month = daysAgo(now, 29);
+  return {
+    month,
+    today: dayOf(now),
+    chat: (await chatVolume(env, fresh, month)).days,
+  };
 }
 
 /** Everything else the owner of the game sees in the panel. */
@@ -826,11 +828,7 @@ async function measure(env: Bindings, fresh: boolean, realm: Realm) {
         .bind(week),
     ]),
     censusOf(env, now, fresh, realm),
-    lately("charla", 5 * MINUTE, fresh, () =>
-      chat<{ days: unknown[] }>(env, "cuenta", {
-        now: Date.parse(`${month}T03:00:00Z`),
-      })
-    ),
+    chatVolume(env, fresh, month),
   ]);
   const [accounts, reach, days, cohorts, tallies, paces, bad, faults, came] =
     lists;

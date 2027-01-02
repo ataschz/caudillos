@@ -226,7 +226,11 @@ async function plot(t) {
   assert.deepEqual(after.land, before.land);
   assert.deepEqual(after.levels, before.levels);
   assert.deepEqual(after.jobs, []);
-  assert.deepEqual(after.rates, before.rates);
+  // Only the normal decline of the two pits may change the rates.
+  for (const [r, rate] of after.rates.entries()) {
+    const change = r === 2 || r === 3 ? after.gives[r] - before.gives[r] : 0;
+    assert.ok(Math.abs(rate - before.rates[r] - change) < 1e-6);
+  }
   assert.ok(before.res[1] - after.res[1] > rule(148, 1) - 20);
   const { done, mision } = state.iglesia.capillas[1];
   assert.equal(mision, SAN_CARLOS);

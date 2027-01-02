@@ -14,7 +14,8 @@ import {
   gait,
   glide,
 } from "../src/actuar.js";
-import { march } from "../src/elenco.js";
+import { CANNON, facing, fallen, gala, march, rushed } from "../src/elenco.js";
+import { Figures } from "../src/figuras.js";
 import { Game } from "../src/game.js";
 import { NAMES, figure } from "../tools/figuras-prueba.mjs";
 
@@ -52,6 +53,20 @@ test("Las figuras publicadas cumplen el contrato", () => {
       s = new Skeleton(f);
     assert(s.count <= 48, name);
     assert(f.lods[0].index.length / 3 <= 4500, name);
+    if (name.startsWith("gala-")) {
+      // What is worn on top hangs from the very same bones.
+      const under = parse(
+        bytes(readFileSync(new URL(name.replace("gala-", ""), folder))),
+      );
+      const bones = (g) => g.joints.map((j) => g.nodes[j].name).join();
+      assert.equal(bones(f), bones(under), name);
+      assert.deepEqual([...f.inverse], [...under.inverse], name);
+      for (const l of f.lods) {
+        const all = l.galas.reduce((sum, g) => sum + g.count, 0);
+        assert.equal(all, l.index.length, name);
+      }
+      continue;
+    }
     assert(s.clips.walk?.stride > 0, name + " sin paso");
     for (const c of Object.values(s.clips)) s.outline(c, f.lods.at(-1));
   }
@@ -225,6 +240,68 @@ test("Un golpe que nadie vio venir se muestra igual", () => {
   assert.equal(a.playing, "attack");
   assert(a.top.t > HIT - 0.1 && a.top.t <= HIT);
 });
+const published = (name) =>
+  new Skeleton(
+    parse(
+      bytes(
+        readFileSync(
+          new URL(`../public/caudillos/figuras/${name}.glb`, import.meta.url),
+        ),
+      ),
+    ),
+  );
+test("Entre golpe y golpe queda en guardia, y se afloja cuando termina la pelea", () => {
+  for (const name of ["lancero", "jinete", "lanza", "caudillo", "fusilero"]) {
+    const a = new Actor(published(name).clips, 0.3);
+    direct(a, { ...calm, engaged: true, due: 0.9 });
+    assert.equal(a.playing, "guard", name);
+    direct(a, { ...calm, wary: true });
+    assert.equal(a.playing, "guard", name);
+    direct(a, calm);
+    assert.equal(a.playing, "idle", name);
+  }
+  // Who has no guard waits as always.
+  const peon = new Actor(published("peon").clips, 0.3);
+  direct(peon, { ...calm, wary: true });
+  assert.equal(peon.top.clip.name, "idle");
+});
+test("Hay dos golpes distintos, y los dos llegan a tiempo", () => {
+  for (const name of ["lancero", "jinete", "lanza", "caudillo"]) {
+    const a = new Actor(published(name).clips, 0.3),
+      seen = new Set(),
+      hits = [];
+    let due = 1.05;
+    live(
+      a,
+      () => {
+        due -= 1 / 60;
+        const struck = due <= 0;
+        if (struck) due = 1.05;
+        return { engaged: true, due, struck };
+      },
+      21,
+      () => {
+        if (due !== 1.05) return;
+        seen.add(a.playing);
+        hits.push(a.top.t);
+      },
+    );
+    assert.deepEqual([...seen].sort(), ["attack", "attack2"], name);
+    for (const t of hits) near(t, HIT, 0.04);
+  }
+});
+test("Cada uno cae para un lado, y un cañón no gira", () => {
+  const figures = { add: () => true },
+    turned = (k, seed) => {
+      const o = { k, seed, angle: 1 };
+      for (let n = 0; n < 120; n++) fallen(figures, o, 1 / 60, [1, 1, 1], 1);
+      return o.angle - 1;
+    };
+  const all = [0.11, 0.37, 0.52, 0.93].map((seed) => turned(2, seed));
+  assert.equal(new Set(all.map((n) => n.toFixed(2))).size, 4);
+  for (const n of all) assert(Math.abs(n) <= 0.95);
+  assert.equal(turned(CANNON, 0.37), 0);
+});
 test("Quien muere no se levanta, y las capas no se acumulan", () => {
   const a = cast("jinete");
   live(a, (t) => ({ pace: t < 1 ? 5 : 0, hurt: t > 0.5 }), 2);
@@ -366,10 +443,217 @@ test("En una batalla real nadie tiembla ni se aleja de su lugar", () => {
       if (px === undefined) continue;
       o.was = [(o.px - px) * 60, (o.pz - pz) * 60];
       if (was) jolts.push(Math.hypot(o.was[0] - was[0], o.was[1] - was[1]));
-      lags.push(Math.hypot(o.px - at(2), o.pz - at(3)));
+      // Who fights hand to hand is seen a step back, on purpose: see `room`.
+      assert(Math.hypot(o.bx, o.bz) <= 0.601);
+      lags.push(Math.hypot(o.px - o.bx - at(2), o.pz - o.bz - at(3)));
     }
   }
   const high = (l, q) => l.sort((a, b) => a - b)[Math.floor(l.length * q)];
   assert(high(jolts, 0.99) < 0.9, "cambio de velocidad en un cuadro");
   assert(high(lags, 0.99) < 0.5, "distancia al lugar verdadero");
+});
+
+test("two who fight hand to hand are seen at arm's length", () => {
+  const w = new Float64Array(80),
+    [i, j] = [8, 40];
+  w.set([2, 0, 10, 10], i);
+  w.set([2, 1, 11.05, 10], j);
+  w[i + 7] = j;
+  w[j + 7] = i;
+  const a = {},
+    b = {};
+  for (let n = 0; n < 120; n++) {
+    march(a, 10, 10, w, i, 1 / 60);
+    march(b, 11.05, 10, w, j, 1 / 60);
+  }
+  assert.ok(Math.abs(b.px - a.px - 2) < 0.1, `${b.px - a.px}`);
+  // Nobody in front: back where the rules say.
+  w[i + 7] = 0;
+  for (let n = 0; n < 240; n++) march(a, 10, 10, w, i, 1 / 60);
+  assert.ok(Math.abs(a.px - 10) < 0.1);
+});
+
+test("the charge, the kneeling lancer and the bayonet", () => {
+  const go = (name, now) => {
+    const a = cast(name),
+      { clips } = a;
+    // The toys of the tests lack them.
+    for (const [clip, like, who] of [
+      ["charge", "run", ["jinete", "caudillo"]],
+      ["brace", "guard", ["lancero"]],
+      ["attack", "idle", ["fusilero"]],
+    ])
+      if (who.includes(name))
+        clips[clip] ??= { ...(clips[like] ?? clips.idle), name: clip };
+    for (let n = 0; n < 8; n++) {
+      direct(a, { ...calm, ...now });
+      a.tick(0.05, n / 8);
+    }
+    return a.playing;
+  };
+  const ride = { mounted: true, pace: 6 };
+  assert.equal(go("jinete", { ...ride, charge: true }), "charge");
+  assert.equal(go("caudillo", { ...ride, charge: true }), "charge");
+  assert.equal(go("jinete", ride), "run");
+  // Who has no charge of his own gallops as always.
+  assert.equal(go("lanza", { ...ride, charge: true }), "run");
+  assert.equal(go("lancero", { brace: true }), "brace");
+  assert.equal(go("fusilero", { brace: true }), "idle");
+  const gun = { ranged: true, engaged: true, due: 4 };
+  assert.equal(go("fusilero", { ...gun, near: true }), "attack");
+  assert.equal(go("fusilero", gun), "reload");
+  // What each one has in front, read from the rules.
+  const w = new Float64Array(80),
+    [i, j] = [8, 40];
+  w.set([4, 0, 10, 10], i);
+  w.set([2, 1, 14, 10], j);
+  w[i + 7] = j;
+  w[j + 7] = i;
+  w[i + 18] = 1;
+  assert.equal(facing(w, i).charge, true);
+  w[i + 16] = 1;
+  assert.equal(rushed(w, j, [i, j]), true);
+  w[i + 16] = -1; // it goes away
+  assert.equal(rushed(w, j, [i, j]), false);
+  w[i + 16] = 1;
+  w[i + 18] = 0; // it stands still
+  assert.equal(rushed(w, j, [i, j]), false);
+  w[j + 1] = 0;
+  assert.deepEqual(facing(w, i), {});
+});
+
+test("Cada facción tiene una tropa distinguida, y la herrería solo se ve en batalla", () => {
+  const w = new Float64Array(80),
+    rider = (civ, team = 0, more = {}) => ({ k: 4, civ, team, ...more });
+  w[31] = -1;
+  assert.deepEqual(gala(w, rider(0)), { own: true, armas: 0, ropa: 0 });
+  // Every faction has one, and only one.
+  const best = [4, 3, 4, 2, 2];
+  for (let civ = 0; civ < 10; civ++)
+    for (const k of [2, 3, 4])
+      assert.equal(!!gala(w, { k, civ, team: 0 }), best[civ % 5] === k);
+  assert.equal(gala(w, { k: 1, civ: 0, team: 0 }), null);
+  // Plain, for a faction that is no better on horseback.
+  assert.equal(gala(w, rider(3)), null);
+  // Arms and clothing of each side, where the rules keep them.
+  [w[4], w[5], w[16], w[17]] = [2, 1, 0, 3];
+  assert.deepEqual(gala(w, rider(0)), { own: true, armas: 2, ropa: 1 });
+  assert.deepEqual(gala(w, rider(3, 1)), { own: false, armas: 0, ropa: 3 });
+  // The same faction in its second colour is still the same.
+  assert.equal(gala(w, rider(5)).own, true);
+  // A caudillo wears the best of it. Other nations have no smithy of a town.
+  assert.deepEqual(gala(w, rider(3, 0, { leader: true })), {
+    own: true,
+    armas: 2,
+    ropa: 1,
+  });
+  assert.equal(gala(w, rider(0, 1, { warrior: true })), null);
+  // Neighbours who took up arms wear none of it: the rules give them nothing.
+  w[40 + 11] = -1;
+  assert.equal(gala(w, { i: 40, k: 2, civ: 3, team: 0 }), null);
+  w[40 + 11] = 0;
+  assert.equal(gala(w, { i: 40, k: 2, civ: 3, team: 0 }).own, true);
+  // In a town game those numbers are its food and its wood.
+  w[31] = 0;
+  assert.deepEqual(gala(w, rider(0)), { own: true, armas: 0, ropa: 0 });
+});
+
+test("Lo que se lleva puesto entra en el recuadro de cada figura", () => {
+  const read = (name) =>
+      parse(
+        bytes(
+          readFileSync(
+            new URL(`../public/caudillos/figuras/${name}.glb`, import.meta.url),
+          ),
+        ),
+      ),
+    s = new Skeleton(read("jinete")),
+    body = read("gala-jinete").lods.at(-1),
+    clip = s.clips.idle,
+    layer = { clip, t: 0.2, loop: true },
+    empty = () => [1e9, -1e9, 1e9, -1e9],
+    kept = new Map();
+  s.outline(clip, read("jinete").lods.at(-1));
+  const plain = s.reach(layer, 1, empty()),
+    full = s.reach(layer, 1, empty(), s.outline(clip, body, kept));
+  // The feather and the flag go above, and nothing gets smaller.
+  assert(full[3] > plain[3] + 0.2);
+  assert(full[0] <= plain[0] && full[1] >= plain[1] && full[2] <= plain[2]);
+  assert.equal(kept.size, 1);
+  assert.deepEqual(s.reach(layer, 1, empty()), plain);
+});
+
+/** Figures over a stand-in for WebGL that only counts how many of each are drawn,
+ * with a lancer already here. */
+function counting(most = 4096) {
+  const drawn = {};
+  let using;
+  const gl = new Proxy(
+    {
+      getParameter: () => most,
+      useProgram: (p) => (using = p),
+      drawElementsInstanced: (_, count, type, from, many) =>
+        (drawn[using] = (drawn[using] ?? 0) + many),
+    },
+    { get: (o, k) => o[k] ?? (/^[A-Z]/.test(k) ? k : () => ({})) },
+  );
+  let made = 0;
+  const figures = new Figures(gl, () => ({
+    p: ["sun", "body"][made++],
+    u: {},
+  }));
+  const f = file("lancero"),
+    bones = new Skeleton(f);
+  for (const clip of Object.values(bones.clips)) {
+    bones.bake(clip);
+    bones.outline(clip, f.lods.at(-1));
+  }
+  figures.stretch(8 + bones.count * 3);
+  figures.models.set("lancero", {
+    name: "lancero",
+    bones,
+    levels: f.lods.map((l) => ({ from: 0, count: l.index.length })),
+    silla: -1,
+  });
+  figures.begin(
+    { x: 0, z: 0, ex: 7, ey: 5, canvas: { width: 700, height: 500 } },
+    false,
+  );
+  return { drawn, figures };
+}
+const LANCER = { rider: "lancero", team: [1, 1, 1], coat: [1, 1, 1] };
+const STILL = { dt: 0.03, moved: 0, pace: 0 };
+test("Quien queda fuera del cuadro da sombra, pero no se pinta en la celda de otro", () => {
+  const { drawn, figures } = counting();
+  // Two in sight and three just past the right edge.
+  for (const px of [-2, 2, 9, 9.5, 10])
+    figures.add({ px, pz: 0, seed: 0.3, angle: 0 }, LANCER, STILL);
+  figures.layout();
+  figures.render();
+  assert.equal(figures.items.length, 5);
+  assert.equal(figures.shown, 2);
+  assert.equal(drawn.sun, 5);
+  assert.equal(drawn.body, 2);
+});
+test("Con cientos por lado nadie queda sin cuerpo", () => {
+  const crowd = (figures, n) =>
+    Array.from({ length: n }, (_, i) =>
+      figures.add(
+        { px: (i % 40) / 4 - 5, pz: (i % 23) / 4 - 3, seed: 0.3, angle: 0 },
+        LANCER,
+        STILL,
+      ),
+    );
+  let { drawn, figures } = counting();
+  crowd(figures, 1201);
+  figures.layout();
+  figures.render();
+  assert.equal(drawn.sun, 1201);
+  assert.equal(drawn.body, 1201);
+  // On a card with no room for so many, the rest are told to be the flat ones.
+  ({ drawn, figures } = counting(1024));
+  assert.equal(crowd(figures, 1201).filter(Boolean).length, 1024);
+  figures.layout();
+  figures.render();
+  assert.equal(drawn.body, 1024);
 });

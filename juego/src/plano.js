@@ -51,8 +51,8 @@ export const SITES = [
   [-34.9, -27.6],
   [-35, -14],
   [-34.9, -2],
-  // The posta, below the plaza, with room for its horses.
-  spot(-5.6, 10.9),
+  // The posta, below the plaza and the last houses, with room for its horses.
+  spot(-6.9, 14.4),
   // The smithy, below the market, away from the straw of the roofs.
   spot(1.9, 16.3 - UP),
   // The hospital, between the posta and the smithy, with nothing before it.
@@ -89,6 +89,23 @@ export const moved = (x, z) => {
   const [c, s] = [Math.cos(0.3), Math.sin(0.3)];
   return spot(c * (x + 13) - s * (z - 14), s * (x + 13) + c * (z - 14));
 };
+// The houses and the watchtowers of reglas/batalla.blood, one for every two
+// levels, in the grid of the streets: where the town in peace shows them.
+// tests/vista.test.js checks that both agree.
+export const HOMES = [
+  [-6.4, -4.4],
+  [-0.6, -4.7],
+  [-6.4, -9.2],
+  [-6.4, 11.2],
+  [-12.19, 11],
+];
+export const LOOKOUTS = [
+  [4.9, 2.7],
+  [-9.4, -7],
+  [-2.9, 10.8],
+  [-20.6, 2.6],
+  [2.1, -9.29],
+];
 const POSTA = 16;
 /** The place of the smithy, which came after it. */
 export const FORGE = 17;
@@ -295,7 +312,7 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = [], map = 1) {
   round(...spot(0, 0), 2.4);
   yard(0.3, 5.5, 3.6, 2.4);
   if (levels[7]) yard(-12.1, 5, 2.6, 1.6);
-  if (levels[POSTA]) yard(-5.8, 11.6, 3.2, 2.2);
+  if (levels[POSTA]) yard(-10, 14.9, 5.6, 1.5);
   if (levels[STABLE]) yard(-7.2, -16.1 + NEAR, 2.9, 1.7);
   if (levels[FORGE]) yard(1.9, 16.6 - UP, 2.3, 1.7);
   if (levels[HOSPITAL]) yard(-2, 15.9, 2.1, 1.3);
@@ -529,8 +546,10 @@ export const FRONTS = [
   "plateria",
   "almacen",
 ];
-// Across the street from the church, where the sick are looked after.
-const ANNEX = [-11.6, 10.7];
+// Down the street from the church, where the sick are looked after.
+export const ANNEX = [-17.8, 12.4];
+/** Where the horses of the posta wait. */
+export const STALL = [-12.4, 14.9];
 // In front of it, where the bricks wait while it grows.
 const HEAP = [-2.4, 9.6];
 const slim = (name) => /^(arbol|pasto|seco)/.test(name);
@@ -557,7 +576,7 @@ export function pieces(
     // Nobody walks behind the works, so those may lean on the border.
     if (
       wild === undefined
-        ? land(map, x, z, girth * 0.8)
+        ? land(map, x, z, girth * scale * 0.8)
         : shore(map, x, z) > girth * scale * 0.8 && Math.abs(x) < 38.6
     ) {
       // The loose ones stand close together: people brush past them.
@@ -602,15 +621,10 @@ export function pieces(
   if (chapel > 1 && s > 1) add("teja", at(...ANNEX), 0.86, 1.35);
 
   if (levels[POSTA]) {
-    const grown = levels[POSTA] > 5;
-    add(
-      grown ? "posta2" : "posta",
-      at(grown ? -7.6 : -7.3, STRAIGHT ? 11.5 : 11.2),
-      0.8,
-    );
-    add("palenque", at(-7, 13.3), 0.8);
-    if (levels[POSTA] > 1) add("corral", at(-3.7, 12.1), 0.55);
-    if (levels[POSTA] > 4) add("parva", at(-5.1, 14.5), 0.5);
+    add(levels[POSTA] > 5 ? "posta2" : "posta", at(-6.9, 14.8), 0.8);
+    add("palenque", at(-10, 14.9), 0.8);
+    if (levels[POSTA] > 1) add("corral", at(...STALL), 0.5);
+    if (levels[POSTA] > 4) add("parva", at(-15, 15.1), 0.5);
   }
   if (levels[STABLE]) {
     add("corral", at(...PEN), 0.66);

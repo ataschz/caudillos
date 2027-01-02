@@ -18,7 +18,13 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../..", import.meta.url)),
   PORT = Number(process.env.PUERTO ?? 5900),
   level = process.argv[2] === undefined ? 0 : Number(process.argv[2]),
-  WORLD = mkdtempSync(join(tmpdir(), "caudillos-local-")),
+  // Whoever gives a folder looks at it later, and throws it away.
+  WORLD = process.env.MUNDO ?? mkdtempSync(join(tmpdir(), "caudillos-local-")),
+  // Only whoever tries the watch of programs has its rules: see bot.mjs.
+  WATCH = process.env.DOMINIOS_VIGIA_REGLAS && {
+    DOMINIOS_VIGIA_REGLAS: process.env.DOMINIOS_VIGIA_REGLAS,
+    DOMINIOS_VIGIA_HMAC: randomBytes(32).toString("hex"),
+  },
   SECRET = randomBytes(32).toString("base64");
 if (!Number.isInteger(level) || level < 0 || level > 10)
   throw new Error("El nivel va de 1 a 10");
@@ -31,7 +37,7 @@ let mf, stop;
 async function open() {
   ({ mf } = await site(
     { after: (end) => (stop = end) },
-    { DOMINIOS_SUERTE: "calma", DOMINIOS_AUTH_SECRET: SECRET },
+    { DOMINIOS_SUERTE: "calma", DOMINIOS_AUTH_SECRET: SECRET, ...WATCH },
     5000,
     undefined,
     {
@@ -140,6 +146,8 @@ server.on("upgrade", (req, socket) => {
 server.listen(PORT, "127.0.0.1", () =>
   console.log(`\nEl juego está en http://localhost:${PORT}\nCtrl+C lo cierra.`),
 );
-process.on("exit", () => rmSync(WORLD, { recursive: true, force: true }));
+process.on("exit", () => {
+  if (!process.env.MUNDO) rmSync(WORLD, { recursive: true, force: true });
+});
 for (const signal of ["SIGINT", "SIGTERM"])
   process.once(signal, () => stop().finally(() => process.exit()));

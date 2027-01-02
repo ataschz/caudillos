@@ -1,7 +1,8 @@
 // The smithy on the board: the lances of the neighbours, who take them when
 // somebody attacks their town. Whatever else it makes is another section below,
 // with its own orders. The numbers are in reglas/milicia.blood.
-import { FORGE } from "./plano.js";
+import { less, more } from "./cuenta.js";
+import { FORGE, HOSPITAL } from "./plano.js";
 import { recruitable } from "./poblacion.js";
 
 const LANCER = 2;
@@ -24,16 +25,23 @@ export function rack(rule, t) {
   return { coming, free: Math.max(0, room - lances - coming), ready, room };
 }
 /** How it went for the neighbours, for whoever reads about a battle. */
-export function defence({ militia, side }, plural) {
+export function defence({ militia, side }, { clockTag, left, plural }) {
   if (!militia) return "";
-  const { dead, hurt, out } = militia,
+  const { dead, hurt, out, until } = militia,
     came = `${plural(out, "vecino salió", "vecinos salieron")} con lanza a defender el pueblo.`;
   if (!(dead + hurt)) return `<p>${came} Volvieron todos a su casa.</p>`;
   const fell = [
     dead && plural(dead, "murió", "murieron"),
     hurt && plural(hurt, "quedó herido", "quedaron heridos"),
   ].filter(Boolean);
-  return `<p>${came} ${fell.join(" y ").replace(/^./, (c) => c.toUpperCase())}.${side ? " Las lanzas de los que cayeron se perdieron." : ""}</p>`;
+  // Older reports do not say when.
+  const back =
+    !hurt || !until
+      ? ""
+      : left(until) > 0
+        ? ` ${hurt === 1 ? "El herido no trabaja: vuelve" : "Los heridos no trabajan: vuelven"} en ${clockTag(until)}.`
+        : ` ${hurt === 1 ? "El herido ya volvió" : "Los heridos ya volvieron"} al trabajo.`;
+  return `<p>${came} ${fell.join(" y ").replace(/^./, (c) => c.toUpperCase())}.${back}${side ? " Las lanzas de los que cayeron se perdieron." : ""}</p>`;
 }
 
 /** The panels. `on` gives what the rest of the board already knows how to do. */
@@ -65,7 +73,7 @@ export function smithy(on) {
           : "Si te atacan ahora no sale nadie: faltan hombres en el pueblo o ya hay soldados de sobra.";
     const order = t.jobs.filter((j) => j.kind === "lanza").at(-1);
     return `<section class="rack"><h3>Lanzas para los vecinos</h3>
-      <p>Siguen trabajando y no cobran. Cuando atacan el pueblo, cada hombre toma una lanza y pelea al lado de tu tropa. Valen la mitad que un lancero, y no salen de campaña.</p>
+      <p>Tener lanzas no le saca gente al pueblo: siguen trabajando y no cobran. Cuando atacan el pueblo, cada hombre toma una lanza y pelea al lado de tu tropa. Valen la mitad que un lancero, y no salen de campaña.</p>
       <div class="step"><span>Guardadas</span><b>${lances} de ${room}</b></div>
       <label class="check"><input type="checkbox" data-muster="${t.id}" ${out ? "checked" : ""}><span>Que salgan a defender</span></label>
       <p>${now}</p>
@@ -73,11 +81,11 @@ export function smithy(on) {
       ${
         free
           ? `${on.priceTag(t, price)}
-      <div class="count"><input type="number" name="n${BATCH}" min="1" max="${Math.min(50, free)}" value="${count}" aria-label="Cantidad de lanzas"><button data-max="${BATCH}" data-n="${most}">Máx. ${most}</button><button class="go" data-do="lanzas">Forjar <small>${span(each)} cada una</small></button></div>
+      <div class="count">${less}<input type="number" name="n${BATCH}" min="1" max="${Math.min(50, free)}" value="${count}" aria-label="Cantidad de lanzas">${more}<button data-max="${BATCH}" data-n="${most}">Máx. ${most}</button><button class="go" data-do="lanzas">Forjar <small>${span(each)} cada una</small></button></div>
       <p class="why">${on.short(t, price)}</p>`
           : `<p class="why">${coming ? "Ya encargaste todas las que entran." : "No entran más. Ampliá la herrería."}</p>`
       }
-      <p class="why">Si caen en la pelea, la mitad muere y la otra queda herida, y vuelve al trabajo cuando se repone. La lanza se pierde.</p></section>`;
+      <p class="why">Salir a pelear sí puede costar gente. De los que caen, la mitad muere y la otra queda herida y no trabaja por ${span(rule(267, t.levels[HOSPITAL] ?? 0) / on.pace())}. Si el pueblo pierde, pueden caer todos los que salieron. Sus lanzas se pierden.</p></section>`;
   }
   /** Everything it makes, one thing below the other. */
   const sections = [militia];

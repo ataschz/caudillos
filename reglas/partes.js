@@ -36,6 +36,7 @@ export const REPORTS = /** @type {const} */ ([
   "protegido",
   "quemado",
   "refuerzo",
+  "retirada",
   "sequia",
   "temporal",
   "sincanones",

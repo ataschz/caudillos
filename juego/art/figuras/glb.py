@@ -35,20 +35,32 @@ def write(path, name, lods, bones, image, clips, mime='image/webp'):
     roots = [i for i, b in enumerate(bones) if b[1] < 0]
     skin = {'joints': list(range(nb)), 'inverseBindMatrices': put(ibm.reshape(nb, 16), 'f4'), 'skeleton': roots[0]}
     times = {}; anims = []
+    def thin(a, turn, soft):
+        """Every how many pictures a track needs a key: the reader fills in the rest in a straight line. Cloth forgives more."""
+        F = len(a); x = np.arange(F)
+        for step in (6, 4, 3, 2):
+            if (F - 1) % step: continue
+            g = np.stack([np.interp(x, x[::step], a[::step, k]) for k in range(a.shape[1])], 1)
+            if turn: g /= np.linalg.norm(g, axis=1, keepdims=True); off = 2 * np.arccos(np.clip(np.abs((g * a).sum(1) / np.linalg.norm(a, axis=1)), 0, 1)).max() < (.026 if soft else .006)  # a degree and a half, or a third
+            else: off = np.linalg.norm(g - a, axis=1).max() < .0015
+            if off: return step
+        return 1
+    def clock(F, step):
+        if (F, step) not in times: times[F, step] = put(np.arange(0, F, step) / 30, 'f4', bounds=True)
+        return times[F, step]
     for cn, c in clips.items():
         F = len(c['rot'])
-        if F not in times: times[F] = put(np.arange(F) / 30, 'f4', bounds=True)
-        ch = []; sm = []; box = {}
-        def track(node, path, a, dt, norm):
-            sm.append({'input': times[F], 'output': put(a, dt, None, norm, into=box[dt])}); ch.append({'sampler': len(sm) - 1, 'target': {'node': node, 'path': path}})
-        for j, a in c.get('move', {}).items(): box['f4'] = view(b'') if 'f4' not in box else box['f4']; track(j, 'translation', a, 'f4', False)
-        for j in c.get('hide', []): track(j, 'scale', np.zeros((F, 3)), 'f4', False)  # what the hands leave aside
-        box['i2'] = view(b'')
+        ch = []; sm = []; todo = [(j, 'translation', a, a, 'f4', False) for j, a in c.get('move', {}).items()]
+        todo += [(j, 'scale', np.zeros((F, 3)), np.zeros((F, 3)), 'f4', False) for j in c.get('hide', [])]  # what the hands leave aside
         for j in range(nb):
             q = c['rot'][:, j].copy()
             for f in range(1, F):
                 if q[f] @ q[f - 1] < 0: q[f] *= -1
-            if np.abs(q - [0, 0, 0, 1]).max() > 1e-4: track(j, 'rotation', np.round(np.clip(q, -1, 1) * 32767), 'i2', True)
+            if np.abs(q - [0, 0, 0, 1]).max() > 1e-4: todo.append((j, 'rotation', q, np.round(np.clip(q, -1, 1) * 32767), 'i2', True))
+        steps = [thin(q, turn, bones[j][0][-1:].isdigit() and bones[j][0][:5] != 'spine') for j, _, q, _, _, turn in todo]; clocks = [clock(F, k) for k in steps]; box = {}  # the clocks go first: a shared view only grows at the end
+        for (node, what, _, a, dt, norm), k, at in zip(todo, steps, clocks):
+            if dt not in box: box[dt] = view(b'')
+            sm.append({'input': at, 'output': put(a[::k], dt, None, norm, into=box[dt])}); ch.append({'sampler': len(sm) - 1, 'target': {'node': node, 'path': what}})
         anims.append({'name': cn, 'channels': ch, 'samplers': sm, **({'extras': c['extras']} if c.get('extras') else {})})
     img = view(image)
     doc = {'asset': {'version': '2.0', 'generator': 'caudillos figuras'}, 'scene': 0, 'scenes': [{'nodes': roots + list(range(nb, nb + len(lods)))}], 'nodes': nodes, 'meshes': meshes, 'skins': [skin], 'animations': anims,

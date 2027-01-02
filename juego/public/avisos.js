@@ -1,5 +1,9 @@
-// Runs in the browser when a notice arrives, also with the game closed. It keeps
-// nothing and does not touch what the page asks for.
+// Runs in the browser when a notice arrives, also with the game closed, and when
+// the game is opened without a connection. It keeps a single page, the one that
+// says so, and does not touch anything else that the game asks for.
+const AWAY = "/sin-conexion",
+  // Another number when that page changes, so that everybody gets the new one.
+  KEPT = "sin-conexion-1";
 const HOUR = /\{hora\}/g;
 
 /** "hoy a las 18:40", in the time of the phone. */
@@ -18,8 +22,38 @@ function moment(at, now = new Date()) {
   return `${day} a las ${time}`;
 }
 
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+/** Without that page the notices work all the same. */
+async function keep() {
+  try {
+    const box = await caches.open(KEPT);
+    await box.add(new Request(AWAY, { cache: "reload" }));
+  } catch {}
+}
+async function begin() {
+  for (const name of await caches.keys())
+    if (name !== KEPT) await caches.delete(name);
+  // The page is asked for while this wakes up, so nobody waits for it.
+  await self.registration.navigationPreload?.enable();
+  await self.clients.claim();
+}
+async function arrive({ preloadResponse, request }) {
+  try {
+    return (await preloadResponse) ?? (await fetch(request));
+  } catch (err) {
+    const page = await caches.match(AWAY);
+    if (page) return page;
+    throw err;
+  }
+}
+
+self.addEventListener("install", (e) => {
+  self.skipWaiting();
+  e.waitUntil(keep());
+});
+self.addEventListener("activate", (e) => e.waitUntil(begin()));
+self.addEventListener("fetch", (e) => {
+  if (e.request.mode === "navigate") e.respondWith(arrive(e));
+});
 self.addEventListener("push", (e) => {
   let said = {};
   try {

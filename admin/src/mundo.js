@@ -249,6 +249,8 @@ const EVENTS = {
   "animales:vendidos": "Animales vendidos en ciudades",
   pedido: "Pedidos de ayuda",
   "tropa:prestada": "Tropa prestada a un amigo",
+  "tropa:sinpedir": "Tropa mandada a defender sin pedido",
+  "tropa:hambre": "Tropa mandada sin pedido que pasó hambre",
   "pueblo:auxiliares": "Auxiliares pedidos a una nación",
   "auxiliares:vuelta:bajas": "Auxiliares que se volvieron por bajas",
   "auxiliares:vuelta:comida": "Auxiliares que se volvieron por hambre",
@@ -302,7 +304,7 @@ function doings(m) {
 }
 
 const ROOMS = { m: "world", f: "faction", g: "group", d: "letter" };
-function talk(m) {
+export function talk(m) {
   const byDay = new Map();
   for (const c of m.chat) {
     const d = byDay.get(c.day) ?? {

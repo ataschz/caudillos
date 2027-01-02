@@ -25,6 +25,10 @@ export interface Hurt {
   n: number;
   until: number;
 }
+/** A bed, for the owner of the town: how many in it are neighbours, if any. */
+export interface Bed extends Hurt {
+  folk?: number;
+}
 /** Towns whose beds are remembered. */
 const MANY = 2000;
 const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
@@ -112,12 +116,19 @@ export class Wards {
   }
 
   /** Neighbours who fell at their own door. */
-  neighbours(town: number, fell: number, level: number, now: number) {
+  neighbours(
+    town: number,
+    fell: number,
+    level: number,
+    now: number
+  ): Hurt | undefined {
     const n = rule(269, fell, level, 0, FELL.door);
-    if (n) {
-      this.admit(town, [0, 0, 0], n, this.stay(level, now, 0));
+    if (!n) {
+      return;
     }
-    return n;
+    const until = this.stay(level, now, 0);
+    this.admit(town, [0, 0, 0], n, until);
+    return { n, until };
   }
 
   /** Everybody in bed in a town. */
@@ -137,8 +148,9 @@ export class Wards {
   }
 
   /** The same, for its owner. */
-  view(town: number): Hurt[] {
+  view(town: number): Bed[] {
     return this.of(town).map(({ done, folk, troops }) => ({
+      ...(folk && { folk }),
       n: folk + total(troops),
       until: done,
     }));

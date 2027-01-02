@@ -384,7 +384,7 @@ describe("The cities", { concurrency: 4 }, () => {
     );
   });
 
-  test("Whoever finds no room to fight leaves a falling city whole", async (t) => {
+  test("A whole garrison falls with its city, but not the help that came late", async (t) => {
     const all = [100, 60, 20];
     const { ask, reopen, world } = await open(t, {
       ruler: 1,
@@ -403,9 +403,9 @@ describe("The cities", { concurrency: 4 }, () => {
     await reopen(arrive());
     const [fight] = (await ask(0)).battles;
     await world("entrar", { id: fight.id, seat: seat(0, 2) });
-    // Everyone sends a fair share, up to what the walls hold.
-    const spare = all.map((n) => n - Math.floor((n * rule(26, 1)) / 180));
-    assert.deepEqual(at(await ask(1), 4).troops.slice(0, 3), spare);
+    // All of them go out, however many they are.
+    assert.ok(sum(all) > 110);
+    assert.deepEqual(at(await ask(1), 4).troops.slice(0, 3), [0, 0, 0]);
     // Help comes when it has begun.
     await ask(1, {
       hero: false,
@@ -422,7 +422,8 @@ describe("The cities", { concurrency: 4 }, () => {
       id: fight.id,
       outcome: {
         allied: [0, 0],
-        foe: [0, 0, 0],
+        // The comandancia fell while some were still fighting.
+        foe: [34, 21, 5],
         foeHero: false,
         guns: [0, 0],
         hero: false,
@@ -439,11 +440,9 @@ describe("The cities", { concurrency: 4 }, () => {
     assert.deepEqual(more, []);
     assert.equal(home.kind, "vuelta");
     // Those who fought are lost, and nobody comes from nowhere.
-    const [a, ...others] = spare;
-    assert.deepEqual(home.troops, [a + 6, ...others, 0, 0]);
-    // Each group is told on its own.
+    assert.deepEqual(home.troops, [6, 0, 0, 0, 0]);
     const told = (kind) => state.reports.find((r) => r.kind === kind)?.troops;
-    assert.deepEqual(told("sobra"), [...spare, 0, 0]);
+    assert.deepEqual(told("sobra"), undefined);
     assert.deepEqual(told("tarde"), [6, 0, 0, 0, 0]);
     assert.deepEqual(
       at(await ask(0), 4).troops.slice(0, 3),
@@ -596,13 +595,29 @@ describe("The cities", { concurrency: 4 }, () => {
     const now = Date.now();
     await reopen(
       crisis(EPIDEMIC, ON, now - 10 * HOUR, now + 5 * HOUR),
-      `UPDATE town SET at=${now - 9 * HOUR} WHERE id=4`
+      `UPDATE town SET dug='{}', at=${now - 9 * HOUR} WHERE id=4`
     );
     const city = at(await ask(1), 4);
-    assert.deepEqual(
-      city.gives,
-      before.gives.map((n) => Math.floor(n * rule(162, EPIDEMIC, 4)))
-    );
+    const factor = rule(162, EPIDEMIC, 4);
+    for (const [r, amount] of before.gives.entries()) {
+      if (r !== 2 && r !== 3) {
+        assert.equal(city.gives[r], Math.floor(amount * factor));
+        continue;
+      }
+      // These two works decline continuously during the nine hours.
+      const place = r + 1;
+      const level = city.levels[place];
+      const drop = 1 - rule(398, level, 1);
+      const duration = rule(397, X, Y, place) * rule(398, level) * DAY;
+      const wear = (city.at - (now - 9 * HOUR)) / duration;
+      const full = amount / (1 - before.minas[place][0] * drop);
+      const expected = full * (1 - wear * drop) * factor;
+      assert.ok(Math.abs(city.minas[place][0] - wear) < 1e-10);
+      assert.ok(
+        Math.abs(city.gives[r] - expected) < 1e-8,
+        `${city.gives[r]} vs ${expected}`
+      );
+    }
     assert.equal(city.barred, now + 5 * HOUR);
     assert.equal(city.people, before.people);
     // Those who live somewhere else are not affected.

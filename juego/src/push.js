@@ -12,16 +12,16 @@ const CHOICES = [
 ];
 const EVERYTHING = { ataque: true, obra: true, galpon: true };
 
+/** An iPad says that it is a Mac, but no Mac has a screen to touch. */
+export const apple = (nav) =>
+  /iPhone|iPad|iPod/.test(nav.userAgent) ||
+  (nav.platform === "MacIntel" && nav.maxTouchPoints > 1);
 /** What this browser lets us do: "si", "bloqueado", "instalar" on an iPhone that
  * opened the game as a page, or "no". */
 export function ability(at = globalThis) {
   const { navigator: nav, Notification: permit } = at;
-  // An iPad says that it is a Mac, but no Mac has a screen to touch.
-  const apple =
-    /iPhone|iPad|iPod/.test(nav.userAgent) ||
-    (nav.platform === "MacIntel" && nav.maxTouchPoints > 1);
   if (!(nav.serviceWorker && at.PushManager && permit))
-    return apple && !nav.standalone ? "instalar" : "no";
+    return apple(nav) && !nav.standalone ? "instalar" : "no";
   return permit.permission === "denied" ? "bloqueado" : "si";
 }
 const isPhone = () =>
@@ -63,6 +63,10 @@ async function current() {
   const worker = await navigator.serviceWorker?.getRegistration("/");
   return (await worker?.pushManager?.getSubscription()) ?? null;
 }
+/** Leaves the worker ready, which also answers when there is no connection. It
+ * asks for no permission. */
+export const ready = () =>
+  navigator.serviceWorker?.register(WORKER).catch(() => {});
 async function subscribe(key) {
   await navigator.serviceWorker.register(WORKER);
   const { pushManager } = await navigator.serviceWorker.ready;

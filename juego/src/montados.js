@@ -1,6 +1,7 @@
 // Soldiers who learn something else, and those who take horses of the town for
 // an errand. The numbers are in reglas/montados.blood, and the server has the
 // last word (servidor/src/montados.ts).
+import { less, more } from "./cuenta.js";
 import { GUNS, kindOf } from "./artilleria.js";
 import { herdOf, STABLE } from "./establo.js";
 
@@ -109,7 +110,7 @@ export function horsemen(on) {
       <p>Aprenden otro oficio y pagás solo la diferencia. Tenés ${some(lancers)} para elegir.</p>
       <div class="counter"><div role="group" aria-label="Qué aprenden">${open.map((k) => `<button type="button" data-oficio="${k}" aria-pressed="${k === what}">${k === RIDER ? "Jinetes" : "Fusileros"}</button>`).join("")}</div></div>
       ${on.priceTag(t, price)}<small>${on.takes(t, seconds)} cada uno${what === RIDER ? `. Cada uno se queda con un caballo: tenés ${fmt(horses)}` : ""}</small>
-      <div class="count"><input type="number" name="alumnos" min="1" max="50" value="${count}" aria-label="Cuántos lanceros"><button type="button" data-alumnos="${max}">Máx. ${max}</button><button class="go" ${max ? "" : "disabled"}>Especializar</button></div>
+      <div class="count">${less}<input type="number" name="alumnos" min="1" max="50" value="${count}" aria-label="Cuántos lanceros">${more}<button type="button" data-alumnos="${max}">Máx. ${max}</button><button class="go" ${max ? "" : "disabled"}>Especializar</button></div>
       ${what === RIDER && !horses ? `<button type="button" class="quiet" data-site="${STABLE}">Criar caballos</button>` : ""}</form>`;
   }
   /** The order that the form of the barracks gives, and what to say after. */

@@ -1,5 +1,6 @@
 // Who the indigenous nations were, where they lived and how to say it. Their
 // numbers are in reglas/pueblos.blood, and the sources in docs/pueblos.md.
+import { ask, points } from "./ayuda.js";
 import { ago } from "./niebla.js";
 import { safe } from "./game.js";
 
@@ -212,6 +213,41 @@ export const they = (n) =>
     : `los ${NATIONS[n].name.replace(/^./, (c) => c.toLowerCase())}`;
 export const They = (n) => they(n).replace(/^l/, "L");
 export const verb = (n, many, one) => (Number(n) === 2 ? one : many);
+
+/** What a raid is, when one comes and what can be done about it. */
+export function raids({ draft, fmt, pace, rule }, n) {
+  const long = (which) => fmt(rule(40, which) / pace()),
+    temper = rule(94, n, 0),
+    camps = `${fmt(rule(107, 0))} leguas`;
+  const said = {
+    0: `${They(n)} no ${verb(n, "mandan", "manda")} malones.`,
+    1: `${They(n)} solo ${verb(n, "mandan", "manda")} malones cuando el trato está muy mal.`,
+    2: `${They(n)} los ${verb(n, "mandan", "manda")} mientras no haya tratado ni amistad.`,
+  }[temper];
+  return ask(
+    "¿Cómo funcionan los malones?",
+    `<p>Un malón es una partida de una nación que viene a saquear un pueblo tuyo. Sale de un campamento a ${camps} o menos, hacia pueblos cercanos a tierra indígena. Cuanto más grande es el pueblo, más son. ${said}</p>
+    ${points([
+      [
+        "Cuándo vienen",
+        `Cada ${long(3)} a ${fmt((rule(40, 3) + rule(40, 4)) / pace())} horas pasa algo en uno de tus pueblos, y a veces es un malón. Avisa al menos ${long(0)} horas antes, o ${fmt((rule(40, 0) + rule(150, 2)) / pace())} si ahí hay una capilla. Mientras dura tu protección no vienen.`,
+      ],
+      [
+        "Evitarlo",
+        `Con un tratado hay paz por ${String(rule(106, 3) / 24 / pace()).replace(".", ",")} días, y si un malón suyo ya venía, se vuelve. Si son amigos tampoco vienen. Y desde el aviso podés parlamentar: les pagás y se vuelven.`,
+      ],
+      [
+        "Esperarlo",
+        `Dejá tropa en el pueblo. La defensa la podés dirigir vos. Si lo rechazás, dejan animales y plata, y ganás hasta ${fmt(rule(233, 5))} de respeto. Defenderte no empeora el trato.`,
+      ],
+      [
+        "Si ganan ellos",
+        "Se llevan lo que el galpón no esconde, hasta lo que puedan cargar. El pueblo no se pierde. Vuelven despacio: los podés perseguir para recuperarlo, aunque eso baja un poco el trato.",
+      ],
+    ])}`,
+    { key: "malones", draft },
+  );
+}
 
 /** Who saw some warriors and where, in words. */
 export function sighting(threat, town, now) {

@@ -88,63 +88,28 @@ Con las reglas del juego, un pueblo parejo solo, con y sin gente en un lugar ric
 
 La cuenta no mira ataques, tratos ni cambios en el mercado, y supone que nadie molesta a la gente.
 
-## Las minas de adentro del pueblo
+## Las minas y canteras del pueblo
 
-También se agotan, y del todo. Lo decidió Ata: «cuando se agota el oro y la piedra, solo queda recurrir al comercio, no queda de otra». La primera recomendación había sido no hacerlo, y después dejar que rindieran la mitad. No va ninguna de las dos.
+Empiezan al 100 %. Mientras trabajan, incluso con el galpón lleno, rinden cada vez menos hasta un piso. En el piso siguen produciendo, ocupan peones y se pueden mejorar. Esto también vale para las afueras. El aserradero, la chacra, la vaquería y los lugares ricos del mapa siguen igual.
 
-### Cómo se juega
+| Nivel | Piso | Días de trabajo en pampa | En plena sierra |
+| --- | --- | --- | --- |
+| 1 | 20 % | 70 | 140 |
+| 5 | 32 % | 102 | 205 |
+| 10 | 47 % | 165 | 330 |
 
-- Cada mina y cada cantera tiene su propia veta, también las de las afueras. Mientras hay gente trabajando se gasta, aunque el galpón esté lleno.
-- Al terminarse no da más nada. La obra dice «Agotada», sus peones quedan libres, y un botón lleva al mercado. El lugar para vivir que daba no cambia.
-- El panel dice cuánto queda y cuándo se agota. Antes de ampliar dice cuánto duraría y cuánto más sale en total, y avisa si es menos de lo que cuesta la obra. Si se agota antes de terminar, no se puede empezar.
-- Un parte avisa cuando queda un cuarto, otro cuando faltan tres días y otro al final. No se mandan avisos al teléfono.
-- La madera, los campos y el ganado del pueblo no se agotan.
-- **Los pueblos que ya estaban** empezaron con todo entero el día de la publicación, y un parte se los contó.
+Los días cuentan desde el 100 % hasta el piso. Entre pampa y sierra hay valores intermedios y cada lugar varía hasta un 12 %. En el mundo rápido todos los tiempos se reducen a la mitad.
 
-### Los números
+- Cada nivel aumenta un 40 % la producción base, suma 3 puntos al piso y multiplica por 1,1 la duración. Conserva la fracción del recorrido. A medio camino, una mina de nivel 1 rinde el 60 % de 70 por hora. Si sube al nivel 2 en ese momento, pasa al 61,5 % de 98. Los picos y los conchabados permiten sacar más sin acelerar el desgaste.
+- En el panel se ve el rendimiento y la producción por hora. Antes de ampliar se muestra cómo quedaría al terminar, con su nuevo piso y el tiempo para alcanzarlo.
+- **Dejar descansar** detiene la extracción y libera a los peones. Se recupera a ritmo parejo, del piso al 100 % en 30 días (15 en el rápido). Si queda medio recorrido, tarda 15 días. Sigue en pausa hasta que elijas **Volver a trabajar**.
+- Llega un parte al bajar al 50 % de rendimiento y otro al llegar al piso. Cada aviso se repite solo después de recuperarse por encima de ese umbral y volver a cruzarlo. No hay avisos al teléfono.
+- Trasladar el pueblo conserva el desgaste y la pausa. La nueva tierra determina la velocidad desde el traslado. Si falta oro o piedra, podés obtenerlos en el mercado, con otros caudillos o en el mapa.
 
-Son decisiones nuestras.
+### Mundo en curso
 
-| Tierra | Nivel 1  | Nivel 5 | Nivel 10 |
-| ------ | -------- | ------- | -------- |
-| Pampa  | 70 días  | 48 días | 30 días  |
-| Sierra | 140 días | 96 días | 59 días  |
+La migración 0019 corre una vez por mundo, en la transacción de actualización de su base SQLite. Al abrir el mundo con la nueva versión se liquida el tiempo pendiente con la regla anterior. La fracción gastada de cada veta se convierte en desgaste. Las enteras arrancan al 100 % y las agotadas vuelven en su piso. Se mantienen los edificios, niveles y recursos, se revisan las obras en espera que bloqueaba el agotamiento y se avisa por parte a cada caudillo. No se compensan gastos ni tratos anteriores.
 
-- Al pie de la sierra dura algo intermedio. Cada veta tiene además algo de suerte, hasta un 12 % para arriba o para abajo. En el mundo rápido, la mitad de tiempo.
-- Cada nivel la gasta un 10 % más rápido y saca un 40 % más, así que ampliar rinde siempre que quede veta para pagarlo.
-- Los picos de la herrería y los conchabados sacan más de la misma veta sin gastarla antes.
-- Un pueblo de la pampa que arranca con la temporada se queda sin minas entre el día 32 y el 71, según cuánto entre su caudillo. Uno de la sierra, desde el 61, o nunca.
+### Simulación de 90 días
 
-### ¿Se puede vivir del comercio?
-
-Se simularon los 90 días con las reglas del juego: un pueblo parejo con tierra de primer pueblo, sin otros jugadores cerca, que cambia en su propio mercado. Producción total y niveles comparados con minas que no se terminan.
-
-| Entra cada | Tierra | Se agotan el día | Oro y piedra sacados | Producción total | Niveles al día 90 |
-| ---------- | ------ | ---------------- | -------------------- | ---------------- | ----------------- |
-| 1 hora     | Pampa  | 32               | −68 %                | −6 %             | 310 de 310        |
-|            | Sierra | 61 a 62          | −33 %                | −3 %             | 310 de 310        |
-| 6 horas    | Pampa  | 40 a 41          | −71 %                | −6 %             | 310 de 310        |
-|            | Sierra | 70 a 71          | −28 %                | −3 %             | 310 de 310        |
-| 12 horas   | Pampa  | 49 a 51          | −76 %                | −10 %            | 298 de 310        |
-|            | Sierra | 81 a 82          | −17 %                | −2 %             | 310 de 310        |
-| 1 día      | Pampa  | 57 a 60          | −59 %                | −14 %            | 180 de 180        |
-|            | Sierra | No llegan        | igual                | igual            | 180 de 180        |
-| 2 días     | Pampa  | 64 a 71          | −40 %                | −12 %            | 92 de 92          |
-|            | Sierra | No llegan        | igual                | igual            | 92 de 92          |
-
-Y el caso más duro, un pueblo que **nunca** tuvo mina ni cantera:
-
-| Entra cada | Con negocios: niveles | Producción | Horas sin oro | Sin negocios: niveles | Horas sin oro |
-| ---------- | --------------------- | ---------- | ------------- | --------------------- | ------------- |
-| 1 hora     | 270 de 310            | −15 %      | 0             | 230 de 310            | 1.718         |
-| 6 horas    | 270 de 310            | −10 %      | 0             | 230 de 310            | 1.543         |
-| 12 horas   | 270 de 310            | −3 %       | 0             | 230 de 310            | 1.152         |
-| 1 día      | 180 de 180            | −1 %       | 0             | 180 de 180            | 337           |
-| 2 días     | 92 de 92              | −13 %      | 0             | 92 de 92              | 0             |
-
-- **Nadie se queda sin salida.** Con negocios, el oro alcanza para los sueldos toda la temporada, y no se va nadie. Sin ninguno hay horas sin oro: los peones trabajan a media máquina, pero tampoco se va nadie.
-- **Hay que comerciar.** Quien se queda sin minas y no cambia nada produce de 20 a 40 % menos si entra una o dos veces por día.
-- **La piedra no traba a nadie.** El mercado propio cambia cualquier recurso por piedra, sin tope por día. También se puede ir a una veta de piedra del mapa, que pide 50 de madera, 4 personas y 2 soldados.
-- No hizo falta tocar precios ni cupos. La regla de que nadie saca oro de lo que llega de afuera sigue igual.
-
-La cuenta supone a alguien que decide bien cada vez que entra. No mira ataques, sequías, bloqueos ni lo que se trae de las vetas del mapa.
+[Resultados de las 18 combinaciones](simulacion-minas.md). Para repetir la comparación, ejecutá `node juego/tools/simular-minas.mjs` desde la raíz. Con visitas cada 12 horas en la pampa, el oro extraído pasó de 974.022 a 2.381.118 sin pausas y 2.591.519 con ellas. En la sierra la misma pausa bajó la extracción de 3.016.513 a 2.688.939. Conviene mirar el rendimiento antes de parar. Las compras simuladas solo cubren materiales de construcción.

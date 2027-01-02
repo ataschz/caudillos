@@ -1,5 +1,5 @@
 // Which figure plays each part, and what it is told about what goes on.
-import { chips, foresee, glide } from "./actuar.js";
+import { chance, chips, foresee, glide } from "./actuar.js";
 
 const TROOP = [
   null,
@@ -8,11 +8,46 @@ const TROOP = [
   { rider: "fusilero" },
   { rider: "jinete", mount: "caballo" },
 ];
+/** The troop in which each faction beats the rest, by faction. It has a figure
+ * of its own, and is the one that the smithy makes the most of. */
+const PRIDE = [
+  { k: 4, rider: "coracero", coat: [0.4, 0.25, 0.17] },
+  { k: 3, rider: "veterano" },
+  { k: 4, rider: "colorado", coat: [0.62, 0.3, 0.16] },
+  { k: 2, rider: "litoral" },
+  { k: 2, rider: "montonero" },
+];
+/** What the rules write on a neighbour who took up arms. */
+const LEVY = -1;
+/** Troops that show what the smithy made. */
+const DRESSED = new Set([2, 3, 4]);
+/** Is this kind the pride of that faction? From 5 on, the same factions with
+ * their second colour. */
+const pride = (civ, k) => {
+  const p = civ < 10 && PRIDE[civ % 5];
+  return p && p.k === k ? p : null;
+};
+/** What a soldier wears: his faction, and the arms and clothing that the
+ * smithies of his side made, or null for the plain figure. The rules keep those where a town game has its
+ * goods, so they only mean this in a battle. */
+export function gala(w, o) {
+  if (!DRESSED.has(o.k) || (o.warrior && !o.leader)) return null;
+  // Neighbours who took up arms fight without any of it, as in `regular` of the rules.
+  if (w[o.i + 11] === LEVY) return null;
+  const at = o.team === 1 ? 16 : 4,
+    level = (n) =>
+      w[31] === -1 ? Math.max(0, Math.min(3, Math.floor(w[at + n]) || 0)) : 0;
+  // A caudillo rides as the best of his men.
+  const own = !!o.leader || !!pride(o.civ, o.k),
+    armas = level(0),
+    ropa = level(1);
+  return own || armas || ropa ? { own, armas, ropa } : null;
+}
 /** The kind of a field gun in the rules. */
 export const CANNON = 3.5;
-/** Soldiers on a battlefield are a little larger than life, to tell them
- * apart, but no longer taller than the doors. */
-export const TROOPER = 0.8;
+/** Soldiers on a battlefield are larger than life, to tell them apart from far
+ * away. In the town, where they pass by the doors, nobody is. */
+export const TROOPER = 0.92;
 const LEADER = { rider: "caudillo", mount: "caballo" };
 const PEOPLE = new Set(
   "peon lancero fusilero vecino paisano mujer cura".split(" "),
@@ -104,12 +139,65 @@ const NIMBLE = {
   [CANNON]: 4,
 };
 
+/** How far apart two who fight hand to hand are seen. The rules bring them chest
+ * to chest, and then every lunge went through the other. */
+const ARM = 2,
+  HORSE = 0.35;
+
+/** What a unit steps back from the one in front, only to be seen. */
+export function room(o, w, i, dt) {
+  const j = w[i + 7],
+    foe = j && w[j] > 0 && w[j] <= 4 && w[j + 1] !== w[i + 1] && w[j + 1] !== 2;
+  let bx = 0,
+    bz = 0;
+  if (foe && w[i] <= 4 && w[i] !== 3) {
+    const dx = w[i + 2] - w[j + 2],
+      dz = w[i + 3] - w[j + 3],
+      far = Math.hypot(dx, dz) || 1,
+      apart = ARM + ((w[i] === 4) + (w[j] === 4)) * HORSE,
+      back = Math.min(0.6, Math.max(0, apart - far) / 2);
+    bx = (dx / far) * back;
+    bz = (dz / far) * back;
+  }
+  const soft = 1 - Math.exp(-dt * 6);
+  o.bx = (o.bx ?? 0) + (bx - (o.bx ?? 0)) * soft;
+  o.bz = (o.bz ?? 0) + (bz - (o.bz ?? 0)) * soft;
+  return [o.bx, o.bz];
+}
+
+/** Is an enemy horse coming at this one, who stands and waits? */
+export function rushed(w, i, all) {
+  return all.some((j) => {
+    if (w[j] !== 4 || w[j + 18] !== 1) return false;
+    if (w[j + 1] === w[i + 1] || w[j + 1] === 2) return false;
+    const dx = w[i + 2] - w[j + 2],
+      dz = w[i + 3] - w[j + 3],
+      far = Math.hypot(dx, dz);
+    // It has to come this way, not go by.
+    return far > 1.4 && far < 7 && dx * w[j + 16] + dz * w[j + 17] > 0.7 * far;
+  });
+}
+
+/** What there is to see of the one in front: the rider who charges, and the
+ * rifle with somebody upon it. */
+export function facing(w, i) {
+  const j = w[i + 7];
+  if (!j || !(w[j] > 0) || w[j + 1] === w[i + 1] || w[j + 1] === 2) return {};
+  const far = Math.hypot(w[i + 2] - w[j + 2], w[i + 3] - w[j + 3]),
+    man = w[j] <= 4;
+  return {
+    charge: w[i] === 4 && far < 9,
+    near: w[i] === 3 && man && far < 1.6,
+  };
+}
+
 /** Takes a unit to where the rules put it, without jerks. */
 export function march(o, x, z, w, i, dt) {
+  const [bx, bz] = room(o, w, i, dt);
   glide(
     o,
-    x,
-    z,
+    x + bx,
+    z + bz,
     dt,
     Math.atan2(w[i + 16], w[i + 17]) || 0,
     w[i + 18] === 1,
@@ -120,8 +208,9 @@ export function march(o, x, z, w, i, dt) {
 /** A unit of a battle, alive. */
 export function soldier(figures, o, game, dt, lag, tint) {
   const { w } = game,
-    { i, k } = o,
-    state = w[i + 18],
+    { i, k } = o;
+  o.gala ??= gala(w, o);
+  const state = w[i + 18],
     cooldown = w[i + 10],
     { due, engaged } = foresee(w, i, lag);
   // Below zero it only counts how long he has gone without a blow.
@@ -137,6 +226,11 @@ export function soldier(figures, o, game, dt, lag, tint) {
   const cheer =
     (w[2] > 0 && w[2] - 1 === o.team) ||
     (o.fought > 0.7 && o.fought < 2.4 && o.seed < 0.5 && !w[i + 7]);
+  // A look around now and then is enough.
+  if (k === 2 && !o.warrior && (o.looked = (o.looked ?? o.seed) - dt) <= 0) {
+    o.looked = 0.2;
+    o.brace = state === 0 && rushed(w, i, game.shown());
+  }
   const gun = k === CANNON,
     who = gun
       ? { ...uniform(o, tint), ...battery(o, state === 1, dt) }
@@ -149,10 +243,13 @@ export function soldier(figures, o, game, dt, lag, tint) {
     work: state === 2,
     due,
     engaged,
+    wary: o.fought < 1.4,
     // Bringing up the team also makes a gun wait.
     struck: struck && (!gun || state === 3),
     hurt,
     cheer,
+    brace: o.brace && state === 0 && !engaged,
+    ...facing(w, i),
   });
 }
 /** One that fell. */
@@ -160,6 +257,15 @@ export function fallen(figures, o, dt, tint, alpha) {
   if (o.fall === undefined) {
     o.fall = (o.seed * 7) % 1;
     o.spin = o.lean = o.pitch = 0;
+    // The blow turns each one a different way. A gun stays where it was.
+    o.twist = o.k === CANNON ? 0 : (chance(o.seed * 41) - 0.5) * 1.9;
+    o.down = 0;
+  }
+  if (o.down < 0.7) {
+    const eased = (t) => t * t * (3 - 2 * t),
+      was = eased(o.down / 0.7);
+    o.down = Math.min(0.7, o.down + dt);
+    o.angle += o.twist * (eased(o.down / 0.7) - was);
   }
   const who =
     o.k === CANNON
@@ -171,10 +277,16 @@ const dressed = (o, tint) =>
   o.warrior && !o.leader ? warrior(o, tint) : uniform(o, tint);
 const uniform = (o, tint) => ({
   ...(o.leader ? LEADER : TROOP[o.k]),
+  ...(!o.leader && o.gala?.own && { rider: pride(o.civ, o.k).rider }),
+  gala: o.gala,
   team: tint,
-  coat: o.leader ? [1.22, 1.2, 1.16] : o.coat,
+  coat: o.leader
+    ? [1.22, 1.2, 1.16]
+    : o.gala?.own
+      ? (pride(o.civ, o.k).coat ?? o.coat)
+      : o.coat,
   cloth: linen(o.seed),
-  scale: TROOPER * (o.leader ? 1.06 : 1),
+  scale: TROOPER * (o.leader ? 1.06 : (o.bulk ?? 1)),
 });
 
 // The warriors of a nation ---------------------------------------------------
