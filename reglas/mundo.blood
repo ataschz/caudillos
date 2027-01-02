@@ -618,12 +618,12 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 470 && op < 475 { return works_queue(op,a,b) }
     // Levels 11 to 15 of every building: see mayores.blood.
     if op >= 720 && op < 740 { return grand(op,a,b,c) }
+    // How loyal each town is.
+    if op >= 500 && op < 520 { return loyalty(op,a,b,c) }
     // What each region makes and the cities where it is changed: see generos.blood
     // and metropolis.blood.
     if op >= 630 && op < 640 { return wares(op,a,b) }
     if op >= 640 && op < 670 { return great_cities(op,a,b,c,d,e) }
-    // How loyal each town is.
-    if op >= 500 && op < 520 { return loyalty(op,a,b,c) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
 }

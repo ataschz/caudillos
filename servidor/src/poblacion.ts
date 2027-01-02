@@ -207,9 +207,8 @@ export function dwell(h: Household) {
     // Shop accounts occupy slots 137 through 141. Decline starts at 142.
     ...new Array(142 - STREET - h.street.length).fill(0),
     ...(h.decline ?? [0, 0]),
-    // How loyal the town is, if that counts there.
-    ...(h.mood ?? new Array(AIM - LOYAL).fill(0)),
-    ...new Array(KEPT - AIM).fill(0),
+    ...(h.mood ?? []),
+    ...new Array(KEPT - 144 - (h.mood?.length ?? 0)).fill(0),
     ...h.wares,
   ]);
   return {

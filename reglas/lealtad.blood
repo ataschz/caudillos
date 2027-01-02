@@ -137,6 +137,8 @@ fn ponder(mut a: [f64]) {
     a[REASONS+7] = cause(7.0,a[WON],0.0)
     a[REASONS+8] = cause(8.0,a[RAIDED],0.0)
     a[REASONS+9] = cause(9.0,a[BOYS],0.0)
+    // They run out at any hour: see generos.blood.
+    a[REASONS+11] = cause(11.0,a[SUPPLIED],0.0)
     a[REASONS+13] = cause(13.0,a[IDLE],0.0)
     if a[SEIZED] > 0.0 { a[REASONS+14] = cause(14.0,soldiers,a[PEOPLE]) }
     let aim = a[ROOTS_AT]+a[LASTING_POINTS]
@@ -346,4 +348,22 @@ test "A siege goes down as fast as it is told, never faster than it may" {
     live(mut c)
     assert std.f64.abs(c[LOYAL]-30.0) < DUST
     assert holdout(100.0,80.0) == 0.0 && holdout(30.0,24.0) == 0.0 && holdout(60.0,24.0) == 30.0
+}
+test "Each vice that is not missing is worth five points, up to three" {
+    for n in 0..4u64 {
+        let a = loyal_town(100.0,-1.0)
+        a[CHEWERS] = 1.0
+        for g in 0..n { a[KEPT+g] = 500.0 }
+        a[HOURS] = 2.0
+        live(mut a)
+        assert a[REASONS+11] == 5.0*std.num.min(3.0,n.to_f64()) && a[AIM] == 80.0+a[REASONS+11]
+    }
+    // It stops counting when it runs out, whoever looks and however often.
+    let once = loyal_town(100.0,70.0)
+    once[KEPT] = 30.0
+    let often = once.clone()
+    once[HOURS] = 20.0
+    live(mut once)
+    for n in 0..80u64 { often[HOURS] = 0.25; live(mut often) }
+    assert once[KEPT] == 0.0 && once[REASONS+11] == 0.0 && once[LOYAL] == often[LOYAL] && once[AIM] == 80.0
 }

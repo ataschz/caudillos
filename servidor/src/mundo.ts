@@ -165,9 +165,8 @@ import {
   jerkyBack,
   mended,
   seized,
-  slotsOf,
   unlessNone,
-  vicesOf,
+  slotsOf as waresSlots,
 } from "./generos";
 import { SMITHY, Smithy, type Toll } from "./herreria";
 import { Church, FAITHFUL, type Mission } from "./iglesia";
@@ -182,7 +181,7 @@ import {
   type Pace,
   reasons,
   seatOf,
-  slotsOf as spirits,
+  slotsOf,
 } from "./lealtad";
 import { crowded, muster } from "./limite";
 import { BOURSE, Lonja } from "./lonja";
@@ -1134,7 +1133,7 @@ const FREE = new Set<string>(["chasqui", "vuelta"]);
 const POST = "post INTEGER NOT NULL DEFAULT 0";
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS player (id TEXT PRIMARY KEY, user TEXT NOT NULL, leader TEXT NOT NULL, shield INTEGER NOT NULL, home INTEGER NOT NULL, healed INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS town (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, name TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, city INTEGER NOT NULL, levels TEXT NOT NULL, res TEXT NOT NULL, at INTEGER NOT NULL, troops TEXT NOT NULL, rest INTEGER NOT NULL, ${LAND}, ${RIDERS}, ${PEOPLE}, ${HANDS}, ${CALM}, ${FOLK}, ${BARRED}, ${HERD}, ${WARM}, ${DUG}, ${MOOD}, ${GRAND}, ${DEPOT}, UNIQUE (x, y));
+CREATE TABLE IF NOT EXISTS town (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, name TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, city INTEGER NOT NULL, levels TEXT NOT NULL, res TEXT NOT NULL, at INTEGER NOT NULL, troops TEXT NOT NULL, rest INTEGER NOT NULL, ${LAND}, ${RIDERS}, ${PEOPLE}, ${HANDS}, ${CALM}, ${FOLK}, ${BARRED}, ${HERD}, ${WARM}, ${DUG}, ${GRAND}, ${DEPOT}, ${MOOD}, UNIQUE (x, y));
 CREATE INDEX IF NOT EXISTS town_owner ON town (owner);
 CREATE TABLE IF NOT EXISTS job (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, kind TEXT NOT NULL, what INTEGER NOT NULL, qty INTEGER NOT NULL, start INTEGER NOT NULL, each INTEGER NOT NULL, done INTEGER NOT NULL, ${ALONE});
 CREATE INDEX IF NOT EXISTS job_done ON job (done);
@@ -1759,7 +1758,7 @@ export class Mundo {
 
   private store(town: Town) {
     this.sql.exec(
-      "UPDATE town SET owner=?, name=?, levels=?, res=?, at=?, troops=?, rest=?, riders=?, people=?, hands=?, folk=?, barred=?, shops=?, herd=?, dug=?, mood=?, grand=?, wares=? WHERE id=?",
+      "UPDATE town SET owner=?, name=?, levels=?, res=?, at=?, troops=?, rest=?, riders=?, people=?, hands=?, folk=?, barred=?, shops=?, herd=?, dug=?, grand=?, wares=?, mood=? WHERE id=?",
       town.owner,
       town.name,
       JSON.stringify(town.levels),
@@ -1775,9 +1774,9 @@ export class Mundo {
       JSON.stringify(town.shops),
       JSON.stringify(town.herd),
       JSON.stringify(town.dug),
-      JSON.stringify(town.mood),
       JSON.stringify(town.grand),
       JSON.stringify(town.wares),
+      JSON.stringify(town.mood),
       town.id
     );
     // A work that waits for goods begins as soon as they are there.
@@ -2628,7 +2627,6 @@ export class Mundo {
       friends: sum(this.lent.in(town.id).map((g) => sum(g.troops))),
       leader: home === town.id ? this.renown.view(id, at).value : undefined,
       nth: this.place(town),
-      vices: vicesOf(town),
     });
   }
 
@@ -2652,7 +2650,7 @@ export class Mundo {
 
   /** What the rules need to know about the loyalty of a town, if it counts. */
   private heart(town: Town, causes: Cause[], at: number) {
-    return spirits(town.mood, causes, at, this.tempo, seatOf(town.city));
+    return slotsOf(town.mood, causes, at, this.tempo, seatOf(town.city));
   }
 
   /** Somebody gave an order, and looked after the town where it was given. */
@@ -2793,7 +2791,7 @@ export class Mundo {
   private craftOf(town: Town, soldiers: number, at: number) {
     const beat = HOUR / this.haste;
     const free = this.regions.freeUntil(town.owner, at);
-    const slots = slotsOf({
+    const slots = waresSlots({
       clad: soldiers,
       land: province(town.x, town.y),
       level: town.levels[CRAFT_PLACE],
@@ -11226,7 +11224,7 @@ export class Mundo {
     return [told(won, fixed[0]), told(!won, fixed[1])];
   }
 
-  /** Whoever won takes what they can out of the stores. */
+  /** Whoever won without staying leaves with what they can. */
   private sack(battle: Battle, town: Town, outcome: Outcome, now: number) {
     const { loot, wares } = this.plunder(battle, town, outcome, now);
     town.res = town.res.map((v, r) => v - loot[r]) as Goods;

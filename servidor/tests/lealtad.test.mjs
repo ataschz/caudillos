@@ -95,7 +95,7 @@ describe("On its own", () => {
       friends: 0,
       nth: 1,
     };
-    const none = lasting({ ...quiet, vices: 0 });
+    const none = lasting(quiet);
     assert.equal(sum(none.map(([, n]) => n)), 0);
     const all = lasting({
       chapel: true,
@@ -104,7 +104,6 @@ describe("On its own", () => {
       friends: 3,
       leader: 40,
       nth: 3,
-      vices: 2,
     });
     assert.deepEqual(Object.fromEntries(all), {
       [CAUSE.chapel]: 5,
@@ -113,7 +112,6 @@ describe("On its own", () => {
       [CAUSE.friends]: 5,
       [CAUSE.leader]: 9,
       [CAUSE.spread]: -20,
-      [CAUSE.vices]: 10,
     });
     // The heaviest first, and only those that weigh something.
     assert.deepEqual(reasons([10, 0, -5], [[CAUSE.spread, -20]]), [
@@ -180,10 +178,9 @@ describe("In the world", { concurrency: 3 }, () => {
       row(3, 0),
       row(4, 1),
       row(5, 0, {
-        // One that somebody can still rule: nobody does with the great ones.
-        city: 6,
-        x: rule(22, 6, 0),
-        y: rule(22, 6, 1),
+        city: 3,
+        x: rule(22, 3, 0),
+        y: rule(22, 3, 1),
       }),
     ]);
     const [home, second, third, city] = first.towns;
@@ -259,6 +256,26 @@ describe("In the world", { concurrency: 3 }, () => {
     assert.equal(town.jobs[0].done, job.done);
   });
 
+  test("Each vice in the store is worth five points, up to three", async (t) => {
+    const { edit, first, look } = await open(t, [row(1, 0)]);
+    const aim = first.towns[0].loyalty.aim;
+    const keep = (...stock) => [
+      "UPDATE town SET wares=? WHERE id=1",
+      [JSON.stringify({ stock: [...stock, 0, 0, 0, 0] })],
+    ];
+    for (const [stock, points] of [
+      [[50, 0, 0], 5],
+      [[50, 50, 0], 10],
+      [[50, 50, 50], 15],
+      [[0, 0, 0], 0],
+    ]) {
+      await edit(keep(...stock));
+      const [town] = (await look()).towns;
+      assert.equal(worth(town, CAUSE.vices), points);
+      assert.equal(town.loyalty.aim, Math.min(100, aim + points));
+      assert.equal(town.region.vices * 5, points);
+    }
+  });
   test("The boys, the chapel, a friend, the caudillo and the drought", async (t) => {
     const { ask, edit, look } = await open(t, [row(1, 0), row(2, 1)]);
     const [x, y] = cells[0];

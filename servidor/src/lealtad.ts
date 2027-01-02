@@ -87,8 +87,6 @@ export interface Lasting {
   leader?: number;
   /** Which one it is among those of its caudillo, from 1. */
   nth: number;
-  /** Kinds of tobacco, yerba and the like that are not missing. */
-  vices: number;
 }
 /** What each of those things is worth. This is where another one goes. */
 export const lasting = (town: Lasting): Cause[] =>
@@ -99,7 +97,6 @@ export const lasting = (town: Lasting): Cause[] =>
       [CAUSE.leader, town.leader ?? -1],
       [CAUSE.friends, town.friends],
       [CAUSE.drought, Number(town.drought)],
-      [CAUSE.vices, town.vices],
       [CAUSE.spread, town.nth],
     ] as const
   ).map(([cause, much]) => [cause, rule(500, cause, much)]);

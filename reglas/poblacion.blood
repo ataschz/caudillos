@@ -226,8 +226,8 @@ const DUTIES: u64 = 88
 /// from 128: see establo.blood, lena.blood and negocios.blood.
 /// Hourly decline of gold and stone until the next floor.
 const DECLINE: u64 = 142
-/// How loyal it is goes from 144, see lealtad.blood, and what is made in the
-/// region and what an army wears, from 172: see generos.blood.
+/// How loyal it is, from 144: see lealtad.blood. And what is made in the region
+/// and what an army wears, from 172: see generos.blood.
 const LIFE: u64 = 200
 /// Less than this is the dust of the sums.
 const DUST: f64 = 0.000001

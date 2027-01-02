@@ -6,7 +6,8 @@ const NEW = "virreinato-2";
 const DAY = 86_400_000;
 const rule = await rules();
 // Buenos Aires weighs four and Corrientes two.
-const [CAPITAL, SMALL] = [1, 4];
+/** Two that somebody can still rule. */
+const [CAPITAL, SMALL] = [36, 2];
 
 const city = (n, owner, more = {}) => [
   "town",

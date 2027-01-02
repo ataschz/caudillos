@@ -86,7 +86,7 @@ La pieza de unidades dice cuánta ropa y cuántos efectos lleva cada una. La mil
 
 ## Para la lealtad
 
-`vicesOf(town)` recibe el pueblo y devuelve de 0 a 3. Ya está enganchada en `causes()`, en `mundo.ts`.
+La causa 11 de la lealtad ya los cuenta, 5 puntos por cada uno y hasta 15, dentro de `live`: lee `SUPPLIED`, que se calcula hora por hora. Así, si un vicio se acaba de noche, deja de contar a esa hora, mire quien mire. `vicesOf(town)` queda para quien quiera el dato de un pueblo ya puesto al día.
 
 ## Para el sitio
 
