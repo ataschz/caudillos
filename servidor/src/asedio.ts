@@ -873,8 +873,11 @@ export class Asedio {
       const chief = m["player"](camp.owner);
       if (!chief) {
         this.book.strike(camp.id);
-      } else if (!camp.trip.thrown && foe) {
-        const bond = m["reign"].over(now) ? "paz" : m["bond"](foe, chief, now);
+      } else if (!camp.trip.thrown) {
+        // After the last battle of the season nobody takes anything, not even
+        // a city that belongs to nobody.
+        const rival = foe ? m["bond"](foe, chief, now) : "";
+        const bond = m["reign"].over(now) ? "paz" : rival;
         if (bond) {
           this.tell(camp.owner, now, "bond", town, { reason: bond });
           this.dismiss(camp, town, now);
