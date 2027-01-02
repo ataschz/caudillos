@@ -77,6 +77,9 @@ export default {
     const top = [...all]
       .sort((a, b) => b.won - a.won || b.towns - a.towns || b.troops - a.troops)
       .slice(0, 10);
+    const [most] = [...all].sort(
+      (a, b) => b.towns - a.towns || b.troops - a.troops,
+    );
     return {
       ...out,
       activos: active,
@@ -87,6 +90,13 @@ export default {
         tomados: round(mean(top.map((c) => c.won))),
         tropa: round(mean(top.map((c) => c.troops))),
         libre: round(mean(top.map((c) => c.free))),
+      },
+      // The one who has the most towns, and what they could still send out.
+      primero: most && {
+        pueblos: most.towns,
+        tomados: most.won,
+        tropa: most.troops,
+        libre: most.free,
       },
       mayor: {
         pueblos: Math.max(0, ...all.map((c) => c.towns)),

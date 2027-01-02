@@ -41,7 +41,7 @@ const SOMEBODY = /Inventado|sim-\d/;
 const FINE = /✅ \| El servidor no tuvo errores/;
 const EQUAL = /\*\*Es igual\.\*\*/;
 const DIFFERENT = /\*\*No es igual\.\*\*/;
-const TAKEN = /^\| Chico .*?\| (\S+) h \| (\S+) h \| (\S+) h \| sí \|$/gm;
+const TAKEN = /(\S+) h · (\S+) h/g;
 const NOTHING = /No se conectó a nada/;
 
 before(() =>
@@ -113,9 +113,8 @@ test("a town under siege rises and changes hands, and it takes days", async () =
   const hours = [...text.matchAll(TAKEN)].map((row) =>
     row.slice(1).map((n) => Number(n.replace(",", ".")))
   );
-  equal(hours.length, 6);
-  for (const [shut, rose, taken] of hours) {
-    ok(shut < 2);
+  equal(hours.length, 8);
+  for (const [rose, taken] of hours) {
     ok(rose >= 24 && taken >= rose + 24);
   }
 });

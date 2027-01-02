@@ -137,6 +137,8 @@ section(
       ...last((d) => d.pueblos.mayores.libre),
     ],
     ["El que más pueblos tiene", ...last((d) => d.pueblos.mayor.pueblos)],
+    ["Su tropa", ...last((d) => d.pueblos.primero?.tropa)],
+    ["Su tropa libre", ...last((d) => d.pueblos.primero?.libre)],
     ["El que más tropa tiene", ...last((d) => d.pueblos.mayor.tropa)],
   ]),
 );
@@ -286,6 +288,8 @@ for (const { name, seeds } of runs) {
         "Recuperados",
         "Levantados",
         "Siguen",
+        "Soldados que acampan",
+        "Pierde quien sitia",
         "Hasta cerrar",
         "Hasta sublevarse",
         "Hasta cambiar de dueño",
@@ -298,6 +302,10 @@ for (const { name, seeds } of runs) {
         count(l, "recuperado"),
         count(l, "levantado"),
         count(l, "sigue"),
+        l.length ? show(middle(l.map((s) => s.acampan))) : "–",
+        l.length
+          ? `${show((100 * sum(l.map((s) => s.pierden))) / sum(l.map((s) => s.acampan)))} %`
+          : "–",
         time(l, "cierra"),
         time(l, "alza"),
         time(
@@ -318,6 +326,7 @@ for (const { name, seeds } of runs) {
     [14, 21],
     [21, 999],
   ].filter(([from]) => from <= until);
+  const playing = outs.filter((o) => o.activo);
   section(
     many ? `Quedan sin nada: ${name}` : "Quedan sin nada",
     table(
@@ -327,6 +336,8 @@ for (const { name, seeds } of runs) {
         "Pueblos tomados",
         "Quedan sin ningún pueblo",
         "De ellos, seguían jugando",
+        ...Object.values(KINDS),
+        "Ya no jugaban",
       ],
       weeks.map(([from, to]) => {
         const within = (d) => d >= from && d < to;
@@ -341,12 +352,19 @@ for (const { name, seeds } of runs) {
           ),
           show(gone.length),
           show(gone.filter((o) => o.activo).length),
+          ...Object.keys(KINDS).map((k) =>
+            show(gone.filter((o) => o.activo && o.clase === k).length),
+          ),
+          show(gone.filter((o) => !o.activo).length),
         ];
       }),
     ),
-    outs.length
-      ? `El primero que seguía jugando queda afuera ${show(Math.min(...outs.filter((o) => o.activo).map((o) => o.dia)))} días después de que se puede sitiar. Se cerraron ${show(sum(last.map((s) => s.tratos)))} tratos.`
-      : `Nadie quedó afuera. Se cerraron ${show(sum(last.map((s) => s.tratos)))} tratos.`,
+    [
+      playing.length
+        ? `El primero que seguía jugando queda afuera ${show(Math.min(...playing.map((o) => o.dia)))} días después de que se puede sitiar.`
+        : "Nadie que siguiera jugando quedó afuera.",
+      `Se cerraron ${show(sum(last.map((s) => s.tratos)))} tratos.`,
+    ].join(" "),
   );
 }
 

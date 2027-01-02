@@ -4,6 +4,7 @@
 import { DAY, HOUR, rule } from "../mundo.mjs";
 
 const NEWS = "main.sitio";
+const men = (row) => `${row}.troops->>0+${row}.troops->>1+${row}.troops->>2`;
 const WHERE = "town=NEW.town AND since=NEW.since";
 export default {
   id: "sitios",
@@ -16,6 +17,7 @@ export default {
     // The server writes the whole row again each hour, so what begins is what
     // was not there.
     db.exec(`CREATE TEMP TABLE cerco (town INTEGER, since REAL, owner TEXT, city INTEGER, gente INTEGER, tropa INTEGER, lealtad REAL, unico INTEGER, pide REAL, cierra REAL, alza REAL, termina REAL, como TEXT, PRIMARY KEY (town, since));
+      CREATE TEMP TABLE tropa (camp INTEGER PRIMARY KEY, town INTEGER, since REAL, fue INTEGER, queda INTEGER);
       CREATE TEMP TABLE trato (at REAL);
       CREATE TEMP TABLE expulsado (at REAL, owner TEXT);
       CREATE TEMP TRIGGER cercan AFTER INSERT ON ${NEWS} WHEN NEW.stage<>'libre' BEGIN
@@ -27,6 +29,12 @@ export default {
       END;
       CREATE TEMP TRIGGER cambian AFTER INSERT ON main.traspaso BEGIN
         UPDATE cerco SET termina=ahora(), como=CASE WHEN NEW.winner IS NULL THEN 'libre' ELSE 'tomado' END WHERE town=NEW.town AND since=(SELECT max(since) FROM cerco WHERE town=NEW.town);
+      END;
+      CREATE TEMP TRIGGER acampan AFTER INSERT ON main.campamento BEGIN
+        INSERT OR IGNORE INTO tropa VALUES (NEW.id, NEW.town, NEW.since, ${men("NEW")}, ${men("NEW")});
+      END;
+      CREATE TEMP TRIGGER quedan_menos AFTER UPDATE OF troops ON main.campamento BEGIN
+        UPDATE tropa SET fue=max(fue, ${men("NEW")}), queda=${men("NEW")} WHERE camp=NEW.id;
       END;
       CREATE TEMP TRIGGER pactan AFTER INSERT ON main.tregua BEGIN
         INSERT INTO trato VALUES (ahora());
@@ -41,14 +49,23 @@ export default {
     memo.active ??= new Map();
     /** Days since sieges were open: three after the revision. */
     const day = (t) => Math.round((100 * (t - memo.opens)) / DAY) / 100;
+    const camps = world.all("SELECT * FROM tropa");
     const sieges = world.all("SELECT * FROM cerco ORDER BY since").map((s) => {
       const key = `${s.town} ${s.since}`;
       // Whether somebody was there when it began, and not now.
       if (!memo.active.has(key)) memo.active.set(key, plays(s.owner));
+      // All who camped there until it ended, whoever they were.
+      const mine = camps.filter(
+        (c) =>
+          c.town === s.town &&
+          c.since >= s.since &&
+          c.since <= (s.termina ?? Infinity),
+      );
       const hours = (t) =>
         t === null ? undefined : Math.round((10 * (t - s.since)) / HOUR) / 10;
       return {
         activo: memo.active.get(key),
+        acampan: mine.reduce((n, c) => n + c.fue, 0),
         alza: hours(s.alza),
         cierra: hours(s.cierra),
         ciudad: s.city > 0,
@@ -63,6 +80,7 @@ export default {
         gente: s.gente,
         lealtad: Math.round(s.lealtad ?? 0),
         pide: s.pide,
+        pierden: mine.reduce((n, c) => n + c.fue - c.queda, 0),
         termina: hours(s.termina),
         tropa: s.tropa,
         unico: Boolean(s.unico),
@@ -75,6 +93,7 @@ export default {
     return {
       afuera: outs.map((o) => ({
         activo: memo.active.get(`${o.owner} ${o.at}`),
+        clase: players.get(o.owner)?.kind,
         dia: day(o.at),
       })),
       sitios: sieges,

@@ -222,12 +222,15 @@ node simulacion/sitios.mjs
 node simulacion/sitios.mjs --ciudades
 ```
 
-La primera arma un país con dos caudillos: uno acampa con la tropa que hace falta alrededor
-del pueblo del otro y nadie interviene. Dice en qué hora se cierra el cerco, se subleva y
-cambia de dueño un pueblo chico, uno mediano, uno grande y uno al máximo con muralla, y qué
-cambia con más lealtad, con vicios, sin comida, con un asalto ganado o con la mitad de la
-tropa. Con `--ciudades` cuenta, en la copia, cuánta tropa tienen las ciudades históricas que se
-pueden sitiar al lado de la que les toca.
+La primera arma un país chico: un caudillo acampa con la tropa que hace falta alrededor del
+pueblo de otro y nadie interviene. Dice en qué hora se subleva y cambia de dueño un pueblo
+chico, uno mediano, uno grande y uno al máximo con muralla, con la lealtad en 100 y en 60, en
+cuatro casos: con comida, sin comida, con tropa amiga adentro y con los tres vicios. Con
+`--pueblo Chico` corre solo ese.
+
+Con `--ciudades` cuenta, en la copia, cuánta tropa tienen las ciudades históricas que se pueden
+sitiar al lado de la que les toca, y cómo queda su lealtad en las dos semanas que siguen a la
+fecha si quien las tiene entra dos veces por día y no mueve tropa.
 
 Lo que pasa cuando hay gente que sitia, se defiende, negocia y ayuda sale de una temporada:
 
@@ -235,6 +238,9 @@ Lo que pasa cuando hay gente que sitia, se defiende, negocia y ayuda sale de una
 node simulacion/temporada.mjs --copia --parte 3 --dias 24 --revision copia --nombre sitios
 node simulacion/informe.mjs sitios
 ```
+
+El informe dice cuántos pueblos cambian de dueño, cuántos sitios se levantan, cuánta tropa
+pierde quien sitia, quiénes quedan sin nada cada semana y qué tiene el que más juntó.
 
 ## El ensayo del día del cambio
 
