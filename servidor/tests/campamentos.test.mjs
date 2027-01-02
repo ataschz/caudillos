@@ -14,7 +14,9 @@ import {
   told,
 } from "./guardias.mjs";
 
-const TOMORROW = { DOMINIOS_REVISION: "" };
+const TOMORROW = {
+  DOMINIOS_REVISION: new Date(Date.now() + 864e5).toISOString(),
+};
 /** Where there is a pass and, until that day, the weakest outlaws. */
 const CAMP = [137, 146];
 const sum = (list) => list.reduce((a, b) => a + b, 0);

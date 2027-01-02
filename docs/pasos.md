@@ -124,9 +124,9 @@ El parte que cuenta por dónde van los envíos sale una sola vez, cuando empieza
 - Los 8 campamentos de bandoleros que están sobre un paso siguen ahí, se puede fundar o empezar encima de uno, y los malones y los contrabandistas salen de donde salían.
 - El mapa y el buscador muestran las 71 paradas de siempre, con sus nombres. Un paso nuevo es una celda como cualquiera, y ningún puesto lleva el cartel de quién lo cerró. Lo que mira la fecha para eso está en `juego/src/lugares.js`.
 
-Celda por celda, los campamentos, los lugares para fundar, las vetas y los escondites dan lo mismo que con las reglas de `main`. Solo se empiezan a guardar tres datos que nadie ve: quién mandó cada ayuda, qué carretas están volviendo y cuándo salió quien se abre paso peleando.
+Celda por celda, los campamentos, los lugares para fundar, las vetas y los escondites dan lo mismo que con las reglas de `main`.
 
-**Hay una sola diferencia, y vale siempre:** si dos personas mandaron la misma cantidad en el mismo momento y una hace volver sus carretas, en `main` se podía borrar la ayuda de la otra. Ahora se borra la propia.
+**Tampoco se guarda nada nuevo.** Apenas la revisión tiene fecha, aunque todavía no haya llegado, se empiezan a anotar tres datos que nadie ve: quién mandó cada ayuda, qué carretas están volviendo y cuándo salió quien se abre paso peleando. Sirven para quien esté en camino ese día. Desde entonces, si dos personas mandaron la misma cantidad en el mismo momento y una hace volver sus carretas, se borra la suya y no la de la otra.
 
 ### Lo que ya está sobre un paso ese día
 

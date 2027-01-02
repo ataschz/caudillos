@@ -89,6 +89,9 @@ interface Host<T extends Place> {
   rows: <R>(query: string, ...values: SqlStorageValue[]) => R[];
   /** The carts leave, and what they carry leaves the town. */
   send: (from: T, to: T, what: number, plea: Plea, now: number) => void;
+  /** Who gave something, as it is written down: nobody until the revision has a
+   * date. */
+  sign: (giver: string) => string | null;
   space: (town: T) => number[];
   /** How much more one person may give another today, in tolls and in help. */
   spare: (giver: string, owner: string, now: number) => number;
@@ -305,7 +308,7 @@ export class Support<T extends Place> {
       request.owner,
       now,
       n,
-      player.id
+      this.host.sign(player.id)
     );
     this.host.gave(player.id, other.id, now);
   }
@@ -368,7 +371,7 @@ export class Support<T extends Place> {
       owner,
       now,
       n,
-      giver
+      this.host.sign(giver)
     );
     this.host.gave(giver, owner, now);
   }
