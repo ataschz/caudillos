@@ -5,12 +5,21 @@ import {
   CLOTH,
   dealWorth,
   IMPORTS,
+  isFirearm,
   JERKY,
   TOBACCO,
   WARES,
 } from "../../reglas/generos.js";
+import { GUNS, RIDERS, RIFLES } from "../../reglas/metropolis.js";
 import { rulebook } from "../src/game.js";
-import { FIRST_WARE, kit, regional, slotsOf, wareNow } from "../src/generos.js";
+import {
+  FIRST_WARE,
+  kit,
+  lessFor,
+  regional,
+  slotsOf,
+  wareNow,
+} from "../src/generos.js";
 import { CRAFT } from "../src/plano.js";
 
 const rule = rulebook(
@@ -150,6 +159,20 @@ test("Una orden gasta tejidos y efectos si los hay, y si no cobra de más", () =
   const free = kit(rule, fresh, price, needs, { ...at, stock: stocked() });
   assert.equal(free.price[2], 1000);
   assert.deepEqual(free.wares, stocked());
+});
+
+test("La fábrica de armas abarata todo lo que es de fuego, y nada más", () => {
+  const helps = (kind) =>
+    town(SANTA_FE, { region: { help: { city: 7, kind, part: 0.2 } } });
+  const less = (kind) =>
+    [2, 3, 3.5, 4].map((k) => lessFor(rule, helps(kind), k));
+  assert.deepEqual(less(RIFLES), [0, 0.2, 0.2, 0]);
+  assert.deepEqual(less(GUNS), [0, 0, 0.2, 0]);
+  assert.deepEqual(less(RIDERS), [0, 0, 0, 0.2]);
+  assert.deepEqual(
+    [2, 3, 3.5, 4].map((k) => isFirearm(rule, k)),
+    [false, true, true, false],
+  );
 });
 
 test("Antes de reclutar dice qué falta y por qué cuesta más", () => {

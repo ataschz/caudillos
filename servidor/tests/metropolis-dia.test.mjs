@@ -4,9 +4,11 @@ import {
   bale,
   CLOTH,
   CRAFT_PLACE,
+  FIRST_WARE,
   IMPORTS,
   JERKY,
   LIQUOR,
+  YERBA,
 } from "../../reglas/generos.js";
 import { PLACES } from "../../reglas/lugares.js";
 import { GREAT, timeOf } from "../../reglas/metropolis.js";
@@ -524,6 +526,97 @@ describe("What is shut is shut", { concurrency: 2 }, () => {
     assert.equal(later.marches.length, 1);
     await edit(arrive());
     near(at(await ask(0), 1).wares.stock[LIQUOR], 100, 1.5);
+  });
+});
+
+describe("Yerba for the war", { concurrency: 2 }, () => {
+  const CORRIENTES = 4;
+  const order = (paga) => ({
+    city: CORRIENTES,
+    count: 10,
+    op: "comerciar",
+    paga,
+    town: 1,
+    ware: YERBA,
+  });
+  const herd = [
+    "UPDATE town SET herd=?",
+    [
+      JSON.stringify({
+        horses: 40,
+        mares: 0,
+        mules: 20,
+        owed: [0, 0, 0, 0],
+        plan: [2, 1, 1],
+      }),
+    ],
+  ];
+  const mine = (state) => at(state, 1).herd;
+
+  test("Corrientes takes horses and mules for it, and only then", async (t) => {
+    const { ask, edit, jump } = await open(
+      t,
+      [row(1, 0, around(CORRIENTES, 1)[0])],
+      { day: 60, days: 20 }
+    );
+    await edit(herd);
+    const HORSE = 5;
+    await ask(0, order(HORSE), "no acepta eso");
+    await edit(jump(dayOf(24) + 0.1), herd);
+    const price = rule(646, CORRIENTES, YERBA, 24, rule(202));
+    for (const [kind, name] of [
+      [HORSE, "horses"],
+      [MULE, "mules"],
+    ]) {
+      const before = await ask(0);
+      const cost = Math.ceil((10 * price) / rule(331, kind) - 1e-6);
+      const left = (state) =>
+        state.metropolis.lonja.find((l) => l.ware === YERBA)?.left ??
+        rule(648, CORRIENTES, YERBA, 24, 0);
+      const sent = await ask(0, order(kind));
+      assert.equal(mine(before)[name] - mine(sent)[name], cost);
+      assert.deepEqual(
+        at(sent, 1).res.map(Math.floor),
+        at(before, 1).res.map(Math.floor)
+      );
+      assert.equal(left(before) - left(sent), 10);
+      await edit(arrive());
+      const { marches, reports } = await ask(0);
+      // One animal pays for several, and nothing is left to bring back.
+      assert.equal(reports[0].stage, "trato");
+      assert.equal(reports[0].gave[kind], cost);
+      assert.equal(reports[0].loot[FIRST_WARE + YERBA], 10);
+      assert.equal(marches.length, 1);
+      await edit(arrive());
+      const home = await ask(0);
+      assert.equal(mine(home)[name], mine(sent)[name]);
+      near(
+        at(home, 1).wares.stock[YERBA] - at(before, 1).wares.stock[YERBA],
+        10,
+        1
+      );
+    }
+  });
+
+  test("If times change on the way, the animals come back", async (t) => {
+    const { ask, edit } = await open(t, [row(1, 0, around(CORRIENTES, 1)[0])], {
+      day: dayOf(24) + 0.1,
+      days: 20,
+    });
+    await edit(herd);
+    const sent = await ask(0, order(MULE));
+    assert.ok(mine(sent).mules < 20);
+    // It is as if they had got to a place where there is none.
+    await edit(
+      `UPDATE march SET trip=json_set(trip,'$.trade.city',${CORDOBA})`,
+      arrive()
+    );
+    const { reports } = await ask(0);
+    assert.equal(reports[0].stage, "cambio");
+    assert.equal(reports[0].loot[MULE], 20 - mine(sent).mules);
+    await edit(arrive());
+    const home = await ask(0);
+    assert.deepEqual([mine(home).mules, mine(home).horses], [20, 40]);
   });
 });
 
