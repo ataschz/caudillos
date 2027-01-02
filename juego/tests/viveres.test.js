@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { crossroads } from "../src/cruce.js";
 import { supplies } from "../src/viveres.js";
 
 const town = { id: 1, name: "El <Sauce>", x: 1, y: 0, carts: 100 };
@@ -42,4 +43,15 @@ test("La columna propia muestra cuánto le cabe y ofrece escolta desde el día d
     supplies({ ...on, ways: () => ({ isLost: true, route: [] }) }, m),
     /No la alcanzás/,
   );
+});
+
+test("La escolta sale del pueblo elegido aunque estés mirando otro", () => {
+  const from = { troops: [0, 3, 0] };
+  const cross = crossroads({
+    state: () => ({ cruce: false }),
+    draft: () => ({ viveres_0: 2, viveres_1: 4 }),
+    town: () => ({ troops: [8, 0, 0] }),
+    spare: (t) => t.troops,
+  });
+  assert.deepEqual(cross.chosen("viveres", from), { escolta: [0, 3, 0] });
 });

@@ -4537,14 +4537,18 @@ export function realm({
       t = town(),
       [x, y] = focus?.cell ?? [];
     if (kind === "viveres") {
-      const fields = new FormData(e.target);
+      const fields = new FormData(e.target),
+        from = Number(fields.get("desde"));
       return send(
         {
           op: kind,
-          town: Number(fields.get("desde")),
+          town: from,
           march: Number(e.target.dataset.march),
           food: Number(fields.get("carga")),
-          ...cross.chosen(kind, true),
+          ...cross.chosen(
+            kind,
+            state.towns.find((o) => o.id === from),
+          ),
         },
         () => {
           draft = nothing();

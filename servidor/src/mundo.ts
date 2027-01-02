@@ -778,6 +778,7 @@ export interface March {
 /** Soldiers of somebody on a cell of the map, with what they have to eat. */
 export interface Post {
   at: number;
+  botin?: Drove & { rifles?: number };
   /** What was charged and nobody has taken home yet. */
   chest: Goods;
   /** When something has to be done about the food. */
@@ -1864,6 +1865,7 @@ export class Mundo {
         "trip",
         "rules",
         "chest",
+        "botin",
         "hands",
         "folk",
         "shops",
@@ -1988,6 +1990,8 @@ export class Mundo {
       ["town", "riders", RIDERS],
       ["town", "grand", GRAND],
       ["post", "passed", PASSED],
+      ["post", "botin", "botin TEXT"],
+      ["guardia_fija", "warned", WARNED],
       ["job", "sola", ALONE],
       ["espera", "before", QUICK],
     ]) {
@@ -5300,6 +5304,7 @@ export class Mundo {
       1000,
       back?.lasts ?? Math.round((cost * pace * mud * 1000) / this.haste)
     );
+    const reserve = this.escortReserve(march, now);
     const [{ id }] = this.rows<{ id: number }>(
       "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id",
       march.owner,
@@ -5361,18 +5366,30 @@ export class Mundo {
     );
     this.track(id);
     this.alert(id);
-    this.onRoad(id, now);
+    this.onRoad(id, now, reserve);
     if (this.isLogged(march)) {
       this.log.begin(
         march.owner,
         "march",
-        this.tripOf({ ...march, depart: now, id })
+        this.tripOf(this.marches().get(id) ?? { ...march, depart: now, id })
       );
     }
     return id;
   }
 
-  private onRoad(id: number, now: number) {
+  private escortReserve(
+    m: Pick<March, "origin" | "troops"> & { trip?: March["trip"] },
+    now: number
+  ) {
+    if (!m.trip?.run || m.trip.guard || !sum(m.troops)) {
+      return 0;
+    }
+    const town = this.town(m.origin);
+    return town
+      ? (Math.max(0, -this.grow(town, now).rates[0]) * HUNGER) / HOUR
+      : 0;
+  }
+  private onRoad(id: number, now: number, reserve: number) {
     const sent = this.marches().get(id);
     if (
       sent?.kind === "chasqui" &&
@@ -5383,7 +5400,7 @@ export class Mundo {
     if (sent && !sent.trip.guard && TRADE.has(sent.kind) && sum(sent.troops)) {
       const town = this.town(sent.origin);
       if (town?.owner === sent.owner) {
-        this.crossing.provision(town, sent);
+        this.crossing.provision(town, sent, reserve);
       }
     }
   }
@@ -5464,14 +5481,14 @@ export class Mundo {
       player: (id) => this.player(id),
       marches: () => this.marches(),
       eyes: (id, t) => this.columnEyes(id, t),
-      place: (id) => {
+      place: (id, allowEmpty) => {
         if (id > 0) {
           return this.town(id);
         }
         const post = this.posts().get(-id);
         return post &&
           (post.kind === OUTPOST || post.kind === GUARD) &&
-          sum(post.troops)
+          (allowEmpty || sum(post.troops))
           ? post
           : undefined;
       },
@@ -5664,7 +5681,7 @@ export class Mundo {
 
   private storePost(post: Post) {
     this.sql.exec(
-      "UPDATE post SET name=?, town=?, troops=?, food=?, at=?, due=?, warned=?, refill=?, rules=?, chest=?, passed=? WHERE id=?",
+      "UPDATE post SET name=?, town=?, troops=?, food=?, at=?, due=?, warned=?, refill=?, rules=?, chest=?, passed=?, botin=? WHERE id=?",
       post.name,
       post.town,
       JSON.stringify(post.troops),
@@ -5676,6 +5693,7 @@ export class Mundo {
       JSON.stringify(post.rules),
       JSON.stringify(post.chest),
       JSON.stringify(post.passed),
+      post.botin ? JSON.stringify(post.botin) : null,
       post.id
     );
     this.watches?.set(post.id, post);
@@ -8447,7 +8465,7 @@ export class Mundo {
       post.refill,
       now,
       this.crossing.fixed(town, `puesto:${post.id}`, now),
-      true
+      `puesto:${post.id}`
     );
     return true;
   }
@@ -8459,7 +8477,7 @@ export class Mundo {
     food: number,
     now: number,
     escort?: unknown,
-    auto?: boolean
+    run?: string
   ) {
     this.pay(town, only(0, food));
     this.depart(
@@ -8469,7 +8487,7 @@ export class Mundo {
         hero: 0,
         kind: "abasto",
         loot: only(0, food),
-        trip: { auto },
+        trip: escort && run ? { run } : undefined,
         name: post.name,
         origin: town.id,
         owner: player.id,
@@ -8542,7 +8560,13 @@ export class Mundo {
     if (player) {
       this.goHome(
         player,
-        { hero: 0, origin: this.base(post)?.id ?? 0, x: post.x, y: post.y },
+        {
+          hero: 0,
+          origin: this.base(post)?.id ?? 0,
+          x: post.x,
+          y: post.y,
+          trip: post.botin,
+        },
         army(post.troops),
         add(only(0, Math.floor(post.food)), post.chest),
         now
@@ -8559,6 +8583,7 @@ export class Mundo {
     post.food = 0;
     post.warned = 0;
     post.chest = nothing();
+    post.botin = undefined;
     this.ration(post);
   }
 
@@ -9572,7 +9597,7 @@ export class Mundo {
     }
     // The fractions of a sack wait for the next one.
     const loot = goods((r) => Math.floor(post.chest[r]));
-    if (!sum(loot)) {
+    if (!(sum(loot) || post.botin)) {
       refuse("Todavía no hay nada que llevar.");
     }
     if (this.besieged(post)) {
@@ -9590,7 +9615,7 @@ export class Mundo {
         origin: 0,
         owner: player.id,
         play: 0,
-        trip: readWay(order),
+        trip: { ...readWay(order), ...post.botin },
         troops: army([]),
         x: town.x,
         y: town.y,
@@ -9599,6 +9624,7 @@ export class Mundo {
       now
     );
     post.chest = post.chest.map((v, r) => v - loot[r]) as Goods;
+    post.botin = undefined;
     this.storePost(post);
   }
 
@@ -10407,6 +10433,8 @@ export class Mundo {
       );
     };
     return new Commerce<Town>({
+      escort: (owner, run) => this.crossing.plan(owner, run),
+      cancelEscort: (run) => this.crossing.cancel(run),
       schedule: (t, run, escort, now) =>
         this.crossing.schedule(t, run, escort, now),
       ...host,
@@ -11484,7 +11512,7 @@ export class Mundo {
     ) {
       this.crossing.unload(player, march, now);
     }
-    if (!march.trip.guard) {
+    if (!(march.trip.guard || march.trip.fromPost)) {
       this.crossing.storeRifles(march.owner, march.trip.rifles);
       march.trip.rifles = undefined;
     }
@@ -11825,7 +11853,7 @@ export class Mundo {
     const home = this.town(from.origin);
     const own = this.homeFor(player, from.origin);
     const { allied, crew: people, dried, food, guests } = from.trip ?? {};
-    const { horses, mounts, mules, offered: isOffered } = from.trip ?? {};
+    const { mounts, offered: isOffered } = from.trip ?? {};
     const { party, wares } = from.trip ?? {};
     if (!(own && sum(troops) + from.hero + headcount(people ?? []))) {
       if (party) {
@@ -11860,9 +11888,8 @@ export class Mundo {
           dried,
           food,
           guests,
-          horses,
+          ...this.crossing.herd(from.trip),
           mounts,
-          mules,
           offered: isOffered,
           party,
           wares,
@@ -16158,7 +16185,8 @@ export class Mundo {
       };
     }
     const toll = post.rules && {
-      chest: post.chest,
+      chest: wholeLoad(post.chest, post.botin ?? {}),
+      fusiles: post.botin?.rifles,
       // Whoever is no longer in the game has no name to show.
       pasaron: post.passed.flatMap(({ by, cart, loot, why }) => {
         if (!by) {

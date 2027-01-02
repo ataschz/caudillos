@@ -7,7 +7,7 @@ export function crossroads(on) {
     ["Lanceros", "Fusileros", "Jinetes"]
       .map((kind, i) => {
         const field = key + "_" + i;
-        return spare[i]
+        return spare[i] || on.draft()[field] !== undefined
           ? `<label><span>${kind}</span><input type="number" inputmode="numeric" name="${field}" min="0" max="${spare[i]}" value="${Math.min(spare[i], Number(on.draft()[field]) || 0)}"><small>de ${spare[i]}</small></label>`
           : "";
       })
@@ -19,9 +19,13 @@ export function crossroads(on) {
       ? `<details class="escolta" data-fold="guard_${key}" ${on.draft()["guard_" + key] ? "open" : ""}><summary>Sumar escolta</summary><p>Comen del galpón al salir y vuelven con lo que sobra. Sin escolta, los carreteros entregan la carga sin pelear. Si programás el envío y falta tropa o comida, salen solos y te avisan.</p>${key === "oferta" ? "<p>Guardá esa tropa en el pueblo hasta que acepten el trato.</p>" : ""}${rows}</details>`
       : "";
   };
-  const chosen = (key, supply = false) => {
-    const escolta = [0, 1, 2].map(
-      (i) => Number(on.draft()[key + "_" + i]) || 0,
+  const chosen = (key, supply) => {
+    const spare = key.startsWith("salida")
+      ? (on.state().posts.find((p) => p.id === Number(key.slice(6)))
+          ?.troops ?? [0, 0, 0])
+      : on.spare(supply ?? on.town());
+    const escolta = [0, 1, 2].map((i) =>
+      Math.min(spare[i], Number(on.draft()[key + "_" + i]) || 0),
     );
     return (supply || enabled()) && escolta.some(Boolean) ? { escolta } : {};
   };
@@ -31,12 +35,15 @@ export function crossroads(on) {
     const t = on.town();
     const cart = row[10] === "carreta";
     const posts = (on.state().posts ?? []).filter(
-      (p) => [2, 4].includes(p.kind) && !p.busy && p.troops.some(Boolean),
+      (p) =>
+        [2, 4].includes(p.kind) &&
+        !p.busy &&
+        p.troops.reduce((a, b) => a + b, 0) > 1,
     );
     const other = posts
       .map((p) => {
         const key = "salida" + p.id;
-        return `<details class="escolta" data-fold="${key}" ${on.draft()[key] ? "open" : ""}><summary>Desde ${safe(p.name)} (${p.x}, ${p.y})</summary><form class="army" data-form="cruce" data-march="${row[0]}" data-salida="${p.id}"><p>Comen de la reserva del puesto y vuelven acá.</p>${soldiers(p.troops, key)}<button class="go" value="pelear">Pelear</button>${p.troops[2] ? '<button class="quiet" value="hostigar">Hostigar a caballo</button>' : ""}</form></details>`;
+        return `<details class="escolta" data-fold="${key}" ${on.draft()[key] ? "open" : ""}><summary>Desde ${safe(p.name)} (${p.x}, ${p.y})</summary><form class="army" data-form="cruce" data-march="${row[0]}" data-salida="${p.id}"><p>Dejá al menos un soldado de guardia. Vuelven acá con el botín. Salen con víveres del puesto. Quedan ${Math.floor(p.food)} antes de salir. Si llevan mucho, los de guardia pueden quedarse sin comida.</p>${soldiers(p.troops, key)}<button class="go" value="pelear">Pelear</button>${p.troops[2] ? '<button class="quiet" value="hostigar">Hostigar a caballo</button>' : ""}</form></details>`;
       })
       .join("");
     return `<form class="army" data-form="cruce" data-march="${row[0]}"><h3>Salir al cruce desde ${safe(t.name)}${bookLink("cruce")}</h3>

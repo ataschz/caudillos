@@ -52,9 +52,15 @@ async function open(t, rows = [], hours = 73, extra = []) {
     ],
   });
   const wake = () =>
-    alive({
-      DOMINIOS_REVISION: new Date(Date.now() - hours * hour).toISOString(),
-    });
+    alive(
+      hours === null
+        ? {}
+        : {
+            DOMINIOS_REVISION: new Date(
+              Date.now() - hours * hour
+            ).toISOString(),
+          }
+    );
   let world = await wake();
   const ask = async (n, order = { op: "estado" }, reason = "") => {
     const { status, data } = await world.play(n, { ...order, mapa: true });
@@ -988,7 +994,14 @@ for (const kind of [2, 4]) {
       t,
       [ride(1, "venta", { fx: a[0] + 4, fy: a[1] + 1 })],
       73,
-      [fort(0), ["UPDATE post SET kind=? WHERE id=9", [kind]]]
+      [
+        fort(0),
+        ["UPDATE post SET kind=?,chest='[0,700,0,0,0]' WHERE id=9", [kind]],
+        [
+          "UPDATE town SET levels=json_set(levels,'$[0]',?) WHERE id=1",
+          [rule(55, 2, 2)],
+        ],
+      ]
     );
     const start = await ask(0, { op: "vigilar", post: 9, detener: true });
     assert.ok(start.cruce.places.includes(-9));
@@ -997,7 +1010,10 @@ for (const kind of [2, 4]) {
     await ask(0, { ...attack, post: 9 }, "esa guardia");
     const order = { ...attack, post: 9, troops: [1, 0, 0] };
     await ask(0, { ...order, hero: true }, "esa guardia");
+    await ask(0, { ...order, troops: [2, 0, 0] }, "un soldado");
     const out = await ask(0, order);
+    assert.deepEqual(out.limits.puesto, [1, 1]);
+    assert.equal(out.posts[0].chest[1], 700);
     assert.equal(out.posts[0].troops[0], 1);
     assert.deepEqual(out.towns[0].troops, start.towns[0].troops);
     const sent = (await saved()).march.find((m) => m.kind === "cruce");
@@ -1005,6 +1021,8 @@ for (const kind of [2, 4]) {
     await wait(2300);
     const back = await ask(0);
     assert.equal(back.posts[0].troops[0], 2);
+    assert.equal(back.posts[0].chest[1], 700);
+    assert.ok(back.posts[0].chest[0] > 0);
     assert.deepEqual(back.towns[0].troops, start.towns[0].troops);
     assert.ok(!back.marches.length);
   });
@@ -1080,4 +1098,267 @@ test("La escolta viaja a la ciudad, tanto para vender como para socorrer", async
     escolta,
   });
   assert.equal(aid.marches.filter((m) => m.escolta).length, 2);
+});
+
+test("Al volver a un puesto vacío, perdido, lleno o en pelea, siguen al pueblo con la carga", async (t) => {
+  const cases = ["vacío", "ajeno", "lleno", "pelea", "desarmado"];
+  const rows = [],
+    queries = [];
+  for (const [k, why] of cases.entries()) {
+    const id = 9 + k,
+      x = a[0] + 4,
+      y = a[1] + 1 + k;
+    const [sql, args] = fort(0);
+    args[2] = y;
+    queries.push([sql.replace("VALUES (9,?", `VALUES (${id},?`), args]);
+    const troops = why === "lleno" ? rule(55, 2, 1) : Number(why !== "vacío");
+    queries.push([
+      "UPDATE post SET troops=?,owner=?,kind=? WHERE id=?",
+      [
+        JSON.stringify([troops, 0, 0]),
+        why === "ajeno" ? "persona-1" : "persona-0",
+        why === "ajeno" ? 4 : 2,
+        id,
+      ],
+    ]);
+    if (why === "desarmado") {
+      queries.push(["DELETE FROM post WHERE id=?", [id]]);
+    }
+    if (why === "pelea") {
+      queries.push([
+        "INSERT INTO battle (id,owner,origin,town,x,y,troops,hero,foeowner,foe,foehero,play,foeplay,until,since,post,trip) VALUES ('x','persona-1',2,0,?,?,'[5,0,0,0]',0,'persona-0','[10,0,0]',0,1,1,?,?,?,'{}')",
+        [x, y, Date.now() + hour, Date.now(), id],
+      ]);
+    }
+    rows.push(
+      ride(id, "vuelta", {
+        owner: "persona-0",
+        origin: 1,
+        troops: arm(1),
+        x,
+        y,
+        loot: [0, 33, 0, 0, 0],
+      })
+    );
+    queries.push(tripOf(id, { fromPost: id, horses: 1, rifles: 1 }));
+  }
+  queries.push(["UPDATE march SET arrive=?", [Date.now() - 1]]);
+  const { ask, saved } = await open(t, rows, 73, queries);
+  const state = await ask(0);
+  assert.equal(state.marches.length, cases.length);
+  assert.ok(
+    state.marches.every(
+      (m) =>
+        m.kind === "vuelta" &&
+        m.x === a[0] &&
+        m.y === a[1] &&
+        m.troops[0] === 1 &&
+        m.loot[1] === 33
+    )
+  );
+  assert.equal(state.posts.find((p) => p.id === 9).troops[0], 0);
+  assert.equal((await ask(1)).posts[0].troops[0], 1);
+  assert.ok(
+    (await saved()).march.every(
+      (m) => JSON.parse(m.trip).horses === 1 && JSON.parse(m.trip).rifles === 1
+    )
+  );
+});
+test("Sin fecha los víveres automáticos que vuelven de un puesto perdido dejan parte", async (t) => {
+  const { ask, edit } = await open(t, [], null, [
+    fort(0),
+    ["UPDATE post SET due=?,food=1,refill=100 WHERE id=9", [Date.now() - 1]],
+  ]);
+  const start = await ask(0);
+  assert.ok(!start.cruce);
+  assert.equal(start.marches[0].kind, "abasto");
+  await edit([
+    ["DELETE FROM post", []],
+    ["UPDATE march SET depart=?,arrive=?", [Date.now() - hour, Date.now() - 1]],
+  ]);
+  assert.equal((await ask(0)).marches[0].kind, "comercio");
+  await edit([
+    ["UPDATE march SET depart=?,arrive=?", [Date.now() - hour, Date.now() - 1]],
+  ]);
+  const end = await ask(0);
+  assert.ok(
+    end.reports.some((r) => r.kind === "comercio" && r.loot[0] === 100)
+  );
+});
+test("La escolta automática no toca la reserva, queda fuera del registro y avisa una sola vez", async (t) => {
+  const { ask, edit } = await open(t, [], 73, [
+    ["UPDATE town SET res='[1000,0,1000,0,0]' WHERE id=3", []],
+    [
+      "UPDATE town SET res='[80,1000,1000,1000,1000]',troops='[300,0,0,0,0]' WHERE id=2",
+      [],
+    ],
+  ]);
+  const start = await ask(1, {
+    op: "programar",
+    town: 2,
+    to: 3,
+    every: 4,
+    goods: [0, 100, 0, 0, 0],
+    escolta: [1, 0, 0],
+    registro: true,
+  });
+  const cart = start.marches[0];
+  assert.ok(cart && !cart.escolta);
+  assert.equal(
+    start.registro.find((m) => m.group === "march" && m.id === cart.id).troops,
+    undefined
+  );
+  assert.ok(
+    start.reports.some((r) =>
+      r.text?.includes("sin escolta por falta de alimento")
+    )
+  );
+  await edit([
+    ["DELETE FROM march", []],
+    ["UPDATE convoy SET at=?", [Date.now() - 1]],
+  ]);
+  const again = await ask(1);
+  assert.ok(!again.marches[0].escolta);
+  assert.equal(
+    again.reports.filter((r) => r.text?.includes("sin escolta")).length,
+    1
+  );
+});
+test("El acopio muestra la escolta fija y la borra al cerrar la casa", async (t) => {
+  const { ask, saved } = await open(t, [], 73, [
+    [
+      "INSERT INTO casa (owner,city,tier,done,told,stock,at,town,every,next,pass,why,seen,took,paid,shut,ruler) VALUES ('persona-0',3,1,?,1,0,?,1,0,0,'pagar','',0,0,0,0,'')",
+      [Date.now() - hour, Date.now()],
+    ],
+  ]);
+  const escolta = [1, 0, 0];
+  const out = await ask(0, {
+    op: "acopiar",
+    city: 3,
+    town: 1,
+    every: 12,
+    escolta,
+  });
+  assert.deepEqual(out.comercio.casas[0].escolta, escolta);
+  await ask(0, { op: "cerrarcasa", city: 3 });
+  assert.deepEqual((await saved()).guardia_fija, []);
+});
+test("Al hacer volver la escolta llegan también los animales ganados y los géneros", async (t) => {
+  const { ask, edit } = await open(
+    t,
+    [
+      ride(1, "comercio", {
+        troops: arm(2),
+        fx: b[0],
+        fy: b[1],
+        depart: Date.now() - hour,
+        loot: empty,
+      }),
+    ],
+    73,
+    [
+      tripOf(1, {
+        guard: true,
+        food: 100,
+        seized: { horses: 3, mules: 2 },
+        horses: 1,
+        wares: [3, 0, 0, 0, 0, 0, 0],
+      }),
+    ]
+  );
+  const start = (await ask(1)).towns[0];
+  const back = await ask(1, { op: "volver", march: 1 });
+  assert.equal(back.marches[0].kind, "vuelta");
+  await edit([["UPDATE march SET arrive=?", [Date.now() - 1]]]);
+  const end = (await ask(1)).towns[0];
+  assert.equal(end.herd.horses, start.herd.horses + 4);
+  assert.equal(end.herd.mules, start.herd.mules + 2);
+  assert.equal(end.troops[0], start.troops[0] + 2);
+  assert.ok(end.wares.stock[0] > start.wares.stock[0] + 2);
+});
+
+test("Las escoltas van y vuelven con las compras de animales y géneros sin descontarse otra vez", async (t) => {
+  const { ask, edit } = await open(t);
+  const start = (await ask(0)).towns[0];
+  const buy = { op: "comerciar", town: 1, count: 1, escolta: [1, 0, 0] };
+  await ask(0, { ...buy, city: 4, animal: 5 });
+  const out = await ask(0, { ...buy, city: 1, ware: 6, paga: 2 });
+  assert.equal(out.marches.filter((m) => m.escolta).length, 2);
+  const arrive = () =>
+    edit([
+      [
+        "UPDATE march SET depart=?,arrive=?",
+        [Date.now() - hour, Date.now() - 1],
+      ],
+    ]);
+  await arrive();
+  const back = await ask(0);
+  assert.equal(
+    back.marches.filter((m) => m.escolta && m.kind === "comercio").length,
+    2
+  );
+  assert.equal(back.towns[0].troops[0], start.troops[0] - 2);
+  assert.ok(back.marches.some((m) => m.animales?.[0] === 1));
+  assert.ok(back.marches.some((m) => m.generos?.[6] === 1));
+  await arrive();
+  await ask(0);
+  await wait(1200);
+  const end = await ask(0);
+  assert.ok(!end.marches.length);
+  assert.equal(end.towns[0].troops[0], start.troops[0]);
+  assert.equal(end.towns[0].herd.horses, start.herd.horses + 1);
+  assert.equal(end.towns[0].wares.stock[6], start.wares.stock[6] + 1);
+});
+
+test("El botín entero espera en el cofre hasta que sale la carreta", async (t) => {
+  const { ask, edit, saved } = await open(
+    t,
+    [
+      ride(1, "vuelta", {
+        owner: "persona-0",
+        origin: 1,
+        troops: arm(1),
+        x: a[0] + 4,
+        y: a[1] + 1,
+        loot: [3, 17, 0, 0, 0],
+      }),
+    ],
+    73,
+    [
+      fort(0),
+      tripOf(1, {
+        fromPost: 9,
+        horses: 3,
+        mules: 1,
+        rifles: 2,
+        spoils: [0, 0, 0, 0, 0, 0, 5],
+      }),
+      ["UPDATE march SET arrive=?", [Date.now() - 1]],
+    ]
+  );
+  const state = await ask(0);
+  const p = state.posts[0];
+  assert.deepEqual(p.chest, [3, 17, 0, 0, 0, 3, 1, 0, 0, 0, 0, 0, 0, 5]);
+  assert.equal(p.fusiles, 2);
+  assert.equal(state.cruce.rifles, 0);
+  const sent = await ask(0, { op: "recaudar", post: 9, town: 1 });
+  assert.deepEqual(sent.posts[0].chest, empty);
+  assert.equal(sent.marches.length, 1);
+  assert.equal(stored(await saved(), sent.marches[0].id).rifles, 2);
+  await edit([["UPDATE march SET arrive=?", [Date.now() - 1]]]);
+  const end = await ask(0);
+  assert.equal(end.cruce.rifles, 2);
+  assert.equal(end.towns[0].herd.horses, state.towns[0].herd.horses + 3);
+  assert.equal(end.towns[0].wares.stock[6], state.towns[0].wares.stock[6] + 5);
+});
+
+test("Se puede apagar la vigilancia mientras está peleando la guardia", async (t) => {
+  const { ask } = await open(t, [], 73, [
+    fort(0),
+    ["UPDATE post SET troops='[0,0,0]' WHERE id=9", []],
+    ["INSERT INTO vigilar VALUES('persona-0',-9,1)", []],
+  ]);
+  const state = await ask(0, { op: "vigilar", post: 9, detener: false });
+  assert.ok(!state.cruce.places.includes(-9));
+  await ask(0, { op: "vigilar", post: 9, detener: true }, "con guardia");
 });

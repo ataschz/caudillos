@@ -13,7 +13,7 @@ Podés atacar una columna si la ves y la alcanzás antes de que llegue. Si tiene
 
 ### Cómo cortar el camino
 
-1. Tocá la columna en el mapa y elegí tropa de tu pueblo, un puesto de avanzada o la guardia de un paso. Los de guardia vuelven al puesto si pueden.
+1. Tocá la columna en el mapa y elegí tropa de tu pueblo, un puesto de avanzada o la guardia de un paso. Dejá a alguien de guardia con comida. Los que salieron vuelven al puesto si pueden y dejan el botín en el cofre. Tocá **Llevarlo a…** para traerlo en carreta. Si el puesto quedó vacío, en pelea, lleno o en manos ajenas, vuelven al pueblo.
 2. Tocá **Pelear** para dar batalla. Se resuelve en el acto y nadie la dirige. Si ganás, el otro se vuelve y te quedás con el botín.
 3. Si vas a caballo, podés elegir **Hostigar**. Les sacás víveres y animales y los demorás. Si te persiguen a caballo, hay pelea. Si no llevan caballería, la infantería igual puede causar bajas. Te llevás lo que puedan cargar los que vuelven.
 
@@ -24,7 +24,7 @@ Cuanto menor sea tu fuerza frente a la de la columna, menos la demorás. Si atac
 1. Para tu tropa, elegí si pelea o vuelve. Si no decís nada, pelea. Si gana, sigue viaje. Si pierde, vuelve sin pasar hambre.
 2. Para una carreta, tocá **Sumar escolta** antes de mandarla. La escolta lleva comida para ir y volver. Si al aceptar un trato te falta la escolta o su comida, la oferta se cae y recuperás la carga.
 
-También vale para ciudades, socorros y [carretas que alcanzan a tu tropa](provisiones). En envíos programados y víveres automáticos queda fija. Si falta tropa o comida al salir, la carreta va sola y te avisan.
+También vale para ciudades, socorros y [carretas que alcanzan a tu tropa](provisiones). En envíos programados, acopios y víveres automáticos queda fija y respeta la reserva de comida del pueblo. Si falta tropa o comida al salir, la carreta va sola. Te avisan la primera vez.
 
 Las tropas tuyas o aliadas que van juntas al mismo lugar se defienden entre sí y cuidan las carretas. Si ganan y terminan fuera de tus pueblos, el botín vuelve al pueblo de donde salieron.
 
