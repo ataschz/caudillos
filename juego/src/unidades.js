@@ -204,7 +204,7 @@ const CARDS = [
     bane: "Pierde con los fusileros.",
   },
   {
-    prey: "Les gana a los montoneros y a toda la caballería ligera. Viaja casi como un jinete y se baja para pelear, como los dragones: cuenta como infantería para cerrar un cerco y asaltar.",
+    prey: "Les gana a los montoneros, a los gauchos y a la milicia a caballo. Viaja casi como un jinete y se baja para pelear, como los dragones: cuenta como infantería para cerrar un cerco y asaltar.",
     bane: "No cierra filas: pierde con los jinetes y los lanceros de línea, y no le saca ventaja a quien lo espera en fila cerrada.",
   },
   {
