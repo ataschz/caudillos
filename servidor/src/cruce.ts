@@ -671,7 +671,7 @@ export class Crossings {
       if (!battle && m !== target) {
         continue;
       }
-      if (m !== target) {
+      if (friend.id !== owner.id) {
         this.w.report(
           friend.id,
           now,
@@ -789,8 +789,12 @@ export class Crossings {
       );
       const saved = rescued(losses, beds);
       if (!won) {
-        const rifles = Math.floor((losses[1] - saved[1]) * rule(590));
-        winner.trip.rifles = (winner.trip.rifles ?? 0) + rifles;
+        const share = rule(590);
+        const rifles = Math.floor((losses[1] - saved[1]) * share);
+        const carried = m.trip.rifles ?? 0;
+        const recovered = Math.floor(carried * share);
+        m.trip.rifles = carried - recovered || undefined;
+        winner.trip.rifles = (winner.trip.rifles ?? 0) + rifles + recovered;
         winner.trip.horses =
           (winner.trip.horses ?? 0) + rule(278, losses[2] - saved[2]);
       }

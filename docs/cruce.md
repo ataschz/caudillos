@@ -13,7 +13,7 @@ Si al encontrarse ya no están ahí, hay pacto, protección o terminó la guerra
 
 La demora baja en proporción a la fuerza del atacante. Si tiene la mitad de la fuerza de la columna, la demora se reduce a la mitad. Con fuerzas parejas o si el atacante es más fuerte, llega al máximo. Se cuentan los combatientes y los cañones según su valor en tropa (317). Entre todos los cruces nunca suman más de 60 minutos por viaje (591).
 
-Podés recuperar los géneros que se llevaron si le salís al cruce al que vuelve con el botín. Si la columna vencedora termina en un puesto o en un pueblo ajeno, el botín va al pueblo de donde salió. Abrirte paso por un puesto conserva la orden y los fusiles recuperados.
+Si le salís al cruce al que vuelve con el botín y ganás, recuperás los géneros que puedas cargar y el 50 % de los fusiles que trae (590). Las fracciones se redondean para abajo. Si la columna vencedora termina en un puesto o en un pueblo ajeno, el botín va al pueblo de donde salió. Abrirte paso por un puesto conserva la orden y los fusiles recuperados.
 
 ## Carretas
 
@@ -25,7 +25,7 @@ Sin escolta o si pierde, los carreteros entregan hasta lo que carga la tropa (11
 
 La guardia de un pueblo o puesto propio prueba cuando el chasqui pasa a 2 leguas o menos (580). Tiene un 50 % de posibilidades (581). Hay hasta 2 intentos en todo el viaje (582), uno por lugar. Los pactos y la bienvenida del viajero lo protegen. De lejos no se sabe de quién es. Entre cambios de guardia esperá 2 segundos reales (594).
 
-Quien lo detiene ve el remitente, el destino y el mensaje. Hasta la hora de entrega puede dejarlo seguir o retenerlo. Si no responde, sigue. Solo retenerlo quita la bienvenida. No hay pérdida de fama. El dueño pierde el chasqui para siempre. Hasta la hora en que debía volver, lo ve en camino y puede llamarlo como siempre. Recién entonces recibe el parte y se descuenta el jinete. Una denuncia perdida deja el pacto en pie. Un pedido de ayuda perdido no llega.
+Quien lo detiene ve el remitente, el destino y el mensaje. Hasta la hora de entrega puede dejarlo seguir o retenerlo. Si no responde, sigue. Solo retenerlo quita la bienvenida. No hay pérdida de fama. El dueño pierde el chasqui para siempre. El dueño puede sospechar cuando pasa la hora de entrega y no hay respuesta, y lo confirma cuando el chasqui no vuelve. Ahí recibe el parte y se descuenta el jinete. Una denuncia perdida deja el pacto en pie. Un pedido de ayuda perdido no llega.
 
 ## Al cambiar el mundo
 

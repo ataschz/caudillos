@@ -13708,6 +13708,7 @@ export class Mundo {
     stays.herd.mares += move.herd.mares;
     bringHerd(stays, move.herd);
     this.gather(stays, move.folk);
+    this.crossing.guards.remove(id);
     this.sql.exec("DELETE FROM town WHERE id=?", id);
     this.holdings.clear();
     this.sql.exec("DELETE FROM lleno WHERE town=?", id);

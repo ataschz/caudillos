@@ -410,6 +410,9 @@ test("En un cruce mutuo cada aliado descuenta sus bajas y queda su hospital", as
   assert.ok(
     friend.reports.some((r) => r.text?.includes("Bajas en el cruce: 60"))
   );
+  assert.ok(
+    friend.reports.some((r) => r.text?.includes("Peleaste junto a Persona1."))
+  );
   assert.ok(!friend.marches.some((m) => m.troops[0] > 0));
   const snapshot = await saved();
   assert.ok(snapshot.herido.some((w) => w.town === 4));
@@ -449,7 +452,7 @@ test("La tropa propia también defiende a la carreta y al lancero vecino", async
   );
   const state = await ask(1);
   assert.ok(state.reports.some((r) => r.text?.includes("Ganó la columna")));
-  assert.ok(state.reports.some((r) => r.text?.includes("Peleaste junto")));
+  assert.ok(!state.reports.some((r) => r.text?.includes("Peleaste junto")));
   assert.equal(state.marches.find((m) => m.id === 1).loot[0], 1000);
   assert.ok(
     state.marches.find((m) => m.id === 3).arrive >
@@ -513,15 +516,17 @@ test("El botín se descarga en casa una sola vez, incluidos los fusiles recupera
   }
 });
 
-test("Los géneros de la carreta y del botín se pueden recuperar juntos", async (t) => {
+test("Se recuperan los géneros de la carreta y del botín y parte de los fusiles que trae el ladrón", async (t) => {
   const { ask, saved } = await open(
     t,
     [ride(1, "vuelta", { troops: arm(1), loot: empty }), dispatch(arm(100))],
     73,
-    [tripOf(1, { wares: [7, 0, 3], spoils: [5, 9, 0] }), duel()]
+    [tripOf(1, { wares: [7, 0, 3], spoils: [5, 9, 0], rifles: 11 }), duel()]
   );
   const home = (await ask(0)).marches.find((m) => m.kind === "vuelta");
-  assert.deepEqual(stored(await saved(), home.id).spoils, [12, 9, 3]);
+  const prize = stored(await saved(), home.id);
+  assert.deepEqual(prize.spoils, [12, 9, 3]);
+  assert.equal(prize.rifles, Math.floor(11 * rule(590)));
 });
 
 test("Al cambiar una guardia solo quedan cerca las que bordean el recorrido", () => {
@@ -907,4 +912,22 @@ test("La vuelta de una columna vencida pierde la marca de tropa sin pedido", () 
   world.meet({ id: attack.owner }, attack, m.depart + 1);
   assert.equal(back.trip.offered, undefined);
   assert.equal(back.trip.food, 0);
+});
+
+test("Cuando abandonás un pueblo se levanta la guardia de ese lugar", async (t) => {
+  const { ask, edit, saved } = await open(t);
+  const state = await ask(1, { op: "vigilar", town: 3, detener: true });
+  assert.deepEqual(state.cruce.places, [3]);
+  const at = Date.now() - 1;
+  await edit([
+    ["INSERT INTO corte(at,until) VALUES(0,?)", [at]],
+    ["INSERT INTO eleccion(owner,town,at) VALUES('persona-1',2,?)", [at]],
+  ]);
+  const after = await ask(1);
+  assert.deepEqual(
+    after.towns.map((m) => m.id),
+    [2]
+  );
+  assert.deepEqual(after.cruce.places, []);
+  assert.deepEqual((await saved()).vigilar, []);
 });

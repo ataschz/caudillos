@@ -25,6 +25,8 @@ test("Solo aparece para lo que se ve y al abrir el cruce", () => {
   assert.match(subject.challenge("3"), /Pelear.*Hostigar/s);
   assert.match(subject.challenge("3"), /bandidaje/);
   assert.match(subject.guard(-3), /checked/);
+  assert.match(subject.guard(-3), /data-cartilla="cruce"/);
+  assert.match(subject.challenge("3"), /data-cartilla="cruce"/);
   assert.doesNotMatch(subject.letters(), /<script>|<b>/);
   assert.match(subject.letters(), /Dejarlo seguir.*Retenerlo/s);
   assert.deepEqual(subject.action({ retener: "7" }), {

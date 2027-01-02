@@ -10,7 +10,7 @@ buscar: cambiar, comercio, vender, comprar, tasa, carretas, intercambio
 
 En el mercado cambiás lo que te sobra por lo que te falta, al instante. Siempre perdés algo: cuanto más alto el mercado, menos.
 
-También de ahí salen las carretas: para [mandar](envios), para los [tratos](tratos) y para [comerciar con las ciudades](comercio-ciudades).
+También de ahí salen las carretas: para [mandar](envios), para los [tratos](tratos) y para [comerciar con las ciudades](comercio-ciudades). Si alguien les [sale al cruce](cruce), pueden perder la carga.
 
 ## Cómo hago
 

@@ -1,3 +1,4 @@
+import { bookLink } from "./ayuda.js";
 import { safe } from "./game.js";
 
 export function crossroads(on) {
@@ -28,7 +29,7 @@ export function crossroads(on) {
     if (!enabled() || !row?.[10]) return "";
     const t = on.town();
     const cart = row[10] === "carreta";
-    return `<form class="army" data-form="cruce" data-march="${row[0]}"><h3>Salir al cruce desde ${safe(t.name)}</h3>
+    return `<form class="army" data-form="cruce" data-march="${row[0]}"><h3>Salir al cruce desde ${safe(t.name)}${bookLink("cruce")}</h3>
       <p>Podés salir hasta ${on.rule(592)} veces contra el mismo viaje. Si no llegan a tiempo, se quedan en casa. Al salir perdés la protección de bienvenida.</p>
       ${cart ? `<p class="why">Es bandidaje. Perdés ${on.rule(588)} de respeto y ${on.rule(589)} de reputación con la ciudad. Si hay escolta, pelea.</p>` : ""}
       ${on.troops(t)}
@@ -42,7 +43,7 @@ export function crossroads(on) {
     if (!data) return "";
     const active = data.places.includes(key);
     return `<div class="guardia-cruce"><label><input type="checkbox" data-guardia="${key}" ${active ? "checked" : ""}><span>Detener chasquis</span></label>
-    <p>Hasta ${on.rule(580)} leguas. Si agarran uno, leés el mensaje en tu pueblo.</p></div>`;
+    <p>Hasta ${on.rule(580)} leguas. Si agarran uno, leés el mensaje en tu pueblo. ${bookLink("cruce", "Más en la cartilla")}</p></div>`;
   }
   function letters() {
     return (

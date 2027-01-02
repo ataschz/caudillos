@@ -17,7 +17,7 @@ Podés atacar una columna si la ves y la alcanzás antes de que llegue. Si tiene
 2. Tocá **Pelear** para dar batalla. Si ganás, el otro se vuelve y te quedás con el botín.
 3. Si vas a caballo, podés elegir **Hostigar**. Les sacás víveres y animales y los demorás. Si te persiguen a caballo, hay pelea. Si no llevan caballería, la infantería igual puede causar bajas. Te llevás lo que puedan cargar los que vuelven.
 
-Cuanto menor sea tu fuerza frente a la de la columna, menos la demorás. Si atacás varias veces seguidas, cada hostigamiento rinde menos.
+Cuanto menor sea tu fuerza frente a la de la columna, menos la demorás. Si atacás varias veces seguidas, cada hostigamiento rinde menos. Si le ganás al que vuelve con el botín, podés recuperar géneros y parte de los fusiles que lleva.
 
 ### Cómo cuidar un viaje
 
@@ -32,7 +32,9 @@ Sin escolta, los carreteros entregan lo que el atacante puede cargar y siguen co
 
 1. Marcá **Detener chasquis** en la posta o en un puesto con guardia.
 2. Si agarran uno, leé el recado en tu pueblo. Si lo dejás seguir o se te pasa el tiempo, llega sin que nadie se entere.
-3. Si lo retenés, perdés tu protección. El mensaje se pierde y el dueño pierde el chasqui para siempre. Se entera cuando debía volver. Si denunciaba un pacto, el pacto sigue.
+3. Si lo retenés, perdés tu protección. El mensaje se pierde y el dueño pierde el chasqui para siempre. Si denunciaba un pacto, el pacto sigue.
+
+El dueño puede sospechar cuando pasa la hora de entrega y no hay respuesta, y lo confirma cuando el chasqui no vuelve.
 
 ## Números
 
@@ -49,7 +51,7 @@ Sin escolta, los carreteros entregan lo que el atacante puede cargar y siguen co
 | Demora máxima por pelear                              | {regla(587) \| minutos}        |
 | Respeto que perdés por asaltar carretas               | {regla(588)}                   |
 | Reputación que perdés con la ciudad                   | {regla(589)}                   |
-| Fusiles que recuperás de los muertos del otro bando   | {regla(590) \| %}              |
+| Fusiles que recuperás de los caídos y del botín rival | {regla(590) \| %}              |
 | Demora total máxima por viaje                         | {regla(591) \| minutos}        |
 | Veces que podés salir contra el mismo viaje           | {regla(592)}                   |
 | Bajas a caballo en promedio si responde la infantería | {regla(593) \| %}              |

@@ -18,7 +18,10 @@ La podés dejar solo para tu facción, que se entera desde más lejos.
 
 1. Necesitás el {pide mercado codigo(servidor/mundo, DEALER)}. {ir mercado}
 2. En **Tratos**, elegí qué das y qué pedís.
-3. Si nadie la acepta, vuelve sola. También la podés retirar.
+3. Al ofrecer o aceptar, podés tocar **Sumar escolta**. Si les [salen al cruce](cruce), cada uno arriesga lo que mandó.
+4. Si nadie acepta la oferta, vuelve sola. También la podés retirar.
+
+Si ofrecés una escolta, guardá los soldados y su comida en el pueblo. Si faltan cuando aceptan, la oferta se cae y recuperás la carga.
 
 ### Cómo vender caballos o mulas
 
