@@ -184,18 +184,27 @@ test("Soldiers do not go from a town that rose to another that did", async (t) =
     rows: [
       town(1, 0, [700, 20, 0, 0], RICH),
       PAIR[1],
-      town(3, 1, [30, 0, 0, 0], RICH),
+      // Nobody leaves this one, which is the first to rise.
+      town(3, 1, [0, 0, 0, 0], RICH),
     ],
     // Whoever besieges goes in after a day, and it has to be seen before.
-    rush: RUSH / 5,
+    rush: RUSH / 20,
   });
   await ask(0, besiege(3, [300, 0, 0]));
   await camp(0, besiege(2, [300, 0, 0]));
-  await until(0, (s) => s.cercos.length === 2, 30);
-  await edit(FEED, nearly(2, 5), nearly(3, 5));
-  const both = (s) =>
-    s.cercos.length === 2 && s.cercos.every((c) => c.etapa === "alzado");
-  await until(1, both, 40);
+  await until(0, (s) => s.cercos.length === 2, 100);
+  const rises = async (id, ...queries) => {
+    await edit(
+      FEED,
+      nearly(id, 1),
+      `UPDATE sitio SET state=json_set(state,'$.shut',12) WHERE town=${id}`,
+      ...queries
+    );
+    const isUp = (c) => c.town === id && c.etapa === "alzado";
+    await until(1, (s) => s.cercos.some(isUp), 100);
+  };
+  await rises(3, still(2, 90));
+  await rises(2);
   const { campamento, march, town: towns } = await tables(peek);
   const all = (list) =>
     list

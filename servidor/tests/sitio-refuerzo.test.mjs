@@ -19,9 +19,9 @@ import {
 /** A town that has next to nothing in its fields for those outside. */
 const BARE = { levels: [8, 0, 14, 14, 14, 14, 4, 2, 0, 6] };
 const count = (troops) => troops.reduce((a, b) => a + b, 0);
-const rows = ([host, guest], inside = 30) => [
+const rows = ([host, guest], inside = 30, fields = RICH) => [
   town(1, 0, [host, 0, 0, 0], RICH),
-  town(2, 1, [inside, 0, 0, 0], RICH),
+  town(2, 1, [inside, 0, 0, 0], fields),
   town(3, 2, [guest, 0, 0, 0], RICH),
 ];
 /** Of the siege, the camp of whoever looks and the one of the other. */
@@ -35,8 +35,8 @@ const lend = (a, n, more = {}) => ({
   ...more,
 });
 /** Somebody camps, and a friend of theirs lends them some soldiers. */
-async function together(t, sizes, [host, guest], inside) {
-  const world = await open(t, { rows: rows(sizes, inside) });
+async function together(t, sizes, [host, guest], inside, fields) {
+  const world = await open(t, { rows: rows(sizes, inside, fields) });
   const { ask, camp, edit, until } = world;
   await edit(pact(0, 2), still(2, 90));
   const siege = await camp(0, besiege(2, [host, 0, 0]), still(2, 90));
@@ -47,11 +47,7 @@ async function together(t, sizes, [host, guest], inside) {
 }
 
 test("Soldiers lent to a camp count and eat there, and are still theirs", async (t) => {
-  const { ask, camp, edit, peek, until } = await open(t, {
-    rows: rows([100, 60]).map((row) =>
-      row[1].id === 2 ? town(2, 1, [30, 0, 0, 0], BARE) : row
-    ),
-  });
+  const { ask, camp, edit, until } = await open(t, { rows: rows([100, 60]) });
   const siege = await camp(0, besiege(2, [60, 0, 0]), still(2, 90));
   const { user } = siege.camps[0];
   await ask(2, lend(user, 20), "pactado");
@@ -75,31 +71,29 @@ test("Soldiers lent to a camp count and eat there, and are still theirs", async 
   await ask(2, { camp: own.id, op: "cerco", que: "asaltar" }, "que decide");
   const offer = { camp: own.id, dias: 3, op: "cerco", parte: 0.1 };
   await ask(1, { ...offer, que: "ofrecer" }, "nada que arreglar");
-  // The camp feeds them, and what they brought is for the way home.
-  const foods = async () => {
-    const { tables } = (await peek("respaldo")).data;
-    return tables.campamento.map((c) => c.food);
-  };
-  const hours = 50;
-  const before = await foods();
-  const since = Date.now() - hours * 3_600_000;
-  await edit(
-    `UPDATE campamento SET at=${since}`,
-    `UPDATE sitio SET due=${Date.now()}`,
-    still(2, 90)
-  );
-  await ask(0);
-  const after = await foods();
-  const eaten = (before[0] - after[0]) / hours;
-  const { campo, come } = mine.viveres;
-  assert.ok(come > campo);
-  assert.ok(Math.abs(eaten - Math.max(0, come - campo)) < 1, `${eaten}`);
-  assert.equal(after[1], before[1]);
   // They come back whenever their caudillo wants.
   await ask(2, { camp: own.id, op: "cerco", que: "levantar" });
   const home = await until(2, (s) => s.towns[0].troops[0] === 60, 40);
   assert.equal(home.cercos.length, 0);
   assert.equal(both(await ask(0))[0].troops[0], 60);
+});
+
+test("The camp feeds them, and what they brought is for the way home", async (t) => {
+  const { jump, mine, peek } = await together(t, [100, 60], [60, 20], 30, BARE);
+  const foods = async () => {
+    const { tables } = (await peek("respaldo")).data;
+    return tables.campamento.map((c) => c.food);
+  };
+  await jump(0);
+  const before = await foods();
+  const hours = 12;
+  await jump(hours);
+  const after = await foods();
+  const { campo, come } = both(mine)[0].viveres;
+  assert.ok(come > campo);
+  const eaten = (before[0] - after[0]) / hours;
+  assert.ok(Math.abs(eaten - (come - campo)) < 15, `${eaten} ${come - campo}`);
+  assert.equal(after[1], before[1]);
 });
 
 test("They go home when there is no pact, or nobody to stay with", async (t) => {

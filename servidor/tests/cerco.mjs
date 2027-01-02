@@ -156,6 +156,7 @@ export async function open(
       `${column}=json_set(${column},'$.${path}',json_extract(${column},'$.${path}')-${ms})`;
     await edit(
       `UPDATE town SET at=at-${ms}, ${back("mood", "siege.began")} WHERE id IN (SELECT town FROM sitio)`,
+      `UPDATE campamento SET at=at-${ms}`,
       `UPDATE sitio SET due=due-${ms}, since=since-${ms}, until=max(0,until-${ms}), ${back("state", "seen")}`,
       ...queries
     );
