@@ -133,19 +133,25 @@ test("Somebody who leaves the game in the middle of a siege leaves nothing", asy
 });
 
 test("No town rises before its circle has been closed for long enough", async (t) => {
-  const { ask, camp, until } = await open(t, { rows: TWO });
+  const { ask, camp, edit, jump, until } = await open(t, {
+    rows: TWO,
+    since: LONG_AGO,
+  });
   const few = await camp(0, besiege(2, [60, 0, 0]), nearly(2, 0));
   assert.equal(few.cerrado, false);
-  await sleep(4 * HOUR);
+  await jump(4);
   const held = (await ask(1)).cercos[0];
   assert.equal(held.etapa, "cerco", "an open circle does not take it");
   await ask(0, besiege(2, [200, 0, 0]));
+  await edit(landed());
   await until(0, (s) => s.cercos[0].cerrado, 20);
-  const closed = Date.now();
-  const { cae } = (await ask(1)).cercos[0];
-  assert.ok(cae - closed > 9 * HOUR, String((cae - closed) / HOUR));
-  await until(0, (s) => s.cercos[0].etapa === "alzado", 30);
-  assert.ok(Date.now() - closed >= 11 * HOUR);
+  const { cercos, now } = await ask(1);
+  const hours = (cercos[0].cae - now) / 3_600_000;
+  assert.ok(hours > 11 && hours < 13, `${hours}`);
+  await jump(11);
+  assert.equal((await ask(1)).cercos[0].etapa, "cerco", "not yet");
+  await jump(2);
+  await until(0, (s) => s.cercos[0].etapa === "alzado");
 });
 
 test("Nobody besieges or takes one of the great cities", async (t) => {
@@ -182,8 +188,9 @@ test("Nobody besieges or takes one of the great cities", async (t) => {
 
 test("Wares stay out of a closed town, and whoever takes it keeps them", async (t) => {
   const wares = (stock) => `wares='${JSON.stringify({ stock })}'`;
-  const { ask, camp, edit, peek, until } = await open(t, {
+  const { ask, camp, edit, jump, peek, until } = await open(t, {
     rows: [...TWO, town(3, 2, [60, 0, 0, 0], RICH)],
+    since: LONG_AGO,
   });
   const plenty = [5000, 5000, 5000, 0, 0, 0, 300];
   const { camps } = await camp(
@@ -200,18 +207,21 @@ test("Wares stay out of a closed town, and whoever takes it keeps them", async (
   await sleep(1.5 * HOUR);
   await ask(1);
   const calm = await grip();
-  await edit(
+  await jump(
+    0,
     `UPDATE town SET ${wares([0, 0, 0, 0, 0, 0, 300])} WHERE id=2`,
     nearly(2, 90)
   );
   const start = (await ask(1)).cercos[0].lealtad;
-  const at = Date.now();
-  await sleep(6 * HOUR);
+  await jump(6);
   const { lealtad } = (await ask(1)).cercos[0];
   const bare = await grip();
   assert.ok(Math.abs(calm / bare - 0.7) < 1e-6, `${calm} ${bare}`);
-  const lost = (start - lealtad) / ((Date.now() - at) / HOUR);
-  assert.ok(lost <= bare * 1.35, `${lost} an hour, and not ${bare}`);
+  const lost = (start - lealtad) / 6;
+  assert.ok(
+    lost > 0 && lost <= bare * 1.35,
+    `${lost} an hour, and not ${bare}`
+  );
   // What is sent there stays with those outside. So do the animals.
   const generos = [100, 0, 0, 0, 0, 0, 0];
   const trip = { mules: 2, wares: generos };
@@ -238,7 +248,16 @@ test("Wares stay out of a closed town, and whoever takes it keeps them", async (
   const offer = { camp: camps[0].id, dias: 7, op: "cerco", parte: 0 };
   await ask(1, { ...offer, pago, que: "ofrecer" }, "Elegí cuánto se paga");
   // Whoever goes in finds what there was.
-  await edit(nearly(2, 1), "UPDATE campamento SET food=1000000");
+  await jump(
+    0,
+    nearly(2, 1),
+    // What they give to whoever lives there.
+    "UPDATE town SET res='[300000,300000,300000,300000,300000]' WHERE id=1"
+  );
+  await ask(1);
+  await jump(2);
+  await until(0, (s) => s.cercos[0].etapa === "alzado");
+  await jump(24);
   const won = await until(0, (s) => s.towns.length === 2, 90);
   assert.ok(won.towns.find((x) => x.id === 2).wares.stock[6] >= 299);
 });

@@ -70,12 +70,13 @@ export const mood = (id, value) =>
 export const nearly = (id, value) =>
   `UPDATE town SET mood=json_set(mood,'$.value',${value},'$.siege.from',${value},'$.siege.began',${Date.now()}) WHERE id=${id}`;
 /** Its loyalty stays as it is, however long the test takes. A town that held out
- * for two days would fall in ten seconds, and a busy machine needs more. */
+ * for two days would fall in ten seconds, and a busy machine needs more. Nor
+ * does it fall at once while the world wakes up: it holds out from far above. */
 export const still = (id, value) =>
-  `UPDATE town SET mood=json_set(mood,'$.value',${value},'$.siege.from',${value},'$.siege.began',${Date.now() + AGES}) WHERE id=${id}`;
+  `UPDATE town SET mood=json_set(mood,'$.value',${value},'$.siege.from',${AGES},'$.siege.began',${Date.now() + AGES}) WHERE id=${id}`;
 const AGES = 9e8;
 const steady = () =>
-  `UPDATE town SET mood=json_set(mood,'$.siege.began',${Date.now() + AGES}) WHERE json_extract(mood,'$.siege') IS NOT NULL`;
+  `UPDATE town SET mood=json_set(mood,'$.siege.from',${AGES},'$.siege.began',${Date.now() + AGES}) WHERE json_extract(mood,'$.siege') IS NOT NULL`;
 export const pact = (a, b) =>
   `INSERT INTO alianza (a,b,since) VALUES ('persona-${a}','persona-${b}',${Date.now()})`;
 
@@ -174,7 +175,10 @@ export async function open(
     const now = Date.now();
     await edit(
       `UPDATE march SET depart=${now}, arrive=${now}+(arrive-depart)/${rush}`,
-      `UPDATE sitio SET due=${now}`,
+      // What they took does not turn into days.
+      `UPDATE town SET at=${now}`,
+      `UPDATE campamento SET at=${now}`,
+      `UPDATE sitio SET due=${now}, state=json_set(state,'$.seen',${now})`,
       ...queries
     );
   };

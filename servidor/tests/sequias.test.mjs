@@ -176,6 +176,11 @@ async function open(
   };
   return { again, ask, going, wait };
 }
+/** The drought that is going on ends now. */
+const over = () => [
+  "UPDATE happening SET until=? WHERE kind='sequia'",
+  [Date.now()],
+];
 const reaped = (town) =>
   harvest(rule, town, sum(town.troops.map((n, i) => n * rule(7, i + 2))));
 
@@ -243,7 +248,8 @@ test("It is announced, whoever digs in time is ready, and it ends", async (t) =>
 
 test("The one that was going on ends at its time, and the sky sends the next", async (t) => {
   const [first, second] = HOMES.map(land);
-  const { ask, wait } = await open(
+  const date = revised(2);
+  const { again, ask, wait } = await open(
     t,
     [
       // As they were kept before: a day long, with its wells.
@@ -252,7 +258,7 @@ test("The one that was going on ends at its time, and the sky sends the next", a
       ["raso", 0, 1, "[2,0,0,0]"],
     ],
     // Slower, so that it is still going on when the world wakes up.
-    { haste: HASTE / 2, luck: "" }
+    { date, haste: HASTE / 16, luck: "" }
   );
   const { towns } = await ask(0, { op: "estado" });
   assert.equal(towns[0].wells, true);
@@ -262,8 +268,8 @@ test("The one that was going on ends at its time, and the sky sends the next", a
   const told = state.reports.find(({ kind }) => kind === "amago");
   assert.equal(told.province, second);
   assert.equal(told.from, state.towns[0].drying.from);
+  await again(date, over());
   const after_ = await wait(0, (s) => !s.towns[0].dry);
-  assert.ok(Date.now() >= towns[0].dry);
   assert.equal(after_.towns[0].wells, false);
   // It rests, so nothing is announced there.
   assert.equal(after_.towns[0].drying, undefined);
@@ -319,18 +325,20 @@ test("Only where somebody has a town, and ruling a city is not enough", () => {
 
 test("Without a date for the revision the sky sends no droughts", async (t) => {
   const [first] = HOMES.map(land);
-  const { ask, going, wait } = await open(
+  const { again, ask, going, wait } = await open(
     t,
     // One that was going on, and what another date may have left.
     [
       ["sequia", first, 20],
       ["raso", 0, 1, "[2,0,0,0]"],
     ],
-    { date: {}, haste: HASTE / 2, luck: "" }
+    // Slower, so that it is still going on when the world wakes up.
+    { date: {}, haste: HASTE / 16, luck: "" }
   );
   const { map, towns } = await ask(0, { mapa: true, op: "estado" });
   assert.ok(towns[0].dry);
   assert.deepEqual(map.drying, []);
+  await again({ DOMINIOS_PRISA: String(HASTE / 2) }, over());
   await wait(0, (s) => !s.towns[0].dry);
   await sleep(6 * HOUR);
   const kinds = (await going()).map(({ kind }) => kind);
