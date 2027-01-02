@@ -1,7 +1,7 @@
 import { intercept } from "./alcance.js";
 
 // Same search as wheels, confined to roads between the endpoints.
-export const SUPPLY_CART = 3;
+export const SUPPLY_CART = 4;
 
 export function column(m) {
   return (

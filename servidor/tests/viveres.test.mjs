@@ -97,6 +97,7 @@ test("Por camino hay acceso desde la celda vecina, pero no se puede cruzar el ca
   assert.ok(
     last.cost > 0 && last.cells.slice(1, -1).every(([x, y]) => rule(58, x, y))
   );
+  assert.ok(path([122, 23], [125, 24]).cost > 0);
   assert.equal(path([122, 23], [125, 24], [], SUPPLY_CART).cost, -1);
   assert.equal(
     catchUp(

@@ -16,7 +16,9 @@ const { cost, route, steps } = travel([x, y], [u, v], {
 ```
 
 - `cost` son celdas de campo abierto. Para el tiempo: `cost * pace * mud` segundos de juego, y después se divide por `this.haste`.
-- `who` es lo que cuesta salir del camino: `WARRIORS` (0) cruza por donde quiere, como los malones; `FEET` (1) es gente de a pie, a caballo y chasquis, el doble; `WHEELS` (2) son carretas y cañones, el triple. El número sale de `treadOf(march)`, en `mundo.ts`.
+- `who` es lo que cuesta salir del camino: `WARRIORS` (0) cruza por donde quiere, como los malones; `FEET` (1) es gente de a pie, a caballo y chasquis, el doble; `WHEELS` (2) son carretas y cañones, el triple. El número sale de `treadOf(march)`, en `mundo.ts`. `ANYWHERE` (3) es todo el mundo hasta la fecha de la revisión: cruza por cualquier lado y tarda lo mismo que siempre. `SUPPLY_CART` (4) es la carreta de víveres que sale a alcanzar una columna. Va por camino y puede salir de él en los extremos hasta una legua.
+- **Dentro de `mundo.ts` usen `this.lookFor(desde, hasta, voyage)`**, que recibe lo mismo que `travel` y elige según la fecha. `travel` a secas ignora la fecha.
+- Para saber si alguien se cruza con quien está en una celda, `this.meets(route, x, y)`: en un paso, solo quien lo cruza. Da la parte del viaje, de 0 a 10.000, o -1.
 - `FEET` y `WHEELS` cruzan los ríos grandes y la cordillera solo por un paso. Los arroyos, por cualquier lado.
 - Siempre devuelve una ruta. Si no hay ninguna (una isla), la hace como los guerreros y pone `isLost`.
 
