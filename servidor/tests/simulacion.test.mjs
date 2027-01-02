@@ -39,6 +39,8 @@ const play = async (name, ...more) => {
 
 const SOMEBODY = /Inventado|sim-\d/;
 const FINE = /✅ \| El servidor no tuvo errores/;
+const EQUAL = /\*\*Es igual\.\*\*/;
+const DIFFERENT = /\*\*No es igual\.\*\*/;
 const NOTHING = /No se conectó a nada/;
 
 before(() =>
@@ -73,6 +75,33 @@ test("the day of the change is rehearsed on a copy", async () => {
   match(text, FINE);
   ok(!text.includes("❌"));
   ok(!SOMEBODY.test(text));
+});
+
+/** The same code on both sides, in a small world. */
+const twice = async (...more) => {
+  const small = ["--previos", "2", "--dias", "0.5", "--llegan", "3"];
+  const same = ["--antes", "HEAD", "--despues", "HEAD"];
+  // It ends with an error when something is different.
+  return await tool("igual", ...small, ...same, ...more).catch(
+    ({ stdout }) => stdout
+  );
+};
+test("the same orders are answered the same by the same code", async () => {
+  const [same, dated] = await Promise.all([twice(), twice("--con-fecha")]);
+  match(same, EQUAL);
+  // And it does see what changes, or it would say so of anything.
+  match(dated, DIFFERENT);
+  ok(!SOMEBODY.test(dated));
+});
+
+test("a new world with the revision goes on for a week", async () => {
+  const some = ["--antes", "HEAD", "--nombre", "semana", "--llegan", "4"];
+  const week = ["--vacio", "--dias", "7", "--revision", "copia"];
+  await tool("temporada", ...some, ...week);
+  const end = JSON.parse(readFileSync(join(home, "resultados/semana-1.json")));
+  deepEqual(end.fallas, {});
+  deepEqual(end.faltan, {});
+  equal(end.dias.length, 7);
 });
 
 test("the copy is not read unless somebody asks for it", async () => {
