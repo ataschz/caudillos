@@ -79,7 +79,8 @@ export function crafts(on) {
       // With what the iron costs there: see generos.js.
       price = on.region?.pay(t, usual, needs).price ?? usual,
       terms = on.region?.terms(t, usual, needs),
-      takes = (rule(261, i, level + 1) * (1 - helped(t, SOONER))) / on.pace();
+      takes =
+        (rule(261, i, level + 1) * (1 - helped(rule, t, SOONER))) / on.pace();
     return `${button}<div class="upgrade"><p>Nivel ${level + 1}: ${what(rule, i, level + 1).replace(/^./, (c) => c.toLowerCase())}.</p>${
       t.levels[FORGE] < need
         ? `<p class="why">Necesitás la herrería en nivel ${need}.</p>`

@@ -8,6 +8,7 @@ import {
   chapterOf,
   GUNS,
   helpFor,
+  helpWith,
   isMetropolis,
   RIDERS,
   RIFLES,
@@ -18,14 +19,17 @@ import { rule } from "./motor";
 import type { Host } from "./pueblos";
 
 // What where a town stands does for it: how far its port is, whether ships get
-// there today and which great city is next to it. Nothing of this is stored,
-// but for when each caudillo arrived.
+// there today and which great city is next to it. Only two things are stored:
+// when each caudillo arrived, and the ways to the ports.
 
 const HOUR = 3_600_000;
 const GOLD = 2;
 /** Cities where ships from overseas arrive. */
 const PORTS = [1, 14, 31];
-/** Towns whose way to a port is remembered. */
+/** The roads as they were when a way was measured. Raise it when the ground, the
+ * roads or what carts pay for them change, and all of them are measured again. */
+export const SURVEY = 1;
+/** Towns whose way to a port is at hand. */
 const MANY = 3000;
 const NO_HELP = { city: 0, kind: 0, most: 0, part: 0 };
 /** What helps with each of the troops. */
@@ -39,6 +43,11 @@ interface Settled extends Place {
   owner: string | null;
 }
 type Spot = [x: number, y: number];
+/** A port, and what the road to it costs. */
+interface Way {
+  cells: number;
+  city: number;
+}
 /** How a town gets its arms, and where from. */
 export interface Supply extends Armoury {
   /** Whether no ships get to the port that it uses. */
@@ -64,7 +73,7 @@ const seat = (city: number): Spot => [rule(22, city, 0), rule(22, city, 1)];
 
 export class Regions {
   private readonly land: Land;
-  private readonly ways = new Map<string, { cells: number; city: number }[]>();
+  private readonly ways = new Map<string, Way[]>();
   private readonly arrivals = new Map<string, number>();
 
   constructor(land: Land) {
@@ -74,11 +83,6 @@ export class Regions {
   /** What was undone must not be remembered. Roads do not change because of it. */
   drop() {
     this.arrivals.clear();
-  }
-
-  /** When some road was built, if it ever is. */
-  forgetWays() {
-    this.ways.clear();
   }
 
   /** The chapter of now, as the great cities count them, or nothing while they
@@ -96,6 +100,19 @@ export class Regions {
       this.land.reformed(now) !== undefined &&
       isMetropolis(rule, city)
     );
+  }
+
+  /** Whether a city trades now, which they all do but for a great one that the
+   * war has shut. */
+  isOpen(city: number, now: number) {
+    const chapter = this.chapter(now);
+    return chapter === undefined || rule(655, city, chapter) === 1;
+  }
+
+  /** And whether animals change hands there, and there may be a fair. */
+  hasDroves(city: number, now: number) {
+    const chapter = this.chapter(now);
+    return chapter === undefined || rule(656, city, chapter) === 1;
   }
 
   /** Somebody begins. Those who were here before have no date. */
@@ -140,20 +157,42 @@ export class Regions {
   }
 
   /** The ports from the closest one, by the road that carts take, with what
-   * the way costs. To look for them takes a while, so each place does it once. */
+   * the way costs. To look for them takes a while, so each place does it once and
+   * it is kept. Neither a blockade nor snow changes it: those only say which of
+   * them is used, and that is looked up every time. */
   private ports({ x, y }: Place) {
     const key = `${x},${y}`;
     let near = this.ways.get(key);
     if (!near) {
-      near = PORTS.map((city) => ({
-        cells: this.land.haulage([x, y], seat(city)),
-        city,
-      })).sort((a, b) => a.cells - b.cells);
+      near = this.surveyed(key) ?? this.measure(key, [x, y]);
       if (this.ways.size > MANY) {
         this.ways.clear();
       }
       this.ways.set(key, near);
     }
+    return near;
+  }
+
+  private surveyed(place: string) {
+    const [row] = this.land.rows<{ near: string }>(
+      "SELECT near FROM puerto WHERE place=? AND survey=?",
+      place,
+      SURVEY
+    );
+    return row && (JSON.parse(row.near) as Way[]);
+  }
+
+  private measure(place: string, from: Spot) {
+    const near = PORTS.map((city) => ({
+      cells: this.land.haulage(from, seat(city)),
+      city,
+    })).sort((a, b) => a.cells - b.cells);
+    this.land.write(
+      "INSERT INTO puerto (place,survey,near) VALUES (?1,?2,?3) ON CONFLICT(place) DO UPDATE SET survey=?2, near=?3",
+      place,
+      SURVEY,
+      JSON.stringify(near)
+    );
     return near;
   }
 
@@ -204,8 +243,7 @@ export class Regions {
 
   /** How much it helps with one thing. */
   helps(town: Settled, perk: number, now: number) {
-    const { kind, part } = this.help(town, now);
-    return kind === perk ? part : 0;
+    return helpWith(rule, this.help(town, now), perk);
   }
 
   /** What some soldiers cost in a town: the goods, cheaper by a great city or

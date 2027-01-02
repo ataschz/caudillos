@@ -53,8 +53,8 @@ Todo se cuenta dentro de `live`, hora por hora, junto con la comida y los sueldo
 - El puerto de un pueblo es el que queda más cerca por ese camino. Cuyo y el noroeste miran a Valparaíso, así que un bloqueo de Buenos Aires no les pega.
 - Si el puerto más cercano está bloqueado, se mide hasta el que sigue abierto y se suma la mitad.
 - En vez de ese oro se pueden gastar efectos de ultramar: uno por fusilero, diez por cañón, y 5, 20 y 80 por cada nivel de una mejora. Se gastan solos, y únicamente donde el oro costaría más que lo que valen.
-- Cada recluta se lleva un tejido. Sin tejidos cuesta la mitad más, y el doble con el puerto bloqueado. La tropa sin ropa cobra la mitad más de sueldo, y pelea igual.
-- La herrería recompone un 4 % de los fusiles de los muertos propios por nivel. El que gana una batalla contra otro caudillo se queda con el 30 % de las armas del vencido. Entre las dos cosas nunca se recupera todo: una guerra siempre gasta armas.
+- Cada recluta se lleva un tejido. Sin tejidos suma en oro la mitad de todo su precio, y todo con el puerto bloqueado. Un lancero pasa de 30 de oro a 100, y a 170. La tropa sin ropa cobra la mitad más de sueldo, y pelea igual.
+- La herrería recompone un 4 % de los fusiles de los muertos propios por nivel. El que gana una batalla contra otro caudillo se queda con el 30 % de las armas del vencido, y también de las de quien lo estaba ayudando. Las de la tropa prestada las recompone la herrería de su pueblo. Entre las dos cosas nunca se recupera todo: una guerra siempre gasta armas.
 
 ### Por qué conviene vivir lejos
 
@@ -69,17 +69,26 @@ El recargo solo sería un castigo. Del otro lado está esto:
 
 Nadie las ataca ni las gobierna. Compran y venden, ayudan a los pueblos de cerca y favorecen a una facción.
 
-- **Los puntos** van a la facción que suma más entre sus diez mejores reputaciones en esa ciudad, repartidos en partes iguales entre esos caudillos. Diez, para que pese la facción entera y no una persona sola. La época no cambia esto.
-- **La ayuda** la da solo la que queda más cerca. Es entera hasta 12 leguas y se acaba a las 40. La mitad viene con el lugar y la otra mitad se gana con reputación.
+- **Los puntos** van a la facción que suma más entre sus diez mejores reputaciones en esa ciudad, desde 40, repartidos en partes iguales entre esos caudillos. Diez, para que pese la facción entera y no una persona sola. No cuenta quien tiene protección de bienvenida ni quien está suspendido: si no, alcanzaría con abrir cuentas. La época no cambia esto.
+- **La ayuda** la da solo la que queda más cerca. Es entera hasta 12 leguas en línea recta y se acaba a las 40. La mitad viene con el lugar y la otra mitad se gana con reputación.
 - **Cada día compran y venden hasta cierta cantidad a cada uno.** Así nadie se queda con todo.
+- **La que está cerrada está cerrada.** No compra, no vende, no cambia, no tiene feria de animales ni deja abrir casas de comercio. Las carretas que ya iban vuelven con todo, y las casas que había siguen juntando hasta su tope. Solo se la puede ayudar en una crisis. Están cerradas Potosí y Santiago en manos realistas y Montevideo en la guerra con el Brasil. Las del Alto Perú que el plan pone «casi siempre» cerradas quedan abiertas y cambian un 15 % peor.
+- **Quien gobernaba una se lleva una casa de comercio ahí.** No cuenta para el tope de tres ni encarece la siguiente, y si la cierra no le devuelven nada.
+- **Nadie gana ni pierde un soldado ese día.** Los que tenía en la ciudad van a su pueblo, los prestados vuelven con su dueño y los que están en viaje o aprendiendo siguen siendo suyos. La ciudad queda con sus vecinos de guardia, los de siempre cuando nadie la gobierna (`rule(25)`, 849 entre las catorce), que no son de nadie. Por eso, contando todo el mundo, hay más soldados después que antes.
 
 ### Nadie fabrica oro dando vueltas
 
-Una metrópoli pide unas tres veces lo que vale un vicio o un tejido, y ninguna llega a pagar tanto, ni con la mejor reputación ni con toda la ayuda. Ninguna compra efectos de ultramar. El cambio de recursos nunca pasa de 0,95. Lo vigilan dos pruebas: una en las reglas, que recorre todas las ciudades, los capítulos, los géneros y las reputaciones, y otra en el servidor, que lo hace con carretas de verdad. También se prueba que la ayuda en mulas no deje comprar barato en una ciudad para vender en otra.
+Una metrópoli pide unas tres veces lo que vale un vicio o un tejido, y ninguna llega a pagar tanto, ni con la mejor reputación ni con toda la ayuda. Ninguna compra efectos de ultramar. El cambio de recursos nunca pasa de 0,95. Lo vigilan dos pruebas. Una recorre en las reglas todas las ciudades, los capítulos, los géneros y las reputaciones. La otra hace dos vueltas típicas en el servidor, con carretas de verdad: tejidos de Córdoba y mulas de Salta, vendidos donde mejor los pagan.
+
+El tasajo sale solo de lo que sobra de la cosecha: comprar alimento no da más. Y de los fusiles que se pierden en una batalla, entre lo que recompone uno y lo que se lleva el otro nunca vuelve todo.
+
+### En un trato entre dos personas
+
+Un vicio cuenta como 5, aunque en las cuentas de las metrópolis valga 2, y rige el tope de 2 a 1 de cualquier trato: se paga entre 2,5 y 10 de oro. Un tejido va de 10 a 40, un tasajo de 2,5 a 10 y un efecto de ultramar de 20 a 80. Así, quien quiera pasarle oro a otra cuenta con una venta cara y una recompra barata deja pasar tres cuartos en cada vuelta, lo mismo que con caballos o con madera, y nunca más.
 
 ### Las épocas
 
-Empiezan con un capítulo de la crónica y son las mismas para todos. Ningún capítulo cambia más de dos ciudades a la vez, y por eso alguna fecha corre un capítulo de la real. En el juego se ve solo la de hoy.
+Empiezan con un capítulo de la crónica y son las mismas para todos. Ningún capítulo cambia más de dos ciudades a la vez, salvo el de abril de 1825, cuando nace Bolivia, que cambia tres. Por eso alguna fecha corre un capítulo de la real. En el juego se ve solo la de hoy.
 
 | Ciudad       | Desde             | Época                          | Por qué                                                                                   |
 | ------------ | ----------------- | ------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -103,13 +112,13 @@ Empiezan con un capítulo de la crónica y son las mismas para todos. Ningún ca
 |              | Agosto de 1812    | Cuartel del Ejército del Norte | Su fábrica de fusiles sobre todo reparaba [17] [T]                                        |
 |              | Enero de 1820     | Carretas y azúcar              |                                                                                           |
 |              | Marzo de 1838     | Años de guerra civil           |                                                                                           |
-|              | Octubre de 1841   | Carretas y azúcar              |                                                                                           |
+|              | Febrero de 1843   | Carretas y azúcar              |                                                                                           |
 | Salta        | El comienzo       | La guerra gaucha               | Frente de guerra, sin feria                                                               |
 |              | Febrero de 1826   | La feria vuelve                | Unas 7.400 mulas por año, contra más de 50.000 antes de 1810 ([animales.md](animales.md)) |
 | Mendoza      | El comienzo       | Vino para el Litoral           | [1] [2] [T]                                                                               |
 |              | Junio de 1815     | El Ejército de los Andes       | Unas 300 personas en la maestranza y 7.000 mulas [9] [17] [T]                             |
 |              | Abril de 1818     | Aduana en la cordillera        | 25 % de impuesto para pasar a Chile [1] [T]                                               |
-|              | Febrero de 1843   | El engorde                     | Ganado en los alfalfares, para Chile [14]                                                 |
+|              | Octubre de 1841   | El engorde                     | Ganado en los alfalfares, para Chile [14]                                                 |
 | Corrientes   | El comienzo       | Puerto del alto Paraná         | Cueros, suelas, maderas y tabaco [7] [T]                                                  |
 |              | Julio de 1821     | La puerta de la yerba          | La revende, sobre todo entre 1822 y 1833 [7] [T]                                          |
 |              | Febrero de 1835   | Guerra en el río               | Las guerras contra Rosas                                                                  |
@@ -127,13 +136,14 @@ Empiezan con un capítulo de la crónica y son las mismas para todos. Ningún ca
 |              | Abril de 1825     | Coca y comercio con el Perú    | [3] [T]                                                                                   |
 |              | Octubre de 1841   | La quina                       | 363.910 pesos de quina y cobre en 1846 ([comercio.md](comercio.md))                       |
 | Cochabamba   | El comienzo       | La guerra                      |                                                                                           |
-|              | Febrero de 1830   | El granero de Bolivia          | Abastecía a La Paz y a Oruro ([comercio.md](comercio.md))                                 |
+|              | Abril de 1825     | El granero de Bolivia          | Abastecía a La Paz y a Oruro ([comercio.md](comercio.md))                                 |
 | Chuquisaca   | El comienzo       | La guerra                      |                                                                                           |
 |              | Febrero de 1826   | Capital de Bolivia             | Universidad y gobierno [3] [T]                                                            |
 | Santiago     | El comienzo       | En manos realistas             | Exagera: la reconquista fue de 1814 a 1817. **Criterio**                                  |
 |              | Febrero de 1817   | Chile independiente            |                                                                                           |
 |              | Febrero de 1835   | La plata de Chañarcillo        | Desde 1832 ([comercio.md](comercio.md))                                                   |
 | Valparaíso   | El comienzo       | Puerto chico                   | 5.317 habitantes en 1813 [18] [R]                                                         |
+|              | Febrero de 1817   | El puerto crece                | Crece desde la independencia de Chile. **Criterio**                                       |
 |              | Enero de 1831     | El gran puerto del Pacífico    | 40.000 en 1842 [18] [R]. El único que nunca se cierra                                     |
 
 Los renglones sin nota siguen la crónica del juego ([historia.md](historia.md)).
@@ -180,7 +190,7 @@ Con una copia del mundo del 2 de enero de 2027: 831 pueblos con dueño. Son tota
 | Paraguay            | 10      | 83 %                    |
 | Catamarca           | 7       | 54 %                    |
 
-El Alto Perú queda en 100 %; Santiago de Chile, sin recargo, y Concepción, en 20 %. Lo que tarda buscar los tres puertos de un pueblo son un par de milésimas de segundo, una sola vez: queda guardado. Un pueblo típico tiene 97 vecinos, que gastan 93 de cada vicio por día, y 8 soldados en casa, que gastan 1,6 tejidos.
+El Alto Perú queda en 100 %; Santiago de Chile, sin recargo, y Concepción, en 20 %. Lo que tarda buscar los tres puertos de un pueblo son un par de milésimas de segundo, una sola vez: queda guardado en la base, también cuando el mundo se reinicia. Un bloqueo no obliga a medir de nuevo, porque solo cambia cuál de los tres se usa. Un pueblo típico tiene 97 vecinos, que gastan 93 de cada vicio por día, y 8 soldados en casa, que gastan 1,6 tejidos.
 
 En todas las provincias menos una hay un vecino que puede hacer algún vicio, o una metrópoli que lo vende a menos de 37 leguas. La excepción es Concepción, en el sur de Chile, con 5 pueblos.
 

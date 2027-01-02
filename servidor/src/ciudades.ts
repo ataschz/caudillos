@@ -167,7 +167,9 @@ export class Fortunes {
   draw(
     now: number,
     day: (at: number) => number,
-    dry: (city: number) => boolean
+    dry: (city: number) => boolean,
+    /** Whether there may be a fair, which the war stops in some. */
+    fair: (city: number) => boolean
   ) {
     const { at, n, seed } = this.next ?? { at: now, n: 0, seed: 0 };
     this.host.write("UPDATE azar SET n=?, at=?", n + 1, at + this.term("gap"));
@@ -189,7 +191,7 @@ export class Fortunes {
           city,
           kind: k + 1,
           odds: rule(165, k + 1, dry(city) ? 1 : 0),
-        }))
+        })).filter(({ kind }) => kind !== FAIR || fair(city))
       );
     let left =
       rule(169, seed, n, 0) * options.reduce((all, { odds }) => all + odds, 0);
