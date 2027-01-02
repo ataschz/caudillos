@@ -1521,7 +1521,11 @@ type Told = Report & {
 const dated = (
   [id, kind, x, y, faction, name, user, fee, shut]: Watch,
   at: number
-) => [id, kind, x, y, faction, name, user, at, fee, shut];
+) => [
+  ...[id, kind, x, y, faction, name, user, at, fee],
+  // Only since the revision it is said whether it is closed.
+  ...(shut === undefined ? [] : [shut]),
+];
 
 /** A city whose ruler is not known. Everybody knows where they stand. */
 const veiled = ([id, x, y, city, , name]: Place) => [
