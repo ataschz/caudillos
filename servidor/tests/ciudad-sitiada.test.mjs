@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   besiege,
   FEED,
+  HOUR,
   nearest,
   nearly,
   open,
@@ -165,12 +166,16 @@ test("One rifleman who gets tired does not take a thousand lancers into a city",
   const goal = { x: city.x, y: city.y };
   const { camps } = await camp(0, { ...besiege(2, [1000, 1, 0]), ...goal });
   await until(0, (s) => s.cercos[0]?.cerrado, 5);
-  const storm = { camp: camps[0].id, op: "cerco", que: "asaltar" };
-  // He could go when it was announced, and by the time it begins it is over
-  // twelve hours that he camps there. Waking the world up takes some of them.
-  await edit(`UPDATE campamento SET food=1e6, since=${Date.now() + 1000}`);
+  const storm = { camp: camps[0].id, op: "cerco", play: true, que: "asaltar" };
+  // He can go when it is announced, and by the time it begins it is over twelve
+  // hours that he camps there.
+  await edit(`UPDATE campamento SET food=1e6, since=${Date.now() + 9e6}`);
   await ask(0, storm);
-  const state = await until(0, (s) => told(s, "sininfantes"), 5);
+  await edit(
+    `UPDATE campamento SET since=${Date.now() - 20 * HOUR}`,
+    `UPDATE battle SET until=${Date.now()}`
+  );
+  const state = await until(0, (s) => told(s, "sinasalto"), 5);
   assert.equal((await peek("respaldo")).data.tables.battle.length, 0);
   assert.equal(state.reports.filter((r) => r.won !== undefined).length, 0);
   assert.ok(state.cercos[0].camps[0].troops[0] > 900);
