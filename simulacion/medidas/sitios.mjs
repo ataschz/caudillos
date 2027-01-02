@@ -18,7 +18,7 @@ export default {
     // was not there. It has to be asked: an OR IGNORE in here would not count,
     // because the one of the server wins.
     db.exec(`CREATE TEMP TABLE cerco (town INTEGER, since REAL, owner TEXT, city INTEGER, gente INTEGER, tropa INTEGER, lealtad REAL, unico INTEGER, pide REAL, cierra REAL, alza REAL, termina REAL, como TEXT, PRIMARY KEY (town, since));
-      CREATE TEMP TABLE tropa (camp INTEGER PRIMARY KEY, town INTEGER, since REAL, fue INTEGER, queda INTEGER);
+      CREATE TEMP TABLE tropa (camp INTEGER PRIMARY KEY, town INTEGER, since REAL, fue INTEGER, queda INTEGER, hambre REAL, vianda REAL);
       CREATE TEMP TABLE trato (at REAL);
       CREATE TEMP TABLE expulsado (at REAL, owner TEXT);
       CREATE TEMP TRIGGER cercan AFTER INSERT ON ${NEWS} WHEN NEW.stage<>'libre' BEGIN
@@ -32,10 +32,12 @@ export default {
         UPDATE cerco SET termina=ahora(), como=CASE WHEN NEW.winner IS NULL THEN 'libre' ELSE 'tomado' END WHERE town=NEW.town AND since=(SELECT max(since) FROM cerco WHERE town=NEW.town);
       END;
       CREATE TEMP TRIGGER acampan AFTER INSERT ON main.campamento BEGIN
-        INSERT INTO tropa VALUES (NEW.id, NEW.town, NEW.since, ${men("NEW")}, ${men("NEW")});
+        INSERT INTO tropa VALUES (NEW.id, NEW.town, NEW.since, ${men("NEW")}, ${men("NEW")}, NULL, NULL);
       END;
       CREATE TEMP TRIGGER quedan_menos AFTER UPDATE OF troops ON main.campamento BEGIN
         UPDATE tropa SET fue=max(fue, ${men("NEW")}), queda=${men("NEW")} WHERE camp=NEW.id;
+        UPDATE tropa SET hambre=ahora() WHERE camp=NEW.id AND hambre IS NULL AND NEW.food<=0 AND ${men("NEW")}<${men("OLD")};
+        UPDATE tropa SET vianda=ahora() WHERE camp=NEW.id AND vianda IS NULL AND NEW.food>OLD.food;
       END;
       CREATE TEMP TRIGGER pactan AFTER INSERT ON main.tregua BEGIN
         INSERT INTO trato VALUES (ahora());
@@ -64,6 +66,10 @@ export default {
       );
       const hours = (t) =>
         t === null ? undefined : Math.round((10 * (t - s.since)) / HOUR) / 10;
+      const first = (list, what) => {
+        const all = list.flatMap((c) => c[what] ?? []);
+        return all.length ? hours(Math.min(...all)) : undefined;
+      };
       return {
         activo: memo.active.get(key),
         acampan: mine.reduce((n, c) => n + c.fue, 0),
@@ -79,12 +85,15 @@ export default {
               : "recuperado"),
         empieza: day(s.since),
         gente: s.gente,
+        // When they began to leave for lack of food, and when a cart came.
+        hambre: first(mine, "hambre"),
         lealtad: Math.round(s.lealtad ?? 0),
         pide: s.pide,
         pierden: mine.reduce((n, c) => n + c.fue - c.queda, 0),
         termina: hours(s.termina),
         tropa: s.tropa,
         unico: Boolean(s.unico),
+        vianda: first(mine, "vianda"),
       };
     });
     const outs = world.all("SELECT * FROM expulsado ORDER BY at");

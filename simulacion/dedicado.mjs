@@ -8,6 +8,7 @@
 // --cuantos N  how many of each kind (8)
 // --revision   with the general revision begun when the copy was made
 // --solos      they do not buy any wares from other regions
+// --dos        they found a second town as soon as they may
 // --tipos a,b  only some of them: mucho, bastante, poco
 // --sin-lealtad, --sin-sequias  as if that did not exist, to see what it weighs
 // --dias N     the rest of the season unless told otherwise
@@ -56,8 +57,10 @@ const { clock, DAY, HOUR, PLACES, province, rule, seed, STALLS, stopwatch } =
   await import("./mundo.mjs");
 const { masterOf, world, workAt } = await import("./mundo.mjs");
 const { CLASSES, Player, sum, sums } = await import("./jugadores.mjs");
+const { account, income } = await import("./cuentas.mjs");
 const { default: wares } = await import("./conductas/generos.mjs");
 const { default: great, PROFILES } = await import("./conductas/mayores.mjs");
+const { default: found } = await import("./conductas/funda.mjs");
 const copy = readCopy(lastCopy(value("copia"))),
   many = Number(value("cuantos", 8)),
   number = Number(value("semilla", 1)),
@@ -117,6 +120,39 @@ const costOf = (t) =>
       ),
     ),
   );
+/** What somebody gave to their faction, where that is counted. */
+function points(id) {
+  const { score } = w.mundo;
+  return score?.given ? (score.given(clock.now).get(id) ?? 0) : undefined;
+}
+/** How much more a town would make with a building up to level 15, next to none
+ * of them: one after the other, with the real town as it ended. */
+async function gains(p) {
+  const id = p.towns[0]?.id;
+  const town = id && w.mundo.town(id);
+  if (!town?.grand) return;
+  const real = town.grand;
+  const makes = async (grand) => {
+    const now = w.mundo.town(id);
+    w.mundo.store(Object.assign(now, { grand }));
+    await p.ask("estado", {});
+    const { data } = await p.ask("estado", {});
+    return income(sums(data.towns.find((t) => t.id === id)));
+  };
+  const none = await makes({}),
+    out = { ahora: (await makes(real)) / none - 1 };
+  for (const work of [1, 2, 3, 4, 10, 22]) {
+    const place = PLACES.findIndex(
+      (l, n) => l && !STALLS.includes(n) && workAt(n, town.land) === work,
+    );
+    if (place < 0 || town.levels[place] < 10) continue;
+    out[work] = (await makes({ [place]: 5 })) / none - 1;
+  }
+  const shops = STALLS.filter((n) => town.levels[n] >= 10);
+  if (shops.length) out[30] = (await makes({ [shops[0]]: 5 })) / none - 1;
+  await makes(real);
+  return out;
+}
 /** And its great works. */
 const greatCost = (t) =>
   sum(
@@ -167,11 +203,13 @@ const some = Object.entries(KINDS).filter(([kind]) => asked.includes(kind));
 const dedicated = some.flatMap(([kind, times]) =>
   Array.from({ length: many }, (_, n) => {
     const p = new Player(w, `sim-${kind}-${n}`, {
-      conducts: args.includes("--solos")
-        ? []
-        : args.includes("--sin-mayores")
-          ? [wares]
-          : [great, wares],
+      conducts: [
+        ...(args.includes("--solos") || args.includes("--sin-mayores")
+          ? []
+          : [great]),
+        ...(args.includes("--solos") ? [] : [wares]),
+        ...(args.includes("--dos") ? [found] : []),
+      ],
       kind: "fuerte",
       leader: {
         emblem: 0,
@@ -190,6 +228,8 @@ const dedicated = some.flatMap(([kind, times]) =>
     );
     p.home = lands[Math.floor(rnd() * lands.length)];
     Object.assign(p, { label: kind, log: [], made: 0, seen: clock.now });
+    account(p);
+    p.books = {};
     Object.assign(p, { busy: 0, gold: 0, idle: {}, waits: {} });
     p.pending = {};
     if (args.includes("--perfiles")) {
@@ -204,18 +244,22 @@ const dedicated = some.flatMap(([kind, times]) =>
     }
     const turn = { at: p.next(copy.at) };
     turn.go = async () => {
+      const [from] = SPANS.findLast(
+        ([from]) => clock.now >= copy.at + from * DAY,
+      );
+      p.book = p.books[from] ??= {};
       await p.visit();
       const t = p.towns[0];
       if (t) {
         const all = sums(t);
-        p.made += (sum(all.gross) * (clock.now - p.seen)) / HOUR;
-        p.gross = sum(all.gross);
+        // Any other town that they have counts too.
+        p.gross = sum(p.towns.map((t) => sum(sums(t).gross)));
+        p.made += (p.gross * (clock.now - p.seen)) / HOUR;
         p.goldNow = all.gross[2];
         p.gold += (all.gross[2] * (clock.now - p.seen)) / HOUR;
         // The time since they last came goes to what they had left then.
         const gone = (clock.now - p.seen) / DAY,
-          span = SPANS.findLast(([from]) => clock.now >= copy.at + from * DAY),
-          into = (p.idle[span[0]] ??= {});
+          into = (p.idle[from] ??= {});
         if (p.stood) into[p.stood] = (into[p.stood] ?? 0) + gone;
         const why = p.memo.why;
         if (why?.kind === "genero")
@@ -284,7 +328,11 @@ for (let d = 1; d <= days; d++) {
   clock.now = end;
   w.save();
   if ([40, 60, 85].includes(d))
-    for (const p of dedicated) p.pending[d] = p.left;
+    for (const p of dedicated) {
+      p.pending[d] = p.left;
+      (p.points ??= {})[d] = points(p.id);
+    }
+  if (d === days) for (const p of dedicated) p.gains = await gains(p);
   for (const p of dedicated)
     p.log.push([
       p.levels ?? 0,
@@ -314,6 +362,9 @@ for (let d = 1; d <= days; d++) {
         espera: p.waits,
         parado: p.idle,
         pendiente: p.pending,
+        puntos: p.points,
+        cuentas: p.books,
+        rinden: p.gains,
         gasto: p.memo.spent,
         oro: p.goldNow,
         perfil: p.profile,
@@ -508,6 +559,49 @@ function show(names) {
             (k) => k.split("|")[1] === why,
           );
     }
+    for (const [n, [from]] of SPANS.entries()) {
+      const to = SPANS[n + 1]?.[0] ?? 85;
+      const whats = new Map();
+      for (const r of runs)
+        for (const { cuentas } of of(r))
+          for (const [k, v] of Object.entries(cuentas?.[from] ?? {}))
+            whats.set(k, (whats.get(k) ?? 0) + v);
+      const line = (what, tell) =>
+        row(`${label}, días ${from + 1} a ${to}: ${what}`, (r) =>
+          of(r)[0]?.cuentas?.[from]?.produce
+            ? tell(of(r).map((p) => p.cuentas[from] ?? {}))
+            : "–",
+        );
+      line("produce", (l) => text(mean(l.map((c) => c.produce))));
+      for (const [what] of [...whats].sort(([, a], [, b]) => b - a))
+        if (!["produce", "horas", "lleno"].includes(what))
+          line(
+            what === "llega de afuera"
+              ? "le llega de afuera, de cada 100 que produce"
+              : `de cada 100 que produce, ${what}`,
+            (l) =>
+              text(mean(l.map((c) => (100 * (c[what] ?? 0)) / c.produce)), 1),
+          );
+      line(
+        "qué tan lleno está su galpón",
+        (l) => `${text(mean(l.map((c) => (100 * c.lleno) / c.horas)))} %`,
+      );
+    }
+    for (const d of [40, 60, 85])
+      row(`${label}: puntos de temporada, día ${d}`, (r) =>
+        told(of(r).map((p) => p.puntos?.[d])),
+      );
+    for (const work of ["ahora", 1, 2, 3, 4, 10, 22, 30])
+      if (runs.some((r) => of(r).some((p) => p.rinden?.[work] !== undefined)))
+        row(
+          work === "ahora"
+            ? `${label}: cuánto más produce por las obras mayores que hizo`
+            : `${label}: cuánto más produciría con ${NAMES[work]} en 15`,
+          (r) => {
+            const l = of(r).flatMap((p) => p.rinden?.[work] ?? []);
+            return l.length ? `${text(100 * mean(l), 1)} %` : "–";
+          },
+        );
     for (const d of [60, 85]) {
       const left = (r, tell) => {
         const l = of(r).flatMap((p) => p.pendiente?.[d] ?? []);

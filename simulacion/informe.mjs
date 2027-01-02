@@ -315,6 +315,32 @@ for (const { name, seeds } of runs) {
       ]),
     ),
   );
+  const early = (s) =>
+    s.como === "levantado" && s.hambre !== undefined && s.termina <= 12;
+  section(
+    many ? `La comida del campamento: ${name}` : "La comida del campamento",
+    table(
+      ["De los sitios que empiezan", "Cuántos"],
+      [
+        ["Pasan hambre en algún momento", (s) => s.hambre !== undefined],
+        ["Pasan hambre en las primeras 12 horas", (s) => s.hambre <= 12],
+        ["Se deshacen con hambre en las primeras 12 horas", early],
+        [
+          "Se deshacen con hambre más tarde",
+          (s) => s.como === "levantado" && s.hambre !== undefined && !early(s),
+        ],
+        ["Reciben alguna carreta", (s) => s.vianda !== undefined],
+        ["La reciben en las primeras 12 horas", (s) => s.vianda <= 12],
+      ].map(([what, of]) => [
+        what,
+        `${show(all.filter(of).length)} de ${show(all.length)}`,
+      ]),
+    ),
+    `La primera carreta llega a las ${time(
+      all.filter((s) => s.vianda !== undefined),
+      "vianda",
+    )} horas.`,
+  );
   const outs = last.flatMap((s) => s.afuera);
   const until = Math.max(
     ...last.flatMap((s) => s.sitios.map((c) => c.empieza)),
