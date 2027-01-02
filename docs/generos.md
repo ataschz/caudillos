@@ -52,7 +52,7 @@ Todo se cuenta dentro de `live`, hora por hora, junto con la comida y los sueldo
 - Hasta 25 leguas de un puerto abierto, los fusileros, los cañones y las mejoras de la herrería cuestan lo de siempre. De ahí sube parejo hasta el doble, a 95 leguas. Son las leguas que le cuesta el viaje a una carreta: por el camino cuenta menos, a campo abierto cuenta el triple, y los ríos grandes y la cordillera se cruzan por sus pasos.
 - El puerto de un pueblo es el que queda más cerca por ese camino. Cuyo y el noroeste miran a Valparaíso, así que un bloqueo de Buenos Aires no les pega.
 - Si el puerto más cercano está bloqueado, se mide hasta el que sigue abierto y se suma la mitad.
-- En vez de ese oro se pueden gastar efectos de ultramar: uno por fusilero, diez por cañón, y 5, 20 y 80 por cada nivel de una mejora. Se gastan solos, y únicamente donde el oro costaría más que lo que valen.
+- En vez de ese oro se pueden gastar efectos de ultramar: uno por fusilero, diez por cañón, y 5, 20, 80 y 160 por cada nivel de una mejora (el cuarto lo enseñan las [obras mayores](obras-mayores.md) de la herrería). Se gastan solos, y únicamente donde el oro costaría más que lo que valen.
 - Cada recluta se lleva un tejido. Sin tejidos suma en oro la mitad de todo su precio, y todo con el puerto bloqueado. Un lancero pasa de 30 de oro a 100, y a 170. La tropa sin ropa cobra la mitad más de sueldo, y pelea igual.
 - La herrería recompone un 4 % de los fusiles de los muertos propios por nivel. El que gana una batalla contra otro caudillo se queda con el 30 % de las armas del vencido, y también de las de quien lo estaba ayudando. Las de la tropa prestada las recompone la herrería de su pueblo. Entre las dos cosas nunca se recupera todo: una guerra siempre gasta armas.
 

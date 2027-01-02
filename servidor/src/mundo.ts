@@ -211,6 +211,7 @@ import {
   type Grand,
   giftOf,
   Masters,
+  patched,
   raise,
   raze,
   vaultOf,
@@ -948,7 +949,15 @@ interface Job {
   done: number;
   each: number;
   id: number;
-  kind: "chasqui" | "lanza" | "mayor" | "mejora" | "obra" | "pieza" | "tropa";
+  kind:
+    | "brecha"
+    | "chasqui"
+    | "lanza"
+    | "mayor"
+    | "mejora"
+    | "obra"
+    | "pieza"
+    | "tropa";
   qty: number;
   /** 1 if it began by itself, after waiting. */
   sola?: number;
@@ -956,6 +965,8 @@ interface Job {
   town: number;
   what: number;
 }
+/** Those of the master builder: a great work, and mending the walls. */
+const MASTERLY: ReadonlySet<Job["kind"]> = new Set(["brecha", "mayor"]);
 /** A work that could begin now: what it costs and how long it takes. */
 interface Plan {
   level: number;
@@ -2803,6 +2814,7 @@ export class Mundo {
           }
           const base = rule(3, r, working[n], faction, skill, more);
           const { share, slope } = yieldAt(town, n);
+          // The great works of a lot are for all those of its kind.
           const fine = 1 + giftAt(rule, town, n);
           amount += base * share * fine;
           decline[r - GOLD] += base * slope * fine;
@@ -2832,9 +2844,7 @@ export class Mundo {
       this.fortunes.works(town.city) *
       this.roots.share(town.id) *
       this.sieges.share(town.id);
-    const meat = built(HIDES).length
-      ? gives[HIDES] * (rule(48) + giftOf(town, WORK.ranch, 1))
-      : 0;
+    const meat = built(HIDES).length ? gives[HIDES] * rule(48) : 0;
     // The worst of the two: a harvest is not lost twice.
     const worst = Math.min(
       this.dryness(town, land),
@@ -3346,6 +3356,10 @@ export class Mundo {
   private finishJob(id: number) {
     const [job] = this.rows<Job>("SELECT * FROM job WHERE id=?", id);
     const town = this.town(job.town);
+    if (town && this.masters.isStuck(job)) {
+      this.sql.exec("UPDATE job SET start=done, done=done+each WHERE id=?", id);
+      return;
+    }
     if (!town || job.qty <= 1) {
       this.sql.exec("DELETE FROM job WHERE id=?", id);
     } else {
@@ -3358,10 +3372,8 @@ export class Mundo {
       return;
     }
     this.settle(town, job.done);
-    if (job.qty <= 1 && town.owner) {
-      this.log.finish(town.owner, "work", this.taskOf(town, job), {
-        at: job.done,
-      });
+    if (job.qty <= 1) {
+      this.logEnd(town, job);
     }
     if (job.kind === "obra") {
       town.levels[job.what] = Math.min(TOP, town.levels[job.what] + 1);
@@ -3371,11 +3383,8 @@ export class Mundo {
       if (job.what === STABLE && town.levels[STABLE] === 1) {
         openStable(town);
       }
-    } else if (job.kind === "mayor") {
-      raise(town, job.what);
-      this.boast(town, job, "Ya podés empezar otra obra mayor.");
-      this.stalls = undefined;
-      this.picture = undefined;
+    } else if (MASTERLY.has(job.kind)) {
+      this.finishGreat(town, job);
     } else if (job.kind === "chasqui") {
       town.riders += 1;
     } else if (job.kind === "lanza") {
@@ -3391,6 +3400,26 @@ export class Mundo {
     this.store(town);
     if (job.kind === "obra") {
       this.boast(town, job, this.beginHeld(town, job.done));
+    }
+  }
+
+  private logEnd(town: Town, job: Job) {
+    if (town.owner) {
+      this.log.finish(town.owner, "work", this.taskOf(town, job), {
+        at: job.done,
+        cut: !this.masters.holds(job) || undefined,
+      });
+    }
+  }
+
+  private finishGreat(town: Town, job: Job) {
+    if (job.kind === "brecha") {
+      patched(town);
+    } else if (this.masters.holds(job)) {
+      raise(town, job.what);
+      this.boast(town, job, "Ya podés empezar otra obra mayor.");
+      this.stalls = undefined;
+      this.picture = undefined;
     }
   }
 
@@ -3840,7 +3869,7 @@ export class Mundo {
         this.stopWork(mine(), order.obra, now);
         break;
       case "mayor":
-        this.masters.obey(mine(), order, now);
+        this.master(mine(), order, now);
         break;
       case "negocio":
         isDone = this.keepShop(mine(), order);
@@ -6341,11 +6370,16 @@ export class Mundo {
       return refuse("Ya no se puede mejorar más.");
     }
     // Each great work of the smithy lets it teach one of them a last level.
+    const taught = giftOf(town, WORK.smithy);
     if (
       next.isMasterly &&
-      reached.filter((n) => n > rule(263)).length >= giftOf(town, WORK.smithy)
+      reached.filter((n) => n > rule(263)).length >= taught
     ) {
-      refuse("El nivel 4 lo enseña una herrería de nivel 11 o más.");
+      refuse(
+        taught
+          ? `Para otra mejora al nivel 4, subí la herrería al ${TOP + taught + 1}.`
+          : "El nivel 4 lo enseña una herrería de nivel 11 o más."
+      );
     }
     if (town.levels[FORGE] < next.forge) {
       refuse(`Necesitás la herrería en nivel ${next.forge}.`);
@@ -10370,6 +10404,14 @@ export class Mundo {
     );
   }
 
+  /** Great works begin with the general revision, like what they ask for. */
+  private master(town: Town, order: Record<string, unknown>, now: number) {
+    if (!this.reformed(now)) {
+      outdated();
+    }
+    this.masters.obey(town, order, now);
+  }
+
   /** What the great works need from the rest of the world. */
   private builders() {
     return new Masters<Town>({
@@ -10397,15 +10439,17 @@ export class Mundo {
       },
       hasChapel: (town, now) =>
         (this.church.chapel(town)?.done ?? Number.POSITIVE_INFINITY) <= now,
+      isBesieged: (town) => this.sieges.isBesieged(town),
       jobs: (owner) =>
         this.rows<Job>(
           "SELECT * FROM job WHERE kind='mayor' AND town IN (SELECT id FROM town WHERE owner=?) ORDER BY id",
           owner
         ),
+      mending: (town) => sum(this.jobs(town, "brecha").map((j) => j.qty)),
       note: (what, now) => this.note(what, now),
       pay: (town, price) => this.pay(town, price),
-      queue: (town, place, seconds, now) =>
-        this.queue(town, "mayor", place, 1, seconds, now),
+      queue: (town, kind, { place, qty, seconds }, now) =>
+        this.queue(town, kind, place, qty, seconds, now),
       refuse,
       store: (town) => this.store(town),
       town: (id) => this.town(id),
@@ -12941,6 +12985,7 @@ export class Mundo {
       return { loot: goods(() => v) };
     }
     const safe = town ? rule(5, town.levels[STORE]) : 0;
+    // The great store only keeps goods, and not what comes from elsewhere.
     const vault = town ? vaultOf(town) : 0;
     // Nobody takes away what is still in the ground.
     const food = post && post.kind !== CAMP ? post.food : 0;
@@ -12955,9 +13000,7 @@ export class Mundo {
       (outcome.hero ? rule(11, 4) : 0);
     // Warriors come for the cattle, and leave all of this.
     const bales =
-      town?.owner && !outsider(battle.owner)
-        ? exposed(town, safe + vault)
-        : noWares();
+      town?.owner && !outsider(battle.owner) ? exposed(town, safe) : noWares();
     const share =
       Math.min(1, carry / Math.max(1, sum(loose) + sum(bales))) *
       this.weather(PLUNDER, battle.x, battle.y, now);
@@ -15868,6 +15911,13 @@ export class Mundo {
     };
   }
 
+  /** Until the revision begins nobody hears about great works. */
+  private discreet(towns: Town[], now: number) {
+    return this.reformed(now)
+      ? towns
+      : towns.map((town) => ({ ...town, grand: undefined }));
+  }
+
   private view(
     id: string,
     now: number,
@@ -16206,7 +16256,7 @@ export class Mundo {
       shield: player?.shield ?? 0,
       visitas: this.glances.view(id, now),
       threats,
-      towns,
+      towns: this.discreet(towns, now),
       tropa: force,
     };
   }

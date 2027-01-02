@@ -126,6 +126,12 @@ const { Mundo } = await from("servidor/src/mundo.ts");
 export const { rule } = await from("servidor/src/motor.ts");
 export const { PLACES, workAt, OUTER, LOTS } = await from("reglas/lugares.js");
 export const { STALLS, TRADES } = await from("reglas/negocios.js");
+/** The other lot that has the great works of all of its kind, or -1. The code of
+ * before raised each on its own, or none. */
+export const masterOf = await from("reglas/mayores.js").then(
+  (m) => m.masterOf ?? (() => -1),
+  () => () => -1,
+);
 const { MAIN, seasons } = await from("servidor/src/mundos.ts");
 /** In which province a place is. */
 export const province = (x, y) => rule(13, x, y) % 32;

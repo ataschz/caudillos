@@ -1,7 +1,7 @@
 // Raises the great works, levels 11 to 15, one at a time. What they ask for of
 // other regions is told to the conduct of the géneros, which goes to buy it.
 // Each one wants what suits them: see PROFILES.
-import { PLACES, rule, STALLS, workAt } from "../mundo.mjs";
+import { masterOf, PLACES, rule, STALLS, workAt } from "../mundo.mjs";
 import { sum } from "../jugadores.mjs";
 
 const [TOP, SHOP, GOODS, CRAFT] = [10, 30, [0, 1, 2, 3, 4], 22];
@@ -22,8 +22,10 @@ const profileOf = (p) =>
 /** Gold for each unit, over what it is worth, if somebody always sells it. */
 const DEAR = 1.5;
 
-/** What the next one of a place asks for, or nothing if there is no other. */
+/** What the next one of a place asks for, or nothing if there is no other, or if
+ * another lot has those of all of its kind. */
 export function bill(t, place) {
+  if (masterOf(t, place) >= 0) return;
   const work = STALLS.includes(place) ? SHOP : workAt(place, t.land);
   const level = TOP + 1 + (t.grand[place] ?? 0);
   if (level > TOP + rule(725, 0) || rule(720, work, level, 0) < 0) return;
