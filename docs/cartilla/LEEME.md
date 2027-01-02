@@ -41,7 +41,7 @@ buscar: vecinos, asuntos, decisiones
 ## De dónde sale
 ```
 
-- **Arriba:** `titulo`, `grupo` y `resumen` son obligatorios. `buscar` son otras palabras con las que alguien la buscaría: las usan el buscador y el bot de Discord, que elige con ellas qué página leer. `orden` es un número para acomodarla dentro de su grupo.
+- **Arriba:** `titulo`, `grupo` y `resumen` son obligatorios. `buscar` son otras palabras con las que alguien la buscaría: las usan el buscador y el bot de Discord, que elige con ellas qué página leer. `orden` es un número para acomodarla dentro de su grupo. Sumá también alguna pregunta de un jugador en `discord/tests/paginas.json`: si a una página no la encuentra ninguna, falla una prueba.
 - **Grupos:** `arboles`, `empezar`, `pueblo`, `gente`, `tropa`, `guerra`, `mapa`, `comercio`, `pueblos` (los originarios), `ciudades`, `temporada` y `otros` (charla, ayuda y ajustes).
 - **El título y el resumen no llevan números.**
 - **«Qué es», «Cómo hago» y «Números» van siempre**, con esos nombres y en ese orden. «Palabras» y «De dónde sale» son opcionales.

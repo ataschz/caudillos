@@ -3,7 +3,7 @@ titulo: La zanja y el palo a pique
 grupo: pueblo
 orden: 70
 resumen: Rodea el centro del pueblo y frena a quien ataca, sobre todo si viene a caballo.
-buscar: muralla, defensa, empalizada, foso, portón, palos, muro
+buscar: muralla, defensa, empalizada, foso, portón, palos, muro, brecha
 ---
 
 ## Qué es
