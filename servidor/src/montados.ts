@@ -1,6 +1,6 @@
 import { type Drove, lendHerd } from "./establo";
 import { type Outcome, rule } from "./motor";
-import { recruitPrice, reckoned } from "./unidades";
+import { reckoned, recruitPrice } from "./unidades";
 
 // Soldiers of the line who take horses of the herd for an errand. Whoever fights
 // on horseback and how well is said in reglas/montados.blood, which the browser

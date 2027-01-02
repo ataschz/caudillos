@@ -25,34 +25,8 @@ import {
 } from "../../reglas/negocios.js";
 import type { Report } from "../../reglas/partes.js";
 import { HOMELANDS, joins } from "../../reglas/tierras.js";
-import {
-  add,
-  creedOf,
-  drawn,
-  fighters,
-  foreign,
-  forNothing,
-  herded,
-  isUnit,
-  joining,
-  kindsIn,
-  less,
-  levelOf,
-  paceOf,
-  RAIDERS,
-  recruitPrice,
-  regroup,
-  scattered,
-  secondsOf,
-  sum,
-  tidy,
-  unitsOf,
-  VETERANS,
-  wages,
-  written,
-} from "./unidades";
-import { type Plea, readTroops, SOLDIERS, SUPPORT, Support } from "./apoyo";
 import { ARMY, FIRST_UNIT } from "../../reglas/unidades.js";
+import { type Plea, readTroops, SOLDIERS, SUPPORT, Support } from "./apoyo";
 import { amongKin, cradleOf, openTo } from "./arraigo";
 import { VOLUNTEERING, Volunteers } from "./arrimo";
 import {
@@ -63,7 +37,6 @@ import {
   GUNS,
   heads,
   kept,
-  kindOf,
   teams,
   whole,
   worth,
@@ -289,6 +262,31 @@ import { FELL, type Hurt, LOOSE, rescued, WARDS, Wards } from "./salud";
 import { tablesOf } from "./tablas";
 import { LUSH, type Storm, Storms, treads } from "./temporales";
 import type { Removal } from "./traslado";
+import {
+  add,
+  creedOf,
+  drawn,
+  fighters,
+  foreign,
+  forNothing,
+  herded,
+  isUnit,
+  joining,
+  kindsIn,
+  less,
+  levelOf,
+  paceOf,
+  recruitPrice,
+  regroup,
+  scattered,
+  secondsOf,
+  sum,
+  tidy,
+  unitsOf,
+  VETERANS,
+  wages,
+  written,
+} from "./unidades";
 import {
   huts as cabins,
   crewOf,
@@ -830,6 +828,10 @@ const NEW_ERA = 640;
 /** An order that asks only for common soldiers. */
 const NO_UNITS = new Array(ARMY - FIRST_UNIT).fill(0);
 const RIFLE = 3;
+/** The map, and what the land of that cell has. See niebla.blood. Those that were
+ * going on when the units came do not have them. */
+const groundOf = ({ trip, x, y }: Battle) =>
+  rule(361, x, y) - (trip.era ? 0 : NEW_ERA);
 /** Lancers on horses of the herd, in a battle from before every one had his. */
 const astride = ({ trip, troops }: Pick<Battle, "trip" | "troops">) =>
   trip.era ? 0 : riding(troops, trip.mounts);
@@ -867,8 +869,7 @@ function apart(battle: Battle, outcome: Outcome) {
   };
 }
 /** Of some defenders, those who are not lent. */
-const own = (foe: Troops, aids: Aid[] = []) =>
-  less(foe, together(aids));
+const own = (foe: Troops, aids: Aid[] = []) => less(foe, together(aids));
 const only = (which: number, amount: number) =>
   goods((r) => (r === which ? amount : 0));
 /** Units of anything that take room in the carts. Animals walk. */
@@ -8327,7 +8328,9 @@ export class Mundo {
     if (troops.some((n, i) => n > (town.troops[i] ?? 0))) {
       refuse("No tenés tantas tropas ahí.");
     }
-    if (troops.some((n, i) => n && n > (town.troops[i] ?? 0) - (party[i] ?? 0))) {
+    if (
+      troops.some((n, i) => n && n > (town.troops[i] ?? 0) - (party[i] ?? 0))
+    ) {
       refuse("Los de la partida solo van con tu caudillo.");
     }
     return party;
@@ -10011,10 +10014,7 @@ export class Mundo {
   /** Everybody defends: first the soldiers of the town, and then each of those who
    * were lent to it. */
   private defenders(town: Town, lent: Guest[]): Troops[] {
-    return [
-      fighters(town.troops),
-      ...lent.map(({ troops }) => troops),
-    ];
+    return [fighters(town.troops), ...lent.map(({ troops }) => troops)];
   }
 
   /** How much it rains over a province on the day of some moment, or today. */
@@ -10052,8 +10052,7 @@ export class Mundo {
       place: (town ?? post)?.name ?? band,
       setup: withMore(
         [
-          // The map, and what the land of that cell has. See niebla.blood.
-          rule(361, battle.x, battle.y) - (battle.trip.era ? 0 : NEW_ERA),
+          groundOf(battle),
           // Without a caudillo they fight like the outlaws of the country.
           attacker?.leader.faction ?? 4,
           attacker?.leader.skill ?? 0,
@@ -10069,10 +10068,8 @@ export class Mundo {
         {
           allied: [{ hold, n: allied }, foeallied],
           creeds: [
-            nationOf(battle.owner) ? RAIDERS : creedOf(attacker?.leader.faction),
-            nationOf(battle.foeowner)
-              ? RAIDERS
-              : creedOf(defender?.leader.faction),
+            creedOf(attacker?.leader.faction, nationOf(battle.owner)),
+            creedOf(defender?.leader.faction, nationOf(battle.foeowner)),
           ],
           guns: [battle.troops[GUNS], battle.trip.guns ?? 0],
           kits: [battle.trip.kit, battle.trip.foekit],
@@ -10356,11 +10353,7 @@ export class Mundo {
       rule(237, l, f, j, chief);
     const mine = seen(
       worth(
-        add(fighters(battle.troops), [
-          0,
-          0,
-          battle.trip.allied ?? 0,
-        ]),
+        add(fighters(battle.troops), [0, 0, battle.trip.allied ?? 0]),
         battle.troops[GUNS]
       ),
       hero

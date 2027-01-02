@@ -37,9 +37,7 @@ export const unitsOf = (troops: number[]): number[] | undefined =>
 export function tidy<T extends number[]>(troops: T): T {
   const units = unitsOf(troops);
   if (!units) {
-    return (
-      troops.length === ARMY ? troops.slice(0, FIRST_UNIT) : troops
-    ) as T;
+    return (troops.length === ARMY ? troops.slice(0, FIRST_UNIT) : troops) as T;
   }
   const room = troops.slice(0, ARMS);
   const fit = units.map((n, unit) => {
@@ -112,7 +110,10 @@ export function joined(groups: number[]): [number, number, number] {
 export const reckoned = (troops: number[], each: (kind: number) => number) => {
   const all = troops
     .slice(0, FIRST_UNIT)
-    .reduce((n, many, place) => n + (many ? many * each(placeOf(place)) : 0), 0);
+    .reduce(
+      (n, many, place) => n + (many ? many * each(placeOf(place)) : 0),
+      0
+    );
   return (unitsOf(troops) ?? []).reduce(
     (n, many, unit) =>
       many ? n + many * (each(NAMED + unit) - each(armOf(unit) + 2)) : n,
@@ -122,7 +123,10 @@ export const reckoned = (troops: number[], each: (kind: number) => number) => {
 /** What the rules call each of those who are in an army. */
 export function kindsIn(troops: number[]): number[] {
   const units = unitsOf(troops) ?? [];
-  const common = [...split(troops).slice(0, ARMS), ...troops.slice(ARMS, FIRST_UNIT)];
+  const common = [
+    ...split(troops).slice(0, ARMS),
+    ...troops.slice(ARMS, FIRST_UNIT),
+  ];
   return [
     ...common.flatMap((n, place) => (n > 0 ? [placeOf(place)] : [])),
     ...units.flatMap((n, unit) => (n > 0 ? [NAMED + unit] : [])),
@@ -186,15 +190,15 @@ export function drawn(
     if (rest.some((n, arm) => n < 0 || n > common[arm])) {
       return;
     }
-  } else if (units !== undefined) {
-    return;
-  } else {
+  } else if (units === undefined) {
     going = here.map((many, unit) => {
       const arm = armOf(unit);
       const some = Math.min(many, Math.max(0, rest[arm] - common[arm]));
       rest[arm] -= some;
       return some;
     });
+  } else {
+    return;
   }
   return tidy([
     ...places(FIRST_UNIT).map((place) => wanted[place] ?? 0),
@@ -230,11 +234,15 @@ export const levelOf = (kind: number) => rule(675, kind);
 export const paceOf = (kind: number, faction: number, guide: number) =>
   rule(684, kind, faction, guide);
 
-/** Doctrine of a faction, as the setup of a battle says it, or 0. */
-export const creedOf = (faction: number | undefined) =>
-  faction === undefined ? 0 : faction + 1;
 /** What goes there for a raid of a nation: all of them are light riders. */
-export const RAIDERS = 9;
+const RAIDERS = 9;
+/** Doctrine of a faction, as the setup of a battle says it, or 0. */
+export const creedOf = (faction: number | undefined, raids?: unknown) => {
+  if (raids) {
+    return RAIDERS;
+  }
+  return faction === undefined ? 0 : faction + 1;
+};
 export const VETERANS = 2;
 
 /** Cavalry that could go for the food and the animals of a column without giving

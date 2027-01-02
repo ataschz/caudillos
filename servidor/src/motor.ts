@@ -1,6 +1,6 @@
-import { UNITS } from "../../reglas/unidades.js";
 import binary from "../../reglas/engine.wasm";
 import file from "../../reglas/engine.wasm?url&inline";
+import { UNITS } from "../../reglas/unidades.js";
 
 // The same Blood engine the browsers run. Here it prices the world and referees
 // its battles, so nothing a browser says about them has to be believed.

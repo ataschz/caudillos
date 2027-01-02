@@ -6,7 +6,6 @@ import { sum } from "./unidades";
 // load anything: the others live off their town, as everybody did before. The
 // sums are in reglas/provisiones.blood, which the browser reads too.
 const HOUR = 3_600_000;
-const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
 /** What goes with an army besides what it takes from others. */
 export interface Load {

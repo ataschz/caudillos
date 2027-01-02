@@ -22,7 +22,7 @@ async function between(t, a, b, more, haste = HASTE) {
     factions: [2, 3, 2],
     haste,
     riders: 1,
-    rows: [town(1, 0, a), town(2, 0, b), ...more],
+    rows: [town(1, 0, a, { troops: [40, 60, 10, 0] }), town(2, 0, b), ...more],
   });
   /** Whether a chasqui left them on the way, what it said, and what is known
    * when they arrive. */

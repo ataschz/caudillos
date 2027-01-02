@@ -149,7 +149,7 @@ test("They go as fast as riders only if nobody walks", async (t) => {
   const foot = lasts(await send([5, 5, 0], 0));
   const some = await send([5, 5, 0], 3);
   const all = await send([5, 5, 0], 5);
-  const riders = await send([0, 0, 5], 0);
+  const riders = await send([5, 0, 0], 0);
   assert.equal(some.montados, 3);
   assert.ok(Math.abs(lasts(some) - foot) < 5);
   assert.ok(Math.abs(lasts(all) - lasts(riders)) < 5);
@@ -165,10 +165,10 @@ test("They go as fast as riders only if nobody walks", async (t) => {
 
 test("Their horses eat on a long way, and come back with them", async (t) => {
   const { ask, edit, hurry, look, wait } = await open(t, {});
-  const state = await ask(go(FAR, [30, 20, 0], { caballos: 20 }));
+  const state = await ask(go(FAR, [30, 20, 0], { caballos: 18 }));
   const [{ viveres }] = state.marches;
-  assert.equal(viveres.each, 50 * rule(7, 2) + 20 * (rule(7, 4) - rule(7, 2)));
-  assert.equal(herdOf(state).horses, 10);
+  assert.equal(viveres.each, 50 * rule(7, 2) + 18 * (rule(7, 4) - rule(7, 2)));
+  assert.equal(herdOf(state).horses, 12);
   await hurry();
   const { marches, reports } = await wait((s) => s.reports.length);
   const [report] = reports;
@@ -177,7 +177,7 @@ test("Their horses eat on a long way, and come back with them", async (t) => {
   // Theirs waited behind: nobody fought on a horse of the herd.
   assert.equal(report.astride, undefined);
   assert.equal(report.left[2], 0);
-  assert.equal(marches[0].montados, 20);
+  assert.equal(marches[0].montados, 18);
   await hurry();
   await wait((s) => !s.marches.length);
   await edit("UPDATE town SET at=at");
@@ -281,7 +281,7 @@ test("Led or not, those who rode come back as lancers and nobody is added", () =
     assert.equal(end.won, true);
     assert.ok(end.riding <= Math.min(20, end.left[0]));
     assert.ok(end.left.every((n, k) => n >= 0 && n <= troops[k]));
-    const { kept, loose } = dismount({ trip: { mounts: 23 }, troops }, end);
+    const { kept, loose } = dismount({ trip: { mounts: 23 }, troops }, end, 20);
     assert.equal(kept + loose, 23);
     assert.equal(kept, 3 + end.riding);
   }

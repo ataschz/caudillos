@@ -128,7 +128,7 @@ test("A town that was founded with carts keeps its land and its works", async (t
 test("A new town begins with a few animals and may build an establo", async (t) => {
   const { ask, edit, look, wait } = await open(t, [row(1, 0)], 2000);
   const { towns } = await ask(
-    { name: "Villa Nueva", op: "fundacion", province: 3 },
+    { name: "Villa Nueva", op: "fundacion", province: 10 },
     undefined,
     1
   );
