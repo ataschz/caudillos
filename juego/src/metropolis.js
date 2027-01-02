@@ -160,7 +160,7 @@ export function metropolises(on) {
     return `<form data-form="lonja" class="army"><h3>Mandar carretas desde ${on.safe(t.name)}</h3>
       <div class="swap"><select name="trato" class="wide" aria-label="Qué hacer">${all.map((b) => `<option value="${b.id}" ${b.id === it.id ? "selected" : ""}>${label(b)}</option>`).join("")}</select>
       <input name="cuanto" type="number" min="1" value="${count}" aria-label="Cantidad">${deal}</div>
-      ${on.passage(true)}<p class="why" data-check="lonja">${stop}</p>
+      ${on.cross?.escort(t, "lonja") ?? ""}${on.passage(true)}<p class="why" data-check="lonja">${stop}</p>
       <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${span(on.travel([0], ...spot(city)))} de ida</small></button>
       <p class="why">El precio queda arreglado cuando salen. Con más reputación, mejora.</p></form>`;
   }

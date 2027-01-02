@@ -659,6 +659,9 @@ export function outposts(on) {
       home =
         guard &&
         on.state.towns.find((o) => o.id === p.town && beside(o, p.x, p.y));
+    p.escolta?.forEach((n, i) => {
+      draft["abasto_" + i] ??= n;
+    });
     draft.food ??= Math.min(p.refill || each * 7, Math.floor(most));
     const stop = resupply(p, t),
       lasts = lasting(rule, draft.food, p.troops, on.pace());
@@ -674,7 +677,7 @@ export function outposts(on) {
           : `<form data-form="abastecer" class="army"><h3>Mandar víveres desde ${safe(t.name)}</h3>
         <label>${tile("alimento")}<span>Alimento</span><input type="number" name="food" min="1" max="${most}" value="${draft.food}"><small>${lasts && `para ${lasts}`}</small></label>
         <label class="check"><input type="checkbox" name="refill" ${(draft.refill ?? p.refill > 0) ? "checked" : ""}><span>Mandar lo mismo cada vez que les quede para medio día</span></label>
-        ${on.cross?.escort(t, "abasto") ?? ""}
+        ${p.escolta ? `<p>Escolta programada de ${total(p.escolta)}.</p>` : ""}${on.cross?.escort(t, "abasto") ?? ""}
         <p class="why" data-check="abastecer">${stop}</p>
         <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${span(on.travel([0], p.x, p.y))}</small></button></form>`
       }

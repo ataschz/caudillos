@@ -7,6 +7,7 @@ import type { Host } from "./pueblos";
 export const WATCH = `
 CREATE TABLE IF NOT EXISTS vigilar (owner TEXT NOT NULL, place INTEGER NOT NULL, since INTEGER NOT NULL, PRIMARY KEY(owner,place)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS escolta (offer INTEGER PRIMARY KEY, troops TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS guardia_fija (run TEXT PRIMARY KEY, owner TEXT NOT NULL, troops TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS fusiles (owner TEXT PRIMARY KEY, n INTEGER NOT NULL);`;
 
 interface Stop extends Pick<Watch, "owner" | "place" | "since"> {
@@ -353,6 +354,7 @@ export class Guards {
   forget(owner: string) {
     this.changed.delete(owner);
     this.w.write("DELETE FROM vigilar WHERE owner=?", owner);
+    this.w.write("DELETE FROM guardia_fija WHERE owner=?", owner);
     this.w.write("DELETE FROM fusiles WHERE owner=?", owner);
     this.drop();
   }

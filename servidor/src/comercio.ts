@@ -159,6 +159,7 @@ export interface World<T extends Market> extends Host {
   refuse: (why: string) => never;
   report: (owner: string, now: number, data: Report) => void;
   /** Carts of a town that set out for a city. */
+  schedule: (town: T, run: string, escort: unknown, now: number) => boolean;
   send: (
     town: T,
     trade: Errand,
@@ -1051,6 +1052,12 @@ export class Commerce<T extends Market> {
       if (every !== 0 && !EVERY.some((n) => n === every)) {
         this.world.refuse("Elegí cada cuánto ir.");
       }
+      const changed = this.world.schedule(
+        town,
+        `casa:${house.id}`,
+        every ? order.escolta : undefined,
+        now
+      );
       const way = choice.way ?? {};
       const same =
         every === house.every &&
@@ -1072,7 +1079,7 @@ export class Commerce<T extends Market> {
       if (every) {
         this.load(house, now, true);
       }
-      return !same || this.world.carts(town) < free;
+      return changed || !same || this.world.carts(town) < free;
     }
     const has = this.expected(house, town, now);
     if (has < rule(171)) {

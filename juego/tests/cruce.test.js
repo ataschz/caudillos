@@ -61,3 +61,25 @@ test("El recado nombra el pueblo y avisa que el dueño pierde el chasqui", () =>
   delete state.cruce.letters[0].to;
   assert.match(subject.letters(), /Va a \(20, 10\)/);
 });
+
+test("Al elegir una columna podés salir desde una guardia libre", () => {
+  state.cruce = { places: [], letters: [] };
+  const post = {
+    name: "El paso",
+    troops: [1, 0, 2],
+    kind: 4,
+    x: 10,
+    y: 15,
+    id: 8,
+  };
+  state.posts = [
+    post,
+    { ...post, id: 9, kind: 2 },
+    { ...post, id: 10, busy: true },
+    { ...post, id: 11, kind: 1 },
+  ];
+  const html = subject.challenge("3");
+  assert.match(html, /data-salida="8".*salida8_2.*Hostigar a caballo/s);
+  assert.match(html, /data-salida="9"/);
+  assert.doesNotMatch(html, /data-salida="1[01]"/);
+});
