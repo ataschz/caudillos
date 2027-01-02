@@ -114,7 +114,7 @@ El parte que cuenta por dónde van los envíos sale una sola vez, cuando empieza
 - Los 8 campamentos de bandoleros que están sobre un paso siguen ahí, se puede fundar o empezar encima de uno, y los malones y los contrabandistas salen de donde salían.
 - El mapa muestra las 71 paradas de siempre, con sus nombres.
 
-Celda por celda, los campamentos, los lugares para fundar, las vetas y los escondites dan lo mismo que con las reglas de `main`. Solo cambia una cosa desde que se publica: las cargas sin pueblo ya no se pierden.
+Celda por celda, los campamentos, los lugares para fundar, las vetas y los escondites dan lo mismo que con las reglas de `main`. Solo cambia una cosa desde que se publica: las cargas sin pueblo ya no se pierden. Y se empiezan a guardar dos datos que nadie ve: quién mandó cada ayuda y qué carretas están volviendo.
 
 ### Lo que ya está sobre un paso ese día
 

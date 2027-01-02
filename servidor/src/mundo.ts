@@ -1850,7 +1850,7 @@ export class Mundo {
         return guest && guest.until > now && guest.seat.user === body.name
           ? {
               id: guest.seat.id,
-              state: this.obey(guest.seat, body.order, now),
+              state: this.heed(guest.seat, body.order, now),
             }
           : {};
       }
@@ -1858,7 +1858,7 @@ export class Mundo {
         const seat = this.asHere(body.seat);
         this.greet(seat);
         this.trust(seat, body.pass, now);
-        return this.obey(seat, body.order, now, body.host);
+        return this.heed(seat, body.order, now, body.host);
       }
       case "anfitrion":
         return this.inviter(body.id);
@@ -3931,18 +3931,19 @@ export class Mundo {
     return this.isReformed ? order : { ...order, ruta: undefined };
   }
 
-  private obey(
+  /** Everything that somebody asks for comes through here. */
+  private heed(
     seat: Seat,
     asked: Record<string, unknown>,
     now: number,
     host?: string
   ) {
     return this.explore(seat.id, asked.op, now, () =>
-      this.comply(seat, asked, now, host)
+      this.obey(seat, asked, now, host)
     );
   }
 
-  private comply(
+  private obey(
     seat: Seat,
     asked: Record<string, unknown>,
     now: number,

@@ -38,10 +38,10 @@ const change = (rest, more = {}) => [
     }),
   ],
 ];
-/** Whoever is on the way is about to leave again. */
+/** Whoever is on the way is about to leave again, once the world is awake. */
 const again = () => [
   "UPDATE march SET arrive=?+arrive-depart, depart=?",
-  [Date.now() + 800, Date.now() + 800],
+  [Date.now() + 4000, Date.now() + 4000],
 ];
 const LATER = Date.now() + 9_000_000;
 
