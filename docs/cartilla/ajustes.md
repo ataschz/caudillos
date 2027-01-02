@@ -28,7 +28,7 @@ Tu cuenta sirve para todos los mundos. Al crearla te muestra una sola vez un **c
 
 ### Cómo recuperar mi cuenta
 
-1. En la pantalla de entrada, tocá **Olvidé mi contraseña**.
+1. En la pantalla de entrada, tocá **Olvidé mi contraseña**. {ir recuperar}
 2. Poné tu nombre, el código de recuperación que guardaste y una contraseña nueva.
 3. Si entrás con Google, no hace falta nada de esto.
 

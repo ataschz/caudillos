@@ -702,8 +702,10 @@ export function playerAccounts({
     async init() {
       const news = returned(),
         // The button of the landing goes straight to a new account.
-        fresh = location.hash === "#cuenta";
-      if (fresh)
+        fresh = location.hash === "#cuenta",
+        // And the one of the Cartilla, to getting an old one back.
+        lostKey = location.hash === "#recuperar";
+      if (fresh || lostKey)
         history.replaceState(null, "", location.pathname + location.search);
       try {
         called();
@@ -722,7 +724,7 @@ export function playerAccounts({
           if (lost && !news && !invited() && !marked())
             return location.replace("/");
           at("/login");
-          form(fresh || friend ? "register" : "login");
+          form(lostKey ? "recover" : fresh || friend ? "register" : "login");
         }
         if (news) (player ? notice : message)(news);
       } catch (err) {

@@ -50,6 +50,7 @@ export function shelf({
   address,
   back,
   go,
+  homeless,
   icon,
   mine,
   notice,
@@ -62,7 +63,7 @@ export function shelf({
   title,
   world,
 }) {
-  const book = reader({ pages, rule, paces: [pace], mine, stage }),
+  const book = reader({ pages, rule, paces: [pace], homeless, mine, stage }),
     // The pages they came through, to go back one by one.
     trail = [];
   let entries,

@@ -80,7 +80,7 @@ Entre llaves va una cuenta y, después de una barra, cómo se dice. Dentro de un
 ## Lo que mira tu pueblo
 
 - `{pide mercado 4}` se lee «mercado en nivel 4». Con la cuenta abierta, al lado dice si lo tenés o cuánto te falta. En vez del 4 puede ir una cuenta: `{pide cuartel regla(10, jinete)}`.
-- `{ir cuartel}` es un botón que lleva a esa pantalla. Solo aparece dentro del juego. Sirven las obras y, además, `mapa`, `pueblo`, `charla`, `marcador`, `caudillo`, `cronica`, `menu` y `practica`. **Cada receta lleva uno**, o un `{pide …}`: si se hace en un lugar adonde no se puede ir, se anota en la prueba.
+- `{ir cuartel}` es un botón que lleva a esa pantalla. Solo aparece dentro del juego. Sirven las obras y, además, `mapa`, `pueblo`, `charla`, `marcador`, `caudillo`, `cronica`, `menu` y `practica`. Tres son distintos: `fundar` y `faccion` los ve quien juega y todavía no tiene pueblo, y `recuperar` es un enlace para quien lee afuera del juego. **Cada receta lleva uno**, o un `{pide …}`.
 - Lo que va entre `::: tuyo` y `:::` solo se ve con la cuenta abierta, y habla de tu pueblo. Ahí `nivel(mercado)` es el nivel que tenés. Hay también:
   - `centro(chacra)`: el nivel de la chacra del centro. De las chacras, los aserraderos, las minas y las canteras puede haber varias, y `nivel` dice la mejor. Fijate cuál mira el servidor, y que el texto diga cuál es.
   - `negocios`: los niveles de todos tus negocios sumados.
