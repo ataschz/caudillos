@@ -27,7 +27,7 @@ const bookOf = ({ pages, places, rule, stage = "no" }) =>
 /** One page of a book, or its cover if `id` is empty. */
 function leafOf(book, id, { groups, places }) {
   const page = id && book.page(id),
-    times = `<p class="tiempos">Los tiempos son los de <span data-mundo>${places[0].name}</span>.</p>`;
+    times = `<p class="tiempos">Los tiempos son los de <span data-mundo>${places[0].name}</span>.</p><p class="tiempos">La historia de esta temporada la cuenta la Crónica, adentro del juego. <a href="/login?cronica">Leer la Crónica</a></p>`;
   return page
     ? {
         path: `/cartilla/${id}`,

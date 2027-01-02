@@ -16,7 +16,7 @@ Cada persona juega con una sola cuenta. En una misma casa, cada uno con la suya:
 
 ### Cómo invitar a un amigo
 
-1. Abrí el menú y tocá **Invitar amigos**.
+1. Abrí el menú y tocá **Invitar amigos**. {ir menu}
 2. Copiá el enlace y mandáselo.
 3. Decile que elija tu facción al fundar.
 

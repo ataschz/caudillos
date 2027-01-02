@@ -23,7 +23,7 @@ Si no estás, la batalla se resuelve sola con lo que dejaste.
 
 ### Cómo defenderme de un ataque que ya viene
 
-1. Tocá el aviso: dice cuándo llega. Cuántos son, solo si lo ve un [mangrullo](mapa).
+1. Tocá el aviso: dice cuándo llega. Cuántos son, solo si lo ve un [mangrullo](mapa). {ir pueblo}
 2. Traé tropa de otro pueblo tuyo, o pedí ayuda en el [grupo](ayuda).
 3. Si podés, entrá a dirigir la batalla: con las torres de tu lado se gana más.
 

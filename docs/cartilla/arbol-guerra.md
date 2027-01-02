@@ -3,7 +3,7 @@ titulo: Árbol de la guerra
 grupo: arboles
 orden: 70
 resumen: Qué se hace antes, durante y después de una pelea, y con qué te defendés.
-buscar: guerra, pelear, atacar, defender, qué hacer antes de atacar, preparar un ataque, estrategia, saqueo, invadir
+buscar: guerra, pelear, qué hacer antes de atacar, preparar un ataque, estrategia
 ---
 
 ## Qué es

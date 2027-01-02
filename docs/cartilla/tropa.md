@@ -22,7 +22,7 @@ Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Ha
 
 ### Cómo pasar lanceros a fusileros o jinetes
 
-1. En el cuartel, buscá **Especializar**.
+1. En el cuartel, buscá **Especializar**. {ir cuartel}
 2. Elegí cuántos. Pagás solo la diferencia, y mientras aprenden no pelean.
 3. No se vuelve atrás. Para jinete hace falta un caballo de tu [establo](establo).
 
@@ -57,9 +57,9 @@ Un ejército va al paso del más lento. Por camino se tarda menos.
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Tarda menos                      |
-| ------------------- | -------------------------------- |
-| {regla(725, 2) + n} | {regla(724, cuartel, n, 1) \| %} |
+| {rige revision} Nivel | Tarda menos                      |
+| --------------------- | -------------------------------- |
+| {regla(725, 2) + n}   | {regla(724, cuartel, n, 1) \| %} |
 
 :::
 

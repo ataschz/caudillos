@@ -40,9 +40,9 @@ Si falta comida, dejan de criar y se pierde el {codigo(reglas/establo, STRAY) | 
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Lugar para más de cada animal | Los jinetes se entrenan más rápido |
-| ------------------- | ----------------------------- | ---------------------------------- |
-| {regla(725, 2) + n} | {regla(724, establo, n, 0)}   | {regla(724, establo, n, 1) \| %}   |
+| {rige revision} Nivel | Lugar para más de cada animal | Los jinetes se entrenan más rápido |
+| --------------------- | ----------------------------- | ---------------------------------- |
+| {regla(725, 2) + n}   | {regla(724, establo, n, 0)}   | {regla(724, establo, n, 1) \| %}   |
 
 :::
 

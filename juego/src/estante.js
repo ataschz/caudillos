@@ -3,7 +3,7 @@
 // are from each thing. It comes in its own file, the first time it is opened.
 import { Link, List, ChevronLeft } from "lucide";
 import { GROUPS, MORE, PAGES } from "virtual:cartilla";
-import { reader, search, together } from "./hojas.js";
+import { DOORS, reader, search, together } from "./hojas.js";
 import { cover, hits } from "./indice.js";
 import { safe } from "./game.js";
 import { pageIn } from "./cartilla.js";
@@ -43,6 +43,9 @@ export async function stageOf(revision, now = Date.now()) {
   }
 }
 
+/** Where the history behind it all is told, up to where it got. */
+const CHRONICLE = `<p class="tiempos">La historia de esta temporada la cuenta la Crónica. <button type="button" class="ir" data-ir="cronica">${DOORS.cronica}</button></p>`;
+
 export function shelf({
   address,
   back,
@@ -65,7 +68,7 @@ export function shelf({
   let entries,
     wanted = "";
   const dialog = () => document.querySelector("#dialog");
-  const times = `<p class="tiempos">Los tiempos son los de ${safe(world)}.${mine?.town ? ` Lo que tenés y lo que te falta es de ${safe(mine.town)}.` : ""}</p>`;
+  const times = `<p class="tiempos">Los tiempos son los de ${safe(world)}.${mine?.town ? ` Lo que tenés y lo que te falta es de ${safe(mine.town)}.` : ""}</p>${mine ? CHRONICLE : ""}`;
 
   function show(to) {
     const [id, part] = to.split("#"),

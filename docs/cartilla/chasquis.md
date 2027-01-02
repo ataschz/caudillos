@@ -22,7 +22,7 @@ Las postas que se ven en el mapa son otra cosa: paradas de los caminos viejos.
 
 ### Cómo desviar un ejército en marcha
 
-1. Tocá tu ejército en el mapa y elegí el nuevo rumbo.
+1. Tocá tu ejército en el mapa y elegí el nuevo rumbo. {ir mapa}
 2. Sale un chasqui a alcanzarlo. Si lo hacés volver antes, la orden se cancela.
 3. {rige pelea} Si lo retienen, el ejército sigue por donde iba.
 
@@ -48,9 +48,9 @@ Si el chasqui es tuyo, podés sospechar cuando pasa la hora de entrega y no hay 
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Las carretas tardan menos      |
-| ------------------- | ------------------------------ |
-| {regla(725, 2) + n} | {regla(724, posta, n, 0) \| %} |
+| {rige revision} Nivel | Las carretas tardan menos      |
+| --------------------- | ------------------------------ |
+| {regla(725, 2) + n}   | {regla(724, posta, n, 0) \| %} |
 
 :::
 

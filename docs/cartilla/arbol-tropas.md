@@ -15,7 +15,7 @@ Hay {fijo tres} familias y ninguna le gana a todas: el **lancero** frena al jine
 ### Cómo elegir qué entrenar
 
 1. Averiguá qué tropa tiene el otro: mirá su ficha o [mandá un chasqui](espiar).
-2. Entrená la que le gana.
+2. Entrená la que le gana. {ir cuartel}
 3. Si no sabés con qué te vas a cruzar, llevá un poco de cada una.
 
 ## Números

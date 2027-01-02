@@ -3,7 +3,7 @@ titulo: Árbol de las ciudades
 grupo: arboles
 orden: 60
 resumen: Cuáles se conquistan, cuáles se ganan comerciando y qué da cada clase.
-buscar: metrópolis, ciudades históricas, clases de ciudades, favor, puntos, para qué sirven las ciudades
+buscar: clases de ciudades, para qué sirven las ciudades
 rige: revision
 ---
 

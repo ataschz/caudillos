@@ -18,7 +18,7 @@ Cuando termina no se ataca más y empieza otra, con el mapa vacío. Te quedan la
 
 ### Cómo saber qué rige hoy
 
-1. Tocá la fecha, arriba en la pantalla.
+1. Tocá la fecha, arriba en la pantalla. {ir cronica}
 2. Ahí dice qué cambia, en qué provincias y hasta cuándo.
 
 ## Números

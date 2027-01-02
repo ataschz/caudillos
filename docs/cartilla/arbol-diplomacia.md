@@ -3,7 +3,7 @@ titulo: Árbol de la diplomacia
 grupo: arboles
 orden: 80
 resumen: Con quién te podés llevar bien, qué ganás y cómo se rompe.
-buscar: diplomacia, alianza, aliados, pacto, tratado, amigos, enemigos, naciones, iglesia, llevarse bien, clan
+buscar: diplomacia, alianza, amigos, enemigos, llevarse bien
 ---
 
 ## Qué es

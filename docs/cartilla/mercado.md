@@ -42,9 +42,9 @@ El [almacén](negocios) mejora el cambio. Nunca pasa de {100 * codigo(reglas/epo
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Lugares más para [negocios](negocios) | Leguas más para los [tratos](tratos) | Carga más en las carretas   |
-| ------------------- | ------------------------------------- | ------------------------------------ | --------------------------- |
-| {regla(725, 2) + n} | {regla(724, mercado, n, 0)}           | {regla(724, mercado, n, 1)}          | {regla(724, mercado, n, 2)} |
+| {rige revision} Nivel | Lugares más para [negocios](negocios) | Leguas más para los [tratos](tratos) | Carga más en las carretas   |
+| --------------------- | ------------------------------------- | ------------------------------------ | --------------------------- |
+| {regla(725, 2) + n}   | {regla(724, mercado, n, 0)}           | {regla(724, mercado, n, 1)}          | {regla(724, mercado, n, 2)} |
 
 :::
 

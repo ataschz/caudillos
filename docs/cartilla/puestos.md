@@ -21,7 +21,7 @@ Va sobre un camino o en un paso, y vos decidís qué hace: **deja pasar**, **cob
 
 ### Cómo no pagar peaje
 
-1. Al mandar un ejército o una carreta, elegí **rodear**.
+1. Al mandar un ejército o una carreta, elegí **rodear**. {ir mapa}
 2. O hacé un trato con el dueño en la [charla](charla).
 
 ## Números

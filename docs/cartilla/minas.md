@@ -42,9 +42,9 @@ Te avisa cuando llega a {fijo la mitad} y cuando toca el piso.
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Rinde más                     | El piso sube                  |
-| ------------------- | ----------------------------- | ----------------------------- |
-| {regla(725, 2) + n} | {regla(724, mina, n, 0) \| %} | {regla(724, mina, n, 1) \| %} |
+| {rige revision} Nivel | Rinde más                     | El piso sube                  |
+| --------------------- | ----------------------------- | ----------------------------- |
+| {regla(725, 2) + n}   | {regla(724, mina, n, 0) \| %} | {regla(724, mina, n, 1) \| %} |
 
 :::
 

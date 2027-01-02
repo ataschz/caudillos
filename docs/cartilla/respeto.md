@@ -53,9 +53,9 @@ La partida come y cobra como los demás.
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Lugares más en la partida       |
-| ------------------- | ------------------------------- |
-| {regla(725, 2) + n} | {regla(724, comandancia, n, 0)} |
+| {rige revision} Nivel | Lugares más en la partida       |
+| --------------------- | ------------------------------- |
+| {regla(725, 2) + n}   | {regla(724, comandancia, n, 0)} |
 
 :::
 

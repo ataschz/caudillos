@@ -3,7 +3,7 @@ titulo: Árbol de los géneros
 grupo: arboles
 orden: 50
 resumen: Dónde se hace cada género, para qué sirve y por dónde llega.
-buscar: géneros, tabaco, yerba, aguardiente, coca, tejidos, tasajo, efectos de ultramar, para qué sirve cada género, quién hace cada género
+buscar: para qué sirve cada género, quién hace cada género
 rige: revision
 ---
 

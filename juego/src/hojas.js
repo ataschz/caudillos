@@ -26,6 +26,9 @@ export const DOORS = {
   charla: "Ir a la charla",
   marcador: "Ver el marcador",
   caudillo: "Ver a tu caudillo",
+  cronica: "Leer la Crónica",
+  menu: "Abrir el menú",
+  practica: "Practicar una batalla",
 };
 const to = (the) => (the.startsWith("el ") ? `al ${the.slice(3)}` : `a ${the}`);
 const bare = (the) => the.replace(/^\S+ /, "");

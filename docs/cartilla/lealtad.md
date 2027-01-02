@@ -25,12 +25,12 @@ Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al p
 
 ### Cómo evitar que baje por descuido
 
-1. Atendés un pueblo cuando hacés algo en él: una obra, tropa, un envío o un asunto del [Cabildo](cabildo). Hacelo antes de que pasen {regla(509, 2) | horas fijos}.
+1. Atendés un pueblo cuando hacés algo en él: una obra, tropa, un envío o un asunto del [Cabildo](cabildo). Hacelo antes de que pasen {regla(509, 2) | horas fijos}. {ir pueblo}
 2. Si tenés varios pueblos, hacelo en cada uno. Entrar a mirar no alcanza, y una orden que deja todo igual tampoco.
 
 ### Cómo saber la lealtad de un pueblo ajeno
 
-1. Mandá un chasqui de visita: la trae exacta, si el dueño recibe visitas.
+1. Mandá un chasqui de visita: la trae exacta, si el dueño recibe visitas. {ir mapa}
 2. Si lo espiás y no te descubren, sabés si es baja, media o alta.
 
 ## Números
@@ -62,6 +62,11 @@ Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al p
 Un ataque es serio si trae por lo menos {regla(509, 7)} soldados y uno cada {regla(509, 8)} vecinos del pueblo.
 
 Por debajo de {regla(509, 0)}, los vecinos que salen con lanza bajan en la misma proporción que la lealtad.
+
+::: tuyo
+{mi_lealtad}
+
+:::
 
 ## Palabras
 

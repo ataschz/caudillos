@@ -3,7 +3,7 @@ titulo: Las metrópolis, una por una
 grupo: ciudades
 orden: 21
 resumen: La ficha de cada una, qué vende, qué compra y qué da cerca hoy.
-buscar: qué vende cada ciudad, qué compra cada ciudad, época, épocas, ficha, fichas, dónde vendo, dónde compro, quién compra yerba, quién vende tejidos, buenos aires, montevideo, córdoba, tucumán, salta, mendoza, corrientes, asunción, potosí, la paz, cochabamba, chuquisaca, santiago de chile, valparaíso
+buscar: ficha, época, qué vende hoy, qué compra hoy, cuánto pagan, which city buys
 rige: revision
 ---
 
@@ -29,7 +29,7 @@ Las fichas dependen del día de la temporada, así que llegan del juego. Si no l
 
 :::
 
-«Hasta» es lo que cada una cambia por día con cada caudillo. Lo que dice «De cerca» es con la mejor [reputación](comercio-ciudades) y sin alejarse mucho.
+El número es lo más que cada caudillo puede cambiar ahí por día. Lo que dice «De cerca» es con la mejor [reputación](comercio-ciudades) y sin alejarse mucho.
 
 ::: tuyo
 {mis_ciudades}

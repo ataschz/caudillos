@@ -3,7 +3,7 @@ titulo: Las metrópolis
 grupo: ciudades
 orden: 20
 resumen: Las ciudades más grandes no se atacan. Se ganan comerciando.
-buscar: buenos aires, montevideo, córdoba, tucumán, salta, mendoza, corrientes, asunción, potosí, la paz, cochabamba, chuquisaca, santiago, valparaíso, favor, reputación, puerto, vender, comprar, época, épocas de las ciudades, atacar buenos aires, conquistar buenos aires, qué vende, qué compra
+buscar: buenos aires, montevideo, córdoba, tucumán, salta, mendoza, corrientes, asunción, potosí, la paz, cochabamba, chuquisaca, santiago, valparaíso, favor, reputación, puerto, época, épocas de las ciudades, atacar buenos aires, conquistar buenos aires
 rige: revision
 ---
 
@@ -28,18 +28,18 @@ Cada una pasa por distintas épocas, con la Crónica: cambia lo que vende, lo qu
 
 ### Cómo vender mejor un género
 
-1. Buscá una metrópoli lejos de donde se hace: cuanto más lejos, mejor lo pagan.
+1. Buscá una metrópoli lejos de donde se hace: cuanto más lejos, mejor lo pagan. {ir mapa}
 2. Subí tu [reputación](comercio-ciudades) ahí, comerciando seguido.
 
 ### Cómo ganar el favor de una metrópoli
 
-1. Comerciá ahí: sube tu reputación.
+1. Comerciá ahí: sube tu reputación. {ir mapa}
 2. Cuentan las mejores reputaciones de cada facción, desde {regla(657)}. Conviene que varios comercien en la misma. Con la [protección de bienvenida](empezar) todavía no cuenta la tuya.
 3. Si ya son muchos en una, probá en otra.
 
 ### Cómo aprovechar que tengo una cerca
 
-1. Abrí su ficha: dice con qué ayuda a tu pueblo y cuánto.
+1. Abrí su ficha: dice con qué ayuda a tu pueblo y cuánto. {ir mapa}
 2. Solo cuenta la que te queda más cerca, en línea recta. Con más reputación, ayuda más.
 
 ## Números
@@ -73,6 +73,11 @@ En una época floja compran y venden menos que eso.
 | Cañones y mulas más baratos          | {regla(644, 10) \| %} |
 
 Comprar en una para vender en otra nunca deja oro: siempre piden más de lo que otra paga.
+
+::: tuyo
+{mis_ciudades}
+
+:::
 
 ## Palabras
 

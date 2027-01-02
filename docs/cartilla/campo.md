@@ -49,9 +49,9 @@ La ventaja de tu facción, tu caudillo, las ciudades que gobierna tu facción y 
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Cualquiera del campo            | Chacra, lo que se ahorra de una [sequía](sequias) | Aserradero, más carga en tus carretas | Vaquería, más alimento por cada cuero |
-| ------------------- | ------------------------------- | ------------------------------------------------- | ------------------------------------- | ------------------------------------- |
-| {regla(725, 2) + n} | {regla(724, chacra, n, 0) \| %} | {regla(724, chacra, n, 1) \| %}                   | {regla(724, aserradero, n, 1) \| %}   | {regla(724, vaqueria, n, 1)}          |
+| {rige revision} Nivel | Cualquiera del campo            | Chacra, lo que se ahorra de una [sequía](sequias) | Aserradero, más carga en tus carretas | Vaquería, más alimento por cada cuero |
+| --------------------- | ------------------------------- | ------------------------------------------------- | ------------------------------------- | ------------------------------------- |
+| {regla(725, 2) + n}   | {regla(724, chacra, n, 0) \| %} | {regla(724, chacra, n, 1) \| %}                   | {regla(724, aserradero, n, 1) \| %}   | {regla(724, vaqueria, n, 1)}          |
 
 :::
 

@@ -39,13 +39,15 @@ Hay {regla(140)} lugares en el mapa: conventos, santuarios, parroquias y misione
 | Los malones se ven       | {regla(150, 2) \| horas} antes                                                                                                |
 | Llega más gente          | {codigo(reglas/poblacion, DRAW, 1) \| %}                                                                                      |
 
+{rige revision} **Una misión cerca.** Si tu pueblo está a {regla(654, 1)} leguas o menos de una misión guaraní con gente, llega un {regla(654) | %} más de vecinos, tengas el trato que tengas.
+
 {rige revision} **La iglesia.** Una capilla terminada puede crecer con [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Sigue ayudando como capilla y además sube la [lealtad](lealtad):
 
 ::: niveles 1 5
 
 | {rige revision} Obra mayor | Lealtad de más         |
-| ---------- | ---------------------- |
-| {n}        | {regla(724, 31, n, 0)} |
+| -------------------------- | ---------------------- |
+| {n}                        | {regla(724, 31, n, 0)} |
 
 :::
 

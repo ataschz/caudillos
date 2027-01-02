@@ -241,7 +241,10 @@ test("El tope de la ayuda es por día del mundo, y no se duplica", () => {
     );
 });
 test("Ninguna página adelanta un capítulo de la Crónica", () => {
-  const book = reader({ pages: all, rule });
+  // As they are on the first day. What the great cities go through later waits
+  // for its own day: see the card of each of them, further down.
+  const today = begun(all, (when) => rule(...of(when)) <= 0),
+    book = reader({ pages: today, rule });
   const names = CAPITULOS.flatMap(({ titulo }, n) =>
     rule(72, n) > 0 ? [titulo] : [],
   );
@@ -258,12 +261,15 @@ test("Ninguna página adelanta un capítulo de la Crónica", () => {
     "Urquiza",
     "Asamblea",
   );
-  for (const page of all) {
+  for (const page of today) {
     const text = `${page.titulo} ${page.resumen} ${page.buscar} ${book.text(page)}`;
     for (const name of names)
       assert.ok(!text.includes(name), `${page.id}.md dice «${name}»`);
   }
 });
+
+/** What is asked in "regla(72, 19)". */
+const of = (when) => (when === "0" ? [72, 0] : when.match(/\d+/g).map(Number));
 
 // Somebody's town --------------------------------------------------------------
 const town = (levels) => ({

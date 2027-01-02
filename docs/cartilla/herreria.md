@@ -52,9 +52,9 @@ Ahí también se forjan las lanzas de [los vecinos](vecinos).
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Mejoras que pueden llegar    |
-| ------------------- | ---------------------------- |
-| {regla(725, 2) + n} | {regla(724, herreria, n, 0)} |
+| {rige revision} Nivel | Mejoras que pueden llegar    |
+| --------------------- | ---------------------------- |
+| {regla(725, 2) + n}   | {regla(724, herreria, n, 0)} |
 
 :::
 

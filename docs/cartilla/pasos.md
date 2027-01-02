@@ -28,7 +28,7 @@ Si un paso está cerrado, en el mapa dice quién lo cerró.
 
 ### Cómo sacarle un paso a otro
 
-1. Tocá el paso. Si lo estás viendo, dice quién lo tiene.
+1. Tocá el paso. Si lo estás viendo, dice quién lo tiene. {ir mapa}
 2. Con «Atacar», tu tropa pelea y vuelve a tu pueblo.
 3. Con «Quedarse con el paso», pelea y se queda de guardia.
 
@@ -36,23 +36,23 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 
 ### Cómo cruzar si te lo cerraron
 
-1. Al mandar la tropa o las carretas, mirá por dónde van y elegí otra ruta.
+1. Al mandar la tropa o las carretas, mirá por dónde van y elegí otra ruta. {ir mapa}
 2. O pedile un trato a quien lo cerró, en la [charla](charla).
 3. O decile a tu tropa que pelee.
 
 ## Números
 
-| Qué                                                     | Cuánto                                              |
-| ------------------------------------------------------- | --------------------------------------------------- |
-| Soldados de guardia                                     | De {regla(55, 4, 0)} a {regla(55, 4, 1)}            |
-| Nivel de comandancia, si el pueblo no está pegado       | {regla(55, 4, 2)}                                   |
-| Comida que pueden llevar                                | Hasta {regla(55, 4, 3)}                             |
-| Lo más lejos de tu pueblo                               | {regla(55, 4, 4)} leguas                            |
-| Alcanzan a quien cruza a                                | {regla(57)} leguas                                  |
-| A una carreta le cobran                                 | Hasta {regla(60, 0)} % de la carga                  |
-| A un ejército le cobran                                 | Hasta {regla(60, 1)} de oro por soldado             |
-| Lo que pierde de fuerza quien ataca, si nadie lo dirige | {1 - regla(612) \| %}                               |
-| Pasos que nunca se cierran | Los que están a {regla(613)} leguas o menos de una de las ciudades más grandes |
+| Qué                                                     | Cuánto                                                                         |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Soldados de guardia                                     | De {regla(55, 4, 0)} a {regla(55, 4, 1)}                                       |
+| Nivel de comandancia, si el pueblo no está pegado       | {regla(55, 4, 2)}                                                              |
+| Comida que pueden llevar                                | Hasta {regla(55, 4, 3)}                                                        |
+| Lo más lejos de tu pueblo                               | {regla(55, 4, 4)} leguas                                                       |
+| Alcanzan a quien cruza a                                | {regla(57)} leguas                                                             |
+| A una carreta le cobran                                 | Hasta {regla(60, 0)} % de la carga                                             |
+| A un ejército le cobran                                 | Hasta {regla(60, 1)} de oro por soldado                                        |
+| Lo que pierde de fuerza quien ataca, si nadie lo dirige | {1 - regla(612) \| %}                                                          |
+| Pasos que nunca se cierran                              | Los que están a {regla(613)} leguas o menos de una de las ciudades más grandes |
 
 **Una guardia cuenta como un puesto:** juntos no pueden pasar los que te deja tener tu comandancia. Las de un pueblo pegado al paso no cuentan.
 
@@ -63,6 +63,11 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 **Los pasos de las ciudades más grandes nunca se cierran.** Cobrar, sí.
 
 {rige revision} Esas ciudades son [las metrópolis](metropolis).
+
+::: tuyo
+{mis_puestos}
+
+:::
 
 ## Palabras
 

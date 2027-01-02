@@ -16,19 +16,19 @@ Para probar sin arriesgar nada: menú, **Practicar una batalla**.
 
 ### Cómo mandar la tropa en el teléfono
 
-1. Hay un botón por cada tropa. Tocá uno y después el lugar o el enemigo.
+1. Hay un botón por cada tropa. Tocá uno y después el lugar o el enemigo. {ir practica}
 2. **Atacar** manda a todos, **Aguantar** los frena y **Retirarse** los saca.
 3. Los {fijo tres} puntos abren posturas y formaciones.
 
 ### Cómo mandar la tropa en la compu
 
-1. Con **Q** elegís lanceros, **W** cañones, **E** fusileros, **R** jinetes y **G** todos.
+1. Con **Q** elegís lanceros, **W** cañones, **E** fusileros, **R** jinetes y **G** todos. {ir practica}
 2. Clic derecho manda. Con **Mayús** le dejás órdenes en espera.
 3. El mapa se mueve con las flechas o llevando el mouse al borde.
 
 ### Cómo ganar más seguido
 
-1. Poné lanceros adelante, fusileros atrás y jinetes a los costados. Si marchan en grupo lo hacen solos.
+1. Poné lanceros adelante, fusileros atrás y jinetes a los costados. Si marchan en grupo lo hacen solos. {ir practica}
 2. Usá **Avanzar** para marchar peleando, en vez de correr hasta el lugar.
 3. Buscá [una loma](terreno) para los fusileros.
 

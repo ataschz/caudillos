@@ -36,9 +36,9 @@ El primer nivel cuesta {precio(hospital, 1)}.
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Defendiendo su pueblo           | Lo mismo, con capilla           | Lejos, y ganan                  | Lejos, y pierden                |
-| ------------------- | ------------------------------- | ------------------------------- | ------------------------------- | ------------------------------- |
-| {regla(725, 2) + n} | {regla(266, 10 + n, 0, 0) \| %} | {regla(266, 10 + n, 1, 0) \| %} | {regla(266, 10 + n, 0, 1) \| %} | {regla(266, 10 + n, 0, 2) \| %} |
+| {rige revision} Nivel | Defendiendo su pueblo           | Lo mismo, con capilla           | Lejos, y ganan                  | Lejos, y pierden                |
+| --------------------- | ------------------------------- | ------------------------------- | ------------------------------- | ------------------------------- |
+| {regla(725, 2) + n}   | {regla(266, 10 + n, 0, 0) \| %} | {regla(266, 10 + n, 1, 0) \| %} | {regla(266, 10 + n, 0, 1) \| %} | {regla(266, 10 + n, 0, 2) \| %} |
 
 :::
 

@@ -37,7 +37,7 @@ No se ataca a quien recién empieza.
 
 ### Cómo hacer volver a un ejército
 
-1. Abrí **En camino**, en el pueblo.
+1. Abrí **En camino**, en el pueblo. {ir pueblo}
 2. Tocá que vuelva. Tarda lo que ya viajó.
 
 ## Números

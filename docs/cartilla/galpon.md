@@ -40,9 +40,9 @@ Sin galpón guardás {regla(4, 0)} y escondés {regla(5, 0)}. Los [negocios](neg
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Nadie se lleva, de cada cosa |
-| ------------------- | ---------------------------- |
-| {regla(725, 2) + n} | {regla(724, galpon, n, 0)}   |
+| {rige revision} Nivel | Nadie se lleva, de cada cosa |
+| --------------------- | ---------------------------- |
+| {regla(725, 2) + n}   | {regla(724, galpon, n, 0)}   |
 
 :::
 

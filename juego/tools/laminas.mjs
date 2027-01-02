@@ -169,12 +169,15 @@ const landsWith = (rule, ware) =>
   Array.from({ length: LANDS }, (_, i) => i + 1).filter(
     (land) => knownFor(rule, land) === ware,
   );
+/** Their names, in the order of the alphabet. */
+const spoken = (lands, names) =>
+  list.format(
+    lands.map((land) => names[land]).sort((a, b) => a.localeCompare(b, "es")),
+  );
 /** The lands that make a ware, by its name, or nothing if none does. */
 export function madeIn(rule, names, called) {
   const ware = WARES.findIndex(({ name }) => name === called);
-  return ware < 0
-    ? ""
-    : list.format(landsWith(rule, ware).map((land) => names[land]));
+  return ware < 0 ? "" : spoken(landsWith(rule, ware), names);
 }
 
 /** The same in words: each ware, where it is made and in what. `cities` are the
@@ -185,15 +188,14 @@ export function regionTable(rule, names, cities) {
     if (!lands.length) return [];
     const how = craftOf(rule, lands[0]) < 0 ? `${craft}, un negocio` : craft;
     return [
-      `<tr><td>${upper(name)}</td><td>${list.format(lands.map((l) => names[l]))}</td><td>${how}</td></tr>`,
+      `<tr><td>${upper(name)}</td><td>${spoken(lands, names)}</td><td>${how}</td></tr>`,
     ];
   });
   const ports = GREAT.filter((n) => timeOf(rule, n, 0).sells.includes(IMPORTS));
   rows.push(
     `<tr><td>${upper(WARES[IMPORTS].name)}</td><td>En ninguna: entran por ${list.format(ports.map((n) => cities[n - 1]))}</td><td>Llegan en barco</td></tr>`,
   );
-  const none = landsWith(rule, -1).map((land) => names[land]);
-  return `<div class="tabla"><table><thead><tr><th>Género</th><th>Dónde se hace</th><th>En qué</th></tr></thead><tbody>${rows.join("")}</tbody></table></div><p>No tienen ninguno: ${list.format(none)}.</p>`;
+  return `<div class="tabla"><table><thead><tr><th>Género</th><th>Dónde se hace</th><th>En qué</th></tr></thead><tbody>${rows.join("")}</tbody></table></div><p>No tienen ninguno: ${spoken(landsWith(rule, -1), names)}.</p>`;
 }
 
 // The great cities ------------------------------------------------------------------
@@ -213,7 +215,7 @@ export function cityCard(rule, city, chapter, name) {
   const each = (wares, buying) =>
     wares.map(
       (g) =>
-        `${WARES[g].name} (hasta {regla(648, ${city}, ${g}, ${chapter}, ${buying}) | por día})`,
+        `${WARES[g].name} ({regla(648, ${city}, ${g}, ${chapter}, ${buying}) | por día})`,
     );
   const line = (what, said) => `<li><span><b>${what}:</b> ${said}</span></li>`;
   const says = (what, all) =>

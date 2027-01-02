@@ -12,6 +12,7 @@ import { rulebook } from "../src/game.js";
 import { begun, parse, RATE, reader, waits } from "../src/hojas.js";
 import { COME, marked } from "../src/rige.js";
 import { OWN } from "../src/situacion.js";
+import { unlisted } from "./fijos.js";
 import { cityCards, madeIn, regionMap, regionTable } from "./laminas.mjs";
 
 const ROOT = new URL("../../", import.meta.url),
@@ -373,8 +374,9 @@ const tokens = (text) =>
     .map(([, inside]) => inside.trim())
     .filter(
       (inside) =>
-        !/^(?:fijo|ir|[Pp]ide|rige|hasta|tierras)\s|^precio\(|^n$/.test(inside) &&
-        !TIMED.test(inside),
+        !/^(?:fijo|ir|[Pp]ide|rige|hasta|tierras)\s|^precio\(|^n$/.test(
+          inside,
+        ) && !TIMED.test(inside),
     );
 const paced = (inside) => RATE.test(inside);
 /** Whether there are numbers and none of them says that it goes by the hour. */
@@ -450,7 +452,7 @@ const NEWS = {
       [520, 524],
       [530, 537],
       [630, 657],
-      [720, 725],
+      [720, 724],
     ],
     words:
       /metr[óo]polis?|(?<!\p{L})(?:pactos?|tributos?|lealtad|obras? mayor(?:es)?|g[ée]neros?|efectos de ultramar|tasajo|oficio de la tierra)(?!\p{L})/iu,
@@ -490,7 +492,7 @@ function unsaid(lines, waited) {
       if (own) items.push({ ...own, depth: pad.length });
     } else if (text.trim()) items = [];
     const marks = [own, recipe, table, ...items].filter(Boolean);
-    if (own && waited === own.what)
+    if (mark === "rige" && waited === what)
       wrong.push(
         `${n}: la página entera ya dice «rige: ${waited}»: sin esta marca se lee antes, con su cartel`,
       );
@@ -514,7 +516,17 @@ function unsaid(lines, waited) {
 const BLOCKS = ["arbol", "niveles", "tuyo", "desde", "hasta"];
 /** One page, out of what somebody wrote. */
 export function compile(id, written) {
-  const page = { id, sections: [], recipes: [], words: [], wrong: [] },
+  const page = {
+      ...{ id, sections: [], recipes: [], words: [], wrong: [] },
+      // Only for whoever writes: see clean().
+      fixed: [
+        ...new Set(
+          [...written.matchAll(/\{fijo\s+([^{}]+)\}/g)].map(([, v]) =>
+            v.trim(),
+          ),
+        ),
+      ],
+    },
     lines = written.split(/\r?\n/).map((text, i) => ({ n: i + 1, text })),
     wrong = (n, what) => page.wrong.push(`${n}: ${what}`);
   let at = 1;
@@ -739,7 +751,7 @@ export function faults(all, rule) {
 
 /** The book without what is wrong, which is only for whoever writes it. */
 export const clean = (all = pages()) =>
-  all.map(({ wrong: _, ...page }) => page);
+  all.map(({ fixed: _, wrong: __, ...page }) => page);
 /** What anybody may have: nothing of what begins later in a season. */
 export const bound = (all = clean()) => begun(all, () => false);
 /** Whether there is something for later, which only the server has. */
@@ -793,7 +805,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         .replaceAll("&amp;", "&"),
     );
   }
-  const wrong = faults(all, rule).filter(
+  const wrong = [...faults(all, rule), ...unlisted(all)].filter(
     (w) => !asked.length || asked.some((id) => w.startsWith(`${id}.md`)),
   );
   console.log(

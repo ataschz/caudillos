@@ -41,9 +41,9 @@ Un casillero es una legua. Por camino cada legua lleva un {1 - codigo(reglas/cam
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Ve más lejos, en casilleros   | Niveles de más para descubrir espías |
-| ------------------- | ----------------------------- | ------------------------------------ |
-| {regla(725, 2) + n} | {regla(724, mangrullo, n, 0)} | {regla(724, mangrullo, n, 1)}        |
+| {rige revision} Nivel | Ve más lejos, en casilleros   | Niveles de más para descubrir espías |
+| --------------------- | ----------------------------- | ------------------------------------ |
+| {regla(725, 2) + n}   | {regla(724, mangrullo, n, 0)} | {regla(724, mangrullo, n, 1)}        |
 
 :::
 

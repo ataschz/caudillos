@@ -3,7 +3,7 @@ titulo: Árbol de la lealtad
 grupo: arboles
 orden: 40
 resumen: Qué hace que un pueblo te quiera, qué lo enoja y qué ganás con eso.
-buscar: lealtad, contentos, enojados, ganas de trabajar, qué suma lealtad, qué resta lealtad, para qué sirve la lealtad
+buscar: qué suma lealtad, qué resta lealtad, para qué sirve la lealtad
 rige: revision
 ---
 

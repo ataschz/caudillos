@@ -16,7 +16,7 @@ Quien recién empieza no los recibe, y quien hace mucho que no entra, tampoco. D
 
 ### Cómo frenar un malón sin pelear
 
-1. Tocá el aviso apenas llega. Dice cuándo llegan y de dónde salieron.
+1. Tocá el aviso apenas llega. Dice cuándo llegan y de dónde salieron. {ir pueblo}
 2. Pagales para que se vuelvan, o firmá un [tratado](naciones): también sirve si ya salieron.
 
 ### Cómo defenderme de un malón

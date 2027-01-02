@@ -23,7 +23,7 @@ El saladero y la curtiembre compran **lo que sobra de la cosecha de esa hora**. 
 
 ### Cómo cambiar un negocio por otro
 
-1. Tocalo. Podés **cerrarlo** un tiempo, y su gente vuelve al campo.
+1. Tocalo. Podés **cerrarlo** un tiempo, y su gente vuelve al campo. {ir pueblo}
 2. Si querés poner otro ahí, dejalo. Lo que gastaste no vuelve.
 
 ## Números
@@ -40,21 +40,21 @@ Por hora y por cada nivel:
 | Platería   | {codigo(reglas/negocios, SILVER) \| por hora} de oro por cada vecino que pase de {regla(309)}                                | En un pueblo grande. Pide la {pide comandancia regla(304, 6)} |
 | Almacén    | {codigo(reglas/negocios, GOODS) \| por hora} de oro, un cambio mejor en el mercado y tratos más lejos                        | Si comerciás mucho                                            |
 
-| Qué                                          | Cuánto                                                                                                                                                                                                                          |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lugares                                      | Uno cada {codigo(reglas/negocios, STEP)} niveles de mercado, hasta {codigo(reglas/negocios, PITCHES)}. |
-| {rige revision} Con las [obras mayores](obras-mayores) del mercado | Hasta {codigo(reglas/negocios, PITCHES) + regla(724, mercado, 5, 0)} |
-| El primer nivel cuesta                       | {codigo(reglas/negocios, PREMISES, 0)} de alimento, {codigo(reglas/negocios, PREMISES, 1)} de madera y {codigo(reglas/negocios, PREMISES, 2)} de oro                                                                            |
-| Vecinos que ocupa                            | {regla(307)} por nivel                                                                                                                                                                                                          |
-| Oro que deja de esconder el [galpón](galpon) | {1 - regla(306, 1) \| %} por nivel                                                                                                                                                                                              |
+| Qué                                                                | Cuánto                                                                                                                                               |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lugares                                                            | Uno cada {codigo(reglas/negocios, STEP)} niveles de mercado, hasta {codigo(reglas/negocios, PITCHES)}.                                               |
+| {rige revision} Con las [obras mayores](obras-mayores) del mercado | Hasta {codigo(reglas/negocios, PITCHES) + regla(724, mercado, 5, 0)}                                                                                 |
+| El primer nivel cuesta                                             | {codigo(reglas/negocios, PREMISES, 0)} de alimento, {codigo(reglas/negocios, PREMISES, 1)} de madera y {codigo(reglas/negocios, PREMISES, 2)} de oro |
+| Vecinos que ocupa                                                  | {regla(307)} por nivel                                                                                                                               |
+| Oro que deja de esconder el [galpón](galpon)                       | {1 - regla(306, 1) \| %} por nivel                                                                                                                   |
 
 {rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Con la misma gente adentro:
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Cualquier negocio rinde más |
-| ------------------- | --------------------------- |
-| {regla(725, 2) + n} | {regla(724, 30, n, 0) \| %} |
+| {rige revision} Nivel | Cualquier negocio rinde más |
+| --------------------- | --------------------------- |
+| {regla(725, 2) + n}   | {regla(724, 30, n, 0) \| %} |
 
 :::
 
@@ -66,4 +66,4 @@ Por hora y por cada nivel:
 
 ## De dónde sale
 
-En 1813 Buenos Aires registró cientos de pulperías, y pocas fondas. La tahona molía con animales y vendía el pan al lado. El tasajo de los saladeros iba a Brasil y a Cuba. Cada región curtía con lo suyo: en Tucumán con cebil, en el Litoral con quebracho. Cuánto deja cada negocio lo decidió el juego.
+En 1813 Buenos Aires registró cientos de pulperías, y pocas fondas. La tahona molía con animales y vendía el pan al lado. La carne salada de los saladeros iba a Brasil y a Cuba. Cada región curtía con lo suyo: en Tucumán con cebil, en el Litoral con quebracho. Cuánto deja cada negocio lo decidió el juego.

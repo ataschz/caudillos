@@ -26,7 +26,7 @@ Las carretas llevan recursos de un pueblo tuyo a otro. Podés mandarlas una vez 
 
 ### Cómo hacer volver una carreta
 
-1. Abrí **En camino**, en el pueblo.
+1. Abrí **En camino**, en el pueblo. {ir pueblo}
 2. Tocá **Que vuelvan**. Lo que al volver no entre en el galpón se pierde. Las de un trato no vuelven.
 
 ### Cómo arreglar que no entra en las carretas
@@ -36,14 +36,14 @@ Las carretas llevan recursos de un pueblo tuyo a otro. Podés mandarlas una vez 
 
 ## Números
 
-| Qué                                                  | Cuánto                                                                             |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Carga total por nivel de mercado                     | {regla(21, 1)}                                                                     |
+| Qué                                                                  | Cuánto                                                                             |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Carga total por nivel de mercado                                     | {regla(21, 1)}                                                                     |
 | {rige revision} Cada [obra mayor](obras-mayores) del mercado suma    | {regla(724, mercado, 1, 2)}                                                        |
 | {rige revision} Con las obras mayores de la [posta](chasquis) tardan | Hasta {regla(724, posta, 5, 0) \| %} menos                                         |
-| {fijo 10} leguas en carreta                          | {10 * regla(12, 0) \| segundos}                                                    |
-| Envíos programados por mercado                       | Hasta {codigo(servidor/mundo, CONVOYS)}                                            |
-| Salen                                                | Cada {codigo(servidor/mundo, EVERY, 0)} a {codigo(servidor/mundo, EVERY, 7)} horas |
+| {fijo 10} leguas en carreta                                          | {10 * regla(12, 0) \| segundos}                                                    |
+| Envíos programados por mercado                                       | Hasta {codigo(servidor/mundo, CONVOYS)}                                            |
+| Salen                                                                | Cada {codigo(servidor/mundo, EVERY, 0)} a {codigo(servidor/mundo, EVERY, 7)} horas |
 
 Un envío programado no sale si el anterior sigue en viaje: espera a la próxima salida, y te avisa la primera vez. Las horas de un envío programado son las del reloj, en cualquier mundo. Los animales se mandan aparte y no ocupan carretas.
 

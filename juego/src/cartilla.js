@@ -24,12 +24,13 @@ export function pageIn(address, here = location.href) {
 /** The address to share. */
 export const addressOf = (id) => `https://${HOME}/cartilla${id && `/${id}`}`;
 /** The page that the game was asked to open with, told only once: until then it
- * stays in the address, in case the game has to load again. */
-export function requested() {
+ * stays in the address, in case the game has to load again. `what` may also be
+ * the Crónica, which has no pages to choose from. */
+export function requested(what = "cartilla") {
   const url = new URL(location.href),
-    id = url.searchParams.get("cartilla");
+    id = url.searchParams.get(what);
   if (id === null) return null;
-  url.searchParams.delete("cartilla");
+  url.searchParams.delete(what);
   history.replaceState(null, "", url.pathname + url.search + url.hash);
   return /^[\w-]*$/.test(id) ? id : "";
 }

@@ -9,19 +9,19 @@ rige: revision
 
 ## Qué es
 
+{hasta revision} Hoy las sequías son más simples: empiezan sin avisar y duran {regla(40, 2) | horas}. Los pozos ya se pueden cavar.
+
 Cada tanto deja de llover en una provincia entera. Mientras dura, tus chacras rinden menos y tus vaquerías dan menos carne. También crece menos pasto para los animales.
 
 Les toca a todos los pueblos de la provincia por igual.
 
-{hasta revision} Empieza sin avisar.
+No depende de cuántos pueblos haya. Es más común en verano y en las tierras secas. Cuando termina, la provincia descansa varios días.
 
-{rige revision} No depende de cuántos pueblos haya. Es más común en verano y en las tierras secas. Cuando termina, la provincia descansa varios días.
-
-{rige revision} Se anuncia antes de empezar. Te llega un parte, aparece una tarjeta en tu pueblo y la provincia se marca en el mapa.
+Se anuncia antes de empezar. Te llega un parte, aparece una tarjeta en tu pueblo y la provincia se marca en el mapa.
 
 ## Cómo hago
 
-### {rige revision} Cómo prepararme para una sequía
+### Cómo prepararme para una sequía
 
 1. Abrí el panel del pueblo cuando te llegue el aviso. {ir pueblo}
 2. Juntá la madera y la piedra que piden los pozos.
@@ -38,14 +38,13 @@ Les toca a todos los pueblos de la provincia por igual.
 
 | Qué                                        | Cuánto                       |
 | ------------------------------------------ | ---------------------------- |
-| {hasta revision} Cuánto dura | {regla(40, 2) \| horas} |
-| {rige revision} Cuánto dura                                | {regla(520, 0) \| horas}     |
-| {rige revision} Con cuánto se avisa                        | {regla(520, 1) \| horas}     |
+| Cuánto dura                                | {regla(520, 0) \| horas}     |
+| Con cuánto se avisa                        | {regla(520, 1) \| horas}     |
 | Lo que rinde la chacra                     | {regla(37, 0) \| %}          |
 | Lo que rinde con pozos                     | {regla(37, 1) \| %}          |
-| {rige revision} Descanso de la provincia, como mínimo      | {regla(520, 2) / 24 \| dias} |
-| {rige revision} Provincias con sequía a la vez, como mucho | {regla(521, 0)}              |
-| {rige revision} Por provincia en una temporada, como mucho | {regla(521, 1)}              |
+| Descanso de la provincia, como mínimo      | {regla(520, 2) / 24 \| dias} |
+| Provincias con sequía a la vez, como mucho | {regla(521, 0)}              |
+| Por provincia en una temporada, como mucho | {regla(521, 1)}              |
 
 Los pozos cuestan más cuanto más alta es la chacra del centro, la que está al lado del pueblo. Las demás no cuentan:
 

@@ -22,7 +22,7 @@ Sirve más con fusileros adentro. Sola no para a nadie.
 
 ### Cómo atacar un pueblo con zanja
 
-1. Entrá por los portones, o llevá [cañones](canones) para abrir una brecha.
+1. Entrá por los portones, o llevá [cañones](canones) para abrir una brecha. {ir mapa}
 2. No mandes a los jinetes de frente: son los que más la sufren.
 
 ## Números
@@ -46,9 +46,9 @@ En los duelos y en la práctica no hay zanja.
 
 ::: niveles 1 5
 
-| {rige revision} Nivel               | Soldados de más que hacen falta para cercarte |
-| ------------------- | --------------------------------------------- |
-| {regla(725, 2) + n} | {regla(724, zanja, n, 0) \| %}                |
+| {rige revision} Nivel | Soldados de más que hacen falta para cercarte |
+| --------------------- | --------------------------------------------- |
+| {regla(725, 2) + n}   | {regla(724, zanja, n, 0) \| %}                |
 
 :::
 
