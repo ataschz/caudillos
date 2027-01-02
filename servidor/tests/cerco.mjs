@@ -164,6 +164,20 @@ export async function open(
       ...queries
     );
   };
+  /** Gives some orders while an hour takes an hour, and whoever is on the way
+   * leaves only then, when something else has changed. */
+  const before = async (orders, ...queries) => {
+    bindings.DOMINIOS_PRISA = "1";
+    await edit();
+    await orders();
+    bindings.DOMINIOS_PRISA = String(rush);
+    const now = Date.now();
+    await edit(
+      `UPDATE march SET depart=${now}, arrive=${now}+(arrive-depart)/${rush}`,
+      `UPDATE sitio SET due=${now}`,
+      ...queries
+    );
+  };
   const ask = async (n, order = { op: "estado" }, refused = undefined) => {
     const { data, status } = await world.play(n, order);
     if (order.op !== "estado") {
@@ -217,6 +231,7 @@ export async function open(
   };
   return {
     ask,
+    before,
     camp,
     edit,
     heard,

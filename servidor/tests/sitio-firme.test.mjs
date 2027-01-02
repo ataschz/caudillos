@@ -6,6 +6,7 @@ import { GREAT } from "../../reglas/metropolis.js";
 import {
   besiege,
   HOUR,
+  LONG_AGO,
   march,
   nearly,
   open,
@@ -17,6 +18,7 @@ import {
   told,
   town,
 } from "./cerco.mjs";
+import { landed } from "./past.mjs";
 
 // What nobody can do to a siege: open a circle for nothing, put off the end,
 // catch a camp empty or take one of the great cities. And what becomes of the
@@ -71,11 +73,14 @@ test("A handful who go out do not open the circle", async (t) => {
 });
 
 test("A camp that is about to go for the walls is not empty", async (t) => {
-  const { ask, camp, peek, until } = await open(t, {
+  const { ask, camp, edit, jump, peek, until } = await open(t, {
     rows: [...TWO, town(3, 2, [300, 200, 0, 0], RICH)],
+    since: LONG_AGO,
   });
   const { camps } = await camp(0, besiege(2, [280, 0, 0]));
   const [{ id }] = camps;
+  // Two whole hours go by before they leave for the walls.
+  await jump(0, still(2, 90));
   const storm = { camp: id, op: "cerco", play: true, que: "asaltar" };
   const going = (await ask(0, storm)).cercos[0];
   assert.ok(going.asalto && going.cerrado);
@@ -84,6 +89,7 @@ test("A camp that is about to go for the walls is not empty", async (t) => {
   // Somebody gets there first, and finds all of them.
   const way = { sitio: { hace: "romper" }, town: 3 };
   await ask(2, { ...march(2, [60, 0, 0]), ...way });
+  await edit(landed());
   const met = await until(2, (s) => s.reports.some((r) => r.won === false), 40);
   const fight = met.reports.find((r) => r.won === false);
   // All of them, but for how tired they are.

@@ -94,9 +94,9 @@ test("A camp eats the dried meat that it took before anybody leaves", async (t) 
     rows: [town(1, 0, [200, 0, 0, 0], RICH), town(2, 1, [30, 0, 0, 0], BARE)],
   });
   // So many hours ago they were all there and had only this. A slow machine may
-  // have left them hungry before.
+  // have left them hungry before, and nobody is told twice.
   const load = (many, hours) => [
-    "UPDATE campamento SET troops='[180,0,0,0,0]', food=0, at=?, trip=json_set(trip,'$.wares',json(?))",
+    "UPDATE campamento SET troops='[180,0,0,0,0]', food=0, at=?, trip=json_remove(json_set(trip,'$.wares',json(?)),'$.told')",
     [Date.now() - hours * HOUR * RUSH, JSON.stringify(bale(JERKY, many))],
   ];
   await camp(0, besiege(2, [180, 0, 0]), still(2, 90));

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   besiege,
+  LONG_AGO,
   march,
   nearly,
   open,
@@ -185,6 +186,7 @@ async function across(t) {
       town(4, 1, [30, 0, 0, 0], { ...RICH, ...at(friend) }),
       town(5, 3, [30, 0, 0, 0], { ...at(away) }),
     ],
+    since: LONG_AGO,
   });
   const { ask } = world;
   const sent = await ask(0, { ...besiege(2, [170, 0, 0]), ...at(target) });
@@ -252,11 +254,11 @@ for (const [name, rest] of [
 }
 
 test("A pass that is closed leaves nobody out there", async (t) => {
-  const { camped, edit, leave, pass, plead, supply, until } = await across(t);
+  const { before, camped, edit, leave, pass, plead, supply, until } =
+    await across(t);
   const camp = await camped();
-  await supply(camp);
   // They would go by another pass, if they had not been told to come back.
-  await edit(guard(pass, [-1, -1]), [
+  await before(() => supply(camp), guard(pass, [-1, -1]), [
     "UPDATE march SET trip=json_set(trip,'$.way',json(?))",
     [JSON.stringify({ shut: "volver" })],
   ]);

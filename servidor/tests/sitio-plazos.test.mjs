@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   besiege,
   HOUR,
+  LONG_AGO,
   loose,
   march,
   open,
@@ -27,8 +28,13 @@ const PAIR = [
 ];
 
 test("An offer can be taken back, and does not wait for ever", async (t) => {
-  const { ask, camp, until } = await open(t, { rows: PAIR });
+  const { ask, camp, edit, jump, until } = await open(t, {
+    rows: PAIR,
+    since: LONG_AGO,
+  });
   const [{ id }] = (await camp(0, besiege(2, [150, 0, 0]))).camps;
+  // No offer gets old by itself while this looks.
+  await jump(0, still(2, 90));
   const offered = async (n) => (await ask(n)).cercos[0].camps[0].oferta;
   await ask(0, offer(id));
   await ask(1, say("retirar", id), "ya no está");
@@ -40,9 +46,11 @@ test("An offer can be taken back, and does not wait for ever", async (t) => {
   const since = Date.now();
   await ask(1, offer(id));
   const { hasta } = await offered(0);
-  const stands = rule(550, 25) * HOUR;
-  assert.ok(Math.abs(hasta - since - stands) < 5 * HOUR, `${hasta - since}`);
-  await sleep(Math.max(0, hasta - Date.now()) + HOUR / 2);
+  const stands = rule(550, 25) * 3_600_000;
+  assert.ok(Math.abs(hasta - since - stands) < 3_600_000, `${hasta - since}`);
+  await edit(
+    `UPDATE campamento SET trip=json_set(trip,'$.deal.at',json_extract(trip,'$.deal.at')-${stands})`
+  );
   await until(0, (s) => !s.cercos[0].camps[0].oferta, 2);
   await ask(0, say("aceptar", id), "ya no está");
 });
@@ -91,12 +99,16 @@ test("A tribute does not get into a closed town", async (t) => {
 });
 
 test("After the last battle of the season nobody rules a new town", async (t) => {
-  const { ask, edit, until } = await open(t, {
+  const { ask, before, edit, until } = await open(t, {
     rows: [PAIR[0], town(2, null, [0, 0, 0, 0], RICH)],
+    since: LONG_AGO,
   });
   await edit(loose(2));
-  await ask(0, march(2, [150, 0, 0], { sitio: { hace: "tomar" } }));
-  await edit(`UPDATE era SET start=${Date.now() - 91 * 86_400_000}`);
+  // It is over while they are on the way.
+  await before(
+    () => ask(0, march(2, [150, 0, 0], { sitio: { hace: "tomar" } })),
+    `UPDATE era SET start=${Date.now() - 91 * 86_400_000}`
+  );
   const home = await until(0, (s) => !s.marches.length, 60);
   assert.equal(home.towns.length, 1);
   const shut = home.reports.find((r) => r.kind === "protegido");
