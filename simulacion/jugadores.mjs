@@ -239,7 +239,7 @@ export class Player {
         if (STALLS.includes(n))
           return (
             level > 1 ||
-            (stalls < rule(303, t.levels[SHOP]) && this.trade(t) !== undefined)
+            (stalls < this.pitches(t) && this.trade(t) !== undefined)
           );
         const work = workAt(n, t.land);
         // What the people of each region make, where they make something.
@@ -255,6 +255,11 @@ export class Player {
         (a, b) => (lv(a) + 0.5) / this.wants[a] - (lv(b) + 0.5) / this.wants[b],
       );
   }
+  /** Places for shops that its market gives. */
+  pitches(t) {
+    const great = t.grand?.[SHOP];
+    return rule(303, t.levels[SHOP]) + (great ? rule(724, 9, great, 0) : 0);
+  }
   trade(t) {
     const have = t.shops.map(Math.abs);
     if (t.espera?.trade) have.push(t.espera.trade);
@@ -264,7 +269,9 @@ export class Player {
       t.region &&
       rule(630, this.landOf(t)) - 1 === JERKY;
     const last = dries ? SALTING : this.taste === "armas" ? 7 : 6;
-    const shops = [1, 2, 3, last];
+    const usual = [1, 2, 3, last];
+    // Only a great market has room for the rest.
+    const shops = [...new Set([...usual, 7, 6, 5, 4])];
     return shops.find(
       (k) => !have.includes(k) && t.levels[HOME] >= rule(304, k),
     );

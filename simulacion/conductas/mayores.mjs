@@ -1,5 +1,6 @@
 // Raises the great works, levels 11 to 15, one at a time. What they ask for of
 // other regions is told to the conduct of the géneros, which goes to buy it.
+// Each one wants what suits them: see PROFILES.
 import { PLACES, rule, STALLS, workAt } from "../mundo.mjs";
 import { sum } from "../jugadores.mjs";
 
@@ -8,6 +9,18 @@ const [COCA, CLOTH, JERKY] = [3, 4, 5];
 const CITIES = Array.from({ length: 40 }, (_, n) => n + 1).filter(
   (c) => rule(640, c) === 1,
 );
+
+/** What each one raises first, by building: the market, the lots and the posta;
+ * the barracks, the smithy and the guns; the ditch, the store and the tower. */
+export const PROFILES = {
+  defensa: [21, 5, 8],
+  economia: [9, 1, 11],
+  guerra: [7, 12, 14],
+};
+const profileOf = (p) =>
+  p.profile ?? { armas: "guerra", zanja: "defensa" }[p.taste] ?? "economia";
+/** Gold for each unit, over what it is worth, if somebody always sells it. */
+const DEAR = 1.5;
 
 /** What the next one of a place asks for, or nothing if there is no other. */
 export function bill(t, place) {
@@ -23,6 +36,23 @@ export function bill(t, place) {
       rule(722, work, level, i),
     ]),
   };
+}
+
+/** As if there were always somebody to sell what is missing. It is the most that
+ * great works can go, and it is only for `dedicado.mjs --abasto`. */
+function supply(p, { id }, wares) {
+  const town = p.world.mundo.town(id);
+  const price = (w, n) =>
+    Math.ceil(Math.max(0, n - town.wares.stock[w]) * rule(633, w) * DEAR);
+  const gold = sum(wares.map(([w, n]) => price(w, n)));
+  if (town.res[2] < gold) return;
+  const stock = town.wares.stock.map((has, w) =>
+    Math.max(has, ...wares.filter(([k]) => k === w).map(([, n]) => n)),
+  );
+  p.memo.spent = (p.memo.spent ?? 0) + gold;
+  town.res = town.res.map((v, r) => (r === 2 ? v - gold : v));
+  town.wares = { ...town.wares, stock };
+  p.world.mundo.store(town);
 }
 
 export default {
@@ -57,25 +87,34 @@ export default {
           ([ware, n]) => Math.max(0, n - t.wares.stock[ware]) / daily(ware),
         ),
       );
-    const next = PLACES.flatMap((place, n) =>
-      place && t.levels[n] >= TOP ? [bill(t, n)] : [],
-    )
-      .filter(
-        (b) => b && !b.wares.some(([w]) => w === COCA && !rule(632, land)),
-      )
-      // One that is begun goes first: a town is known for what it finishes.
-      .sort(
-        (a, b) =>
-          Number(b.level > TOP + 1) - Number(a.level > TOP + 1) ||
-          lacks(a) - lacks(b),
-      )[0];
+    const mine = PROFILES[profileOf(p)];
+    const levels = PLACES.flatMap((place, n) => {
+      const work = place && !STALLS.includes(n) ? workAt(n, t.land) : -1;
+      const rank = mine.indexOf(work);
+      const b = t.levels[n] >= TOP && work !== 0 ? bill(t, n) : undefined;
+      if (!b || b.wares.some(([w]) => w === COCA && !rule(632, land)))
+        return [];
+      return [{ ...b, begun: b.level > TOP + 1, rank: rank < 0 ? 9 : rank }];
+    });
+    // What they want is about to be ready: they do not begin with another.
+    if (!levels.some((b) => b.rank < 9 || b.begun)) return;
+    // One that is begun goes first: a town is known for what it finishes.
+    const [next] = levels.sort(
+      (a, b) =>
+        Number(b.begun) - Number(a.begun) ||
+        a.rank - b.rank ||
+        lacks(a) - lacks(b),
+    );
     if (!next) return;
     great[t.id] = Object.fromEntries(next.wares);
     // On the plains the meat is dried only if somebody says so.
     const dries = own === JERKY && next.wares.some(([ware]) => ware === JERKY);
     if (dries !== Boolean(t.wares.dry) && own === JERKY)
       await p.order("oficio", { town: t.id, que: dries ? "tasajo" : "vender" });
-    if (next.wares.some(([ware, n]) => t.wares.stock[ware] < n)) return;
+    if (p.supplied) supply(p, t, next.wares);
+    const [missing] = next.wares.filter(([w, n]) => t.wares.stock[w] < n);
+    p.memo.waits = missing?.[0];
+    if (missing && !p.supplied) return;
     if (!p.can(t, next.price) && !(await p.exchange(t.id, next.price))) return;
     await p.order("mayor", { town: t.id, what: next.place, nivel: next.level });
   },

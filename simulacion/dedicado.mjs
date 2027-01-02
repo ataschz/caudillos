@@ -52,7 +52,7 @@ const { clock, DAY, HOUR, PLACES, province, rule, seed, STALLS, stopwatch } =
 const { world, workAt } = await import("./mundo.mjs");
 const { CLASSES, Player, sum, sums } = await import("./jugadores.mjs");
 const { default: wares } = await import("./conductas/generos.mjs");
-const { default: great } = await import("./conductas/mayores.mjs");
+const { default: great, PROFILES } = await import("./conductas/mayores.mjs");
 const copy = readCopy(lastCopy(value("copia"))),
   many = Number(value("cuantos", 8)),
   number = Number(value("semilla", 1)),
@@ -78,7 +78,10 @@ await w.ask("caudillos");
 
 const visits = new Map(copy.visits.map((v) => [v.id, v]));
 const people = w.all("SELECT * FROM player"),
-  plays = (p) => (visits.get(p.id)?.last ?? 0) > copy.at - 2 * DAY;
+  played = (p) => (visits.get(p.id)?.last ?? 0) > copy.at - 2 * DAY,
+  part = Number(value("parte", 1)),
+  stay = new Set(people.filter(played).filter((_, n) => n % part === 0)),
+  plays = (p) => stay.has(p);
 await w.without(people.filter((p) => !plays(p)));
 /** Whoever is going to do something, and when. */
 const turns = people.filter(plays).map((row) => {
@@ -113,7 +116,11 @@ const lands = w
 const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
   Array.from({ length: many }, (_, n) => {
     const p = new Player(w, `sim-${kind}-${n}`, {
-      conducts: args.includes("--solos") ? [] : [great, wares],
+      conducts: args.includes("--solos")
+        ? []
+        : args.includes("--sin-mayores")
+          ? [wares]
+          : [great, wares],
       kind: "fuerte",
       leader: {
         emblem: 0,
@@ -132,6 +139,17 @@ const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
     );
     p.home = lands[Math.floor(rnd() * lands.length)];
     Object.assign(p, { label: kind, log: [], made: 0, seen: clock.now });
+    Object.assign(p, { gold: 0, waits: {} });
+    if (args.includes("--perfiles")) {
+      // Who plays for that raises it as soon as they can.
+      p.profile = Object.keys(PROFILES)[n % 3];
+      p.supplied = args.includes("--abasto");
+      const [first] = PROFILES[p.profile];
+      PLACES.forEach((place, k) => {
+        const work = place && !STALLS.includes(k) ? workAt(k, [1]) : -1;
+        if (work === 0 || work === first) p.wants[k] *= 2.5;
+      });
+    }
     const turn = { at: p.next(copy.at) };
     turn.go = async () => {
       await p.visit();
@@ -140,6 +158,13 @@ const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
         const all = sums(t);
         p.made += (sum(all.gross) * (clock.now - p.seen)) / HOUR;
         p.gross = sum(all.gross);
+        p.goldNow = all.gross[2];
+        p.gold += (all.gross[2] * (clock.now - p.seen)) / HOUR;
+        const halted = t.jobs.some((j) => j.kind === "mayor")
+          ? undefined
+          : p.memo.waits;
+        if (halted !== undefined)
+          p.waits[halted] = (p.waits[halted] ?? 0) + (clock.now - p.seen) / DAY;
         p.land ??= province(t.x, t.y);
         p.cost = costOf(t);
         p.levels = sum(t.levels);
@@ -204,6 +229,7 @@ for (let d = 1; d <= days; d++) {
       p.mood ?? 0,
       p.great ?? 0,
       p.whole ?? 0,
+      p.gold,
     ]);
   // With great works there is something to do until the last day.
   const done = dedicated.every((p) => p.end && (p.all || !p.hasGreat));
@@ -217,6 +243,10 @@ for (let d = 1; d <= days; d++) {
         clase: p.label,
         dias: p.log,
         fin: p.end && (p.end - copy.at) / DAY,
+        espera: p.waits,
+        gasto: p.memo.spent,
+        oro: p.goldNow,
+        perfil: p.profile,
         mayor: p.first && (p.first - copy.at) / DAY,
         todo: p.all && (p.all - copy.at) / DAY,
       })),
@@ -302,5 +332,55 @@ function show(names) {
       text(mean(of(r).map((p) => p.dias[until - 1][3]))),
     );
   }
+  const WARES =
+    "tabaco,aguardiente,yerba,coca,tejidos,tasajo,efectos de ultramar".split(
+      ",",
+    );
+  const profiles = [
+    ...new Set(runs.flatMap((r) => r.jugadores.flatMap((p) => p.perfil ?? []))),
+  ];
+  for (const [kind, times] of Object.entries(KINDS))
+    for (const profile of profiles.sort()) {
+      const of = (r) =>
+        r.jugadores.filter((p) => p.clase === kind && p.perfil === profile);
+      const line = (what, tell) =>
+        row(`${profile}, ${times} visitas: ${what}`, (r) =>
+          of(r).length ? tell(of(r), r) : "–",
+        );
+      line("empieza la primera, día de su partida", (l) => {
+        const first = l.flatMap((p) => p.mayor ?? []);
+        return first.length
+          ? `${text(mean(first), 1)} (${first.length} de ${l.length})`
+          : `ninguno de ${l.length}`;
+      });
+      line("obras mayores al final", (l) =>
+        text(mean(l.map((p) => p.dias.at(-1)[6])), 1),
+      );
+      line("edificios completos al final", (l) =>
+        l.map((p) => p.dias.at(-1)[7]).join(" y "),
+      );
+      line("oro que da por hora al final", (l) =>
+        text(mean(l.map((p) => p.oro))),
+      );
+      line("oro juntado en total", (l) =>
+        text(mean(l.map((p) => p.dias.at(-1)[8]))),
+      );
+      line("oro gastado en géneros", (l) =>
+        text(mean(l.map((p) => p.gasto ?? 0))),
+      );
+      line("días esperando géneros", (l) => {
+        const all = {};
+        for (const p of l)
+          for (const [w, d] of Object.entries(p.espera ?? {}))
+            all[w] = (all[w] ?? 0) + d / l.length;
+        return (
+          Object.entries(all)
+            .filter(([, d]) => d >= 1)
+            .sort(([, a], [, b]) => b - a)
+            .map(([w, d]) => `${text(d)} por ${WARES[w]}`)
+            .join(", ") || "0"
+        );
+      });
+    }
   row("Errores del servidor", (r) => r.fallas);
 }
