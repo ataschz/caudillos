@@ -65,7 +65,7 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
   const hours = (mine.cercos[0].cae - mine.cercos[0].desde) / HOUR;
   assert.ok(hours >= 60, String(hours));
   // Whoever goes in has its garrison, and volunteers that nobody had called.
-  await edit(FEED, nearly(city.k, 1));
+  await edit(FEED, nearly(siege.town, 1));
   await until(0, (s) => s.cercos[0]?.etapa === "alzado", 40);
   const ruled = await until(0, (s) => s.towns.length === 2, 60);
   const won = ruled.towns.find((c) => c.city === city.k);
