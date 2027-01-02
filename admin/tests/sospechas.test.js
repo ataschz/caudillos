@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { suspectsPage } from "../src/sospechas.js";
 
+const none = { alerts: [], bans: [], lengths: [1, 3, 7, 14, 30], limit: 5 };
 const one = {
   name: "robot",
   caudillo: "<img src=x> Paz",
@@ -39,7 +40,7 @@ const one = {
 };
 
 test("Un caso se entiende sin saber cómo se llaman las señales", () => {
-  const html = suspectsPage({ cases: [one], on: true });
+  const html = suspectsPage({ ...none, cases: [one], on: true });
   assert.ok(!/<img/.test(html));
   assert.match(html, /Espera siempre lo mismo/);
   assert.match(html, /sin que nadie toque nada/);
@@ -56,6 +57,7 @@ test("Lo resuelto queda aparte, con quién lo decidió, y se puede cambiar", () 
     { verdict: "programa", note: "No <b>duerme", staff: "ana", at: 0 },
   ];
   const html = suspectsPage({
+    ...none,
     cases: [{ ...one, state: "confirmado", verdicts }],
     on: true,
   });
@@ -68,5 +70,62 @@ test("Lo resuelto queda aparte, con quién lo decidió, y se puede cambiar", () 
 });
 
 test("Dice si el registro está apagado", () => {
-  assert.match(suspectsPage({ cases: [], on: false }), /está apagado/);
+  assert.match(suspectsPage({ ...none, cases: [], on: false }), /está apagado/);
+});
+
+const alert = {
+  id: 4,
+  name: "robot",
+  at: 0,
+  score: 88,
+  signs: { webdriver: 30 },
+  state: "abierta",
+  seen: null,
+  said: null,
+  staff: null,
+};
+const ban = {
+  id: 9,
+  name: "robot",
+  reason: "Un programa",
+  days: 3,
+  started: 0,
+  until: 1,
+  staff: "ana",
+  active: 1,
+};
+
+test("Quien llegó al límite se destaca, con la duración que le toca", () => {
+  const html = suspectsPage({
+    ...none,
+    alerts: [1, 2, 3, 4, 5].map((id) => ({ ...alert, id })),
+    bans: [{ ...ban, active: 0 }],
+    cases: [one],
+    on: true,
+  });
+  assert.match(html, /Llegó al límite/);
+  assert.match(html, /data-who="robot"/);
+  assert.match(html, /<option value="7" selected>/);
+  assert.match(html, /Alertas mandadas: 5/);
+  assert.match(html, /Suspender otra cuenta/);
+});
+
+test("Lo que espera una respuesta va primero, y lo que escribió no es HTML", () => {
+  const html = suspectsPage({
+    ...none,
+    alerts: [{ ...alert, state: "disputa", said: "<img src=x>" }],
+    bans: [{ ...ban, appeal: "<img src=y>", appealed: 1 }],
+    cases: [one],
+    on: true,
+  });
+  assert.ok(!/<img/.test(html));
+  assert.match(html, /<h3>Juego limpio <b>3<\/b>/);
+  assert.ok(
+    html.indexOf("Esperan una respuesta") < html.indexOf("data-suspect"),
+  );
+  for (const act of ["mantener", "desestimar", "levantar", "rechazar"])
+    assert.match(html, new RegExp(`data-punish="${act}"`));
+  // Somebody who is already out is not thrown out again.
+  assert.match(html, /Suspendida ahora/);
+  assert.ok(!/data-who="robot"/.test(html));
 });

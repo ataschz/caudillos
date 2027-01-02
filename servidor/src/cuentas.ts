@@ -41,6 +41,7 @@ import { type Pass, Refusal, world } from "./mundo";
 import { elective, MAIN, type Realm, roomsOf } from "./mundos";
 import { isCarrier, leaveNote, type Note, notes } from "./recados";
 import { cases, decide } from "./revision";
+import { fairness, punish, respond, standing } from "./sanciones";
 import { everywhere, keepsakesOf, opened, realmOf, signs } from "./temporadas";
 import { forgetWatched, observe, tie } from "./vigia";
 
@@ -108,7 +109,11 @@ const PRIVATE = new Set([
   "recados",
   "sospechas",
   "fallar",
+  "sancionar",
+  "alerta",
 ]);
+/** What a suspended account may still do. */
+const SPARED = new Set(["session", "logout", "delete", "alerta"]);
 /** The version of the game that is published: the name of its main file. */
 const PAGE = typeof __PAGE__ === "string" ? __PAGE__ : "";
 const STAFF = new Set([
@@ -125,6 +130,7 @@ const STAFF = new Set([
   "respaldo",
   "sospechas",
   "fallar",
+  "sancionar",
 ]);
 const digest = (text: string) =>
   createHash("sha256").update(text).digest("hex");
@@ -142,6 +148,15 @@ function reply(data: unknown, status = 200, session?: Headers) {
 }
 const error = (message: string, status = 400) =>
   reply({ error: message }, status);
+/** The page loads again when it reads `suspended`, and says what happened. */
+const suspended = (until: number) =>
+  reply(
+    {
+      error: `Tu cuenta está suspendida hasta el ${dayName(until)}.`,
+      suspended: until,
+    },
+    403
+  );
 /** The world said no. It may be because the page is from another version. */
 const denied = ({ message }: Error) =>
   reply({ error: message, page: PAGE }, 409);
@@ -381,7 +396,7 @@ interface Player {
 }
 
 async function profile(env: Bindings, user: Player, load = false) {
-  const [row, worlds, keepsakes, worn] = await Promise.all([
+  const [row, worlds, keepsakes, worn, fair] = await Promise.all([
     env.DOMINIOS_DB.prepare(
       'SELECT revision, snapshot, caudillo, caudillo_revision, skill_at, EXISTS(SELECT 1 FROM staff WHERE staff.user_id=player.user_id) AS staff, (SELECT group_concat("providerId") FROM account WHERE "userId"=player.user_id) AS doors, (SELECT COUNT(*) FROM guest WHERE host_id=player.user_id AND played IS NOT NULL) AS brought FROM player WHERE user_id = ?'
     )
@@ -400,6 +415,7 @@ async function profile(env: Bindings, user: Player, load = false) {
     // Nobody stays out of the game because of these.
     keepsakesOf(env.DOMINIOS_DB, user.id).catch(() => []),
     medals(env.DOMINIOS_DB).catch(() => []),
+    fairness(env.DOMINIOS_DB, user.id),
   ]);
   const save: Snapshot | null = row?.snapshot ? JSON.parse(row.snapshot) : null;
   return {
@@ -425,6 +441,8 @@ async function profile(env: Bindings, user: Player, load = false) {
     brought: row?.brought ?? 0,
     // Everybody who helped to make the game, to show it next to their name.
     medals: worn,
+    // Their warnings and their suspension, if there are any.
+    fair,
     // How this account may enter.
     google: hasGoogle(env) ? row?.doors?.includes("google") : undefined,
     password: row?.doors?.includes("credential"),
@@ -948,6 +966,13 @@ async function forStaff(
     recados: () => notes(db, input.seenNotes),
     resolver: () => chat<object>(env, action, { act, days, message }),
     respaldo: () => world<object>(env, action, {}, realm),
+    sancionar: async () => {
+      const out = await punish(db, user.name, input);
+      if (out) {
+        await Promise.all([leaveWorlds(env, out), changeRooms(env, out)]);
+      }
+      return cases(env);
+    },
     sospechas: () => cases(env),
   };
   try {
@@ -1094,11 +1119,26 @@ async function sendNote(
   }
 }
 
+/** They read a warning, answer it or ask the team to look again. */
+async function answerAlert(env: Bindings, input: Command, user: Player) {
+  const db = env.DOMINIOS_DB;
+  try {
+    await respond(db, user.id, input);
+  } catch (cause) {
+    if (cause instanceof Refusal) {
+      return error(cause.message, 409);
+    }
+    throw cause;
+  }
+  return reply({ fair: await fairness(db, user.id), user: user.name });
+}
+
 /** What only needs to know who asks. */
 const TASKS: Record<
   string,
   (env: Bindings, input: Command, user: Player) => Promise<Response>
 > = {
+  alerta: answerAlert,
   anfitrion: async (env, input, user) =>
     reply({
       ...(await hostFor(env, user.id, input.world)),
@@ -1162,6 +1202,28 @@ async function authenticated(
   if (action !== "session" && user.name !== input.name) {
     return error("La cuenta ha cambiado. Recarga la página.", 409);
   }
+  const { news, until } = await standing(env.DOMINIOS_DB, user.id);
+  if (until && !SPARED.has(action)) {
+    return suspended(until);
+  }
+  const answer = await serve(env, auth, action, input, headers, ctx, session);
+  if (news && action === "mundo") {
+    // Whoever never leaves the page hears of it too.
+    answer.headers.set("x-alerta", "1");
+  }
+  return answer;
+}
+
+/** The answer to somebody who may be here. */
+async function serve(
+  env: Bindings,
+  auth: Auth,
+  action: string,
+  input: Command,
+  headers: Headers,
+  ctx: ExecutionContext,
+  { session, user }: { session: { expiresAt: Date }; user: Player }
+) {
   if (action === "vincular") {
     return goToGoogle(env, input, headers, user.name);
   }
@@ -1187,8 +1249,7 @@ async function authenticated(
     return leaveAccount(env, auth, action, input, headers, user.id);
   }
   if (action === "mundo") {
-    const { expiresAt } = session.session;
-    return playWorld(env, input, user, headers, ctx, expiresAt);
+    return playWorld(env, input, user, headers, ctx, session.expiresAt);
   }
   const task = TASKS[action];
   if (task) {
@@ -1292,6 +1353,10 @@ async function greet(request: Request, env: Bindings, url: URL) {
   const session = await auth.api.getSession({ headers });
   if (!session) {
     return error("La sesión ha caducado. Vuelve a entrar.", 401);
+  }
+  const { until } = await standing(env.DOMINIOS_DB, session.user.id);
+  if (until) {
+    return suspended(until);
   }
   const seat = await seatOf(env, session.user);
   const version = url.searchParams.get("version") ?? "";

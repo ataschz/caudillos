@@ -3,6 +3,7 @@ import { award, merit } from "./insignia.js";
 import { answered, invitation, invited as called, sender } from "./convite.js";
 import { mute } from "./corte.js";
 import { civs, maps, safe } from "./game.js";
+import { suspension, tally, unread, warnings } from "./limpio.js";
 import { meter } from "./medidor.js";
 import { stock } from "./motor.js";
 import { asked, chosen, keep, keepsake, kept, MAIN } from "./mundos.js";
@@ -105,6 +106,7 @@ export function playerAccounts({
           worlds: pinned(data.worlds),
           keepsakes: data.keepsakes ?? [],
           brought: data.brought ?? 0,
+          fair: data.fair,
         }
       : null;
     badge.querySelector("span").textContent = player?.user ?? "Cuenta";
@@ -113,6 +115,7 @@ export function playerAccounts({
       : "Iniciar sesión o crear cuenta";
     badge.setAttribute("aria-label", badge.dataset.tip);
     badge.classList.toggle("connected", !!player);
+    badge.classList.toggle("warned", unread(player?.fair));
   }
   async function request(action, body = {}, refresh = true) {
     let response,
@@ -173,6 +176,9 @@ export function playerAccounts({
       // Nobody has to be told that it failed: the page is on its way out.
       if (!response.ok) return new Promise(() => {});
     }
+    // Suspended while playing: the page opens again and tells them.
+    if (result.suspended && player && !player.fair?.ban) location.reload();
+    if (response.headers.get("x-alerta")) warned();
     if (!response.ok) {
       const refusal = new Error(
         result.error || "No se pudo completar la operación.",
@@ -198,6 +204,12 @@ export function playerAccounts({
       if (player) at("/");
     }
     return result;
+  }
+  /** Nobody is stopped in the middle of something: it waits in their account,
+   * and is told on the next entrance. */
+  function warned() {
+    badge.classList.add("warned");
+    notice("Hay un aviso sobre tu cuenta. Miralo en Mi cuenta.", 8000);
   }
   function message(text) {
     const status = $("#account-status");
@@ -288,15 +300,75 @@ export function playerAccounts({
         if (!old) Object.assign(body, { from: origin(), invite: invitation() });
         await request(old ? "unir" : "nombre", body);
         nameless = false;
-        lobby();
+        enters();
       });
     };
+  }
+  /** What they have to know before playing, and then the game. */
+  function enters() {
+    if (player.fair?.ban) banned();
+    else if (unread(player.fair)) warns(lobby);
+    else lobby();
+  }
+  /** An answer, a dispute or an appeal, with what they wrote. */
+  function answers(again) {
+    for (const b of document.querySelectorAll("#dialog [data-fair]"))
+      b.onclick = () => {
+        const one = b.closest("[data-alert]");
+        run(async () => {
+          const { fair } = await request(
+            "alerta",
+            {
+              name: player.user,
+              act: b.dataset.fair,
+              message: Number(one.dataset.alert),
+              nota: one.querySelector("textarea").value,
+            },
+            false,
+          );
+          player.fair = fair;
+          again();
+          message("Listo. Ya lo tiene el equipo.");
+        });
+      };
+  }
+  function warns(next) {
+    show("Un aviso sobre tu cuenta", warnings(player.fair));
+    answers(() => warns(next));
+    $("#fair-done").onclick = () =>
+      run(async () => {
+        if (unread(player.fair)) {
+          const { fair } = await request(
+            "alerta",
+            { name: player.user, act: "vista" },
+            false,
+          );
+          player.fair = fair;
+          badge.classList.remove("warned");
+        }
+        next();
+      });
+  }
+  function banned() {
+    if (!player.fair?.ban) return lobby();
+    show(
+      "Cuenta suspendida",
+      `${suspension(player.fair)}<div class="links"><button id="logout">Cerrar sesión</button><button id="remove-player">Eliminar cuenta</button>${ALSO}</div>`,
+    );
+    answers(banned);
+    $("#remove-player").onclick = () => form("delete");
+    $("#logout").onclick = () =>
+      run(async () => {
+        await silence();
+        await request("logout", { name: player.user });
+        leaves();
+      });
   }
   /** The team changed their name. They go in once they know, and only once. */
   function renamed() {
     const mark = "caudillos-nombre";
     try {
-      if (localStorage.getItem(mark) === player.user) return lobby();
+      if (localStorage.getItem(mark) === player.user) return enters();
     } catch {
       // A browser that cannot remember says it again.
     }
@@ -313,7 +385,7 @@ export function playerAccounts({
       } catch {
         // The same.
       }
-      lobby();
+      enters();
     };
   }
   function form(action = "login") {
@@ -375,7 +447,7 @@ export function playerAccounts({
           return;
         }
         if (result.recoveryCode) backup(result.recoveryCode);
-        else lobby();
+        else enters();
       });
     };
   }
@@ -397,7 +469,7 @@ export function playerAccounts({
         message("Seleccioná el código y copialo a mano.");
       }
     };
-    $("#done").onclick = lobby;
+    $("#done").onclick = enters;
   }
   function confirm(title, description, label, task) {
     show(
@@ -447,7 +519,12 @@ export function playerAccounts({
     if (!player || busy) return;
     const { user } = player,
       seen = () =>
-        JSON.stringify([player.saved, player.google, player.keepsakes]),
+        JSON.stringify([
+          player.saved,
+          player.google,
+          player.keepsakes,
+          player.fair,
+        ]),
       before = seen(),
       name = $("#player-name");
     try {
@@ -464,6 +541,7 @@ export function playerAccounts({
       form();
       return;
     }
+    if (player.fair?.ban) return banned();
     const saved = player.saved,
       slot = practice(
         saved &&
@@ -475,6 +553,7 @@ export function playerAccounts({
       `
       <h3 id="player-name"></h3>
       ${merit(player.user, true)}
+      ${player.fair ? `<button id="to-fair">${unread(player.fair) ? "Hay un aviso nuevo" : "Avisos sobre tu cuenta"}: ${tally(player.fair)}</button>` : ""}
       ${slot && `<div class="save-slot">${icon(Cloud, 24)}${slot}</div>`}
       ${saved && player.caudillo ? '<button class="primary" id="cloud-load">Cargar práctica</button>' : ""}
       ${canSave() ? '<button id="cloud-save">' + icon(CloudUpload, 19) + "Guardar práctica</button>" : ""}
@@ -487,6 +566,7 @@ export function playerAccounts({
     );
     if ($("#google")) $("#google").onclick = () => toGoogle("vincular");
     $("#player-name").textContent = player.user;
+    if ($("#to-fair")) $("#to-fair").onclick = () => warns(profile);
     if (locked()) $("#to-setup").onclick = lobby;
     if ($("#cloud-load")) $("#cloud-load").onclick = load;
     if ($("#cloud-save")) $("#cloud-save").onclick = save;
@@ -525,7 +605,7 @@ export function playerAccounts({
           sender(),
         ]);
         friend = host;
-        if (player) session.renamed ? renamed() : lobby();
+        if (player) session.renamed ? renamed() : enters();
         else {
           // The mark said there was a session. Whoever did not come to sign in,
           // nor with an invitation, reads about the game instead.
@@ -638,7 +718,9 @@ export function playerAccounts({
       const user = player.user;
       try {
         const result = await request("session", {}, false);
-        if (result.user !== user) location.reload();
+        if (result.user !== user || result.fair?.ban) location.reload();
+        player.fair = result.fair;
+        if (unread(result.fair)) warned();
       } catch {
         notice("Sin conexión. No se pudo comprobar la sesión.");
       }

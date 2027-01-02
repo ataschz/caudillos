@@ -146,7 +146,11 @@ async function open() {
   }
   async function doubts() {
     // What somebody is writing about a case is not thrown away.
-    if (suspects.querySelector(":focus")?.value) return;
+    if (
+      [...suspects.querySelectorAll("input")].some((o) => o.value) ||
+      suspects.querySelector("[data-sure]")
+    )
+      return;
     draw(
       suspects,
       suspectsPage(await ask("sospechas", { name: session.user })),
@@ -287,6 +291,8 @@ async function open() {
     }
   };
   suspects.onclick = async (e) => {
+    const given = e.target.closest("[data-punish]");
+    if (given) return punish(given);
     const b = e.target.closest("[data-verdict]");
     if (!b) return;
     const one = b.closest("[data-suspect]");
@@ -304,6 +310,42 @@ async function open() {
       status.textContent = err.message;
       b.disabled = false;
     }
+  };
+  /** Suspends, lifts or answers. Suspending asks twice. */
+  async function punish(b) {
+    const box = b.closest("[data-sanction]"),
+      { punish: act, sure } = b.dataset;
+    const value = (name) => box.querySelector(`[name="${name}"]`)?.value;
+    const who = box.dataset.who ?? value("who"),
+      days = Number(value("days")) || 0;
+    if (act === "suspender" && !sure) {
+      b.dataset.sure = "1";
+      b.textContent = `Confirmar: ${who || "sin nombre"}, ${days === 1 ? "1 día" : `${days} días`}`;
+      return;
+    }
+    b.disabled = true;
+    try {
+      const data = await ask("sancionar", {
+        name: session.user,
+        act,
+        days,
+        who,
+        message: Number(box.dataset.sanction) || 0,
+        nota: value("nota"),
+      });
+      draw(suspects, suspectsPage(data));
+      status.textContent = "Listo.";
+    } catch (err) {
+      status.textContent = err.message;
+      b.disabled = false;
+    }
+  }
+  // What was confirmed is what was written then.
+  suspects.oninput = (e) => {
+    const b = e.target.closest("[data-sanction]")?.querySelector("[data-sure]");
+    if (!b) return;
+    delete b.dataset.sure;
+    b.textContent = "Suspender";
   };
   reports.onclick = async (e) => {
     const b = e.target.closest("[data-act]");

@@ -16,13 +16,15 @@ import {
   readRules,
   type Signal,
   type Verdict,
+  warning,
 } from "./juicio";
 import { ORDERS } from "./metricas";
+import { warn } from "./sanciones";
 
-// Watches for programs that play instead of a person. It only takes note: no
-// order is refused, slowed down or answered differently because of this, and
-// the player is never told. Without its rules, which are a secret of the
-// server, it does nothing at all.
+// Watches for programs that play instead of a person. It takes note, and when
+// it is quite sure it warns the player. No order is refused or slowed down
+// because of this: to suspend somebody is for a person, in sanciones.ts.
+// Without its rules, which are a secret of the server, it does nothing at all.
 //
 // It keeps no address, no text and no place of the map. From an order it keeps
 // when it came, which one it was and whether a hand gave it.
@@ -279,6 +281,10 @@ export async function compare(env: Bindings, now = Date.now()) {
 // One for each account -------------------------------------------------------
 
 interface Memory {
+  /** When they were warned for the last time. */
+  alerted?: number;
+  /** Until when there is no need to ask again whether to warn them. */
+  calm?: number;
   deeds: Deed[];
   hours: number[];
   last?: { end: number; what: string };
@@ -381,7 +387,35 @@ export class Vigia {
     }
     this.prune(end);
     memory.marks = look(memory.marks, memory.deeds, memory.hours, end, rules);
+    await this.alert(end, rules);
     await this.conclude(end, rules);
+  }
+
+  private async alert(now: number, rules: Rules) {
+    const { memory } = this;
+    if (now < (memory.calm ?? 0)) {
+      return;
+    }
+    const found = warning(memory.deeds, memory.alerted ?? 0, now, rules);
+    if (!found) {
+      return;
+    }
+    const signs = Object.fromEntries(
+      Object.entries(found.marks).map(([signal, { n }]) => [signal, n])
+    );
+    try {
+      const told = await warn(
+        this.env.DOMINIOS_DB,
+        memory.user,
+        { rules: rules.version, score: found.score, signs },
+        now
+      );
+      // `conclude` keeps it.
+      memory.calm = now + (told ? DAY : HOUR);
+      memory.alerted = told ? now : memory.alerted;
+    } catch {
+      // The next order tries again.
+    }
   }
 
   private async conclude(now: number, rules: Rules) {

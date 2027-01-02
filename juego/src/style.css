@@ -988,6 +988,34 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
   border-top: 1px solid currentColor;
   opacity: 0.35;
 }
+#account.warned {
+  position: relative;
+}
+#account.warned::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--aviso);
+}
+.fair,
+.fair article {
+  display: grid;
+  gap: 10px;
+}
+.fair article {
+  padding-top: 12px;
+  border-top: 1px solid var(--linea);
+}
+.fair article > * {
+  overflow-wrap: anywhere;
+}
+.fair .links {
+  margin-top: 0;
+}
 #account-status:not(:empty) {
   margin-top: 12px;
   color: var(--aviso);

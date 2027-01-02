@@ -2,11 +2,12 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { clean } from "./charla";
 import type { Bindings } from "./cuentas";
 import { Refusal } from "./mundo";
+import { forgive, sanctions } from "./sanciones";
 import { startOver, watching } from "./vigia";
 
 // What the watch of programs found, for a person of the team to look at. To
-// decide here changes nothing for the player: it says what the case was, and
-// who said so.
+// say that it is a program changes nothing for the player: suspending them is
+// another step. To say that it is a person also takes back their warnings.
 
 const LONGEST = 300;
 const SHOWN = 100;
@@ -30,6 +31,7 @@ const grouped = <T extends { user_id: string }>(rows: T[], id: string) =>
 /** The cases, those waiting first, each with all there is to judge it. */
 export async function cases(env: Bindings) {
   const db = env.DOMINIOS_DB;
+  const given = sanctions(db);
   const shown = `SELECT user_id FROM vigia_caso ORDER BY state='cola' DESC, state='observacion' DESC, score DESC, last DESC LIMIT ${SHOWN}`;
   const [people, proofs, ties, verdicts] = await db.batch([
     db
@@ -69,6 +71,7 @@ export async function cases(env: Bindings) {
       verdicts: grouped(of<object>(verdicts), id),
     })),
     on: watching(env),
+    ...(await given),
   };
 }
 
@@ -99,6 +102,7 @@ export async function decide(
     throw new Refusal("Ese caso ya no está.");
   }
   const { id } = found;
+  const now = Date.now();
   if (act === "persona") {
     // What looked bad was not: it starts again from nothing.
     await startOver(env, id);
@@ -108,10 +112,13 @@ export async function decide(
       .prepare(
         "INSERT INTO vigia_fallo (user_id,verdict,note,score,rules,staff,at) SELECT user_id,?2,?3,score,rules,?4,?5 FROM vigia_caso WHERE user_id=?1"
       )
-      .bind(id, act, note, staff, Date.now()),
+      .bind(id, act, note, staff, now),
     db.prepare("UPDATE vigia_caso SET state=? WHERE user_id=?").bind(state, id),
     ...(act === "persona"
-      ? [db.prepare("DELETE FROM vigia_prueba WHERE user_id=?").bind(id)]
+      ? [
+          db.prepare("DELETE FROM vigia_prueba WHERE user_id=?").bind(id),
+          forgive(db, id, staff, now),
+        ]
       : []),
   ]);
   return cases(env);

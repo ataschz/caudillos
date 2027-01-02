@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { judge, look, outlier, readRules } from "../src/juicio.ts";
+import { judge, look, outlier, readRules, warning } from "../src/juicio.ts";
 import { RULES } from "./reglas-vigia.mjs";
 
 const SECOND = 1000;
@@ -200,4 +200,54 @@ test("Rules that are missing or wrong are no rules", () => {
   assert.equal(readRules(JSON.stringify({ ...RULES, signals: fewer })), null);
   const bad = { ...RULES, caps: { ...RULES.caps, ritmo: "35" } };
   assert.equal(readRules(JSON.stringify(bad)), null);
+});
+
+test("To warn somebody asks for more than the queue, and only for new orders", () => {
+  const { alert } = rules;
+  const end = (deeds) => deeds.at(-1).at;
+  const told = (deeds, after = 0, with_ = rules) =>
+    warning(deeds, after, end(deeds), with_);
+  const script = play(40, { hand: null, script: true, ui: false });
+  assert.ok(told(script).score >= alert.score);
+  assert.equal(told(script.slice(0, alert.orders - 1)), null);
+  assert.equal(told(script, script[30].at), null);
+  assert.equal(
+    told(script, 0, { ...rules, alert: { ...alert, since: script[30].at } }),
+    null
+  );
+  assert.equal(told(script, 0, { ...rules, alert: undefined }), null);
+  // Something to keep an eye on, not to warn of.
+  const clicks = play(40, { fake: true, hand: -1 });
+  assert.equal(read(clicks).state, "observacion");
+  assert.equal(told(clicks), null);
+  assert.equal(told(play(40, { fake: true, gap: 20 })), null);
+  // One that admits it needs nothing else, if it insists.
+  assert.ok(told(play(alert.declared, { driven: true })));
+  assert.equal(told(play(alert.declared - 1, { driven: true })), null);
+});
+
+test("People are never warned, however they play", () => {
+  const ways = [
+    { gap: 60, other: false, still: true },
+    { hand: 15 },
+    { gap: 9000, hand: 14_000 },
+    { odd: true, still: true },
+    { fake: true },
+    { hand: -1 },
+  ];
+  for (const way of ways) {
+    const deeds = play(200, way);
+    assert.equal(
+      warning(deeds, 0, deeds.at(-1).at, rules),
+      null,
+      JSON.stringify(way)
+    );
+  }
+});
+
+test("Without good numbers to warn, it only watches", () => {
+  const broken = { ...RULES, alert: { score: 70 } };
+  const loaded = readRules(JSON.stringify(broken));
+  assert.equal(loaded.alert, undefined);
+  assert.equal(loaded.queue, RULES.queue);
 });
