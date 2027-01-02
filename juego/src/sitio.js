@@ -2,7 +2,7 @@
 // are inside and for those who camp outside, what the map and the cards say,
 // where the capital is and the reports. The numbers are in reglas/sitio.blood
 // and the reasons in docs/sitio.md.
-import { ask, points } from "./ayuda.js";
+import { ask, bookLink, points } from "./ayuda.js";
 import { herdOf } from "./establo.js";
 import { appetite, outfit } from "./provisiones.js";
 
@@ -387,7 +387,7 @@ export function sieges(on) {
         s.obsequio.every((v, r) => on.has(t, r) >= v),
       ),
       men = sum(mine.troops.slice(0, 3));
-    return `<section><h3>Para quedártelo</h3><p>Cuando se subleve, tus soldados entran solos si tenés las dos cosas. Si no, el pueblo queda libre.</p>
+    return `<section><h3>Para quedártelo${bookLink("conquista")}</h3><p>Cuando se subleve, tus soldados entran solos si tenés las dos cosas. Si no, el pueblo queda libre.</p>
       <div class="needs"><div class="need${men < s.guarnicion ? " lack" : ""}">${on.tile("lancero")}<span><b>${people(s.guarnicion)} de guarnición</b><small>Tenés ${fmt(men)} acampados</small></span></div></div>
       <p>${have ? `El obsequio sale de ${safe(have.name)}:` : "Juntá todo esto en uno de tus pueblos:"}</p>${on.loot(s.obsequio)}</section>`;
   }
@@ -461,7 +461,7 @@ export function sieges(on) {
           "Los dos pueden ofrecer un trato. Si aceptan, el sitio se levanta y no se pueden atacar mientras dure.",
         ],
       ]),
-      { draft: on.draft, key: "sitios" },
+      { draft: on.draft, key: "sitios", page: "sitio" },
     );
   function risen(s) {
     if (s.etapa !== "alzado") return "";
@@ -481,7 +481,7 @@ export function sieges(on) {
     if (!s)
       return "<header><div><h2>El sitio terminó</h2><small>Mirá los partes para saber cómo.</small></div></header>";
     const mine = camping(s);
-    return `<header>${on.icon}<div><h2>Sitio de ${safe(s.place)}</h2><small>${s.propio ? "Es tuyo" : s.dueno ? `De ${safe(s.dueno)}` : "Sin caudillo"}. Desde ${on.when(s.desde)}</small></div></header>
+    return `<header>${on.icon}<div><h2>Sitio de ${safe(s.place)}${bookLink("sitio")}</h2><small>${s.propio ? "Es tuyo" : s.dueno ? `De ${safe(s.dueno)}` : "Sin caudillo"}. Desde ${on.when(s.desde)}</small></div></header>
       ${risen(s)}${s.etapa === "cerco" ? circle(s) + spirits(s) : ""}
       ${s.propio ? inside(s) : mine ? outside(s, mine) : `<section><h3>Afuera</h3>${s.camps.map((c) => tent(c, s)).join("")}</section>`}
       <button class="quiet" data-post="${s.x},${s.y}">${s.propio || mine ? "Ver en el mapa" : "Ver cómo ayudar"}</button>${lessons()}`;
@@ -551,7 +551,7 @@ export function sieges(on) {
     const { capital: now, hero, towns } = on.state;
     if (!now?.town || towns.filter((o) => !o.city).length < 2) return "";
     if (now.town === t.id)
-      return `<section><h3>Capital</h3><p>${safe(t.name)} es tu capital y rinde entera. Tus otros pueblos rinden menos.</p></section>`;
+      return `<section><h3>Capital${bookLink("capital")}</h3><p>${safe(t.name)} es tu capital y rinde entera. Tus otros pueblos rinden menos.</p></section>`;
     if (t.city) return "";
     const old = towns.find((o) => o.id === now.town),
       stop =
@@ -562,7 +562,7 @@ export function sieges(on) {
             : of(t.id) || of(now.town)
               ? "No se muda con un sitio encima."
               : "";
-    return `<section><h3>Capital</h3><p>Tu capital es ${safe(old?.name ?? "otro pueblo")}.</p>${
+    return `<section><h3>Capital${bookLink("capital")}</h3><p>Tu capital es ${safe(old?.name ?? "otro pueblo")}.</p>${
       on.draft.tienda === "capital" && !stop
         ? `<div class="recall"><p>${safe(t.name)} pasa a rendir entero y ${safe(old?.name ?? "el otro")} rinde como pueblo de más. Podés cambiarla de nuevo en ${n(10)} días.</p>${button("capital", "Sí, mudar la capital", { kind: "go", town: t.id })}${button("ver", "Mejor no")}</div>`
         : button("ver", `Mudar la capital a ${safe(t.name)}`, {

@@ -14,6 +14,7 @@ import {
   TRADES,
   tradeAt,
 } from "../../reglas/negocios.js";
+import { bookLink } from "./ayuda.js";
 import { claimed, held } from "./obras.js";
 
 export { STALLS, stallAt, STORE, tradeAt, TRADES };
@@ -179,7 +180,7 @@ export function shops(on) {
       ${on.reason(t)}${on.bring(t, price)}`;
   }
   const head = (face, name, about) =>
-    `<header>${tile(face)}<div><h2>${name}</h2><small>${about}</small></div></header>`;
+    `<header>${tile(face)}<div><h2>${name}${bookLink("negocios")}</h2><small>${about}</small></div></header>`;
   const cost = () =>
     `<p>Cada nivel ocupa a ${on.clerks() === 1 ? "un vecino" : `${on.clerks()} vecinos`}. A la vista queda más oro: lo que esconde el galpón baja un poco con cada nivel.</p>`;
 
