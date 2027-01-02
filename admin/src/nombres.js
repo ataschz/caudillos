@@ -31,6 +31,7 @@ export const ORDERS = {
   desistir: "Cerrar un pedido de ayuda",
   devolver: "Hacer volver tropa prestada",
   elegir: "Elegir con qué pueblo se queda",
+  pactar: "Proponer, contestar o denunciar un pacto",
   defender: "Mandar a defender sin pedido",
   tranquera: "Recibir o no tropa sin pedido",
   pedir: "Pedir ayuda a un grupo",

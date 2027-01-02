@@ -86,8 +86,17 @@ export function readFee(value: unknown): Fee | undefined {
     : undefined;
 }
 
-export const feeFor = (rules: Rules, id: string, faction: number): Fee =>
-  rules.named[id] ?? (rules.faction === faction ? rules.friends : rules.rest);
+/** What somebody is asked for. A deal of their own goes first, and whoever has
+ * a pact with the owner pays nothing. */
+export const feeFor = (
+  rules: Rules,
+  id: string,
+  faction: number,
+  hasPact = false
+): Fee => {
+  const plain = rules.faction === faction ? rules.friends : rules.rest;
+  return rules.named[id] ?? (hasPact ? [0, 0] : plain);
+};
 
 /** Share of a way, from 0 to 10.000, at which it gets near a place, or -1.
  * Whoever leaves from there is already inside. */

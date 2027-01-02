@@ -75,12 +75,9 @@ export class Reign {
     );
   }
 
-  /** Whether two caudillos are on the same side. */
-  friends(a: Someone, b: Someone, now: number) {
-    return (
-      a.leader.faction === b.leader.faction ||
-      (this.joined(a, now) && this.joined(b, now))
-    );
+  /** Whether two caudillos are in the Coalition together. */
+  allied(a: Someone, b: Someone, now: number) {
+    return this.joined(a, now) && this.joined(b, now);
   }
 
   join({ id }: Someone, against: number, now: number) {
