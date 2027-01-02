@@ -389,7 +389,7 @@
 #board a.go,
 #tarjeta .go,
 #dialog button.primary:enabled:not(#close),
-#talk form button:enabled:last-child,
+:is(#talk form, #board .plea) button:enabled:last-child,
 :is(#talk, #board) .aid .yes {
   --hueso: var(--marfil);
   --apagado: #dcc79c;
@@ -430,7 +430,7 @@
 #board a.go:hover,
 #tarjeta .go:hover,
 #dialog button.primary:enabled:not(#close):hover,
-#talk form button:enabled:last-child:hover {
+:is(#talk form, #board .plea) button:enabled:last-child:hover {
   background:
     linear-gradient(#ffffff2e, #ffffff0a),
     var(--cuero) 0 0 / 288px;

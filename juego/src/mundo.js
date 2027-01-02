@@ -4510,13 +4510,13 @@ export function realm({
         chart.go(seen.x, seen.y);
         look({ cell: [seen.x, seen.y] });
       } else look({ mission: id });
-    } else if (d.pact) {
-      if (d.pact === "ver") return look({ pacts: true });
+    } else if (d.bond) {
+      if (d.bond === "ver") return look({ pacts: true });
       const order = pacts.press(d);
       if (!order) {
         show();
         // Who is near is only asked for when somebody wants to know.
-        if (d.pact === "amparo")
+        if (d.bond === "amparo")
           ask({ op: "estado", protectores: true }, true).catch((err) =>
             notice(err.message, 4000),
           );
@@ -5463,6 +5463,10 @@ export function realm({
       if (tab !== "mapa") return;
       inset();
       chart.redraw();
+    },
+    /** Whether caudillos may already sign pacts here. */
+    get pacts() {
+      return pacts.started();
     },
     /** Which part of the world is on screen. */
     get tab() {

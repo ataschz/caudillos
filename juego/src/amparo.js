@@ -123,7 +123,7 @@ export function shelter({
     if (closed >= shield || (!eve && seen >= shield)) return "";
     const when = moment(shield, now()),
       says = eve
-        ? `Termina ${when}. Desde ahí te pueden atacar los de otras facciones. Si antes atacás a otro jugador, termina en ese momento.`
+        ? `Termina ${when}. Desde ahí te pueden atacar otros caudillos. Si antes atacás a otro jugador, termina en ese momento.`
         : `Tu protección terminó ${when}.`;
     return `<section class="alarm event truce" data-stage="${which}">${icon}<div><h3>${eve ? "Se termina tu protección" : "Ya te pueden atacar"}</h3>
       <small>${says}</small>${chores()}

@@ -72,7 +72,7 @@ export function objection(
 /** The panels. `on` gives what the board already knows. */
 export function diplomacy(on) {
   const { clockTag, fmt, safe } = on;
-  const view = () => on.state.pactos;
+  const view = () => on.state?.pactos;
   /** Those who could protect them, until they ask again. */
   let strong = null;
 
@@ -97,7 +97,7 @@ export function diplomacy(on) {
 
   // Before signing ------------------------------------------------------------
   const button = (what, label, { kind = "quiet", ...data } = {}) =>
-    `<button class="${kind}" data-pact="${what}"${Object.entries(data)
+    `<button class="${kind}" data-bond="${what}"${Object.entries(data)
       .map(([key, value]) => ` data-${key}="${value}"`)
       .join("")}>${label}</button>`;
   const shares = (least) => [
@@ -120,7 +120,7 @@ export function diplomacy(on) {
       ),
       n = offered(least);
     const seconds = way && on.travel([RIDER], way.goal.x, way.goal.y, way.town);
-    return `<div class="recall pact"><fieldset class="stance"><legend>Qué le ofrecés</legend>${shares(
+    return `<div class="recall"><fieldset class="stance spies"><legend>Qué le ofrecés</legend>${shares(
       least,
     )
       .map(
@@ -131,7 +131,7 @@ export function diplomacy(on) {
       ${n ? "<p>Se descuenta cada hora, solo de lo que te sobra después de comer y pagar sueldos. Nada obliga al otro a defenderte: vale su palabra. Si cae un pueblo tuyo, el tributo termina.</p>" : ""}
       <p>Mientras dure no se atacan, no se saquean ni se espían. Tiene ${on.rule(531, 1)} horas para contestar.</p>
       ${stop ? `<p class="why">${stop}</p>` : ""}
-      <button class="go" data-pact="mandar" data-user="${safe(user)}" data-parte="${n}" ${stop ? "disabled" : ""}>Mandar el chasqui <small>${seconds ? `llega en ${on.span(seconds)}` : ""}</small></button>
+      <button class="go" data-bond="mandar" data-user="${safe(user)}" data-parte="${n}" ${stop ? "disabled" : ""}>Mandar el chasqui <small>${seconds ? `llega en ${on.span(seconds)}` : ""}</small></button>
       ${button("no", "Ahora no")}</div>`;
   }
   const answers = (id) =>
@@ -202,7 +202,7 @@ export function diplomacy(on) {
       return words;
     if (on.draft.traicion !== user)
       return `${words}${button("traicion", "Romper el pacto y atacar", { user: safe(user) })}`;
-    return `<div class="recall pact"><p><b>Vas a traicionar a ${safe(user)}.</b> El pacto se rompe en cuanto salga tu tropa. Queda a la vista de todos en tu ficha, y los soldados que se prestaron vuelven a casa.</p>${button("no", "Mejor no")}</div>${attack()}`;
+    return `<div class="recall"><p><b>Vas a traicionar a ${safe(user)}.</b> El pacto se rompe en cuanto salga tu tropa. Queda a la vista de todos en tu ficha, y los soldados que se prestaron vuelven a casa.</p>${button("no", "Mejor no")}</div>${attack()}`;
   }
   /** What an order says when it breaks a pact. */
   const betrayal = () => (on.draft.traicion ? { traicion: true } : {});
@@ -308,13 +308,13 @@ export function diplomacy(on) {
     if (!all) return "";
     const n = all.vigentes.length,
       asked = (all.pedidos ?? []).length;
-    return `<section><h3>Pactos</h3><button class="line" data-pact="ver">${on.icon}<span>${n ? `${on.plural(n, "pacto", "pactos")} con otros caudillos` : "Hacer un pacto con otro caudillo"}<small>${asked ? `${on.plural(asked, "pedido de ayuda", "pedidos de ayuda")}` : n ? "Tocá para verlos" : "No se atacan y se ayudan, aunque sean de otra facción"}</small></span></button></section>`;
+    return `<section><h3>Pactos</h3><button class="line" data-bond="ver">${on.icon}<span>${n ? `${on.plural(n, "pacto", "pactos")} con otros caudillos` : "Hacer un pacto con otro caudillo"}<small>${asked ? `${on.plural(asked, "pedido de ayuda", "pedidos de ayuda")}` : n ? "Tocá para verlos" : "No se atacan y se ayudan, aunque sean de otra facción"}</small></span></button></section>`;
   }
 
   // What is pressed ---------------------------------------------------------------
   /** What a button asks for: an order and what to say once it is done, or nothing
    * if it was only about the panel. */
-  function press({ id, pact: what, parte, user }) {
+  function press({ id, bond: what, parte, user }) {
     const { draft } = on;
     const order = (que, more, said) => [{ op: "pactar", que, ...more }, said];
     const close = () => {
