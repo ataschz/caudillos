@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { LIQUOR } from "../../reglas/generos.js";
+import { LIQUOR, YERBA } from "../../reglas/generos.js";
 import {
   CHANGE,
   GREAT,
@@ -10,6 +10,7 @@ import {
   TIMES,
 } from "../../reglas/metropolis.js";
 import { rulebook } from "../src/game.js";
+import { HORSE } from "../src/establo.js";
 import { FIRST_WARE, WARE_KINDS } from "../src/generos.js";
 import { metropolises } from "../src/metropolis.js";
 
@@ -182,6 +183,32 @@ test("La orden lleva lo que el servidor espera", () => {
   const [hides] = board({ draft: { cuanto: 200, trato: "o4" } }).order(CAPITAL);
   assert.equal(hides.oro, true);
   assert.equal(hides.give, 4);
+});
+
+test("En la guerra, Corrientes cambia yerba por caballos y mulas", () => {
+  const CORRIENTES = 4,
+    draft = { cuanto: 10, trato: `c${YERBA}` },
+    buy = (more) => board({ chapter: 24, draft, ...more });
+  const text = plain(buy().card(CORRIENTES));
+  assert.match(text, /caballos y mulas.*oro cueros caballos mulas tasajo/);
+  assert.doesNotMatch(
+    plain(buy({ chapter: 23 }).card(CORRIENTES)),
+    /caballos|mulas/,
+  );
+  draft.paga = HORSE;
+  const horses = Math.ceil(
+    (10 * rule(646, CORRIENTES, YERBA, 24, rule(202))) / rule(331, HORSE),
+  );
+  const html = plain(buy().card(CORRIENTES));
+  assert.match(html, new RegExp(`Pagás ${horses} oro`));
+  assert.equal(buy().order(CORRIENTES)[0].paga, HORSE);
+  assert.match(
+    buy({ has: horses - 1 }).check(CORRIENTES),
+    new RegExp(`Hacen falta ${horses} caballos, y`),
+  );
+  // They walk: the carts only need room for the yerba.
+  assert.equal(buy({ carts: 10 }).check(CORRIENTES), "");
+  assert.match(buy({ carts: 9 }).check(CORRIENTES), /9/);
 });
 
 test("Junto al oficio dice quién paga más cerca", () => {

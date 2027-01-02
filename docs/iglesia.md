@@ -8,7 +8,7 @@ Qué se averiguó antes de escribir una regla, de dónde sale y qué queda en du
 
 - Es un poder neutral. No tiene tropa, no ataca, y **ninguna regla deja atacar, saquear ni conquistar una misión**. Tampoco da puntos en el marcador.
 - El juego no toma partido a favor ni en contra. Las fichas dicen quién vivía ahí y qué pasó, sin elogio ni condena.
-- **La gente de los pueblos de misión no es un recurso.** Ninguna ventaja da brazos, población, comida, oro ni tropa nueva. Las tres que hay son cuidar heridos, curar al caudillo y avisar de un malón.
+- **La gente de los pueblos de misión no es un recurso.** Nadie la lleva, la pide ni la cobra, y ninguna ventaja da comida, oro ni tropa nueva. Una capilla cuida heridos, cura al caudillo, avisa de un malón y acerca algo de gente. Aparte, a diez leguas o menos de un pueblo guaraní llega gente un 10 % más rápido, sea de quien sea el pueblo y se lleve como se lleve con la Iglesia: desde que echaron a los jesuitas, muchos se fueron yendo por su cuenta a los pueblos de alrededor. Ver [generos.md](generos.md).
 - No todas son misiones. Hay conventos, parroquias de pueblos indígenas y santuarios de peregrinos. La ficha dice qué es cada uno.
 - **Los jesuitas no estaban.** El rey los expulsó en 1767. Los pueblos que habían fundado siguieron con otros religiosos, con curas seculares, o quedaron en ruinas. En el mapa aparecen como eso.
 
@@ -58,6 +58,7 @@ Están en [iglesia.blood](../reglas/iglesia.blood). Son **una decisión de dise�
 | Saquear un pueblo con capilla                   | −15                                                                                                                                                         |
 | Llamar a los muchachos de un pueblo a la guerra | −10 por leva. Ver [poblacion.md](poblacion.md)                                                                                                              |
 | Lo que da la capilla en su pueblo               | El caudillo se repone en la mitad del tiempo, se salva un 15 % más de los que caen defendiéndolo ([salud.md](salud.md)), y los malones se ven 4 horas antes |
+| Vivir a 10 leguas o menos de Itatí o Yaguarón   | La gente llega un 10 % más rápido. Son los dos pueblos guaraníes del mapa que no eran ruinas                                                                |
 | Trato por debajo de 30                          | Las capillas siguen en pie pero dejan de ayudar                                                                                                             |
 | Influencia en una ciudad                        | Capillas de cada facción a 14 celdas o menos. Se ve en la ficha y **no da ninguna ventaja**                                                                 |
 
