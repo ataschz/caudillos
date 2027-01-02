@@ -35,7 +35,7 @@ Cada obra pide que la comandancia esté en cierto nivel, y algunas abren cosas a
       - {Pide mercado codigo(servidor/mundo, DEALER)}: [tratos](tratos) y una [casa de comercio](comercio-ciudades)
     - [Herrería](herreria), [establo](establo) y [zanja](zanja)
       - {Pide zanja regla(370)}: la zanja suma los palos
-    - {rige revision} [Oficio de la tierra](generos): tabacal, bodega, yerbal, cocal o telar, según dónde estés
+    - {rige revision} [Oficio de la tierra](generos): tabacal, bodega, yerbal, cocal, telar o saladero, según dónde estés
     - El primer lugar de [las afueras](campo) y un [mangrullo de campaña](mangrullo)
   - {Pide comandancia regla(19, hospital)}
     - [Hospital](hospital)

@@ -23,8 +23,8 @@ Ninguno es obligatorio. Sin vicios no baja nada. Sin ropa o sin efectos se paga 
 ### Cómo producir el género de mi tierra
 
 1. Tené la {pide comandancia regla(19, oficio)}.
-2. Levantá el oficio de la tierra. Se llama según lo que da: tabacal, bodega, yerbal, cocal o telar. {ir oficio}
-3. En las tierras de ganado no hay oficio. Ahí el [saladero](negocios) puede guardar tasajo en vez de vender la carne.
+2. Levantá el oficio de la tierra. Se llama según lo que da: tabacal, bodega, yerbal, cocal, telar o saladero. {ir oficio}
+3. El [saladero](negocios) es el de las tierras de ganado. Vende la carne que sobra o la guarda como tasajo: lo elegís en su panel.
 
 ### Cómo conseguir los que no se hacen acá
 
@@ -44,6 +44,8 @@ Ninguno es obligatorio. Sin vicios no baja nada. Sin ropa o sin efectos se paga 
 | {n}              | {regla(631, n, tabaco) \| por hora} | {regla(631, n, tejidos) \| por hora} | {n * regla(307)} |
 
 :::
+
+El saladero es distinto: hace tasajo con el alimento que sobra en esa hora.
 
 El primer nivel cuesta {precio(oficio, 1)}. Como todo lo demás, rinde según la [lealtad](lealtad).
 

@@ -69,7 +69,7 @@ En una época floja compran y venden menos que eso.
 | Más oro por lo que vendés            | {regla(644, 6) \| %}  |
 | Un hospital que cura antes           | {regla(644, 7) \| %}  |
 | Jinetes más baratos                  | {regla(644, 8) \| %}  |
-| Fusileros más baratos                | {regla(644, 9) \| %}  |
+| Fusileros y cañones más baratos      | {regla(644, 9) \| %}  |
 | Cañones y mulas más baratos          | {regla(644, 10) \| %} |
 
 Comprar en una para vender en otra nunca deja oro: siempre piden más de lo que otra paga.

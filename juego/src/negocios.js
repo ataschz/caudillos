@@ -16,17 +16,22 @@ import {
   tradeAt,
 } from "../../reglas/negocios.js";
 import { giftOf } from "../../reglas/mayores.js";
+import { JERKY } from "../../reglas/generos.js";
+import { saltsApart } from "./generos.js";
 import { levelAt } from "./mayores.js";
 import { bookLink } from "./ayuda.js";
 import { claimed, held } from "./obras.js";
 
-export { STALLS, stallAt, STORE, tradeAt, TRADES };
+export { SALTING, STALLS, stallAt, STORE, tradeAt, TRADES };
 export { counters, working } from "../../reglas/negocios.js";
 
 const HOME = 0,
   MARKET = 9,
   TOP = 10,
   LAST = 15; // with its great works
+/** How many shops fit in a town, one of each trade. On the plains the Saladero
+ * is not one of them. */
+const limitOf = (rule, t) => STALLS.length - (saltsApart(rule, t) ? 1 : 0);
 /** Its icon, what it is and when it is worth it, by the number of the trade. */
 const SHOPS = {
   [PUB]: [
@@ -78,8 +83,6 @@ const tradeIn = (t, place) =>
   tradeAt(t.shops ?? [], place) ||
   (held(t)?.what === place ? held(t).trade : 0);
 export const tradeName = (t, place) => TRADES[tradeIn(t, place)] || "Negocio";
-/** Whether it is the house that salts the meat. */
-export const salts = (t, place) => tradeAt(t.shops ?? [], place) === SALTING;
 const shut = (t, place) => (t.shops?.[stallAt(place)] ?? 0) < 0;
 
 /** The places for shops of a town. The last ones only open with the great works
@@ -91,10 +94,13 @@ const lotsFor = (rule, t) =>
 const placesAt = (rule, t) => {
   const has = rule(303, t.levels[MARKET]) + giftOf(rule, t, MARKET);
   return (level) =>
-    Math.max(
-      has,
-      rule(303, Math.min(level, TOP)) +
-        (level > TOP ? rule(724, MARKET, level - TOP, 0) : 0),
+    Math.min(
+      limitOf(rule, t),
+      Math.max(
+        has,
+        rule(303, Math.min(level, TOP)) +
+          (level > TOP ? rule(724, MARKET, level - TOP, 0) : 0),
+      ),
     );
 };
 /** Which places are taken, which can be opened now, and which one is next. */
@@ -112,15 +118,16 @@ export function pitches(rule, t) {
     taken,
     open: free.slice(0, room),
     // Seen before it can be used, so that it is known what the mercado brings.
-    shut: t.levels[MARKET] ? free.slice(room, room + 1) : [],
+    shut: t.levels[MARKET] && next <= last ? free.slice(room, room + 1) : [],
     next: next > last ? 0 : next,
-    total: all.length,
+    total: Math.min(all.length, limitOf(rule, t)),
   };
 }
 /** The trades that are not in the town yet, those that ask for a bigger
  * comandancia included. */
 const untaken = (rule, t) => {
   const have = pitches(rule, t).taken.map((n) => tradeIn(t, n));
+  if (saltsApart(rule, t)) have.push(SALTING);
   return TRADES.flatMap((_, trade) =>
     trade && !have.includes(trade) ? [trade] : [],
   );
@@ -138,12 +145,13 @@ const as = (t, place, trade, level) => ({
   levels: t.levels.with(place, level),
 });
 /** What a shop changes in an hour: what comes in of each good with it, less what
- * comes in without it. */
+ * comes in without it. The Saladero of the plains is asked for by its place. */
 export function worth(sums, t, place, trade, level) {
   const none = sums(as(t, place, 0, 0)),
     some = sums(as(t, place, trade, level));
   return {
     goods: some.net.map((n, r) => n - none.net[r]),
+    jerky: some.wares.flow[JERKY] - none.wares.flow[JERKY],
     missing: Math.ceil(some.needed - some.covered - 0.01),
   };
 }
@@ -157,10 +165,11 @@ export function shops(on) {
   const rated = (n) => Math.round(n * pace());
   /** "40 de oro por hora, 90 menos de alimento." */
   function words(t, place, trade, level) {
-    const { goods } = worth(on.sums, t, place, trade, level),
+    const { goods, jerky } = worth(on.sums, t, place, trade, level),
       gold = rated(goods[GOLD]),
-      gain =
-        gold > 0
+      gain = rated(jerky)
+        ? `${fmt(rated(jerky))} de tasajo por hora`
+        : gold > 0
           ? `${fmt(gold)} de oro por hora`
           : gold < 0
             ? `Hoy se pierden ${fmt(-gold)} de oro por hora`
@@ -255,5 +264,5 @@ export function shops(on) {
   }
   /** Whether a town is known for its trade. Only a name: it changes nothing. */
   const fame = (t) => STALLS.reduce((n, p) => n + (t.levels[p] ?? 0), 0) >= 8;
-  return { fame, panel };
+  return { fame, panel, words };
 }

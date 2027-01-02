@@ -217,7 +217,7 @@ export function regionTable(rule, names, cities) {
   const rows = WARES.flatMap(({ craft, name }, g) => {
     const lands = landsWith(rule, g);
     if (!lands.length) return [];
-    const how = craftOf(rule, lands[0]) < 0 ? `${craft}, un negocio` : craft;
+    const how = craft;
     return [
       `<tr><td>${upper(name)}</td><td>${spoken(lands, names)}</td><td>${how}</td></tr>`,
     ];

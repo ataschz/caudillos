@@ -41,7 +41,7 @@ Cada tierra hace un género, y los demás llegan de otro lado. Este árbol dice 
   - En tu tierra
     - {Pide comandancia regla(19, oficio)}
       - El oficio: tabacal, bodega, yerbal, cocal o telar
-    - En tierra de ganado, el [saladero](negocios)
+      - En tierra de ganado, el [saladero](negocios)
   - Comerciando
     - En una [metrópoli](metropolis)
     - Con [un trato](tratos)

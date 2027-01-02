@@ -173,6 +173,13 @@ test("El buen nombre, el alimento y la tropa traen gente", () => {
   assert.match(text, /Tu nombre en las ciudades .+? \+20 %/);
   assert.match(text, /Trato con la Iglesia .+? −3 %/);
   assert.match(text, /Pueblos originarios .+? 0 %/);
+  assert.doesNotMatch(text, /Misión/);
+  // From the day when it counts, a Guaraní town has a row of its own.
+  const by = town({ room: 400, draw: [-0.03, 0, 0, 0, 0.1], region: {} });
+  const near = words(census(by));
+  assert.match(near, /Trato con la Iglesia .+? −3 %/);
+  assert.match(near, /Misión cercana .+? \+10 %/);
+  assert.ok(at({ ...none, draw: [0, 0, 0, 0, 0.1] }).come > plain);
 });
 test("Avisa lo que se gasta de más y cuánto dura", () => {
   assert.deepEqual(shortages(sums(town()), [500, 0, 500]), []);

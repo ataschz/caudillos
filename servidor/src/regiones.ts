@@ -6,12 +6,10 @@ import {
 } from "../../reglas/generos.js";
 import {
   chapterOf,
-  GUNS,
+  cheaperWith,
   helpFor,
   helpWith,
   isMetropolis,
-  RIDERS,
-  RIFLES,
   timeOf,
 } from "../../reglas/metropolis.js";
 import { arms, type Depot, outfitting, unasked } from "./generos";
@@ -40,8 +38,6 @@ export const SURVEY = 1;
 /** Towns whose way to a port is at hand. */
 const MANY = 3000;
 const NO_HELP = { city: 0, kind: 0, most: 0, part: 0 };
-/** What helps with each of the troops. */
-const CHEAPER: Record<number, number> = { 3: RIFLES, 3.5: GUNS, 4: RIDERS };
 
 interface Place {
   x: number;
@@ -271,7 +267,11 @@ export class Regions {
     }: { count: number; dressed?: boolean; rifles?: number },
     now: number
   ): { price: number[]; wares: Wares } {
-    const less = this.helps(town, CHEAPER[what] ?? 0, now);
+    const help = this.help(town, now);
+    const less = Math.max(
+      0,
+      ...cheaperWith(rule, what).map((perk) => helpWith(rule, help, perk))
+    );
     const whole = price.map((v) => Math.ceil(v * count * (1 - less) - 1e-6));
     const goods = [...whole];
     goods[GOLD] = Math.ceil(price[GOLD] * (count - rifles) * (1 - less) - 1e-6);

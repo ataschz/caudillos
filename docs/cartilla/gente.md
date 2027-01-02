@@ -38,15 +38,15 @@ Cada pueblo tiene lugar para cierta cantidad de gente, y se va llenando solo. Ll
 
 Por hora llega cerca del {codigo(reglas/poblacion, ARRIVE) | % por hora} del lugar. Eso cambia según:
 
-| Qué                                                                            | Suma o resta hasta                                  |
-| ------------------------------------------------------------------------------ | --------------------------------------------------- |
-| Tu nombre en las ciudades                                                      | {codigo(reglas/poblacion, DRAW, 3) \| %}            |
-| El trato con la Iglesia                                                        | {codigo(reglas/poblacion, DRAW, 0) \| %}            |
-| El trato con las naciones                                                      | {codigo(reglas/poblacion, DRAW, 2) \| %}            |
-| Comida de sobra                                                                | {codigo(reglas/poblacion, DRAW, 4) \| %}, solo suma |
-| {rige revision} Una misión guaraní con gente, a {regla(654, 1)} leguas o menos | {regla(654) \| %}, solo suma                        |
-| Una capilla                                                                    | {codigo(reglas/poblacion, DRAW, 1) \| %}, solo suma |
-| Soldados en casa                                                               | {codigo(reglas/poblacion, DRAW, 5) \| %}, solo suma |
+| Qué                                                                          | Suma o resta hasta                                  |
+| ---------------------------------------------------------------------------- | --------------------------------------------------- |
+| Tu nombre en las ciudades                                                    | {codigo(reglas/poblacion, DRAW, 3) \| %}            |
+| El trato con la Iglesia                                                      | {codigo(reglas/poblacion, DRAW, 0) \| %}            |
+| El trato con las naciones                                                    | {codigo(reglas/poblacion, DRAW, 2) \| %}            |
+| Comida de sobra                                                              | {codigo(reglas/poblacion, DRAW, 4) \| %}, solo suma |
+| {rige revision} Itatí o Yaguarón, misiones, a {regla(654, 1)} leguas o menos | {regla(654) \| %}, solo suma                        |
+| Una capilla                                                                  | {codigo(reglas/poblacion, DRAW, 1) \| %}, solo suma |
+| Soldados en casa                                                             | {codigo(reglas/poblacion, DRAW, 5) \| %}, solo suma |
 
 Los hombres que se pierden en la guerra vuelven cerca de {regla(133) | % por hora} por hora. Mientras tanto, su lugar lo ocupan familias.
 
