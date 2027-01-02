@@ -197,6 +197,7 @@ export class Crossings {
     this.storeRifles(owner, -used);
     return used;
   }
+  /** It tells whether anything changed. */
   order(player: Player, order: Order, mine: () => Town, now: number) {
     if (!this.w.open(now)) {
       return this.w.refuse("Todavía no se puede salir al cruce.");
@@ -212,7 +213,8 @@ export class Crossings {
       return this.guards.set(player, key, order.detener, now);
     }
     if (order.op === "chasquidetenido") {
-      return this.guards.decide(player, id, order.retener, now);
+      this.guards.decide(player, id, order.retener, now);
+      return true;
     }
     const target = this.w.marches().get(id);
     if (order.op === "alcruzarse") {
@@ -228,7 +230,7 @@ export class Crossings {
       }
       target.trip.flee = order.volver;
       this.w.save(target);
-      return;
+      return true;
     }
     if (!(target && this.visible(player, target, now))) {
       return this.w.refuse("Ya no ves esa columna.");
@@ -245,6 +247,7 @@ export class Crossings {
     this.launch(player, mine(), order, target, now);
     target.trip.sorties = [...sent, player.id];
     this.w.save(target);
+    return true;
   }
   private visible(player: Player, m: March, now: number) {
     if (
