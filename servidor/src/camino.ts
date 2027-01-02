@@ -5,9 +5,27 @@ import { rule, way } from "./motor";
 /** Column, row and share of the time, from 0 to 10.000, of every turn. */
 export type Route = number[];
 const WHOLE = 10_000;
+export type Spot = [x: number, y: number];
+
+/** Who goes, which is what leaving the road costs. Warriors know the land and
+ * cross it, and its rivers, wherever they please. */
+export const WARRIORS = 0;
+export const FEET = 1;
+export const WHEELS = 2;
+
+/** How somebody goes from one place to another. */
+export interface Voyage {
+  /** Places that they go around, if they can. */
+  around?: Spot[];
+  /** Places that they keep off, if that is not much longer. */
+  shy?: Spot[];
+  /** Places to go by, in order. */
+  via?: Spot[];
+  who?: number;
+}
 
 export interface Trip {
-  /** What each step costs, from the first cell to the last one. */
+  /** What it takes, in cells of open ground. */
   cost: number;
   route: Route;
   steps: [x: number, y: number, cost: number][];
@@ -23,20 +41,31 @@ export interface Moving {
   y: number;
 }
 
-/** Finds a way and keeps only its turns. */
-export function travel(
-  from: [number, number],
-  to: [number, number],
-  around: [number, number][] = []
-): Trip {
+/** Every cell of a way with what it cost to get there. Nothing if some part of
+ * it cannot be done. */
+function legs(stops: Spot[], { around = [], shy = [], who = FEET }: Voyage) {
   const cols = rule(23, 0);
-  const steps = way(from, to, around).map(
-    ([cell, cost]): Trip["steps"][number] => [
-      cell % cols,
-      Math.floor(cell / cols),
-      cost,
-    ]
-  );
+  const steps: Trip["steps"] = [];
+  for (let n = 1; n < stops.length; n++) {
+    const leg = way(stops[n - 1], stops[n], around, shy, who);
+    const before = steps.at(-1)?.[2] ?? 0;
+    if (!leg.length) {
+      return [];
+    }
+    for (const [cell, cost] of n > 1 ? leg.slice(1) : leg) {
+      steps.push([cell % cols, Math.floor(cell / cols), before + cost]);
+    }
+  }
+  return steps;
+}
+
+/** Finds a way and keeps only its turns. Everybody gets everywhere: if there is
+ * no pass for them, somebody of the place takes them across. */
+export function travel(from: Spot, to: Spot, voyage: Voyage = {}): Trip {
+  let steps = legs([from, ...(voyage.via ?? []), to], voyage);
+  if (!steps.length) {
+    steps = legs([from, to], { who: WARRIORS });
+  }
   const cost = steps.at(-1)?.[2] ?? 0;
   const route = steps.flatMap(([x, y, spent], n) => {
     const [before, after] = [steps[n - 1], steps[n + 1]];
@@ -124,6 +153,25 @@ export const roundTrip = (route: Route): Route => {
   ];
 };
 
+/** What is left of a route after staying for a while where they are. `stays` is
+ * how much of the time from now on, from 0 to 1, they stay. */
+export function resting(march: Moving, now: number, stays: number): Route {
+  const { passed, x, y } = whereabouts(march, now);
+  const lasts = Math.max(1, march.arrive - march.depart);
+  const gone = Math.min(WHOLE - 1, ((now - march.depart) / lasts) * WHOLE);
+  const later = (share: number) =>
+    Math.round(
+      WHOLE *
+        (stays + (1 - stays) * Math.max(0, (share - gone) / (WHOLE - gone)))
+    );
+  const rest = routeOf(march).slice(passed);
+  return [
+    ...[x, y, 0],
+    ...[x, y, later(0)],
+    ...rest.map((v, n) => (n % 3 === 2 ? later(v) : v)),
+  ];
+}
+
 /** The way of somebody who changes their mind halfway: what they had walked and
  * then the rest, with the shares of the time counted again. */
 export function onwards(
@@ -151,4 +199,75 @@ export function onwards(
     recast: (share: number) => (share / so) * bend,
     route: [...past, ...next],
   };
+}
+
+/** Every step of a route from one cell to the next, with the share of the time
+ * at which they take it and how much of it that is. */
+export function* paces(route: Route) {
+  for (let n = 3; n < route.length; n += 3) {
+    const [ax, ay, a, bx, by, b] = route.slice(n - 3, n + 3);
+    const many = Math.max(
+      1,
+      Math.round(Math.max(...[bx - ax, by - ay].map(Math.abs)))
+    );
+    const cell = (k: number): Spot => [
+      Math.round(ax + ((bx - ax) * k) / many),
+      Math.round(ay + ((by - ay) * k) / many),
+    ];
+    for (let k = 0; k < many; k++) {
+      const lasts = (b - a) / many;
+      yield { from: cell(k), lasts, share: a + lasts * k, to: cell(k + 1) };
+    }
+  }
+}
+
+/** A pass that a route goes through: 1 ford, 2 canoes, 3 bridge, 4 mountain. */
+export interface Crossing {
+  kind: number;
+  /** From 0 to 10.000, when they get there. */
+  share: number;
+  x: number;
+  y: number;
+}
+
+/** Where a route crosses the big rivers and the Andes, in order. */
+export function crossings(route: Route): Crossing[] {
+  const list: Crossing[] = [];
+  for (const { from, share, to } of paces(route)) {
+    if (!rule(601, ...from, ...to)) {
+      continue;
+    }
+    const [x, y] = rule(600, ...from) ? from : to;
+    const kind = rule(600, x, y);
+    const last = list.at(-1);
+    // Warriors and those who left before there were passes have none.
+    if (kind && !(last?.x === x && last.y === y)) {
+      list.push({ kind, share, x, y });
+    }
+  }
+  return list;
+}
+
+/** How much of the time, from 0 to 1, a route goes off the roads. */
+export function wild(route: Route) {
+  let out = 0;
+  for (const { from, lasts, to } of paces(route)) {
+    // Whoever waits at a gate does not get lost.
+    if (from[0] === to[0] && from[1] === to[1]) {
+      continue;
+    }
+    out += (lasts * (2 - rule(58, ...from) - rule(58, ...to))) / 2;
+  }
+  return out / WHOLE;
+}
+
+/** The places to go by that are still ahead. */
+export function ahead(march: Moving, via: Spot[], now: number): Spot[] {
+  const lasts = Math.max(1, march.arrive - march.depart);
+  const gone = ((now - march.depart) / lasts) * WHOLE;
+  let n = 0;
+  while (n < via.length && closest(routeOf(march), ...via[n]).share <= gone) {
+    n++;
+  }
+  return via.slice(n);
 }

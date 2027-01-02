@@ -22,6 +22,7 @@ Desde `mundo.ts`, `a` y `b` son ids de jugador y `player` y `foe` son filas de `
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ¿Tienen pacto?                                 | `this.embassy.pacts.have(a, b)`                                                                                                                     |
 | ¿Con quiénes tiene pacto?                      | `this.embassy.pacts.of(a)`, una lista con `who` y `since`                                                                                           |
+| Los ids de quienes tienen pacto con alguien    | `this.alliesOf(a)`, un `Set`. En la pantalla, `pacts.mates()`, con los nombres                                                                      |
 | ¿`a` protege a `b` por tributo?                | `this.embassy.protects(a, b)`                                                                                                                       |
 | ¿Se pueden pelear?                             | `this.barred(foe, player, now, esCiudad)`: vacío si pueden. Si no, `propia`, `pacto`, `coalicion`, `faccion` (solo antes de las 72 horas) o `nuevo` |
 | Lo mismo sin mirar la protección de bienvenida | `this.bond(a, b, now)`                                                                                                                              |

@@ -137,7 +137,8 @@ describe("Pacts", { concurrency: 4 }, () => {
     assert.equal(pactos.pedidos[0].id, key);
     assert.equal(pactos.pedidos[0].user, "Persona1");
     await ask(0, { n: 100, op: "apoyar", pedido: key, town: 1 });
-    await ask(0, help);
+    // They may also go by the land of those with a pact.
+    await ask(0, { ...help, ruta: { modo: "aliada" } });
     await wait(1, (s) => s.auxilio && sum(s.auxilio.tengo?.[0]?.troops ?? [5]));
     // Persona3 attacks Persona1, and both of them hear it.
     await ask(3, {

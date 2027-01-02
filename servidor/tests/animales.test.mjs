@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it as test } from "node:test";
-import { past, rules } from "./past.mjs";
+import { dry, past, rules } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const NEW = "virreinato-2";
@@ -17,7 +17,10 @@ const WORTH = [HORSE, MULE].map((kind) => rule(331, kind));
 function row(...distances) {
   for (let y = 60; y < 180; y++) {
     for (let x = 30; x < 80; x++) {
-      if (distances.every((d) => rule(24, x + d, y))) {
+      if (
+        distances.every((d) => rule(24, x + d, y)) &&
+        dry(rule, x, y, Math.max(...distances))
+      ) {
         return distances.map((d) => [x + d, y]);
       }
     }
@@ -185,7 +188,7 @@ test("Between towns of one's own they walk, and can turn round", async (t) => {
       town(2, 0, b),
       town(3, 0, [a[0], a[1] + 4], { levels: [3] }),
     ],
-    { haste: rule(12, 0, 6, 0) / 2 }
+    { haste: (rule(12, 0, 6, 0) * rule(602, 2)) / 2 }
   );
   const send = (more = {}) => ({
     goods: [0, 0, 0, 0, 0],
@@ -233,7 +236,7 @@ test("Nobody loses animals when somebody leaves in the middle", async (t) => {
     t,
     [2, 3, 4],
     [town(1, 0, a), town(2, 1, b), town(3, 2, c)],
-    { haste: rule(12, 0, 3, 0) / 2 }
+    { haste: (rule(12, 0, 3, 0) * rule(602, 2)) / 2 }
   );
   // 0 sells 4 to 1, offers them 2 more by name, and 1 offers some to 2.
   const [{ id }] = (await ask(0, offer(1))).offers;
