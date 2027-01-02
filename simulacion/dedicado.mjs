@@ -52,6 +52,7 @@ const { clock, DAY, HOUR, PLACES, province, rule, seed, STALLS, stopwatch } =
 const { world, workAt } = await import("./mundo.mjs");
 const { CLASSES, Player, sum, sums } = await import("./jugadores.mjs");
 const { default: wares } = await import("./conductas/generos.mjs");
+const { default: great } = await import("./conductas/mayores.mjs");
 const copy = readCopy(lastCopy(value("copia"))),
   many = Number(value("cuantos", 8)),
   number = Number(value("semilla", 1)),
@@ -112,7 +113,7 @@ const lands = w
 const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
   Array.from({ length: many }, (_, n) => {
     const p = new Player(w, `sim-${kind}-${n}`, {
-      conducts: args.includes("--solos") ? [] : [wares],
+      conducts: args.includes("--solos") ? [] : [great, wares],
       kind: "fuerte",
       leader: {
         emblem: 0,
@@ -144,6 +145,11 @@ const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
         p.levels = sum(t.levels);
         p.men = p.now.tropa.used;
         p.mood = t.loyalty?.value;
+        p.hasGreat = Boolean(t.grand) && !args.includes("--solos");
+        p.great = sum(Object.values(t.grand ?? {}));
+        // The last that somebody could do: none of the great works is left.
+        if (PLACES.every((l, n) => !l || (t.grand?.[n] ?? 0) >= 5))
+          p.all ??= clock.now;
         const busy = t.espera || t.jobs.some((j) => j.kind === "obra");
         if (!(busy || p.options(t).length)) p.end ??= clock.now;
       }
@@ -194,8 +200,10 @@ for (let d = 1; d <= days; d++) {
       p.made,
       p.men ?? 0,
       p.mood ?? 0,
+      p.great ?? 0,
     ]);
-  const done = dedicated.every((p) => p.end);
+  // With great works there is something to do until the last day.
+  const done = dedicated.every((p) => p.end && (p.all || !p.hasGreat));
   if (d % 5 === 0 || d === days || done) {
     const out = {
       desde: (copy.at - start) / DAY,
@@ -206,6 +214,7 @@ for (let d = 1; d <= days; d++) {
         clase: p.label,
         dias: p.log,
         fin: p.end && (p.end - copy.at) / DAY,
+        todo: p.all && (p.all - copy.at) / DAY,
       })),
       seco: dry / hours,
       segundos: Math.round(took() / 1000),
@@ -227,6 +236,8 @@ function show(names) {
   const mean = (l) => l.reduce((a, b) => a + b, 0) / (l.length || 1);
   const text = (n, more = 0) =>
     n.toLocaleString("es-AR", { maximumFractionDigits: more });
+  // The oldest ones did not write everything down.
+  const told = (l) => (l.includes(undefined) ? "–" : text(mean(l)));
   const row = (label, of) =>
     console.log(`| ${label} | ${runs.map(of).join(" | ")} |`);
   row("", (_, n) => names[n]);
@@ -261,10 +272,17 @@ function show(names) {
       );
     for (const d of [20, 40])
       row(`${label}: soldados, día ${d}`, (r) =>
-        r.dias < d ? "–" : text(mean(of(r).map((p) => p.dias[d - 1][4] ?? 0))),
+        r.dias < d ? "–" : told(of(r).map((p) => p.dias[d - 1][4])),
       );
+    if (runs.some((r) => r.jugadores[0].dias[0].length > 6))
+      for (const d of [20, 40, 60, 85])
+        row(`${label}: obras mayores hechas, día ${d}`, (r) =>
+          r.dias < d
+            ? "–"
+            : text(mean(of(r).map((p) => p.dias[d - 1][6] ?? 0)), 1),
+        );
     row(`${label}: lealtad, día 20`, (r) =>
-      r.dias < 20 ? "–" : text(mean(of(r).map((p) => p.dias[19][5] ?? 0))),
+      r.dias < 20 ? "–" : told(of(r).map((p) => p.dias[19][5])),
     );
     const until = Math.min(...runs.map((r) => r.dias));
     row(`${label}: juntó hasta el día ${until}`, (r) =>

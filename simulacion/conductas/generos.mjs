@@ -47,11 +47,14 @@ export default {
       const own = rule(630, p.landOf(t)) - 1;
       const people = t.people + t.mouths,
         soldiers = sum(t.troops.slice(0, 3)) + (t.clad ?? 0);
-      const needs = (ware) => {
+      // What a great work waits for, if there is one.
+      const great = p.memo.great?.[id] ?? {};
+      const uses = (ware) => {
         if (ware < CLOTH) return (people * 24 * DAYS) / rule(639, 0);
         if (ware === CLOTH) return (soldiers * 24 * DAYS) / rule(639, 1) + 10;
-        return t.region.far > 0.2 ? 30 : 0;
+        return ware === IMPORTS && t.region.far > 0.2 ? 30 : 0;
       };
+      const needs = (ware) => uses(ware) + (great[ware] ?? 0);
       const sell = async (ware) => {
         const rest = Math.min(t.wares.stock[ware] - 2 * needs(ware), t.carts);
         const to = rest > 20 && due(ware) && market(p, t, cities, ware, false);
@@ -82,10 +85,12 @@ export default {
       const has = vices.filter((w) => w === own || t.wares.stock[w] > 0);
       for (const ware of [...has, ...vices.filter((w) => !has.includes(w))])
         if (wanted.length < 5) wanted.unshift(ware);
-      for (const ware of wanted) {
+      // For a great work they go to more than one city.
+      const asked = Object.keys(great).map(Number);
+      for (const ware of [...new Set([...asked, ...wanted])]) {
         if (ware === own || !due(ware)) continue;
         const lacks = needs(ware) - t.wares.stock[ware];
-        if (lacks < needs(ware) / 2 || lacks < 1) continue;
+        if (lacks < 1 || (!great[ware] && lacks < needs(ware) / 2)) continue;
         const offer = p.now.offers
           .filter(
             (o) =>
@@ -103,28 +108,26 @@ export default {
           t = p.town(id);
           continue;
         }
-        const from = market(p, t, cities, ware, true);
-        // What is gone in a few hours is not worth the gold.
-        if (!from || from.left < needs(ware) / DAYS / 2) continue;
-        const count = Math.floor(
-          Math.min(
-            lacks,
-            from.left,
-            t.carts,
-            (t.res[GOLD] * 0.4) / from.price,
-            t.carts / from.price,
-          ),
-        );
-        if (count < 1) continue;
-        sent[ware] = clock.now;
-        await p.order("comerciar", {
-          town: id,
-          city: from.city,
-          ware,
-          count,
-          paga: GOLD,
-        });
-        t = p.town(id);
+        for (let trips = great[ware] ? 3 : 1; trips > 0; trips--) {
+          const from = market(p, t, cities, ware, true);
+          const short = needs(ware) - t.wares.stock[ware];
+          // What is gone in a few hours is not worth the gold.
+          if (!from || from.left < uses(ware) / DAYS / 2) break;
+          const count = Math.floor(
+            Math.min(
+              short,
+              from.left,
+              t.carts,
+              (t.res[GOLD] * 0.4) / from.price,
+              t.carts / from.price,
+            ),
+          );
+          if (count < 1) break;
+          sent[ware] = clock.now;
+          const order = { town: id, city: from.city, ware, count, paga: GOLD };
+          if (!(await p.order("comerciar", order))) break;
+          t = p.town(id);
+        }
       }
     }
   },

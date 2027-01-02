@@ -245,7 +245,7 @@ node simulacion/conjunto.mjs --solo generos,cambio,filas
 Corre, de a una, todas las mediciones de la revisión contra lo que está publicado: los
 géneros, el ensayo con 76 horas, las filas, la lealtad a cuatro semanas con el ritmo real y la
 temporada de los dedicados con el código de hoy, con la revisión y con la revisión sin comprar
-géneros. Tarda unas dos horas y deja todo en `conjunto.md`, en la carpeta de los resultados.
+géneros ni hacer obras mayores. Tarda unas dos horas y deja todo en `conjunto.md`, en la carpeta de los resultados.
 Las tres primeras tardan pocos minutos.
 
 ## Abrirlo en el navegador

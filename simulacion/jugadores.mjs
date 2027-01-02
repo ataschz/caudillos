@@ -33,7 +33,7 @@ const [HOME, STORE, HOUSES, BARRACKS, TOWER, SHOP, POSTA] = [
     0, 5, 6, 7, 8, 9, 16,
   ],
   [FORGE, HEALTH, PARK, STABLE, DITCH] = [17, 18, 19, 32, 33];
-const [CRAFT, JERKY] = [22, 5];
+const [CRAFT, JERKY, SALTING] = [22, 5, 4];
 export const WORKS = {
   HOME,
   STORE,
@@ -258,7 +258,13 @@ export class Player {
   trade(t) {
     const have = t.shops.map(Math.abs);
     if (t.espera?.trade) have.push(t.espera.trade);
-    const shops = this.taste === "armas" ? [1, 2, 3, 7] : [1, 2, 3, 6];
+    // Great works ask for dried meat, and on the plains it comes from there.
+    const dries =
+      this.conducts.some((c) => c.id === "mayores") &&
+      t.region &&
+      rule(630, this.landOf(t)) - 1 === JERKY;
+    const last = dries ? SALTING : this.taste === "armas" ? 7 : 6;
+    const shops = [1, 2, 3, last];
     return shops.find(
       (k) => !have.includes(k) && t.levels[HOME] >= rule(304, k),
     );
