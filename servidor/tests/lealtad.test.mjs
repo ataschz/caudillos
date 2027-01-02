@@ -180,9 +180,10 @@ describe("In the world", { concurrency: 3 }, () => {
       row(3, 0),
       row(4, 1),
       row(5, 0, {
-        city: 5,
-        x: rule(22, 5, 0),
-        y: rule(22, 5, 1),
+        // One that somebody can still rule: nobody does with the great ones.
+        city: 6,
+        x: rule(22, 6, 0),
+        y: rule(22, 6, 1),
       }),
     ]);
     const [home, second, third, city] = first.towns;
