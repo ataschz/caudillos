@@ -208,7 +208,8 @@ describe("Chasquis in the town of somebody else", { concurrency: 4 }, () => {
   });
 
   test("Doors that close in time stay closed", async (t) => {
-    const { ask, look, send, wait } = await neighbours(t);
+    // Slow enough for the door to close before he arrives.
+    const { ask, look, send, wait } = await neighbours(t, {}, HASTE / 4);
     await send(FRIEND, "visitar");
     await ask(2, { aliados: false, op: "visitas" });
     const [told] = about(await wait(0, (s) => !s.marches.length), "mirada");
