@@ -267,7 +267,8 @@ test("Before the revision nobody holds a pass, and rivers are as ever", async (t
   const [{ id }] = (await ask(1, { op: "estado" })).posts;
   await ask(1, decree(id));
   state = await ask(0, { mapa: true, op: "estado" });
-  assert.deepEqual(shown(state, { pass: door }).slice(8), [[-1, -1], 1]);
+  // The map did not say who had closed it.
+  assert.deepEqual(shown(state, { pass: door }).slice(8), [[-1, -1]]);
 
   // And then the day comes.
   await begin();
