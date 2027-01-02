@@ -49,7 +49,7 @@ Por hora llega cerca del {codigo(reglas/poblacion, ARRIVE) | % por hora} del lug
 
 Los hombres que se pierden en la guerra vuelven cerca de {regla(133) | % por hora} por hora. Mientras tanto, su lugar lo ocupan familias.
 
-**Las casas.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones.
+**Las casas.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla).
 
 ::: niveles 1 5
 
