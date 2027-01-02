@@ -38,19 +38,27 @@ export const harvest = (rule, { folk, loyalty, people, rates }, troops = 0) => {
   return Math.round((all / rule(501, loyalty.value)) * 1e6) / 1e6;
 };
 
+/** Whether somebody can walk so many cells to the east without finding a river
+ * or a ridge, so that distances are easy to tell. */
+export const dry = (rule, x, y, far) =>
+  Array.from({ length: far }, (_, n) => x + n).every(
+    (at) => !rule(601, at, y, at + 1, y)
+  );
+
 /** What it costs to go from one cell to another, and through where. */
 export const ways = async () => {
   const { exports: blood } = new WebAssembly.Instance(
     new WebAssembly.Module(await readFile("../reglas/engine.wasm"))
   );
-  const size = 290_000;
+  const size = 348_000;
   const page = blood.memory.grow(Math.ceil((size * 8) / 65_536)) * 65_536;
-  return (from, to, around = []) => {
+  return (from, to, around = [], who = 1) => {
     const buffer = new Float64Array(blood.memory.buffer, page, size);
-    buffer.set([around.length, ...around.flat()], 282_720);
-    const cost = blood.way(page, size, ...from, ...to);
-    const cells = Array.from({ length: buffer[282_920] }, (_, n) => {
-      const cell = buffer[282_921 + n * 2];
+    buffer.set([around.length, ...around.flat()], 339_264);
+    buffer[340_000] = 0;
+    const cost = blood.way(page, size, ...from, ...to, who);
+    const cells = Array.from({ length: buffer[340_800] }, (_, n) => {
+      const cell = buffer[340_801 + n * 2];
       return [cell % 228, Math.floor(cell / 228)];
     });
     return { cells, cost };

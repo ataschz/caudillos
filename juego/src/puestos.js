@@ -34,6 +34,9 @@ export function lasting(rule, food, troops, pace = 1) {
     ? `${Math.max(1, Math.round(days * 24))} horas`
     : `${Math.round(days)} días`;
 }
+/** Of a river: its name comes with the article. */
+const by = (river) =>
+  river.replace(/^el /, "del ").replace(/^(la|las|los) /, "de $1 ");
 /** What an outpost asks, in words. */
 export const toll = (n, trade) =>
   n === CLOSED
@@ -273,6 +276,25 @@ export function outposts(on) {
         "",
       )}<p>Les lleva la orden un chasqui. Cambian de rumbo cuando los alcanza.</p></section>`;
   }
+  /** Whoever is on the way could be told to go by here. */
+  function detour(x, y) {
+    const all = on.state.marches.filter(
+      (m) =>
+        !/^(chasqui|vuelta)$/.test(m.kind) &&
+        !m.word &&
+        !(m.x === x && m.y === y) &&
+        m.arrive > on.now(),
+    );
+    if (!all.length || !riders()) return "";
+    return `<section class="scout"><h3>Que pasen por acá</h3>${all
+      .map(
+        (m) =>
+          `<button class="write" data-detour="${m.id}">Los que van a ${on.name(m.x, m.y)}</button>`,
+      )
+      .join(
+        "",
+      )}<p>Les lleva la orden un chasqui. Cambian de camino cuando los alcanza.</p></section>`;
+  }
   /** What a chasqui is up to, in words. */
   function doing(m) {
     const resting = m.depart > on.now(),
@@ -285,7 +307,9 @@ export function outposts(on) {
         : m.orden
           ? {
               what: "Chasqui",
-              how: `Lleva a tu tropa la orden de ir a ${safe(m.orden.to || on.name(m.orden.x, m.orden.y))}`,
+              how: m.orden.way
+                ? "Lleva la orden de cambiar de camino"
+                : `Lleva a tu tropa la orden de ir a ${safe(m.orden.to || on.name(m.orden.x, m.orden.y))}`,
             }
           : { what: m.mail ? "Correo" : "Chasqui", how: "Va a mirar" };
     return {
@@ -357,10 +381,10 @@ export function outposts(on) {
       .map((p) => ({ ...p, asks: p.fee?.[trade ? 0 : 1] ?? 0 }))
       .filter((p) => p.asks);
   /** Those that they would rather not meet on the way to a place. */
-  const avoided = (trade, x, y, pass = "pagar") => {
+  const avoided = (trade, x, y, pass = "pagar", thrifty = false) => {
     if (pass === "fuerza" && !trade) return [];
     return barriers(trade)
-      .filter((p) => pass === "rodear" || p.asks === CLOSED)
+      .filter((p) => thrifty || pass === "rodear" || p.asks === CLOSED)
       .filter((p) => !(p.x === x && p.y === y))
       .map((p) => [p.x, p.y]);
   };
@@ -393,8 +417,8 @@ export function outposts(on) {
           (p) =>
             `<div class="step toll"><span>Pasan por ${safe(p.name)}<small>De ${safe(p.user)}</small></span><b>${toll(p.asks, trade)}</b></div>`,
         )
-        .join("")}${choice}`;
-    return `<details class="pass" ${on.draft.pass ? "open" : ""}><summary>Si hay un puesto en el camino: ${words[pass].toLowerCase()}</summary>${choice}</details>`;
+        .join("")}${choice}${on.lanes.chooser()}`;
+    return `${on.lanes.chooser()}<details class="pass" ${on.draft.pass ? "open" : ""}><summary>Si hay un puesto en el camino: ${words[pass].toLowerCase()}</summary>${choice}</details>`;
   }
   /** What could be seen from a place, or how far it stops people. */
   function ring([x, y]) {
@@ -410,16 +434,25 @@ export function outposts(on) {
   }
 
   /** What the postas, fords and passes that the map shows are good for. */
-  function stop([, , kind, name]) {
+  function stop([x, y, kind, name, river]) {
     const { rule } = on,
       need = (k) => fmt(rule(55, PUESTO, k)),
       price = (r) => fmt(rule(54, PUESTO, r)),
       what = [
         /^Posta/.test(name) ? "Es una posta" : "Es una parada",
-        "Es un cruce de río",
+        "Es un vado",
         "Es un paso de montaña",
-      ][kind];
-    return `<p>${what} de los caminos viejos. Acá podés levantar un puesto de avanzada.</p>${ask(
+        "Es un paso de canoas",
+        "Es un puente",
+      ][kind],
+      over =
+        rule(600, x, y) === 4
+          ? "La cordillera se cruza solo por sus pasos: son el único lugar para ir de un lado al otro."
+          : kind && kind !== 2
+            ? "Los ríos grandes se cruzan solo por un vado, un paso de canoas o un puente. Los arroyos, por cualquier lado."
+            : "",
+      paved = rule(58, x, y);
+    return `<p>${what}${river ? ` ${by(river)}` : " de los caminos viejos"}.${over ? ` ${over}` : ""}${paved ? " Acá podés levantar un puesto de avanzada." : ""}</p>${ask(
       "¿Para qué sirve este lugar?",
       `${points([
         [
@@ -459,7 +492,7 @@ export function outposts(on) {
       price = ruin ? [0, 0, 0, 0, 0] : cost(kind);
     price[FOOD] += draft.food;
     const wait = lasting(rule, draft.food, troops, on.pace()),
-      seconds = kinds.length ? on.march(kinds, x, y) : 0;
+      seconds = kinds.length ? on.march(kinds, x, y, false, t, true) : 0;
     return `<form data-form="levantar" class="army"><h3>${ruin ? "Volver a ocuparlo" : `Levantar un ${CALLED[kind]}`} desde ${safe(t.name)}</h3>
       <p>${
         kind === PUESTO
@@ -651,7 +684,7 @@ export function outposts(on) {
       };
   }
   /** What a button asks for, or nothing if it was only about the panel. */
-  function press({ divert, ride, way, whistle, pack }, cell) {
+  function press({ detour, divert, ride, way, whistle, pack }, cell) {
     const t = on.town(),
       { draft } = on;
     if (divert)
@@ -659,6 +692,13 @@ export function outposts(on) {
         { op: "desviar", march: Number(divert), x: cell[0], y: cell[1] },
         "Salió un chasqui con la orden.",
       ];
+    if (detour) {
+      const m = on.state.marches.find(({ id }) => id === Number(detour));
+      return [
+        { op: "desviar", march: m.id, x: m.x, y: m.y, ruta: { por: [cell] } },
+        "Salió un chasqui con la orden.",
+      ];
+    }
     if (ride === "hire")
       return [{ op: "chasquis", town: t.id, count: 1 }, "Se está entrenando."];
     if (ride)
@@ -718,9 +758,11 @@ export function outposts(on) {
   }
   return {
     avoided,
+    barriers,
     check,
     crossed,
     deals,
+    detour,
     errand,
     known: () => on.known(),
     list,

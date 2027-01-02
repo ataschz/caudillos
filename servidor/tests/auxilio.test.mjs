@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test, { describe } from "node:test";
 import { sendBack, turnBack } from "../../juego/src/auxilio.js";
 import { envelope } from "../../juego/src/recado.js";
-import { past, rules } from "./past.mjs";
+import { dry, past, rules } from "./past.mjs";
 import "./workers.mjs";
 
 // Soldiers that a friend lends to defend a town, on the compiled worker: who may
@@ -22,7 +22,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function row(...distances) {
   for (let y = 60; y < 180; y++) {
     for (let x = 30; x < 80; x++) {
-      if (distances.every((d) => rule(24, x + d, y))) {
+      if (
+        distances.every((d) => rule(24, x + d, y)) &&
+        dry(rule, x, y, Math.max(...distances))
+      ) {
         return distances.map((d) => [x + d, y]);
       }
     }
@@ -203,7 +206,7 @@ describe("Lent soldiers", { concurrency: 4 }, () => {
 });
 
 async function lending(t) {
-  const { ask, edit, look, raw, wait } = await open(t, [], { haste: 300 });
+  const { ask, edit, look, raw, wait } = await open(t, [], { haste: 600 });
   let state = await look(1);
   const alone = state.towns[0];
   state = await look(0);
@@ -818,7 +821,7 @@ async function turning(t) {
 async function secret(t) {
   const { ask, look, raw } = await open(t, [
     knows(1, HOST),
-    "UPDATE town SET troops='[77,0,0,0,0]', res='[4321,4321,4321,4321,4321]' WHERE id=1",
+    "UPDATE town SET troops='[977,0,0,0,0]', res='[4321,4321,4321,4321,4321]' WHERE id=1",
     guest([33, 0, 0], { id: 9, origin: 4, owner: "persona-3" }),
     [
       "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (71,'persona-2','ataque',3,?,?,?,?,'[66,0,0,0]',0,'[0,0,0,0,0]','',0,0,?,?)",
@@ -834,7 +837,7 @@ async function secret(t) {
   assert.deepEqual([data.threats, data.incoming], [[], []]);
   assert.deepEqual(data.map.armies, []);
   const told = JSON.stringify(data);
-  for (const hidden of ["4321", "77", "Persona3", "Persona2"]) {
+  for (const hidden of ["4321", "977", "Persona3", "Persona2"]) {
     // Not as a part of some date.
     assert.ok(!new RegExp(`(?<![\\d.])${hidden}(?![\\d.])`).test(told), hidden);
   }

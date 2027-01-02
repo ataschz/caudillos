@@ -109,24 +109,35 @@ export function rule(op: number, a = 0, b = 0, c = 0, d = 0, e = 0) {
 }
 
 /** As much as caminos.blood asks for, and where it reads and writes. */
-const WAYS = 290_000;
-const ZONES = 282_720;
-const TRAIL = 282_920;
-const MOST_ZONES = 90;
+const WAYS = 348_000;
+const ZONES = 339_264;
+const SHY = 340_000;
+const TRAIL = 340_800;
+/** More than these are not looked at: the numbers of each list end there. The
+ * browser counts the same. */
+export const MOST_ZONES = 300;
 let ways = 0;
-/** The easiest way between two cells, going around some outposts if possible.
- * Every step is the number of a cell and what it cost to get there. */
+/** The easiest way between two cells for those who go: 0 warriors, 1 people on
+ * foot or on horseback, 2 carts. It goes around some places if possible, and
+ * keeps off others if that is not much longer. Every step is the number of a cell
+ * and what it cost to get there. Nothing if there is no way. */
 export function way(
   from: [number, number],
   to: [number, number],
-  around: [number, number][] = []
+  around: [number, number][],
+  shy: [number, number][],
+  who: number
 ): [number, number][] {
   shared ??= engine();
   ways ||= shared.memory.grow(Math.ceil((WAYS * 8) / 65_536)) * 65_536;
   const buffer = new Float64Array(shared.memory.buffer, ways, WAYS);
-  const zones = around.slice(0, MOST_ZONES);
-  buffer.set([zones.length, ...zones.flat()], ZONES);
-  shared.way(ways, WAYS, ...from, ...to);
+  for (const [start, list] of [
+    [ZONES, around.slice(0, MOST_ZONES)],
+    [SHY, shy.slice(0, MOST_ZONES)],
+  ] as const) {
+    buffer.set([list.length, ...list.flat()], start);
+  }
+  shared.way(ways, WAYS, ...from, ...to, who);
   return Array.from({ length: buffer[TRAIL] }, (_, n) => [
     buffer[TRAIL + 1 + n * 2],
     buffer[TRAIL + 2 + n * 2],

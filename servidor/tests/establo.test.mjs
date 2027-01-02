@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PLACES } from "../../reglas/lugares.js";
-import { past, rules } from "./past.mjs";
+import { dry, past, rules } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const PLENTY = [9000, 9000, 9000, 9000, 9000];
@@ -14,7 +14,7 @@ const LEVELS = [5, 3, 2, 2, 1, 6, 4, 6, 0, 5];
 const cells = [];
 for (let y = 60; cells.length < 6; y += 4) {
   for (let x = 40; x < 100; x += 4) {
-    if (rule(24, x, y)) {
+    if (rule(24, x, y) && dry(rule, x, y, 8)) {
       cells.push([x, y]);
     }
   }

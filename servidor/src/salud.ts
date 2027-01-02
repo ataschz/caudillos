@@ -1,6 +1,6 @@
 import { rule, type Troops } from "./motor";
 import type { Host } from "./pueblos";
-import { joined, regathering, split, sum, written } from "./unidades";
+import { fighters, joined, regathering, split, sum, written } from "./unidades";
 
 // Those who fell and did not die. They are in their town from that moment, since
 // nobody can attack them on the way: how long they take to get there is part of
@@ -136,6 +136,11 @@ export class Wards {
     const until = this.stay(level, now, road);
     this.admit(town, rescued(fell, n), 0, until);
     return { n, until };
+  }
+
+  /** Soldiers who fell ill on the way. All of them get there. */
+  ill(town: number, sick: number[], level: number, road: number, now: number) {
+    this.admit(town, fighters(sick), 0, this.stay(level, now, road));
   }
 
   /** Neighbours who fell at their own door. */

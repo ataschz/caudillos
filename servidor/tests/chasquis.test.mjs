@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { at, open, row, town } from "./niebla.mjs";
+import { at, midway, open, row, town } from "./niebla.mjs";
 import { rules } from "./past.mjs";
 
 const HASTE = 3000;
@@ -51,8 +51,8 @@ async function between(t, a, b, more, haste = HASTE) {
 }
 
 test("A chasqui only rides by himself with something new", async (t) => {
-  const [a, b, c] = row(0, 25, 50);
-  const lone = [b[0], b[1] + 1];
+  const [a, c] = row(0, 50);
+  const lone = midway(a, c);
   const { army, carts, edit, trip } = await between(t, a, c, [
     town(3, 1, lone),
   ]);
@@ -94,8 +94,9 @@ test("A chasqui only rides by himself with something new", async (t) => {
 });
 
 test("The mangrullos of others are news once", async (t) => {
-  const [a, b, c, far] = row(0, 25, 50, 80);
-  const spot = [b[0], b[1] + 1];
+  const [a, c] = row(0, 50);
+  const far = [a[0], a[1] + 40];
+  const spot = midway(a, c);
   const { army, edit, trip } = await between(t, a, c, [town(3, 1, far)]);
   const old = `posts."${spot}"`;
   const post = ({ map }) =>

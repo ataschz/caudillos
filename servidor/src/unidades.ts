@@ -75,6 +75,12 @@ export function fighters<T extends number[] = [number, number, number]>(
   const men = troops.slice(0, ARMS);
   return (units ? [...men, 0, 0, ...units] : men) as T;
 }
+/** The soldiers of an army, without those of one of its arms. */
+export function without(troops: number[], arm: number): number[] {
+  const men = fighters<number[]>(troops);
+  men[arm] = 0;
+  return tidy(men);
+}
 /** An army whose arms are now these, with the units it had. The common soldiers
  * are the first to go. */
 export const regroup = <T extends number[]>(now: T, before: number[]): T => {
