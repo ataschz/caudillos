@@ -74,6 +74,7 @@ las horas que pasan. Sin `--dias` juega hasta el final de la temporada.
 | `--sin a,b` / `--con a,b` | Sin esas conductas, o solo con esas |
 | `--conducta archivo` | Suma una conducta que no está en la carpeta |
 | `--revision FECHA` | Desde cuándo vale la revisión general (`DOMINIOS_REVISION`) |
+| `--ritmo` | La gente de la copia entra tan seguido como entró de verdad, no deja de jugar y no llega nadie |
 | `--guardar` | Deja el mundo para abrirlo después en el navegador |
 | `--detalle` | Suma cuánto tardó cada orden |
 | `--exacto` | Sin los atajos de velocidad, para comprobar que dan lo mismo |

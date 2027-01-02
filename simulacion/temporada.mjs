@@ -14,6 +14,8 @@
 // --conducta F    one more conduct, from a file that is not in conductas
 // --revision T    from when the general revision counts (DOMINIOS_REVISION)
 // --nombre X      how to call it in the report
+// --ritmo         those of the copy come in as often as they really did, they do
+//                 not stop playing and nobody else arrives
 // --guardar       keeps the world, to open it with servir.mjs
 import { spawn } from "node:child_process";
 import {
@@ -73,7 +75,8 @@ const folder = async (at) =>
       .map(async (n) => (await import(`${at}${n}`)).default),
   );
 const number = Number(value("semilla", 1)),
-  coming = Number(value("llegan", 60)),
+  real = has("ritmo"),
+  coming = Number(value("llegan", real ? 0 : 60)),
   part = Number(value("parte", 1)),
   without = value("sin", "").split(","),
   only = value("con", "").split(",").filter(Boolean),
@@ -165,6 +168,33 @@ function leaderOf(faction) {
   };
 }
 
+/** In which day something happens, for who lives there. */
+const dayOf = (t) => Math.floor((t - 3 * HOUR) / DAY);
+/** Somebody comes in on as many of the days as they did since they arrived, and
+ * more times the more minutes they stayed each day, twelve for each. */
+function keepPace(p, { began, days, minutes }) {
+  const share = Math.min(1, days / (dayOf(copy.at) - dayOf(began) + 1)),
+    times = Math.max(1, Math.min(12, Math.round(minutes / days / 12)));
+  p.often = share * times;
+  const hours = Array.from({ length: times }, (_, n) =>
+    Math.floor(8 + ((n + rnd()) * 16) / times),
+  );
+  const turns = [];
+  let day = dayOf(from);
+  p.next = (after = clock.now) => {
+    while (!turns.length || turns[0] <= after) {
+      turns.shift();
+      if (turns.length) continue;
+      if (rnd() < share)
+        turns.push(
+          ...hours.map((h) => day * DAY + (h + 3) * HOUR + p.minute * 60_000),
+        );
+      day++;
+    }
+    return turns[0];
+  };
+}
+
 const players = new Map();
 function join_(id, { kind, leader, user }) {
   const p = new Player(w, id, {
@@ -206,6 +236,7 @@ if (copy) {
       user: row.user,
     });
     p.gone = gone;
+    if (real && !gone) keepPace(p, v);
     if (!gone) push(p.next(from + rnd() * HOUR), p);
   }
 }
@@ -314,7 +345,12 @@ for (let d = 1; d < days + 1; d++) {
   while (queue.length && queue[0][0] <= end) {
     const [at, p] = queue.shift();
     await w.until(at);
+    p.came = at;
     await p.visit();
+    if (real) {
+      push(p.next(), p);
+      continue;
+    }
     const { leave, skip, visits } = p.class;
     const stays = (1 - leave) ** (1 / (7 * visits * (1 - skip)));
     if (p.once || rnd() > stays) p.gone = true;

@@ -190,13 +190,15 @@ const loyal = runs.map(({ seeds }) =>
   seeds.map((s) => s.dias.at(-1).lealtad).filter(Boolean),
 );
 if (loyal.some((l) => l.length)) {
-  const classes = [...new Set(loyal.flat().flatMap((l) => Object.keys(l)))];
+  const classes = [
+    ...new Set(loyal.flat().flatMap((l) => Object.keys(l))),
+  ].filter((c) => c !== "ahora");
   section(
     "Lealtad el último día",
     table(
       [
         "Clase de pueblo",
-        ...runs.map((r) => `${r.name}: promedio · por debajo de 60 · de 25`),
+        ...runs.map((r) => `${r.name}: promedio · por debajo de 60 · de 30`),
       ],
       classes.map((c) => [
         c,
@@ -205,7 +207,7 @@ if (loyal.some((l) => l.length)) {
           const share = (k) =>
             `${show((100 * sum(has.map((x) => x[k]))) / (sum(has.map((x) => x.pueblos)) || 1))} %`;
           return has.length
-            ? `${show(mean(has.map((x) => x.promedio)))} · ${share("bajo60")} · ${share("bajo25")}`
+            ? `${show(mean(has.map((x) => x.promedio)))} · ${share("bajo60")} · ${share("bajo30")}`
             : "–";
         }),
       ]),
