@@ -566,7 +566,7 @@ export function outposts(on) {
 
   /** What an outpost has charged and who has to pay. */
   function till(p, t) {
-    const { draft } = on;
+    const { draft, rule } = on;
     draft.rules ??= structuredClone(p.rules);
     // Nobody may close the passes of the great cities.
     const open = rule(611, p.x, p.y) > 0;
@@ -645,7 +645,7 @@ export function outposts(on) {
     const stop = resupply(p, t),
       lasts = lasting(rule, draft.food, p.troops, on.pace());
     return `${head}
-      <div class="step"><span>Víveres para</span><b>${on.clockTag(p.until)}</b></div>
+      ${home ? "" : `<div class="step"><span>Víveres para</span><b>${on.clockTag(p.until)}</b></div>`}
       <div class="step"><span>Quedan ${fmt(p.food)} de ${fmt(most)}<small>Comen ${fmt(each * on.pace())} por día</small></span></div>
       ${stopping(p.kind) ? till(p, t) : ""}
       <h3>De guardia</h3>${on.party(p.troops)}

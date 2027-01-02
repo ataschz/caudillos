@@ -2,7 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
-import { MANGRULLO, outposts, passers, PUESTO, tally } from "../src/puestos.js";
+import {
+  GUARDIA,
+  MANGRULLO,
+  outposts,
+  passers,
+  PUESTO,
+  tally,
+} from "../src/puestos.js";
 
 const on = {
   loot: (goods) => (goods.some(Boolean) ? `[${goods}]` : ""),
@@ -207,4 +214,89 @@ test("Antes de levantar uno dice cuántos hay, cuántos puede haber y por qué",
   );
   // An older server does not say it.
   assert.equal(tally({ rule, kind: MANGRULLO }), "");
+});
+
+/** The panels of the places that hold a pass or a road. */
+function board({ posts = [], known = [], at = [10, 10] } = {}) {
+  const engine = new WebAssembly.Module(
+      readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
+    ),
+    rule = rulebook(engine),
+    town = {
+      ...{ id: 1, name: "La Merced", x: at[0], y: at[1] },
+      levels: [4, 0, 0, 0, 0, 0, 0, 0, 0, 4],
+    },
+    plain = () => "";
+  return {
+    rule,
+    camp: outposts({
+      ...{ army: () => "[pelea]", clockTag: () => "[reloj]", fmt: String },
+      ...{ head: (_, __, name, said) => `${name}. ${said}`, loot: plain },
+      ...{ lanes: { chooser: plain }, march: () => 60, muster: plain },
+      ...{ party: plain, priceTag: plain, road: plain, short: plain },
+      ...{ side: () => "otra facción", span: String, tile: plain },
+      ...{ usual: { note: plain, pass: () => "pagar" }, warning: plain },
+      ...{ where: plain, carts: () => 5000, pace: () => 1, now: () => NOW },
+      choices: (all) => all.map(([id, , html]) => `<${id}>${html()}`).join(""),
+      draft: { troops: [4, 0, 0] },
+      going: () => ({ kinds: [2], troops: [4, 0, 0] }),
+      heading: () => null,
+      known: () => known,
+      me: () => ({ faction: 1 }),
+      rule,
+      spare: () => [20, 0, 0],
+      state: { limits: { puesto: [0, 1] }, marches: [], posts, towns: [town] },
+      town: () => town,
+      travel: () => 60,
+    }),
+  };
+}
+/** Any pass of a river that can be closed, or one that cannot. */
+const passOf = (rule, open) => {
+  for (let n = 0; n < 228 * 248; n++) {
+    const at = [n % 228, Math.floor(n / 228)],
+      kind = rule(600, ...at);
+    if (kind && kind < 4 && !!rule(611, ...at) === open) return at;
+  }
+};
+const held = ([x, y], kind, more = {}) => ({
+  ...{ id: 1, kind, name: "El Vado", town: 1, x, y, food: 900, refill: 0 },
+  ...{ troops: [4, 0, 0], chest: [0, 0, 0, 0, 0], pasaron: [], until: NOW },
+  rules: { aliados: [0, 0], faccion: [0, 0], resto: [10, 2], salvo: [] },
+  ...more,
+});
+
+test("Quien tiene un paso elige quién cruza, y el de una metrópolis no se cierra", () => {
+  const { rule } = board(),
+    [near, great] = [false, true].map((open) => passOf(rule, open)),
+    beside = [near[0] + 1, near[1]];
+  for (const kind of [PUESTO, GUARDIA]) {
+    const html = board().camp.mine(held(near, kind));
+    assert.match(html, /Tu facción.*Los demás/s);
+    assert.match(html, /No pasan/);
+    assert.equal(/Mandar víveres/.test(html), kind === PUESTO);
+    const shown = board().camp.mine(held(great, kind));
+    assert.doesNotMatch(shown, /No pasan/);
+    assert.match(shown, /se puede cobrar, pero no cerrar/);
+  }
+  const far = board().camp.mine(held(near, GUARDIA));
+  assert.match(far, /se vuelven y el paso queda libre/);
+  const home = board({ at: beside }).camp.mine(held(near, GUARDIA));
+  assert.match(home, /Comen del galpón de La Merced/);
+});
+test("Un paso ajeno dice quién lo cerró y se le puede sacar", () => {
+  const { rule } = board(),
+    [x, y] = passOf(rule, false),
+    foe = { kind: GUARDIA, x, y, faction: 2, name: "El Vado", user: "Ana" },
+    shut = { ...foe, fee: [-1, -1], shut: 1 };
+  const html = board({ known: [shut] }).camp.theirs(shut);
+  assert.match(html, /Ana cerró este paso/);
+  assert.match(html, /<ataque>.*\[pelea\].*<guardia>.*Ahora lo tiene Ana/s);
+  assert.match(html, /Cada pueblo suma uno/);
+  const same = board({ known: [shut] }).camp.theirs({ ...shut, faction: 1 });
+  assert.doesNotMatch(same, /<ataque>/);
+  // From next to it they eat at home, and it is not one of the outposts.
+  const close = board({ at: [x - 1, y] }).camp.raise(GUARDIA, x, y);
+  assert.match(close, /comen del galpón/);
+  assert.doesNotMatch(close, /name="food"|Cada pueblo suma uno/);
 });
