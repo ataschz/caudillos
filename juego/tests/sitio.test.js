@@ -476,6 +476,7 @@ test("Cada uno lee la oferta desde su lado", () => {
   const oferta = {
     dias: 7,
     hasta: NOW + 6 * HOUR,
+    id: 5,
     mia: false,
     pago: [500, 0, 0, 0, 0],
     parte: 0.2,
@@ -596,6 +597,7 @@ test("Un trato con uno avisa si otro se queda, antes y después", () => {
   const oferta = {
     dias: 7,
     hasta: NOW + HOUR,
+    id: 5,
     mia: false,
     pago: [0, 0, 0, 0, 0],
     parte: 0.2,
@@ -608,6 +610,12 @@ test("Un trato con uno avisa si otro se queda, antes y después", () => {
     both.press({ camp: "7", cerco: "aceptar" })[1],
     /el sitio sigue: Ciro/,
   );
+  // Whoever answers says which offer they saw.
+  assert.match(both.panel(1), /data-cerco="aceptar"[^>]* data-oferta="5"/);
+  for (const cerco of ["aceptar", "rechazar"]) {
+    const [order] = both.press({ camp: "7", cerco, oferta: "5" });
+    assert.deepEqual(order, { camp: 7, oferta: 5, op: "cerco", que: cerco });
+  }
   const alone = board({ cercos: [siege({ camps: [one] })] });
   assert.match(ok(alone.panel(1)), /Se levanta el sitio/);
   assert.match(
@@ -620,6 +628,42 @@ test("Un trato con uno avisa si otro se queda, antes y después", () => {
     /El sitio sigue: se queda Ciro/,
   );
   assert.match(board().detail(told), /El sitio se levantó/);
+});
+
+test("Los que te prestan cuentan para asaltar una ciudad y para acampar", () => {
+  const riders = mine({ troops: [0, 0, 60, 0, 0] }),
+    infantry = camp({ con: "Ata", id: 8, troops: [30, 0, 0, 0, 0] });
+  const storm = (camps) =>
+    ok(
+      board({
+        cercos: [outer({ camps, city: 30, dueno: "" })],
+        draft: { tienda: "asaltar" },
+      }).panel(9),
+    );
+  assert.match(storm([riders, infantry]), /data-que="asaltar"/);
+  // Nor those who ride, nor those who are with somebody else.
+  for (const other of [
+    { ...infantry, troops: [0, 0, 30, 0, 0] },
+    { ...infantry, con: "Ciro" },
+  ])
+    assert.match(storm([riders, other]), /solo con caballería/);
+  // Whoever has some with a friend and sends more camps on their own account.
+  const guest = mine({ con: "Beto", id: 8, troops: [20, 0, 0, 0, 0] });
+  const going = (men) =>
+    board({
+      cercos: [outer({ camps: [camp(), guest] })],
+      draft: { dura: 0, sitio: "sitiar" },
+      friends: ["Beto"],
+    }).errand({
+      city: 0,
+      id: 9,
+      party: { allied: 0, mounts: 0, troops: [men, 0, 0, 0, 0] },
+      seconds: 60,
+      t: town(1),
+    });
+  assert.equal(going(10).stop, false);
+  assert.equal(going(9).stop, true);
+  assert.match(going(9).supplies, /Con los 20 que tenés ahí serían 29/);
 });
 
 test("El formulario del trato dice cuánto se puede pagar y por qué no", () => {

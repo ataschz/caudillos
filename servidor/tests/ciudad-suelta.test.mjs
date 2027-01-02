@@ -86,13 +86,23 @@ test("A city that nobody rules any more has its militia at once", async (t) => {
   assert.equal(await known(ask), undefined);
 });
 
+test("Without a date nobody is told who is left in a city", async (t) => {
+  const { ask, edit } = await open(t, { rows: ROWS, rush: 1, since: null });
+  await edit(
+    `UPDATE town SET troops='[3,0,0,0,0]', rest=${Date.now()} WHERE city=${city.k}`
+  );
+  const { map } = await ask(0, { mapa: true, op: "estado" });
+  assert.ok(map.towns.some((place) => place[3] === city.k));
+  assert.equal("milicias" in map, false);
+});
+
 test("The militia of a city comes back, unless its circle is closed", async (t) => {
   const { ask, camp, edit, peek, until } = await open(t, { rows: ROWS });
   const spent = (rest) =>
     `UPDATE town SET troops='[3,0,0,0,0]', rest=${rest} WHERE city=${city.k}`;
-  // Half a day goes by in two seconds, which is less than it takes to look.
+  // Half a day goes by in two seconds, so they fell later than that.
   await edit(
-    spent(Date.now() + 20_000),
+    spent(Date.now() + 9e6),
     "UPDATE town SET herd=json_set(herd,'$.mules',2000) WHERE id=1"
   );
   // Whoever sees it knows who is left, and when the others are back.
@@ -101,10 +111,9 @@ test("The militia of a city comes back, unless its circle is closed", async (t) 
   assert.ok(back > Date.now());
   // It does not wait for anybody to fight: a camp is enough.
   // They take enough to eat however long it takes to look.
-  await ask(0, { ...besiege(2, [0, 0, 60]), ...goal, viveres: 200 });
-  await edit(spent(1));
-  const open_ = await until(0, (s) => s.cercos.length, 40);
-  assert.equal(open_.cercos[0].cerrado, false);
+  const riders = { ...besiege(2, [0, 0, 60]), ...goal, viveres: 200 };
+  const around = await camp(0, riders, spent(1));
+  assert.equal(around.cerrado, false);
   assert.deepEqual(await inCity(peek), militia);
   assert.equal(await known(ask), undefined);
   // With nobody going in, those who fall are not replaced.
@@ -125,9 +134,9 @@ test("Nobody makes anything in a closed town", async (t) => {
     ],
   });
   await camp(0, { ...besiege(2, [280, 0, 0]), ...other }, still(2, 90));
-  const craft = `UPDATE town SET at=${Date.now()}, wares='${JSON.stringify({ stock: noWares() })}', levels=json_set(levels,'$[${CRAFT_PLACE}]',10)`;
+  // Six hours that nobody has looked at yet.
+  const craft = `UPDATE town SET at=${Date.now() - 6 * 3_600_000}, wares='${JSON.stringify({ stock: noWares() })}', levels=json_set(levels,'$[${CRAFT_PLACE}]',10)`;
   await edit(craft, still(2, 90));
-  await sleep(3 * HOUR);
   await ask(0);
   await ask(1);
   const all = (await tables(peek)).town;

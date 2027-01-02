@@ -70,6 +70,9 @@ const bears = ({ loot, trip }: March) =>
 const TASKS = new Set<unknown>(["reforzar", "romper", "sitiar", "tomar"]);
 /** Those who do not go into a town, or go around whoever is outside. */
 const PASSES = new Set(["chasqui", "fundar", "persecucion"]);
+/** Soldiers that somebody sent to help defend a town. */
+const isHelp = ({ kind, trip, troops }: March) =>
+  kind === "refuerzo" && trip.gift !== undefined && soldiers(troops) > 0;
 /** Every order of the world, and whether a town with its circle closed still
  * follows it: those that take something or somebody out, or bring it in, do not.
  * A test looks for the ones that are not here, and nobody follows them. */
@@ -576,6 +579,13 @@ export class Asedio {
       this.gather(player, march, town, now);
       return true;
     }
+    if (siege.stage === "alzado" && isHelp(march)) {
+      // Whoever ruled it does not any more, so there is nobody to help.
+      const { troops } = march;
+      this.tell(player.id, now, "nopasan", town, { alzado: true, troops });
+      this.back(player, march, now);
+      return true;
+    }
     return !PASSES.has(march.kind) && this.isShut(town.id)
       ? this.bar(player, march, town, siege.stage === "alzado", now)
       : false;
@@ -609,6 +619,12 @@ export class Asedio {
     }
     const isFriend = this.m["embassy"].pacts.have(of, player.id);
     const user = this.nameOf(of);
+    if (march.hero || troops[4] || march.trip.mounts || march.trip.allied) {
+      // They had set out for something else, and nobody lends these.
+      this.tell(player.id, now, "nopresta", town, { troops, user });
+      this.back(player, march, now);
+      return;
+    }
     if (!(this.hostOf(town.id, of) && isFriend)) {
       this.tell(player.id, now, "noesta", town, { troops, user });
       this.back(player, march, now);
@@ -628,7 +644,7 @@ export class Asedio {
       const trip = { ...old.trip, under: of };
       this.swell({ ...old, trip }, march, now);
     } else {
-      const { dried, food = 0, mules, wares } = march.trip;
+      const { dried, food = 0, horses, mules, wares } = march.trip;
       book.pitch({
         at: now,
         food,
@@ -638,7 +654,7 @@ export class Asedio {
         owner: player.id,
         since: now,
         town: town.id,
-        trip: { dried, mules, under: of, wares },
+        trip: { dried, horses, mules, under: of, wares },
         troops,
         waits: 0,
       });
@@ -669,7 +685,6 @@ export class Asedio {
       this.back(player, march, now);
       return true;
     }
-    const isHelp = kind === "refuerzo" && trip.gift !== undefined;
     if (soldiers(troops) + march.hero && isOwn) {
       if (other && (hasRisen || this.book.standing(town.id).aside)) {
         this.tell(player.id, now, "desviados", town, { to: other.name });
@@ -679,8 +694,8 @@ export class Asedio {
       }
       return true;
     }
-    if (soldiers(troops) && isHelp) {
-      return !hasRisen && this.breakIn(player, march, town, now);
+    if (isHelp(march)) {
+      return this.breakIn(player, march, town, now);
     }
     if (!isOwn || bears(march)) {
       if (isOwn && this.redirect(player, march, town, now)) {
@@ -840,18 +855,20 @@ export class Asedio {
     }
   }
 
-  /** Food for a camp of theirs, or of somebody they have a pact with. */
+  /** Food for a camp of theirs, or of the friend it was sent to. Nobody else
+   * gets it, as what a friend is given counts for that day when it sets out. */
   private supply(player: Player, march: March, town: Town, now: number) {
-    const camps = this.leaders(town.id);
-    const mayHelp = !this.book.truceOf(player.id, town.owner ?? "", now);
-    const camp =
-      camps.find((c) => c.owner === player.id) ??
-      camps.find((c) => mayHelp && c.owner === march.trip.cerco?.of) ??
-      camps.find(
-        (c) => mayHelp && this.m["embassy"].pacts.have(c.owner, player.id)
-      );
-    if (!camp) {
+    const of = march.trip.cerco?.of;
+    const isFriend =
+      of !== undefined &&
+      this.m["embassy"].pacts.have(of, player.id) &&
+      !this.book.truceOf(player.id, town.owner ?? "", now);
+    const host = isFriend ? this.hostOf(town.id, of) : undefined;
+    const camp = host ?? this.hostOf(town.id, player.id);
+    if (!host) {
       this.parley.turnBack(march);
+    }
+    if (!camp) {
       this.tell(player.id, now, "nadie", town, { loot: march.loot });
       this.m["turnBack"](player, { ...march, kind: "comercio" }, now);
       return;

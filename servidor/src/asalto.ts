@@ -51,6 +51,13 @@ const isFeud = ({ trip: { campo } }: Battle) => campo?.de === "campamento";
 
 const nothing = (): Goods => [0, 0, 0, 0, 0];
 const minus = (n: number) => -n;
+/** What an army had with it when it found the circle closed, if anything. */
+const bearing = (loot: Goods | undefined) =>
+  loot?.some(Boolean) ? loot : undefined;
+/** Nobody takes the walls of a city on horseback. */
+const storms = (troops: Army) => troops[0] + troops[1] + troops[4] > 0;
+const RIDERS =
+  "Una ciudad no se asalta solo con caballería. Llevá infantería o cañones.";
 const plus = (a: number[], b: number[]) =>
   a.map((n, k) => n + (b[k] ?? 0)) as Army;
 
@@ -172,10 +179,8 @@ export class Assaults {
     }
     const band = this.follows(camp, now);
     const all = this.joined(camp.troops, band);
-    if (town.city && !(all[0] + all[1] + all[4])) {
-      refuse(
-        "Una ciudad no se asalta solo con caballería. Llevá infantería o cañones."
-      );
+    if (town.city && !storms(all)) {
+      refuse(RIDERS);
     }
     m["worthy"](camp.troops[4], town);
     m["settle"](town, now);
@@ -235,6 +240,35 @@ export class Assaults {
     });
   }
 
+  /** Who leaves a camp to fight, as it is now. Some may have gone hungry, or
+   * home, or fallen, since it was announced. */
+  private going(camp: Camp, campo: Campo, now: number) {
+    const { band = [], sent } = campo;
+    const own = this.able(camp, campo, now).map((n, k) =>
+      Math.min(n, sent?.[k] ?? 0)
+    ) as Army;
+    const ready = this.follows(camp, now);
+    const lent = band.flatMap((was) => {
+      const is = ready.find((c) => c.id === was.id);
+      const troops = was.troops.map((n, k) =>
+        Math.min(n, is?.troops[k] ?? 0)
+      ) as Army;
+      return soldiers(troops) ? [{ ...was, troops }] : [];
+    });
+    return { lent, own, troops: this.joined(own, lent) };
+  }
+
+  /** Whether an assault on a city was left with cavalry alone. */
+  private isRidersOnly({ trip: { campo } }: Battle, now: number) {
+    const camp = this.siege.book.camp(campo?.camp);
+    const isCity = (this.m["town"](campo?.town ?? 0)?.city ?? 0) > 0;
+    if (!(campo?.hace === "asalto" && isCity && camp)) {
+      return false;
+    }
+    this.siege.feed(camp, now);
+    return !storms(this.going(camp, campo, now).troops);
+  }
+
   /** A battle of a siege is about to begin: whoever waited in a camp goes. */
   begin(battle: Battle, now: number) {
     const { m } = this;
@@ -245,34 +279,27 @@ export class Assaults {
     if (this.isOn(campo.town)) {
       m.refuse("Ya hay otra batalla en ese lugar. Esperá a que termine.");
     }
-    if (this.isIdle(battle)) {
+    if (this.isRidersOnly(battle, now)) {
+      m.refuse(RIDERS);
+    }
+    if (this.isIdle(battle, now)) {
       m.refuse("Ya no queda a quién enfrentar ahí.");
     }
     const camp = campo.sent && this.siege.book.camp(campo.camp);
     if (!camp) {
       return;
     }
-    const { band = [], leads, sent, ...rest } = campo;
+    const { band: _, leads, sent: __, ...rest } = campo;
     const { allied, kit, mounts, party } = camp.trip;
     this.siege.feed(camp, now);
-    // Some may have gone hungry, or fallen, since it was announced.
-    const able = this.able(camp, campo, now);
     const isLed = leads === true && camp.hero > 0;
-    const own = able.map((n, k) => Math.min(n, sent?.[k] ?? 0)) as Army;
-    const ready = this.follows(camp, now);
-    const go = band.flatMap((was) => {
-      const is = ready.find((c) => c.id === was.id);
-      const troops = was.troops.map((n, k) =>
-        Math.min(n, is?.troops[k] ?? 0)
-      ) as Army;
-      return soldiers(troops) ? [{ ...was, troops }] : [];
-    });
-    battle.troops = this.joined(own, go);
+    const { lent, own, troops } = this.going(camp, campo, now);
+    battle.troops = troops;
     battle.hero = Number(isLed);
     battle.trip = {
       ...battle.trip,
       allied,
-      campo: { ...rest, band: go.length ? go : undefined },
+      campo: { ...rest, band: lent.length ? lent : undefined },
       hold: m["allies"].ready(battle.owner, allied)?.hold,
       kit,
       mounts,
@@ -317,7 +344,8 @@ export class Assaults {
       if (soldiers(next.troops)) {
         book.store(next);
       } else {
-        book.strike(id);
+        // If there is still a caudillo or anything else, it goes home.
+        this.siege.dismiss(next, battle, now);
       }
       return [{ hurt, owner }];
     });
@@ -634,6 +662,7 @@ export class Assaults {
           food,
           horses,
           kit,
+          loot: bearing(campo.march?.loot),
           mounts,
           mules,
           party,
@@ -732,7 +761,9 @@ export class Assaults {
   }
 
   /** Nobody is left to fight against, or to do it, so there is no battle. */
-  isIdle({ owner, since, trip: { campo } }: Battle) {
+  isIdle(battle: Battle, now: number) {
+    const { owner, since, trip } = battle;
+    const { campo } = trip;
     if (since || !campo) {
       return false;
     }
@@ -742,13 +773,22 @@ export class Assaults {
       return true;
     }
     return campo.hace === "asalto"
-      ? book.of(campo.town)?.stage !== "cerco"
+      ? book.of(campo.town)?.stage !== "cerco" || this.isRidersOnly(battle, now)
       : !this.facing(campo, owner).length;
   }
 
   passBy(battle: Battle, now: number) {
-    const { sent, town } = battle.trip.campo as Campo;
+    const { band = [], sent, town } = battle.trip.campo as Campo;
     this.m["sql"].exec("DELETE FROM battle WHERE id=?", battle.id);
+    const place = this.m["town"](town);
+    if (place && this.isRidersOnly(battle, now)) {
+      const all = [battle.owner, place.owner, ...band.map((c) => c.owner)];
+      for (const owner of new Set(all)) {
+        const side = Number(owner === place.owner);
+        const user = this.siege.nameOf(battle.owner);
+        this.siege.tell(owner, now, "sinasalto", place, { side, user });
+      }
+    }
     const player = this.m["player"](battle.owner);
     if (player && !sent) {
       const isFree = !this.siege
@@ -767,6 +807,7 @@ export class Assaults {
     const { m } = this;
     const { camp: id, sent } = battle.trip.campo as Campo;
     const { allied, horses, loot = nothing(), mounts, party } = battle.trip;
+    const { march } = battle.trip.campo as Campo;
     const player = m["player"](battle.owner);
     m["sql"].exec("DELETE FROM battle WHERE id=?", battle.id);
     if (!player || sent) {
@@ -785,7 +826,8 @@ export class Assaults {
       );
       return;
     }
-    m["goHome"](player, battle, battle.troops, loot, now);
+    const trip = { ...march?.trip, ...battle.trip };
+    m["goHome"](player, { ...battle, trip }, battle.troops, loot, now);
   }
 
   /** An account is about to go. What is fought over its towns ends there, and

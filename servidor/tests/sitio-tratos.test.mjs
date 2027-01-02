@@ -7,6 +7,7 @@ import {
   open,
   pact,
   RICH,
+  reply,
   sleep,
   told,
   town,
@@ -24,7 +25,6 @@ const offer = (camp, parte, pago = [0, 0, 0, 0, 0]) => ({
   parte,
   que: "ofrecer",
 });
-const accept = (camp) => ({ camp, op: "cerco", que: "aceptar" });
 const breakIn = (from, more) => ({
   ...march(2, [200, 0, 0]),
   sitio: { hace: "romper" },
@@ -37,6 +37,7 @@ const THREE = [
   town(2, 1, [30, 0, 0, 0], RICH),
   town(3, 2, [300, 300, 0, 0], RICH),
 ];
+const LONG = new Date(Date.now() - 864e6).toISOString();
 const truce = (a, b) =>
   `INSERT INTO tregua (a,b,until) VALUES ('persona-${a}','persona-${b}',${Date.now() + 9e6})`;
 
@@ -57,7 +58,7 @@ test("What is paid at once has a limit, and not every week", async (t) => {
   await ask(0, offer(id, 0, [0, 1, 0, 0, 0]), "protección de bienvenida");
   await edit("UPDATE player SET shield=0");
   await ask(1, offer(id, 0, [0, pago.hasta, 0, 0, 0]));
-  await ask(0, accept(id));
+  await reply(ask, 0, id);
   // The other way round it is still the same two.
   await edit("DELETE FROM tregua", "UPDATE town SET troops='[300,0,0,0,0]'");
   const back = await camp(1, { ...besiege(1, [200, 0, 0]), town: 2 });
@@ -66,7 +67,7 @@ test("What is paid at once has a limit, and not every week", async (t) => {
   await ask(1, offer(theirs.id, 0, [0, 1, 0, 0, 0]), "Ya hubo un pago");
   // And what was offered before is looked at again when they say yes.
   await ask(1, offer(theirs.id, 0.1));
-  await ask(0, accept(theirs.id));
+  await reply(ask, 0, theirs.id);
   assert.equal((await ask(0)).acuerdos.length, 1);
 });
 
@@ -79,7 +80,7 @@ test("One goes and the other stays, and nobody pays more than half", async (t) =
     camps.find((c) => c.user === `Persona${n}`)
   );
   await ask(1, offer(mine.id, 0.5));
-  await ask(0, accept(mine.id));
+  await reply(ask, 0, mine.id);
   const stays = await ask(1);
   assert.deepEqual(told(stays, "acuerdo").quedan, ["Persona2"]);
   assert.deepEqual(
@@ -94,7 +95,7 @@ test("One goes and the other stays, and nobody pays more than half", async (t) =
     "Tenés un acuerdo"
   );
   await ask(1, offer(other.id, 0.5));
-  await ask(2, accept(other.id));
+  await reply(ask, 2, other.id);
   const free = await ask(1);
   assert.deepEqual(free.cercos, []);
   assert.equal(told(free, "acuerdo").quedan, undefined);
@@ -110,6 +111,25 @@ test("One goes and the other stays, and nobody pays more than half", async (t) =
   assert.ok(sum(paid) <= makes * 0.5 * 1.3, JSON.stringify([paid, makes]));
 });
 
+test("Nobody agrees to an offer that they did not see", async (t) => {
+  const { ask, camp, jump } = await open(t, { rows: THREE, since: LONG });
+  const [{ id }] = (await camp(0, besiege(2, [150, 0, 0]))).camps;
+  const seen = async () => (await ask(1)).cercos[0].camps[0].oferta;
+  await ask(0, { ...offer(id, 0.1), dias: 1 });
+  const first = await seen();
+  // Before it is answered, another one takes its place.
+  await jump(0, "UPDATE campamento SET trip=json_remove(trip,'$.talks')");
+  await ask(0, { ...offer(id, 0.5), dias: 14 });
+  const late = { camp: id, oferta: first.id, op: "cerco" };
+  await ask(1, { ...late, que: "aceptar" }, "La oferta cambió");
+  await ask(1, { ...late, que: "rechazar" }, "La oferta cambió");
+  await ask(1, { camp: id, op: "cerco", que: "aceptar" }, "La oferta cambió");
+  const last = await seen();
+  assert.deepEqual([last.parte, last.dias], [0.5, 14]);
+  const { acuerdos } = await reply(ask, 1, id);
+  assert.equal(acuerdos[0].tributo.parte, 0.5);
+});
+
 test("A siege against somebody at two places ends in both", async (t) => {
   const { ask, camp, until } = await open(t, {
     rows: [
@@ -122,7 +142,7 @@ test("A siege against somebody at two places ends in both", async (t) => {
   await ask(0, besiege(3, [150, 0, 0]));
   await until(0, (s) => s.cercos.length === 2, 20);
   await ask(1, offer(camps[0].id, 0.1));
-  await ask(0, accept(camps[0].id));
+  await reply(ask, 0, camps[0].id);
   assert.deepEqual((await ask(0)).cercos, []);
   assert.deepEqual((await ask(1)).cercos, []);
 });

@@ -6382,9 +6382,12 @@ export class Mundo {
       ]),
       vetas: this.riches(id, towns, eyes, now),
       // Cities without a caudillo that somebody left with fewer soldiers.
-      milicias: live.flatMap(({ owner, place: [town, , , city] }) =>
-        city && !owner ? this.worn(town, now) : []
-      ),
+      milicias:
+        this.reformed(now) === undefined
+          ? undefined
+          : live.flatMap(({ owner, place: [town, , , city] }) =>
+              city && !owner ? this.worn(town, now) : []
+            ),
       sitios: this.sieges.parley.marks(player, (x, y) => sees(eyes, x, y)),
       // As always, and when it was last seen: 0 now, -1 never.
       towns: [
@@ -12901,7 +12904,7 @@ export class Mundo {
   /** Nobody came to lead: strength and luck settle it. */
   private decide(id: string, now: number) {
     let [battle] = this.rows<Battle>("SELECT * FROM battle WHERE id=?", id);
-    if (this.sieges.fights.isIdle(battle)) {
+    if (this.sieges.fights.isIdle(battle, now)) {
       this.sieges.fights.passBy(battle, now);
       return;
     }

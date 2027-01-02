@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   besiege,
+  FEED,
   march,
   nearly,
   open,
@@ -84,8 +85,9 @@ test("The camp feeds them, and what they brought is for the way home", async (t)
     const { tables } = (await peek("respaldo")).data;
     return tables.campamento.map((c) => c.food);
   };
-  await jump(0);
+  await jump(0, FEED);
   const before = await foods();
+  assert.ok(before[1] > 0);
   const hours = 12;
   await jump(hours);
   const after = await foods();

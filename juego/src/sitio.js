@@ -82,6 +82,8 @@ export function sieges(on) {
   const around = (s) => s.camps.filter((c) => !c.afuera && !c.espera && !c.con);
   const n = (k) => on.rule(550, k);
   const told = (k) => on.rule(565, k);
+  /** Those lent to a camp, which are seen with it. */
+  const band = (camp, s) => s.camps.filter((c) => c.con && c.con === camp.user);
   const people = (k) => plural(k, "soldado", "soldados");
   const times = (k) => `${fmt(k)} veces`;
   /** How much less a camp with vices wears out. */
@@ -114,12 +116,15 @@ export function sieges(on) {
   /** And to whose camp it goes. */
   let friend = "";
 
-  function stay(t, { allied, mounts, troops }, seconds, mine) {
+  /** `mine` is my camp there, and `lent` the soldiers that I have in that of a
+   * friend: they come with those who get there. */
+  function stay(t, { allied, mounts, troops }, seconds, mine, lent) {
     const men = sum(troops),
-      fighters = sum(troops.slice(0, 3));
+      there = sum((lent?.troops ?? []).slice(0, 3)),
+      fighters = sum(troops.slice(0, 3)) + there;
     const few =
-      fighters && !mine && fighters < n(0)
-        ? `<p class="why">Para acampar hacen falta al menos ${n(0)} soldados. Elegiste ${fmt(fighters)}.</p>`
+      fighters > there && !mine && fighters < n(0)
+        ? `<p class="why">Para acampar hacen falta al menos ${n(0)} soldados. ${there ? `Con los ${fmt(there)} que tenés ahí serían` : "Elegiste"} ${fmt(fighters)}.</p>`
         : "";
     const has = Math.floor(on.has(t, FOOD)),
       mules = herdOf(t).mules;
@@ -203,7 +208,7 @@ export function sieges(on) {
         : "";
     const out = { ...PLAIN, hace: what, html: pick };
     if (what === "sitiar") {
-      const more = stay(t, party, seconds, here);
+      const more = stay(t, party, seconds, here, siege && lending(siege));
       out.supplies = more.html;
       out.fights = (on.draft.vecino ?? "pacto") !== "pacto";
       out.stop = more.stop;
@@ -369,8 +374,11 @@ export function sieges(on) {
     return `<div class="recall">${body}<p class="why">${oferta.mia ? "Falta que conteste. " : ""}Vence en ${clockTag(oferta.hasta)}</p>${
       oferta.mia
         ? button("retirar", "Retirar la oferta", { camp: c.id })
-        : button("aceptar", "Aceptar", { kind: "go", camp: c.id }) +
-          button("rechazar", "Rechazar", { camp: c.id })
+        : button("aceptar", "Aceptar", {
+            kind: "go",
+            camp: c.id,
+            oferta: oferta.id,
+          }) + button("rechazar", "Rechazar", { camp: c.id, oferta: oferta.id })
     }</div>`;
   }
   /** From nothing to the most that a tribute may be, by tenths. */
@@ -516,8 +524,12 @@ export function sieges(on) {
     if (s.etapa !== "cerco" || busy(s)) return "";
     if (s.asalto)
       return '<p class="why">Ya hay un asalto en marcha: esperá a que se decida.</p>';
+    // Those that friends lent go too.
     const riders =
-      s.city && !sum([mine.troops[0], mine.troops[1], mine.troops[CANNONS]]);
+      s.city &&
+      ![mine, ...band(mine, s)].some(
+        ({ troops: t }) => t[0] + t[1] + (t[CANNONS] ?? 0),
+      );
     return tuck("asaltar", "Asaltar el pueblo", () =>
       riders
         ? `<p>Una ciudad no se asalta solo con caballería.</p>${button("ver", "Cerrar")}`
@@ -744,12 +756,14 @@ export function sieges(on) {
    * only about the panel. */
   function press(d) {
     const { draft } = on,
-      id = { camp: Number(d.camp) };
+      id = { camp: Number(d.camp) },
+      // Which offer they saw: another one may have come since then.
+      seen = { ...id, oferta: Number(d.oferta) };
     switch (d.cerco) {
       case "aceptar":
-        return send("aceptar", id, accepted(id.camp));
+        return send("aceptar", seen, accepted(id.camp));
       case "rechazar":
-        return send("rechazar", id, "Le dijiste que no.");
+        return send("rechazar", seen, "Le dijiste que no.");
       case "retirar":
         return send("retirar", id, "Retiraste tu oferta.");
       case "levantar":
@@ -890,6 +904,7 @@ export function sieges(on) {
     negado: (p) => `No te dejaron sumarte al sitio de ${p}`,
     noesta: (p, r) => `Tu tropa no encontró a ${safe(r.user)} en ${p}`,
     nopasan: (p) => `Tu tropa no pudo entrar a ${p}`,
+    nopresta: (p) => `Tu tropa no se quedó en ${p}`,
     nopelea: (p, r) => `Tu tropa no peleó con ${safe(r.user)} en ${p}`,
     oferta: (p, r) => `${safe(r.user)} ofrece un trato por ${p}`,
     espera: (p, r) => `Tu tropa espera un pacto con ${safe(r.user)} en ${p}`,
@@ -908,6 +923,7 @@ export function sieges(on) {
     sefue: (p, r) => `${safe(r.user)} dejó el sitio de ${p}`,
     sinarreglo: (p) => `Nadie entró a ${p} y quedó libre`,
     sincerco: (p) => `Ya no había cerco en ${p}`,
+    sinasalto: (p) => `No hubo asalto en ${p}`,
     sitiado: (p, r) => `${safe(r.user)} sitia ${p}`,
     sublevado: (p) => `${p} se sublevó`,
     suelto: (p) => `Perdiste ${p}, que quedó sin dueño`,
@@ -985,7 +1001,12 @@ export function sieges(on) {
     negado: () => "Vuelven a casa.",
     noesta: () =>
       "Ya no acampa ahí, o no hay un pacto entre ustedes. Vuelven a casa.",
-    nopasan: () => "El cerco está cerrado. Vuelven a casa.",
+    nopasan: (r) =>
+      r.alzado
+        ? "El pueblo se sublevó y ya no hay a quién ayudar. Vuelven a casa."
+        : "El cerco está cerrado. Vuelven a casa.",
+    nopresta: (r) =>
+      `Ahí tu gente está en el campamento de ${safe(r.user)}, y a reforzar a otro no van el caudillo, los cañones, los caballos ni los auxiliares. Vuelven a casa.`,
     nopelea: () =>
       "Está sitiando el pueblo. Hay un pacto o un acuerdo entre ustedes, o todavía te dura la protección. Vuelven a casa.",
     oferta: (r) =>
@@ -1012,6 +1033,10 @@ export function sieges(on) {
     sinarreglo: () => "Nadie cedió a tiempo. Vuelven a casa.",
     sincerco: () => "Tu tropa vuelve.",
     retiro: () => "Ya no se puede aceptar. Podés hacer otra.",
+    sinasalto: (r) =>
+      r.side
+        ? `A ${safe(r.user)} le quedaba solo caballería, y así no se asalta una ciudad.`
+        : "Quedaba solo caballería, y así no se asalta una ciudad. Siguen acampados.",
     sitiado: ({ many }) =>
       `${many ? `Acamparon ${people(many)}. ` : ""}Pedí ayuda, negociá o salí a pelear.`,
     sublevado: (r) =>

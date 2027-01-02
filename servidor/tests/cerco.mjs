@@ -177,11 +177,13 @@ export async function open(
     return data;
   };
   /** Waits until something is so, as somebody sees it. The hours are about what
-   * it should take, and a busy machine has three times as many. */
+   * it should take. A busy machine has three times as many, and never less than
+   * a minute: only what does not happen takes that long. */
   const until = async (n, isSo, hours = 30, order = undefined) => {
     let state;
     let last;
-    for (const end = Date.now() + 3 * hours * HOUR; Date.now() < end; ) {
+    const end = Date.now() + Math.max(60_000, 3 * hours * HOUR);
+    while (Date.now() < end) {
       state = await ask(n, order);
       const now = brief(state);
       if (now !== last) {
@@ -250,4 +252,31 @@ export const march = (id, troops, more = {}) => ({
 });
 export const besiege = (id, troops, more = {}) =>
   march(id, troops, { sitio: { hace: "sitiar" }, viveres: 6, ...more });
+/** Answers the offer that somebody sees in a camp. */
+export const reply = async (ask, n, camp, que = "aceptar") => {
+  const camps = (await ask(n)).cercos.flatMap((c) => c.camps);
+  const { oferta } = camps.find((c) => c.id === camp);
+  return ask(n, { camp, oferta: oferta.id, op: "cerco", que });
+};
+/** An army that is about to get somewhere, whatever is on the way. */
+export const arriving = (kind, from, to, troops, more = {}) => {
+  const { hero = 0, loot = [0, 0, 0, 0, 0], owner, trip = {} } = more;
+  const now = Date.now();
+  return [
+    "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,depart,arrive,play,name,trip) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,0,'',?13)",
+    [
+      `persona-${owner}`,
+      kind,
+      from,
+      ...PLACES[to - 1],
+      ...PLACES[from - 1],
+      JSON.stringify(troops),
+      hero,
+      JSON.stringify(loot),
+      now - 1000,
+      now,
+      JSON.stringify(trip),
+    ],
+  ];
+};
 export const told = (state, que) => state.reports.find((r) => r.que === que);

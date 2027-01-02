@@ -3,14 +3,12 @@ import test from "node:test";
 import {
   besiege,
   FEED,
-  HOUR,
   nearest,
   nearly,
   open,
   pact,
   RICH,
   rule,
-  sleep,
   still,
   told,
   town,
@@ -41,10 +39,12 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
   const goal = { x: city.x, y: city.y };
   const capital = { x: rule(22, 1, 0), y: rule(22, 1, 1) };
   await ask(0, { ...besiege(2, [100, 0, 0]), ...capital }, "metrópoli");
-  await ask(0, { ...besiege(2, [0, 0, 60]), ...goal });
-  let mine = await until(0, (s) => s.cercos.length, 30);
-  assert.equal(mine.cercos[0].cerrado, false, "only riders");
-  const [{ id }] = mine.cercos[0].camps;
+  // With enough to eat until somebody looks.
+  await edit("UPDATE town SET herd=json_set(herd,'$.mules',2000) WHERE id=1");
+  const riders = { ...besiege(2, [0, 0, 60]), ...goal, viveres: 200 };
+  const first = await camp(0, riders);
+  assert.equal(first.cerrado, false, "only riders");
+  const [{ id }] = first.camps;
   await ask(
     0,
     { camp: id, op: "cerco", que: "asaltar" },
@@ -52,7 +52,7 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
   );
   const siege = await camp(0, { ...besiege(2, [850, 0, 0]), ...goal });
   assert.equal(siege.city, city.k);
-  mine = await until(0, (s) => s.cercos[0].cerrado, 3);
+  const mine = await until(0, (s) => s.cercos[0].cerrado, 3);
   // From eighty, and half more if food comes by water.
   assert.equal(mine.cercos[0].aguanta, 2);
   assert.equal(mine.cercos[0].cae, undefined);
@@ -115,11 +115,13 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
   }
   const friend = await until(2, (s) => told(s, "auxilio"), 30);
   assert.equal(told(friend, "auxilio").parte.afuera, 170);
-  const { food } = (await ask(0)).cercos[0].camps[0].viveres;
+  const larder = async () => (await ask(0)).cercos[0].camps[0].viveres.food;
+  const before = await larder();
   await ask(0, { camp: id, food: 500, op: "cerco", que: "vianda", town: 1 });
   await until(0, (s) => told(s, "vianda"), 20);
-  await sleep(HOUR);
-  assert.ok(food > 0);
+  // What they ate in the meantime is next to nothing.
+  const grew = (await larder()) - before;
+  assert.ok(grew > 0 && grew <= 500, String(grew));
   // And leaving gives the town its roads back.
   await edit(nearly(2, 50));
   await ask(0, { camp: id, op: "cerco", que: "levantar" });

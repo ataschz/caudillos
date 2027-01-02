@@ -389,21 +389,30 @@ export class Parley {
     this.siege.tell(other.id, now, "retiro", town, { user: player.user });
   }
 
-  private pending(player: Player, id: unknown, now: number) {
-    const sides = this.sides(player, id);
-    const deal = this.standing(sides.camp, now);
-    return deal && deal.inside !== sides.isInside
-      ? { ...sides, deal }
-      : this.m.refuse("Esa oferta ya no está.");
-  }
-
-  private accept(
+  /** The offer that somebody answers. They say which one they saw, as another
+   * may have come after it. */
+  private pending(
     player: Player,
-    { camp: id }: Record<string, unknown>,
+    { camp: id, oferta }: Record<string, unknown>,
     now: number
   ) {
+    const sides = this.sides(player, id);
+    const deal = this.standing(sides.camp, now);
+    if (!deal || deal.inside === sides.isInside) {
+      return this.m.refuse("Esa oferta ya no está.");
+    }
+    return deal.at === oferta
+      ? { ...sides, deal }
+      : this.m.refuse("La oferta cambió. Mirá la nueva antes de contestar.");
+  }
+
+  private accept(player: Player, order: Record<string, unknown>, now: number) {
     const { m } = this;
-    const { camp, deal, inside, outside, town } = this.pending(player, id, now);
+    const { camp, deal, inside, outside, town } = this.pending(
+      player,
+      order,
+      now
+    );
     this.calm(town.id);
     m["settle"](town, now);
     this.mayPay(camp, inside, outside, deal, now);
@@ -471,14 +480,10 @@ export class Parley {
     m["note"]("sitio:capitulacion", now);
   }
 
-  private decline(
-    player: Player,
-    { camp: id }: Record<string, unknown>,
-    now: number
-  ) {
+  private decline(player: Player, order: Record<string, unknown>, now: number) {
     const { camp, inside, isInside, outside, town } = this.pending(
       player,
-      id,
+      order,
       now
     );
     const { deal: _, ...trip } = camp.trip;
@@ -953,6 +958,8 @@ export class Parley {
           ? {
               dias: deal.days,
               hasta: deal.at + this.siege.hours(number(STANDS)),
+              // To say which one is being answered.
+              id: deal.at,
               mia: deal.inside === isOwner,
               pago: deal.paid,
               parte: deal.share,

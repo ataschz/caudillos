@@ -297,10 +297,12 @@ export class Support<T extends Place> {
     this.ungrant(to, n, at);
   }
 
-  /** Something that nobody asked for, and counts for that day like the rest. */
+  /** Something that nobody asked for, and counts for that day like the rest.
+   * What they asked for and is still to come counts too. */
   grant(owner: string, n: number, now: number) {
     const { makes, player, refuse } = this.host;
-    const { left } = this.left(owner, [], makes(owner), now);
+    const open = this.openOf(owner, now);
+    const { left } = this.left(owner, open, makes(owner), now);
     if (n > left) {
       const user = player(owner)?.user ?? "";
       refuse(
