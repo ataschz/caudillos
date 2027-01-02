@@ -231,7 +231,7 @@ export function stable({ draft, fmt, market, pace, rule, sums, tile }) {
       return `${counts(t)}${deals(t)}
         ${level ? `${birth}${feed(t)}${plan(t)}${slaughter(t)}` : `<p>Con el primer nivel llegan ${fmt(rule()(276))} yeguas y empiezan a nacer crías.</p>`}
         <details class="tuck" data-fold="how" ${draft().how ? "open" : ""}><summary>Cómo funciona</summary><p>Las yeguas crían. Vos elegís cuántas crías son yeguas, caballos o mulas, y se suman solas. Cada nivel del Establo da lugar para ${fmt(rule()(271, 1))} más de cada una.</p>
-        <p>Primero comen pasto. Los que sobran comen ${fmt(rule()(272))} de alimento por hora cada uno. Si falta, dejan de criar y se pierden de a poco.</p>
+        <p>Primero comen pasto. Los que sobran comen ${fmt(rule()(272) * pace())} de alimento por hora cada uno. Si falta, dejan de criar y se pierden de a poco.</p>
         <p>Cada jinete nuevo usa un caballo, y si lo licenciás, el caballo vuelve al pueblo. En una batalla, el que gana se queda con la mitad de los caballos de los caídos.</p>
         <p>Los lanceros y fusileros también pueden salir a caballo: elegís cuántos llevan cuando mandás la tropa, y vuelven con ellos.</p>
         <p>Si tenés menos de ${fmt(rule()(274))} caballos y hay pasto, tu gente amansa un cimarrón cada ${hours(1 / rule()(275))}, aunque no tengas Establo.</p><p>${bookLink("establo", "Más en la cartilla")}</p></details>`;

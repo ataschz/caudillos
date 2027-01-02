@@ -1,6 +1,7 @@
 import type { ExecutionContext, Fetcher } from "@cloudflare/workers-types";
 import { forgetAudit } from "./auditoria";
 import { keepers } from "./avisos";
+import { arrivedPage, leaflet } from "./cartilla";
 import { chat } from "./charla";
 import { emptyOld, freeTowns, keepCopy } from "./copias";
 import { forgetCodes } from "./correo";
@@ -66,6 +67,17 @@ async function file(request: Request, env: Site) {
   if (answer.status !== 404) {
     return answer;
   }
+  const late = arrivedPage(new URL(request.url).pathname, env);
+  if (late) {
+    // With the same headers as the ones that were always there.
+    const cover = await env.ASSETS.fetch(`${ORIGIN}/cartilla`);
+    const page = new Response(late, {
+      headers: [...cover.headers] as [string, string][],
+    });
+    page.headers.delete("ETag");
+    page.headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+    return page;
+  }
   const missing = new Response(answer.body as BodyInit | null, {
     headers: [...answer.headers] as [string, string][],
     status: 404,
@@ -98,6 +110,9 @@ export default {
     // Neither www nor plain http may talk to the server.
     if (place || (origin !== ORIGIN && hostname.endsWith("caudillos.xyz"))) {
       return Response.redirect(ORIGIN + (place ?? pathname) + search, 301);
+    }
+    if (pathname === "/api/dominios/cartilla") {
+      return leaflet(url, env);
     }
     if (pathname.startsWith("/api/dominios/")) {
       return accounts(request, env, ctx);

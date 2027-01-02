@@ -125,7 +125,7 @@ function keeper(online = true) {
         if (!net.online) throw new TypeError("Failed to fetch");
         box.set(url, "la página guardada");
       },
-      put: async ({ url }, answer) => box.set(url, answer),
+      put: async (asked, answer) => box.set(asked.url ?? asked, answer),
     };
   };
   const caches = {
@@ -191,6 +191,33 @@ test("Lo que se leyó de la cartilla se lee sin conexión", async () => {
     await away.fire("fetch", ask("/cartilla/zanja")),
     "la página guardada",
   );
+});
+test("De cada hoja queda una sola copia, la última, venga como venga el enlace", async () => {
+  const { boxes, more, net } = keeper();
+  let version = 0;
+  const fetch = async () => {
+    const said = `versión ${++version}`;
+    return { clone: () => said, ok: true };
+  };
+  const { fire } = worker([], { ...more, fetch }),
+    ask = (path) => ({
+      request: { mode: "navigate", url: `https://caudillos.xyz${path}` },
+    });
+  for (const path of ["?de=amigo", "", "/?de=otro", "?de=x#como"])
+    await fire("fetch", ask(`/cartilla/fundar${path}`));
+  // Keeping them goes on after the page was given.
+  await new Promise((done) => setTimeout(done));
+  assert.deepEqual(
+    [...boxes.get("cartilla-1")],
+    [["https://caudillos.xyz/cartilla/fundar", "versión 4"]],
+  );
+  net.online = false;
+  const away = worker([], more);
+  for (const path of ["", "?de=amigo", "/"])
+    assert.equal(
+      await away.fire("fetch", ask(`/cartilla/fundar${path}`)),
+      "versión 4",
+    );
 });
 test("Si no pudo guardarla, los avisos andan igual", async () => {
   const { more } = keeper(false),

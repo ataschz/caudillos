@@ -68,4 +68,4 @@ No hay castigo, pero queda a la vista de todos en tu ficha. La tropa que se pres
 
 ## De dónde sale
 
-En esos años los caudillos firmaban pactos y los rompían seguido. El Pacto Federal de 1831 unió a Buenos Aires, Entre Ríos y Santa Fe contra la Liga del Interior. El Tratado del Pilar, de 1820, tuvo un acuerdo que no se contó. Los plazos, los topes y el tributo los decidió el juego.
+En esos años los caudillos firmaban pactos y los rompían seguido. Algunos unían a varias provincias contra otras, y más de uno tuvo un acuerdo que no se contó. Los plazos, los topes y el tributo los decidió el juego.
