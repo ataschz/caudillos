@@ -7009,13 +7009,14 @@ export class Mundo {
 
   /** How many of a kind they have, on their way or with somebody inside. */
   private standing(owner: string, kind: number) {
-    const towns = this.townsOf(owner);
+    let towns: Town[] | undefined;
+    const isHome = (place: Pick<Post, "x" | "y">) => {
+      towns ??= this.townsOf(owner);
+      return towns.some((t) => isBeside(t, place));
+    };
     // Those who hold a pass count as an outpost, unless they live next to it.
     const counts = (what: number, place: Pick<Post, "x" | "y">) =>
-      what === kind ||
-      (kind === OUTPOST &&
-        what === GUARD &&
-        !towns.some((t) => isBeside(t, place)));
+      what === kind || (kind === OUTPOST && what === GUARD && !isHome(place));
     return (
       this.postsOf(owner).filter(
         (p) => counts(p.kind, p) && (sum(p.troops) || this.besieged(p))
