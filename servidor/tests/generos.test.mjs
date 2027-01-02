@@ -11,7 +11,7 @@ import {
   TOBACCO,
   YERBA,
 } from "../../reglas/generos.js";
-import { past, revised, rules } from "./past.mjs";
+import { past, revised, rules, settled, still } from "./past.mjs";
 
 // What each region makes, on the compiled worker: who was here before, the craft
 // of the land, what arms and clothes cost, and how all of it travels.
@@ -99,10 +99,16 @@ async function open(
   );
   return { ask, edit, first };
 }
-/** Leaves something in the store of a town, and its craft at some level. */
-const stock = (id, load, { dry, hours = 0, level = 0 } = {}) => [
+/** Leaves something in the store of a town, and its craft at some level. Without
+ * `hours` to go by, nothing in it changes by itself. */
+const stock = (id, load, { dry, hours, level = 0 } = {}) => [
   `UPDATE town SET at=?, wares=?, levels=json_set(levels,'$[${CRAFT_PLACE}]',?) WHERE id=?`,
-  [Date.now() - hours * HOUR, JSON.stringify({ dry, stock: load }), level, id],
+  [
+    hours ? Date.now() - hours * HOUR : settled(),
+    JSON.stringify({ dry, stock: load }),
+    level,
+    id,
+  ],
 ];
 const arrive = () =>
   `UPDATE march SET depart=${Date.now() - HOUR}, arrive=${Date.now() - 500}`;
@@ -110,9 +116,11 @@ const at = ({ towns }, id) => towns.find((o) => o.id === id);
 
 describe("What each region makes", { concurrency: 2 }, () => {
   test("Whoever was here before loses nothing, and has a week", async (t) => {
-    const { ask, first } = await open(t, [row(1, 0, lots(CORRIENTES, 1)[0])], {
-      days: 2,
-    });
+    const { ask, edit, first } = await open(
+      t,
+      [row(1, 0, lots(CORRIENTES, 1)[0])],
+      { days: 2 }
+    );
     const [town] = first.towns;
     assert.deepEqual(town.wares.stock, noWares());
     assert.equal(town.levels[CRAFT_PLACE], 0);
@@ -120,16 +128,19 @@ describe("What each region makes", { concurrency: 2 }, () => {
       town.res.map((v) => Math.round(v / 100)),
       [200, 200, 200, 200, 200]
     );
+    await edit(still());
     const [now] = (await ask(0)).towns;
     near(now.region.free, Date.now() + 5 * DAY, 60_000);
     assert.equal(now.region.disgrace, 0);
     // In those days arms cost what they always did.
-    const before = now.res[GOLD];
     const after = at(
       await ask(0, { count: 2, op: "entrenar", town: 1, what: 3 }),
       1
     );
-    near(before - after.res[GOLD], rule(8, 3, GOLD, 2) * 2);
+    assert.deepEqual(
+      now.res.map((v, r) => v - after.res[r]),
+      now.res.map((_, r) => rule(8, 3, r, 2) * 2)
+    );
   });
 
   test("The craft of the land takes people and gives what is made there", async (t) => {
@@ -193,6 +204,7 @@ describe("Arms and clothes", { concurrency: 2 }, () => {
       row(1, 0, lots(SALTA, 1)[0]),
       row(2, 1, lots(BUENOS_AIRES, 1)[0]),
     ]);
+    await edit(still());
     const price = [0, 1, 2, 3, 4].map((r) => rule(8, 3, r, 2));
     const spends = async (n, id) => {
       const before = at(await ask(n), id);
@@ -206,26 +218,23 @@ describe("Arms and clothes", { concurrency: 2 }, () => {
       return {
         gold: before.res[GOLD] - after.res[GOLD],
         region: before.region,
-        wares: before.wares.stock.map((v, k) =>
-          Math.round(v - after.wares.stock[k])
-        ),
+        wares: before.wares.stock.map((v, k) => v - after.wares.stock[k]),
       };
     };
     const far = await spends(0, 1);
     assert.ok(far.region.far > 0.9, String(far.region.far));
     near(
       far.gold,
-      price[GOLD] + sum(price) * (far.region.far + far.region.shame),
-      2
+      price[GOLD] + sum(price) * (far.region.far + far.region.shame)
     );
     // Close to an open port only the clothes are missing.
     const close = await spends(1, 2);
     assert.equal(close.region.far, 0);
-    near(close.gold, price[GOLD] + sum(price) * 0.5, 2);
+    near(close.gold, price[GOLD] + sum(price) * 0.5);
     // A rifle that was brought back from the road has nothing to pay.
     await edit("INSERT INTO fusiles VALUES ('persona-0',1)");
     const mine = await spends(0, 1);
-    near(mine.gold, sum(price) * mine.region.shame, 2);
+    near(mine.gold, sum(price) * mine.region.shame);
     assert.equal((await ask(0)).cruce.rifles, 0);
     // With both in the store there is nothing to add.
     await edit(
@@ -233,7 +242,7 @@ describe("Arms and clothes", { concurrency: 2 }, () => {
       stock(2, [0, 0, 0, 0, 50, 0, 50])
     );
     const full = await spends(0, 1);
-    near(full.gold, price[GOLD], 2);
+    assert.equal(full.gold, price[GOLD]);
     assert.deepEqual(full.wares, [0, 0, 0, 0, 1, 0, 1]);
     const spared = await spends(1, 2);
     assert.deepEqual(spared.wares, [0, 0, 0, 0, 1, 0, 0]);
@@ -272,10 +281,9 @@ describe("Arms and clothes", { concurrency: 2 }, () => {
     const state = await ask(0, go({ tasajo: true }));
     const [march] = state.marches;
     assert.equal(march.viveres.dried, true);
-    near(
+    assert.equal(
       3000 - at(state, 1).wares.stock[JERKY],
-      Math.ceil(march.viveres.food / 3),
-      2
+      Math.ceil(march.viveres.food / 3)
     );
     // Whatever they did not eat goes back as what it was.
     const home = await ask(0, { march: march.id, op: "volver" });
@@ -294,7 +302,7 @@ describe("How it travels", { concurrency: 2 }, () => {
       row(2, 0, b),
       row(3, 1, c),
     ]);
-    await edit(stock(1, [500, 0, 90, 0, 0, 0, 0]));
+    await edit(stock(1, [500, 0, 90, 0, 0, 0, 0]), still());
     let state = await ask(0, {
       generos: [100, 0, 0, 0, 0, 0, 0],
       goods: [0, 200, 0, 0, 0],
@@ -302,11 +310,11 @@ describe("How it travels", { concurrency: 2 }, () => {
       to: 2,
       town: 1,
     });
-    near(at(state, 1).wares.stock[TOBACCO], 400, 2);
+    assert.equal(at(state, 1).wares.stock[TOBACCO], 400);
     assert.deepEqual(state.marches[0].generos, bale(TOBACCO, 100));
     await edit(arrive());
     state = await ask(0);
-    near(at(state, 2).wares.stock[TOBACCO], 100, 2);
+    assert.equal(at(state, 2).wares.stock[TOBACCO], 100);
 
     // Who needs it may pay up to twice what a vice counts as.
     const offer = {
@@ -324,16 +332,16 @@ describe("How it travels", { concurrency: 2 }, () => {
       "2 a uno, contando cada unidad de tabaco como 5"
     );
     state = await ask(0, offer);
-    near(at(state, 1).wares.stock[TOBACCO], 350, 2);
+    assert.equal(at(state, 1).wares.stock[TOBACCO], 350);
     const seen = await ask(1);
     await ask(1, { offer: seen.offers[0].id, op: "aceptar", town: 3 });
     await edit(arrive());
-    near(at(await ask(1), 3).wares.stock[TOBACCO], 50, 2);
+    assert.equal(at(await ask(1), 3).wares.stock[TOBACCO], 50);
     // Withdrawn, it comes back.
     state = await ask(0, { ...offer, give: FIRST_WARE + YERBA, given: 60 });
-    near(at(state, 1).wares.stock[YERBA], 30, 2);
+    assert.equal(at(state, 1).wares.stock[YERBA], 30);
     state = await ask(0, { offer: state.offers[0].id, op: "retirar" });
-    near(at(state, 1).wares.stock[YERBA], 90, 2);
+    assert.equal(at(state, 1).wares.stock[YERBA], 90);
   });
 
   test("A plunder takes some, and the winner keeps some of the arms", async (t) => {
@@ -350,7 +358,7 @@ describe("How it travels", { concurrency: 2 }, () => {
       ],
       { factions: [2, 3] }
     );
-    await edit(stock(2, [400, 0, 0, 0, 0, 0, 0]));
+    await edit(stock(2, [400, 0, 0, 0, 0, 0, 0]), still());
     await ask(0, {
       hero: false,
       kind: "ataque",
@@ -368,10 +376,10 @@ describe("How it travels", { concurrency: 2 }, () => {
     // A part of those of the dead: the wounded keep theirs.
     assert.ok(fight.arms.seized > 0 && fight.arms.seized <= 3);
     const lost = (await ask(1)).towns[0].wares.stock[TOBACCO];
-    near(lost, 400 - fight.generos[TOBACCO], 3);
+    assert.equal(lost, 400 - fight.generos[TOBACCO]);
     await edit(arrive());
     state = await ask(0);
-    near(at(state, 1).wares.stock[TOBACCO], fight.generos[TOBACCO], 2);
+    assert.equal(at(state, 1).wares.stock[TOBACCO], fight.generos[TOBACCO]);
     assert.equal(at(state, 1).wares.stock[IMPORTS], fight.arms.seized);
   });
 
@@ -390,7 +398,7 @@ describe("How it travels", { concurrency: 2 }, () => {
     assert.ok(sum(fight.loot) > 0);
     assert.equal(fight.generos, undefined);
     assert.equal(fight.arms, undefined);
-    near(at(state, 1).wares.stock[TOBACCO], 400, 2);
+    assert.equal(at(state, 1).wares.stock[TOBACCO], 400);
   });
 
   test("What is stolen on the road changes hands a single time", async (t) => {

@@ -13,6 +13,7 @@ import {
 import { PLACES } from "../../reglas/lugares.js";
 import { GREAT, timeOf } from "../../reglas/metropolis.js";
 import { STALLS } from "../../reglas/negocios.js";
+import { still } from "./past.mjs";
 import {
   around,
   arrive,
@@ -151,10 +152,10 @@ describe("The day of the change", { concurrency: 2 }, () => {
     );
     assert.equal(state.reports.filter((r) => r.kind === "metropoli").length, 3);
     // The first one that they pay for costs what the first one costs.
-    await edit("UPDATE town SET at=at, res='[9000,9000,9000,9000,9000]'");
+    await edit("UPDATE town SET res='[9000,9000,9000,9000,9000]'", still());
     state = await ask(0, { city: PARANA, op: "abrircasa", town: 1 });
     for (const [r, left] of at(state, 1).res.entries()) {
-      near(left, 9000 - rule(213, 1, r), 5);
+      assert.equal(left, 9000 - rule(213, 1, r));
     }
     assert.equal(state.comercio.casas.length, 4);
     // Shutting one of those gives nothing back, and opening it again is paid.
@@ -599,7 +600,7 @@ describe("Yerba for the war", { concurrency: 2 }, () => {
     await edit(herd);
     const HORSE = 5;
     await ask(0, order(HORSE), "no acepta eso");
-    await edit(jump(dayOf(24) + 0.1), herd);
+    await edit(jump(dayOf(24) + 0.1), herd, still());
     const price = rule(646, CORRIENTES, YERBA, 24, rule(202));
     for (const [kind, name] of [
       [HORSE, "horses"],
@@ -612,10 +613,7 @@ describe("Yerba for the war", { concurrency: 2 }, () => {
         rule(648, CORRIENTES, YERBA, 24, 0);
       const sent = await ask(0, order(kind));
       assert.equal(mine(before)[name] - mine(sent)[name], cost);
-      assert.deepEqual(
-        at(sent, 1).res.map(Math.floor),
-        at(before, 1).res.map(Math.floor)
-      );
+      assert.deepEqual(at(sent, 1).res, at(before, 1).res);
       assert.equal(left(before) - left(sent), 10);
       await edit(arrive());
       const { marches, reports } = await ask(0);
@@ -627,10 +625,9 @@ describe("Yerba for the war", { concurrency: 2 }, () => {
       await edit(arrive());
       const home = await ask(0);
       assert.equal(mine(home)[name], mine(sent)[name]);
-      near(
+      assert.equal(
         at(home, 1).wares.stock[YERBA] - at(before, 1).wares.stock[YERBA],
-        10,
-        1
+        10
       );
     }
   });
