@@ -136,7 +136,7 @@ import {
   stable,
 } from "./establo.js";
 import { reports } from "./partes.js";
-import { MANGRULLO, outposts, POSTA, PUESTO, toll } from "./puestos.js";
+import { MANGRULLO, outposts, POSTA, PUESTO, toll as fee } from "./puestos.js";
 import { routes, strayed } from "./rutas.js";
 import { glances } from "./miradas.js";
 import { findings } from "./hallazgos.js";
@@ -622,7 +622,7 @@ export function realm({
     );
   };
   /** Seconds that somebody takes by a way, and how much of it is mud. */
-  const taking = ({ hero, kinds, t }, way) => {
+  const lasting = ({ hero, kinds, t }, way) => {
     const slow = mud(rule, storm(), hero ? [...kinds, RIDER] : kinds, way);
     return { slow, seconds: way.cost * slowness(kinds, hero, t) * slow };
   };
@@ -658,7 +658,7 @@ export function realm({
         [x, y],
         trip.free ? { who: FEET } : lanes.voyage(trip),
       ),
-      { seconds, slow } = taking(trip, way);
+      { seconds, slow } = lasting(trip, way);
     if (slow > 1) mired.push([span(seconds), slow]);
     heading = { x, y, route: way.route, seconds, slow };
     return seconds;
@@ -1012,10 +1012,10 @@ export function realm({
       ];
     },
     pace,
-    seconds: (who, way) => taking(who, way).seconds,
+    seconds: (who, way) => lasting(who, way).seconds,
     span,
     strangers: () => [],
-    toll,
+    toll: fee,
     trip: () => trip,
   });
   const camp = outposts({
