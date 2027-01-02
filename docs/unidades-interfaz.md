@@ -6,18 +6,18 @@ Un ejército es una lista: `[lanceros, fusileros, jinetes, carretas, cañones]` 
 
 ## En el servidor: `servidor/src/unidades.ts`
 
-| Función                          | Qué hace                                                                                               |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `sum(troops)`                    | Cuánta gente es                                                                                        |
-| `add(a, b)` y `less(a, b)`       | Suma y resta, con las unidades de los dos                                                              |
-| `spared(a, b)`                   | Lo mismo que `less`, sin bajar de cero                                                                 |
-| `fighters(troops)`               | Los soldados, sin carretas ni cañones                                                                  |
-| `split(troops)` y `joined(list)` | Separa en grupos que no comparten a nadie, para sortear o repartir, y vuelve a juntarlos               |
-| `tidy(troops)`                   | Saca las unidades que no están y nunca deja más que soldados de su familia                             |
-| `written(troops)`                | Lo mismo como texto. Así se guarda siempre                                                             |
-| `reckoned(troops, each)`         | Suma algo de cada uno según quién es: carga, comida, sueldo                                            |
-| `portions(groups, left)`         | En `auxilio.ts`. Cuántos le quedan a cada dueño cuando pelearon juntos                                 |
-| `rescued(fallen, saved)`         | En `salud.ts`. Quiénes de los caídos salva el hospital                                                 |
+| Función                          | Qué hace                                                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `sum(troops)`                    | Cuánta gente es                                                                                          |
+| `add(a, b)` y `less(a, b)`       | Suma y resta, con las unidades de los dos                                                                |
+| `spared(a, b)`                   | Lo mismo que `less`, sin bajar de cero                                                                   |
+| `fighters(troops)`               | Los soldados, sin carretas ni cañones                                                                    |
+| `split(troops)` y `joined(list)` | Separa en grupos que no comparten a nadie, para sortear o repartir, y vuelve a juntarlos                 |
+| `tidy(troops)`                   | Saca las unidades que no están y nunca deja más que soldados de su familia                               |
+| `written(troops)`                | Lo mismo como texto. Así se guarda siempre                                                               |
+| `reckoned(troops, each)`         | Suma algo de cada uno según quién es: carga, comida, sueldo                                              |
+| `portions(groups, left)`         | En `auxilio.ts`. Cuántos le quedan a cada dueño cuando pelearon juntos                                   |
+| `rescued(fallen, saved)`         | En `salud.ts`. Quiénes de los caídos salva el hospital                                                   |
 | `carry(...)`                     | En `mundo.ts`. Devuelve `{ hurt, loose, saved }`: a la cama, dispersos que se juntan de nuevo y el total |
 
 ## En el juego: `juego/src/unidades.js`

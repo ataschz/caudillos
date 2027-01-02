@@ -275,7 +275,9 @@ export class Regions {
     const help = this.help(town, now);
     const less = Math.max(
       0,
-      ...cheaperWith(rule, what, rule(670, what)).map((perk) => helpWith(rule, help, perk))
+      ...cheaperWith(rule, what, rule(670, what)).map((perk) =>
+        helpWith(rule, help, perk)
+      )
     );
     const whole = price.map((v) => Math.ceil(v * count * (1 - less) - 1e-6));
     const goods = [...whole];
