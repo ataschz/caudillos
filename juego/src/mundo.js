@@ -5449,6 +5449,10 @@ export function realm({
       inset();
       chart.redraw();
     },
+    /** Whether caudillos may already sign pacts here. */
+    get pacts() {
+      return pacts.started();
+    },
     /** Which part of the world is on screen. */
     get tab() {
       return tab;

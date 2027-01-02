@@ -2687,7 +2687,7 @@ function rules() {
  <p>${icon(Swords)} Cada batalla se puede dirigir en persona. Tenés dos horas para entrar desde que llegan. Si va uno solo, la IA maneja al otro. Si no va nadie, se resuelve por la fuerza de cada uno y un poco de suerte.</p>
  <p>${icon(Star)} Tu caudillo gana respeto peleando parejo, tratando bien a los vecinos y ayudando a las ciudades. No pega más fuerte: con 25 de respeto lo empieza a seguir una partida de bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Se cuentan con la tropa del pueblo, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel para ver cómo le va.</p>
  <p>${icon(Handshake)} Una nación que tiene tratado con vos y te tiene confianza te puede mandar auxiliares: jinetes que pelean con vos sin cobrar ni ocupar lugar. No son tuyos. Se vuelven a su tierra si se vence o se rompe el tratado, si te quedás sin comida o si cae la mitad.</p>
- <p>${icon(Handshake)} Podés hacer pactos con hasta 12 caudillos, de cualquier facción. Mientras duran no se atacan, no se saquean ni se espían, y se pueden prestar tropa. Cada uno se entera cuando al otro lo atacan. Están en el panel de tu pueblo, en Pactos.</p>
+ ${realm.pacts ? `<p>${icon(Handshake)} Podés hacer pactos con hasta 12 caudillos, de cualquier facción. Mientras duran no se atacan, no se saquean ni se espían, y se pueden prestar tropa. Cada uno se entera cuando al otro lo atacan. Están en el panel de tu pueblo, en Pactos.</p>` : ""}
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
  ${battleHelp()}
  ${command()}

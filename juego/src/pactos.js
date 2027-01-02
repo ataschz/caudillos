@@ -72,7 +72,7 @@ export function objection(
 /** The panels. `on` gives what the board already knows. */
 export function diplomacy(on) {
   const { clockTag, fmt, safe } = on;
-  const view = () => on.state.pactos;
+  const view = () => on.state?.pactos;
   /** Those who could protect them, until they ask again. */
   let strong = null;
 
