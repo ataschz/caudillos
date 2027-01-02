@@ -372,7 +372,7 @@ export function playerAccounts({
       old ? "Usar mi cuenta" : "Elegí tu nombre",
       `
       ${old ? "" : welcomed()}
-      <p>${old ? "Entrá una vez con tu contraseña. Desde ahí, tu cuenta y tus pueblos también se abren con Google." : "Es el nombre que van a ver los demás jugadores. No se puede cambiar después."}</p>
+      <p>${old ? "Entrá una vez con tu contraseña. Desde ahí, tu cuenta y tus pueblos también se abren con Google." : "Es el nombre que van a ver los demás jugadores. No se puede cambiar después. Una cuenta por persona."}</p>
       <form id="player-form">
        ${NAME}
        ${old ? '<label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>' : ""}
@@ -495,7 +495,7 @@ export function playerAccounts({
       title,
       `
       ${register ? welcomed() : ""}
-      <p>${remove ? "Se eliminarán tu cuenta, tu caudillo, tus pueblos, los recuerdos de tus temporadas y tu partida en la nube. Tus ciudades vuelven a quedar libres. Esta acción es permanente." : recover ? "Ingresá el código que guardaste al crear tu cuenta. Se cerrarán las sesiones anteriores." : "Entrá con tu cuenta para dirigir a tu caudillo. El mundo sigue aunque no estés, y lo ves desde cualquier equipo."}</p>
+      <p>${remove ? "Se eliminarán tu cuenta, tu caudillo, tus pueblos, los recuerdos de tus temporadas y tu partida en la nube. Tus ciudades vuelven a quedar libres. Esta acción es permanente." : recover ? "Ingresá el código que guardaste al crear tu cuenta. Se cerrarán las sesiones anteriores." : "Entrá con tu cuenta para dirigir a tu caudillo. El mundo sigue aunque no estés, y lo ves desde cualquier equipo."}${register ? " Una cuenta por persona." : ""}</p>
       ${google && (register || action === "login") ? GOOGLE + '<div class="or">o con tu contraseña</div>' : ""}
       <form id="player-form">
        ${remove ? "" : NAME}
