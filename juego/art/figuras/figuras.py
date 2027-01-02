@@ -65,6 +65,39 @@ def caudillo(D):
     legs = trousers(D, 'e6e0d2', tris=250, bottom=.43, ease=.008, grow=.03)
     skirt(D, lambda c: mix(cloth(c, 'cfcdc8', 'denim_fabric', .12, .5, dirt=.05), hexa('dcb04a') * (.8 + .25 * (np.sin(c.uv[:, 0] * 500) > 0))[:, None], np.maximum(ss(.93, .95, c.u), ss(.13, .1, np.abs(c.a - np.radians(75))) * 0)), hip + .035, hip - .36, .2, .2, tris=170, arc=(68, 292), n=40, m=14, ripple=.03, folds=5, grow0=.022, chains=3, name='faldon', tint=1, stiff=.08, frames=22, over=[legs])
     band(D, hip + .035, hip + .115, .028, 'c22c2c', tris=80); epaulettes(D, 'e0b64e', 70, 1.12); boots(D, '241d1a', top=.5, tris=190, ease=.016, cuff='4a3022'); spurs(D); hands(D, 'e2ddd0'); sabre(D, 'e0b64e'); scabbard(D)
+def coracero(D):
+    """Cuirassier of Lavalle, the mounted regulars of the Unitarios: helmet, steel over the coat, white breeches and tall boots."""
+    J = D.J; hip = J('hips')[1]; head(D, 'bd8862', beard=.35); beard(D, '261810', 50, .006, .01, 'tache'); hair_long(D, '261810', 60, -.02, .006, .05); helmet(D)
+    coat(D, 'cfcdc8', 'b3272a', 1, tris=230, ease=.012, buttons=None, trim='ddd6c6', collar=False, sleeve_tris=150); neck_band(D, 'b3272a', 0, .05); cuirass(D)
+    legs = trousers(D, 'e8e3d6', tris=230, bottom=.43, ease=.008, grow=.03)
+    skirt(D, lambda c: mix(cloth(c, 'cfcdc8', 'denim_fabric', .12, .5, dirt=.05), cloth(c, 'b3272a', 'denim_fabric', .12, .5, dirt=.05), ss(.9, .92, c.u)), hip + .07, hip - .2, .19, .18, tris=120, arc=(68, 292), n=36, m=10, ripple=.03, folds=5, grow0=.03, chains=2, name='faldon', tint=1, stiff=.08, frames=18, over=[legs])
+    band(D, hip + .03, hip + .085, .03, 'ece7da', tris=60); epaulettes(D, 'ded8c8', 56, 1.3); boots(D, '1f1a18', top=.5, tris=190, ease=.016); spurs(D); hands(D, 'e2ddd0'); sabre(D, 'c9a042'); scabbard(D, 'a9adb0', 'c9a042')
+def veterano(D):
+    """Veteran of Paz: grenadier's fur cap, coat with red facings and gold, white breeches in black gaiters."""
+    J = D.J; hip = J('hips')[1]; head(D, 'bd8862', beard=.4, age=.3); beard(D, '3a2a1e', 70, .012, .011); hair_long(D, '3a2a1e', 60, -.02, .006, .05); bearskin(D)
+    coat(D, 'cfcdc8', 'b3272a', 1, tris=250, lapel='b3272a', buttons='e0b64e', rows=2, trim='dcb04a', collar=False, sleeve_tris=130); neck_band(D, 'b3272a', 0, .05)
+    legs = trousers(D, 'e8e3d6', tris=260, bottom=.4, ease=.014, grow=.03); boots(D, '1f1a18', top=.44, tris=150, ease=.012)
+    skirt(D, lambda c: mix(cloth(c, 'cfcdc8', 'denim_fabric', .12, .5, dirt=.05), cloth(c, 'b3272a', 'denim_fabric', .12, .5, dirt=.05), ss(.86, .89, c.u)), hip + .035, hip - .3, .175, .16, tris=110, arc=(75, 285), n=34, m=10, ripple=.02, folds=4, grow0=.024, chains=2, name='faldon', tint=1, stiff=.1, frames=16, over=[legs])
+    strap(D, J('chest') + [0, .03, 0], (.72, .69, 0), .055, 'f1ede2', tris=50); strap(D, J('chest') + [0, .03, 0], (-.72, .69, 0), .055, 'f1ede2', tris=50, lift=.011); strap(D, (0, hip + .075, 0), (0, 1, 0), .05, 'f1ede2', tris=46, lift=.01)
+    bz = surf(D, .06, J('chest')[1] + .1, True) - .07; box(D, [0, J('chest')[1] + .09, bz], (.27, .25, .1), 'chest', lambda c: mix(leather(c, '4a3022', dirt=0), leather(c, '1d1512', dirt=0), ss(.01, .007, np.abs(np.abs(c.p[:, 0]) - .07))), tris=36, name='mochila')
+    epaulettes(D, 'e0b64e', 60, 1.25); hands(D, 'e2ddd0'); musket(D)
+def montonero(D):
+    """Follower of Facundo Quiroga: jaguar skin over the shoulders, wide hat with the red band, thick beard and colt boots."""
+    head(D, 'b07c58', beard=.8); beard(D, '1c120d', 110, .035, .013); hair_long(D, '1c120d', 150, .1, .015); hat(D, 'fieltro', '1f1a19', 'b3221f', 0, 180, brim=.1, height=.115)
+    torso(D, 'cfcdc8', ease=.012, tris=130, tint=1); sleeves(D, 'cfcdc8', tris=95, end=.1, grow=.12, tint=1); band(D, D.J('hips')[1] + .03, D.J('hips')[1] + .13, .026, 'b3221f', tris=70); knife(D); pelt(D); hands(D, 'b07c58')
+    chiripa(D, 'cfcdc8', 'b3221f', tint=1, tris=300, top=D.J('hips')[1] + .09); calzoncillo(D, tris=110); boots(D, '8a6a48', toes='a97a58'); lance(D, tris=60)
+def litoral(D):
+    """Lancer of Estanislao Lopez: tall hat with a red plume, jacket faced in red, white breeches, boots and a long pennant."""
+    J = D.J; hip = J('hips')[1]; head(D, 'bd8862', beard=.4); beard(D, '2b1c12', 60, .006, .011, 'patilla'); hair_long(D, '2b1c12', 80, .0, .01); hat(D, 'copa', '231d1c', 'cfcdc8', 1, 170); c = ring(D, D.eye['L'][1] + .05, .012).mean(0)
+    plume(D, c + [.085, .03, .02], [(0, -.02, 0, .008), (.012, .05, 0, .024), (.016, .13, -.004, .034), (.012, .21, -.016, .035), (.0, .28, -.04, .024), (-.008, .3, -.055, .003)], 'b3221f', 54)
+    coat(D, 'cfcdc8', 'b3272a', 1, tris=280, lapel='b3272a', buttons='e0b64e', rows=2, trim='ddd6c6', collar=False, sleeve_tris=130); neck_band(D, 'b3272a', 0, .05)
+    legs = trousers(D, 'e8e3d6', tris=260, bottom=.36, ease=.02, grow=.05, stripe='b3272a'); band(D, hip + .02, hip + .12, .026, 'b3221f', tris=70); strap(D, J('chest') + [0, .03, 0], (.72, .69, 0), .05, 'f1ede2', tris=50)
+    epaulettes(D, 'e0d9c8', 50, 1.1); boots(D, '241d1a', top=.42, tris=150, ease=.012, cuff='4a3022'); hands(D, 'b98560'); lance(D, pennant=(.56, .32))
+def colorado(D):
+    """Colorados del Monte: red cap, poncho and chiripa over white drawers, all that Rosas dressed them in."""
+    head(D, 'b57f5a', beard=.6); beard(D, '20140d', 90, .008, .011, 'patilla'); hair_long(D, '20140d', 100, .03, .013); gorro_manga(D, color='c02a22', tint=0, trim='241c1a'); neckerchief(D, 'c02a22', 0, 60)
+    poncho(D, W=1.0, L=1.12, tris=700, stripe='e8dcb8', guard=((.05, .035), (.11, .014))); torso(D, 'c02a22', tris=60, y1=1.16, ease=.003); band(D, .945, 1.03, .014, 'e2dccd', tris=60); sleeves(D, 'c02a22', tris=90, start=.12, snug=.52, ease=.013); hands(D)
+    chiripa(D, 'a8241f', 'e2c98c', apron=False, tris=320); calzoncillo(D, 'efe9dc', tris=100, y0=D.J('shinL')[1] - .07, y1=.2, r1=.088, dirt=.2); boots(D, '2a201b', top=.36, tris=150, cuff='6b4a30'); spurs(D); sabre(D, 'c9a042')
 def vecino(D):
     J = D.J; hip = J('hips')[1]; head(D, 'c9986f', brow='33241a', beard=.2); beard(D, '3a281b', 56, .002, .01, 'patilla'); hair_long(D, '3a281b', 80, -.025, .008, .05); hat(D, 'copa', '241f1f', '3a3432', 0, 170); neckerchief(D, 'cfcdc8', 1, 60, .015)
     coat(D, 'cfccc6', 'b4b0a8', 0, 1, tris=330, vest='c9a86a', buttons=None, collar=False, sleeve_tris=140, y0=hip + .03, cuffs=False); legs = trousers(D, '8d8474', tris=300, bottom=.062, ease=.024, grow=.08, dirt=.35); skirt(D, lambda c: cloth(c, 'c8c5bf', 'denim_fabric', .12, .5, dirt=.15), hip + .05, hip - .44, .21, .19, tris=230, arc=(48, 312), n=44, m=16, ripple=.03, folds=5, grow0=.024, chains=4, name='faldon', coat=1, stiff=.08, frames=24, bend=.6, over=[legs]); vest(D); lapels(D)
@@ -115,6 +148,11 @@ FIGURES = {
     'jinete': dict(dress=jinete, mounted=True, tris=2900, height=1.68, shape=shape(lean=.45, cheek__l_cheek_bones_incr=.6, cheek__r_cheek_bones_incr=.6), pose=dict(curlR=.88, curlL=.85)),
     'lanza': dict(dress=lanza, mounted=True, tris=2900, height=1.68, shape=shape(lean=.2, muscle=.25, cheek__l_cheek_bones_incr=.45, cheek__r_cheek_bones_incr=.45, head__head_square=0), pose=dict(curlR=.88, curlL=.85)),
     'caudillo': dict(dress=caudillo, mounted=True, tris=3300, height=1.72, shape=shape(old=.25, lean=.0, muscle=.35, chin__chin_prominent_incr=.4, nose__nose_hump_incr=.6, nose__nose_scale_depth_incr=.3), pose=dict(curlR=.88, curlL=.85)),
+    'coracero': dict(dress=coracero, mounted=True, tris=3400, height=1.7, shape=shape(lean=.15, muscle=.35, chin__chin_width_incr=.3), pose=dict(curlR=.88, curlL=.85)),
+    'veterano': dict(dress=veterano, tris=3400, height=1.74, shape=shape(old=.25, lean=.1, muscle=.4, chin__chin_width_incr=.3), pose=dict(curlR=.82, curlL=.7)),
+    'montonero': dict(dress=montonero, tris=3400, height=1.72, shape=shape(lean=.1, muscle=.45, nose__nose_hump_incr=.5, cheek__l_cheek_bones_incr=.5, cheek__r_cheek_bones_incr=.5), pose=dict(curlR=.86, curlL=.7)),
+    'litoral': dict(dress=litoral, tris=3300, height=1.72, shape=shape(lean=.2, muscle=.3), pose=dict(curlR=.86, curlL=.7)),
+    'colorado': dict(dress=colorado, mounted=True, tris=3200, height=1.7, shape=shape(lean=.2, muscle=.3, cheek__l_cheek_bones_incr=.4, cheek__r_cheek_bones_incr=.4), pose=dict(curlR=.88, curlL=.85)),
     'vecino': dict(dress=vecino, tris=2700, height=1.7, shape=shape(lean=.0, fat=.25, old=.2, head__head_oval=.5), pose=dict(curlR=.35, curlL=.35)),
     'paisano': dict(dress=paisano, tris=2700, height=1.65, shape=shape(old=.55, lean=.4, nose__nose_scale_depth_incr=.4), pose=dict(curlR=.35, curlL=.35)),
     'mujer': dict(dress=mujer, tris=2700, height=1.58, shape=shape('female', lean=.2, head__head_oval=.4), pose=dict(curlR=.85, curlL=.35)),

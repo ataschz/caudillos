@@ -18,3 +18,17 @@ test("Todo lo que lleva a un lugar del mapa es un botón que responde", () => {
     }
   assert(found >= 8, String(found));
 });
+
+test("Lo que dice un botón no se confunde con un reloj", () => {
+  // `verify` in mundo.js writes the words of each: a mark with nothing in it
+  // would be read as a deal with a place, and there may be no place chosen.
+  let found = 0;
+  for (const file of readdirSync(src).filter((f) => f.endsWith(".js")))
+    for (const [tag, said] of readFileSync(new URL(file, src), "utf8").matchAll(
+      /<\w+ [^<>]*?data-words(="\w+")?/g,
+    )) {
+      found++;
+      assert.ok(said, `${file}: ${tag}`);
+    }
+  assert.ok(found >= 3);
+});

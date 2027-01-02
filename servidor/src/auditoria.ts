@@ -65,10 +65,14 @@ export class Audit {
   }
 
   // D1 rolls the whole batch back if the audit cannot be written.
-  async write<T = unknown>(statement: D1PreparedStatement) {
+  async write<T = unknown>(
+    statement: D1PreparedStatement,
+    ...related: D1PreparedStatement[]
+  ) {
     const [answer] = await this.db.batch<T>([
       statement,
       this.entry("ok", true),
+      ...related,
     ]);
     this.recorded = true;
     return answer;

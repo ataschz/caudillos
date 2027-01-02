@@ -1,5 +1,6 @@
 // Chasquis and mangrullos on the board: who goes to have a look, who stays on
 // watch and what they need. What each thing costs is in reglas/caminos.blood.
+import { ask, points } from "./ayuda.js";
 import { entrance, whereabouts } from "./caminos.js";
 import { ago } from "./niebla.js";
 import { safe } from "./game.js";
@@ -246,7 +247,7 @@ export function outposts(on) {
           ? `<p>${way === LOOK ? "Va, mira y vuelve a contarte." : "Sirve para saber qué hay en ese pueblo."}</p><p class="why">${stop}</p>${t.levels[POSTA] ? "" : `<button class="quiet" data-site="${POSTA}">Ver la posta</button>`}`
           : `${glances.choice(all, way)}${
               way === LOOK
-                ? `<p>Va, mira y vuelve. Entonces lo que vio aparece en el mapa. No pelea ni lo pueden atacar.</p><label class="check"><input type="checkbox" name="mail" ${on.draft.mail ? "checked" : ""}><span>Que haga el correo: va cada ${on.rule(59, 4) / on.pace()} horas</span></label>`
+                ? `<p>Va, mira y vuelve. Entonces lo que vio aparece en el mapa. No pelea ni lo pueden atacar.</p><label class="check"><input type="checkbox" name="mail" ${on.draft.mail ? "checked" : ""}><span>Que haga el correo: va cada ${on.rule(59, 4) / on.pace()} horas<small>Vuelve siempre acá y mantiene al día esta parte del mapa. Ocupa a ese chasqui hasta que lo cortes en la posta.</small></span></label>`
                 : `${glances.plan(way, { ...who, x, y })}<p>Cuando vuelva te llega un parte, y también lo leés acá.</p>`
             }${later ? `<p class="why">${later}</p>` : ""}
         <button class="go" data-ride="${x},${y}" data-way="${way}" ${later ? "disabled" : ""}>${{ [LOOK]: "Mandar", [SPY]: "Espiar" }[way] ?? "Visitar"} <small>ida y vuelta ${span(seconds)}</small></button>`
@@ -302,15 +303,18 @@ export function outposts(on) {
               : `${many ? "Vuelven" : "Vuelve"} con noticias`,
     };
   }
-  /** A line about a chasqui on his way, with what can be asked of him. */
-  function errand(m) {
+  /** A line about a chasqui on his way, with what can be asked of him. With
+   * `from`, the town he left, only the line. */
+  function errand(m, from) {
     const { back, how, resting, title, way } = doing(m);
-    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${on.mark(way)}${tile("chasqui")}<span>${title}<small>${how}</small></span>${resting ? "" : on.clockTag(m.arrive)}</div>${
-      m.mail
-        ? `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Cortar el correo: ${title}">Cortar el correo</button></div>`
-        : back
-          ? ""
-          : `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Que vuelva: ${title}">Que vuelva</button></div>${m.orden ? '<p class="why">Si lo hacés volver, la orden se cancela.</p>' : ""}`
+    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${on.mark(way)}${tile("chasqui")}<span>${title}${from ? `<small>${from}</small>` : ""}<small>${how}</small></span>${resting ? "" : on.clockTag(m.arrive)}</div>${
+      from
+        ? ""
+        : m.mail
+          ? `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Cortar el correo: ${title}">Cortar el correo</button></div>`
+          : back
+            ? ""
+            : `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Que vuelva: ${title}">Que vuelva</button></div>${m.orden ? '<p class="why">Si lo hacés volver, la orden se cancela.</p>' : ""}`
     }</div>`;
   }
 
@@ -366,8 +370,9 @@ export function outposts(on) {
       (p) => !(p.x === x && p.y === y) && entrance(route, p.x, p.y) >= 0,
     );
   }
-  /** The same, and what to do about them. */
-  function passage(trade) {
+  /** The same, and what to do about them. Those who only go to defend somebody
+   * are `calm`: they do not fight on the way. */
+  function passage(trade, calm = trade) {
     // Carts always begin by paying: only soldiers go as they usually do.
     const pass = trade ? (on.draft.pass ?? "pagar") : on.usual.pass(on.draft),
       met = crossed(trade);
@@ -375,7 +380,7 @@ export function outposts(on) {
     const choice = `<fieldset class="stance pass"><legend>${met.length ? "Qué hacen" : "Si alguien cobra peaje en el camino"}</legend>${Object.entries(
       words,
     )
-      .filter(([way]) => !(trade && way === "fuerza"))
+      .filter(([way]) => !(calm && way === "fuerza"))
       .map(
         ([way, text]) =>
           `<label><input type="radio" name="pass" value="${way}" ${way === pass ? "checked" : ""}><span>${text}</span></label>`,
@@ -401,6 +406,37 @@ export function outposts(on) {
     return kind === PUESTO
       ? { x, y, far: on.rule(57), square: true }
       : { x, y, far: on.rule(53, kind) };
+  }
+
+  /** What the postas, fords and passes that the map shows are good for. */
+  function stop([, , kind, name]) {
+    const { rule } = on,
+      need = (k) => fmt(rule(55, PUESTO, k)),
+      price = (r) => fmt(rule(54, PUESTO, r)),
+      what = [
+        /^Posta/.test(name) ? "Es una posta" : "Es una parada",
+        "Es un cruce de río",
+        "Es un paso de montaña",
+      ][kind];
+    return `<p>${what} de los caminos viejos. Acá podés levantar un puesto de avanzada.</p>${ask(
+      "¿Para qué sirve este lugar?",
+      `${points([
+        [
+          "El camino",
+          "Por camino se viaja más rápido que a campo, así que por acá pasan ejércitos y carretas. No hace falta tomar la posta para usarlo.",
+        ],
+        [
+          "El puesto",
+          `Quien lo levanta decide qué hacer con los que pasan a ${fmt(rule(57))} leguas o menos: cobrarles peaje, dejarlos pasar o cerrarles el paso. También se puede en cualquier otro punto de un camino.`,
+        ],
+        [
+          "Qué pide",
+          `Comandancia en nivel ${need(2)}, un mercado y de ${need(0)} a ${need(1)} soldados de guardia. Cuesta ${price(1)} de madera, ${price(2)} de oro y ${price(3)} de piedra, más los víveres. Tiene que quedar a ${need(4)} leguas o menos de tu pueblo.`,
+        ],
+        ["Bandoleros", "Nunca acampan en estos lugares."],
+      ])}<p>No es la Posta de tu pueblo, que es el edificio donde se entrenan los chasquis.</p>`,
+      { key: "paradas", draft: on.draft },
+    )}`;
   }
 
   /** Soldiers, wood and food to raise something here. */
@@ -574,7 +610,7 @@ export function outposts(on) {
           (p) =>
             `<button class="line" data-post="${p.x},${p.y}">${tile(FACES[p.kind], on.me().faction)}<span>${safe(p.name)}<small>${p.busy ? "La guardia está peleando" : total(p.troops) ? `${plural(total(p.troops), "soldado", "soldados")}, víveres para` : "Vacío. Se viene abajo en"}</small></span>${p.busy ? "" : on.clockTag(p.until)}</button>`,
         ),
-      ...marches.filter((m) => m.kind === "chasqui").map(errand),
+      ...marches.filter((m) => m.kind === "chasqui").map((m) => errand(m)),
       ...rides.map(
         ({ arrive, from }) =>
           // Those who left before an update do not say where they come from.
@@ -699,6 +735,7 @@ export function outposts(on) {
     spot,
     stable,
     stale,
+    stop,
     theirs,
     write,
   };

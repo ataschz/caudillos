@@ -74,7 +74,6 @@ function start(state, answer = () => true) {
     goods: ["a", "m", "o", "p", "c"],
     hoard: (t) => t.stock,
     idle: (t) => t.idle ?? [0, 0, 0],
-    lent: () => ({ hours: 48, most: 55 }),
     look: () => looks++,
     market: () => true,
     now: () => 0,
@@ -159,10 +158,8 @@ test("El pedido sale con sus palabras, y sin amigos no se pide", async () => {
 });
 
 test("Dice por qué no se pueden pedir o mandar soldados", () => {
-  assert.equal(calling({ n: 20, most: 55, there: 35 }), "");
-  assert.match(calling({ n: 0, most: 55, there: 0 }), /cuántos/);
-  assert.match(calling({ n: 56, most: 55, there: 0 }), /hasta 55/);
-  assert.match(calling({ n: 21, most: 55, there: 35 }), /ya hay 35/);
+  assert.match(calling({ n: 0 }), /cuántos/);
+  assert.equal(calling({ n: 5000 }), "");
   const lend = (troops, lacks = 10) =>
     lending({ troops, lacks, has: [8, 4, 0] });
   assert.equal(lend([8, 2, 0]), "");
@@ -192,8 +189,8 @@ test("Los soldados se piden aparte de los recursos, y además de los que ya est�
   });
   assert.match(help.ask(2), /ya tiene un pedido abierto de recursos/);
   help.choose({ name: "what", value: "5" });
-  assert.match(help.ask(2), /hasta 55 soldados.*ya hay 8/);
-  assert.match((await help.plead("48")).stop, /ya hay 8/);
+  assert.match(help.ask(2), /Ya hay 8 de amigos.*se quedan hasta que/);
+  assert.match((await help.plead("0")).stop, /cuántos/);
   assert.deepEqual(await help.plead("20"), {
     aid: "men",
     text: "Necesito 20 soldados en Pueblo 1.",

@@ -103,7 +103,7 @@ def ring(D, y, grow, n=28, tilt=0):
     v = D.skin[0]; w = D.w(D.skin[2], 'head') > .5; k = w & (np.abs(v[:, 1] - y) < .012); p = v[k][:, [0, 2]]; c = np.array([0, (p[:, 1].min() + p[:, 1].max()) / 2]); a = np.arange(n) * 2 * np.pi / n; d = np.stack([np.sin(a), np.cos(a)], 1)
     rx = np.percentile(np.abs(p[:, 0]), 97) * .93; rz = (p[:, 1].max() - p[:, 1].min()) / 2 * .97; r = 1 / np.sqrt((d[:, 0] / (rx + grow)) ** 2 + (d[:, 1] / (rz + grow)) ** 2); return np.stack([d[:, 0] * r, np.full(n, y) + tilt * d[:, 1] * r, c[1] + d[:, 1] * r], 1)
 def rigid(D, p, bone): p.bone = bone; return D.add(p)
-def gorro_manga(D, tris=190):
+def gorro_manga(D, tris=190, color='cfcdc8', tint=1, trim='2a2624'):
     """Long sleeve cap: a dark band, a tinted cone that falls to the left shoulder, and a tassel."""
     ey = D.eye['L'][1]; top = D.skin[0][:, 1].max(); rows = [ring(D, ey + .034, .011, tilt=-.12), ring(D, ey + .036, .019, tilt=-.12), ring(D, ey + .055, .02, tilt=-.12), ring(D, ey + .075, .018, tilt=-.1)]
     y0 = ey + .075; r0 = ring(D, y0, .019, tilt=-.1); c0 = r0.mean(0); path = [(0, .035, -.004, .97), (.004, .068, -.01, .84), (.016, .092, -.018, .66), (.042, .103, -.03, .52), (.078, .094, -.042, .43), (.108, .062, -.054, .38), (.124, .018, -.062, .34), (.131, -.034, -.066, .29), (.134, -.085, -.068, .22), (.135, -.13, -.068, .12)]
@@ -111,12 +111,12 @@ def gorro_manga(D, tris=190):
     M = np.eye(3)
     for i, p in enumerate(path):
         t = unit(pts[min(i + 2, len(pts) - 1)] - pts[i]); M = between(prev, t) @ M; prev = t; a = np.arange(28) * 2 * np.pi / 28; q = (r0 - c0) * p[3]; q[:, 1] *= .2; wob = 1 + .07 * np.sin(a * 3 + i * .9) * ss(1, 5, float(i)); rows.append(pts[i + 1] + (q * wob[:, None]) @ M.T)
-    P = np.array(rows); t = tube(P, 'gorro', tint=1, tris=tris, density=1.1); band = np.concatenate([np.zeros(2 * 28), np.ones(28 * 10 * 3)])[:0]
+    P = np.array(rows); t = tube(P, 'gorro', tint=tint, tris=tris, density=1.1); band = np.concatenate([np.zeros(2 * 28), np.ones(28 * 10 * 3)])[:0]
     yy = np.repeat(np.arange(len(P)), 28); t.attrs = dict(row=yy.astype(float)); b1 = pts[4]; b2 = pts[7]; tip = pts[-1]
     D.bone('gorro1', 'head', b1, b2, chain='gorro', stiff=.35); D.bone('gorro2', 'gorro1', b2, tip, chain='gorro', stiff=.15)
     x = np.stack([1 - ss(4.5, 7, yy), ss(4.5, 7, yy) * (1 - ss(8, 10.5, yy)), ss(8, 10.5, yy)], 1); t.bw = ('head', 'gorro1', 'gorro2'), x
     def paint(q):
-        c = cloth(q, 'cfcdc8', 'denim_fabric', .12, .5, dirt=0); return mix(c, cloth(q, '2a2624', 'wool_boucle', .2, .6, dirt=0), ss(3.1, 2.9, q.row))
+        c = cloth(q, color, 'denim_fabric', .12, .5, dirt=0); return mix(c, cloth(q, trim, 'wool_boucle', .2, .6, dirt=0), ss(3.1, 2.9, q.row))
     t.paint = paint; D.add(t); a = np.arange(6) * np.pi / 3; tas = [[tip + [np.sin(k) * r, y, np.cos(k) * r] for k in a] for r, y in ((.006, .012), (.017, -.004), (.02, -.05), (.004, -.058))]
     p = tube(tas, 'borla', tint=0, tris=30, density=.8); p.bone = 'gorro2'; p.paint = lambda q: cloth(q, 'd9cfb8', 'wool_boucle', .1, .8, dirt=0); D.add(p)
 def neckerchief(D, color='d8d2c4', tint=0, tris=70, r=.0155):
@@ -302,7 +302,47 @@ def epaulettes(D, gold='caa03c', tris=60, size=1.):
         for r, y, rz in ((.004, .012, .004), (.04, .011, .038), (.058, .004, .052), (.06, -.006, .054), (.064, -.045, .058), (.058, -.047, .052)): rows.append(np.stack([np.sin(A) * r * size, y * size - np.sin(A) * SIDE[S] * .24 * r - .0 * A, np.cos(A) * rz * size], 1) + c)
         p = tube(rows, 'charretera' + S, tris=tris, tint=0, density=1.); w = np.zeros((len(p.v), len(D.B.names))); w[:, D.B.names.index('arm' + S)] = .55; w[:, D.B.names.index('clav' + S)] = .45; p.w = w; p.paint = lambda q, c=c: hexa(gold) * ((.75 + .35 * (np.sin(np.arctan2(q.p[:, 0] - c[0], q.p[:, 2] - c[2]) * 26) > -.2) * (q.p[:, 1] < c[1] - .008) + .25 * (q.p[:, 1] >= c[1] - .008)) * (.6 + .4 * q.ao))[:, None]; D.add(p)
 
+def helmet(D, brass='c9a042', mane='a3231f', tris=(170, 60, 90)):
+    """Cuirassier's helmet: steel bowl, brass comb and visor, and horsehair that falls down the back."""
+    ey = D.eye['L'][1]; n = 26; base = ring(D, ey + .046, .014, n, -.1); c = base.mean(0); X = base - c; A = np.arange(n) * 2 * np.pi / n; vis = np.maximum(np.cos(A), 0) ** 3; back = np.maximum(-np.cos(A), 0) ** 2; R = []
+    def add(scale, dy, extra=0., drop=0.): d = X * [1, 0, 1]; L = np.linalg.norm(d, axis=1, keepdims=True); R.append(c + X * [scale, 1, scale] + d / L * np.reshape(np.broadcast_to(extra, (n,)), (n, 1)) + np.stack([0 * A, dy - drop + 0 * A, 0 * A], 1))
+    add(.96, -.006); add(1, -.008, .055 * vis + .03 * back, .018 * vis + .03 * back); add(1, .0, .057 * vis + .032 * back, .018 * vis + .03 * back); add(1.02, .006); add(1.03, .03); add(1.02, .036); add(1., .06); add(.9, .1); add(.68, .134); add(.35, .15); add(.03, .154)
+    p = tube(np.array(R), 'casco', tint=0, tris=tris[0], density=1.1, bone='head'); p.metal = 1; p.floor = 80; h = lambda q: q.p[:, 1] - c[1] + .1 * (q.p[:, 2] - c[2])
+    p.paint = lambda q: mix(metal(q, '8d97a1'), metal(q, brass), np.maximum(ss(.037, .033, h(q)), 0)); D.add(p)
+    s = np.linspace(-1, 1, 11); top = lambda t: .146 * np.sqrt(np.maximum(1 - (t * .93) ** 2, 0)) + .008; z = lambda t: c[2] + t * .118 - .012; comb = [[[w, c[1] + top(t) + a + .012, z(t)] for w, a in ((-.012, -.02), (-.01, .03 + .012 * t), (.01, .03 + .012 * t), (.012, -.02))] for t in s]
+    p = tube(comb, 'cimera', tint=0, tris=tris[1], density=1., bone='head'); p.metal = 1; p.paint = lambda q: metal(q, brass); D.add(p)
+    path = [(.13, .17, .018), (.09, .205, .03), (.02, .222, .034), (-.06, .212, .036), (-.125, .165, .038), (-.16, .09, .042), (-.17, .0, .046), (-.168, -.09, .044), (-.158, -.16, .02)]; e = np.arange(8) * np.pi / 4; rows = []
+    for i, (pz, py, r) in enumerate(path):
+        a, b = path[max(i - 1, 0)], path[min(i + 1, len(path) - 1)]; d = unit(np.array([0, b[1] - a[1], b[0] - a[0]])); u = np.cross(d, [1., 0, 0]); rows.append([[np.cos(k) * r * .8, c[1] + py + np.sin(k) * r * u[1], c[2] + pz + np.sin(k) * r * u[2]] for k in e])
+    p = tube(rows, 'crines', tint=0, tris=tris[2], density=.9, bone='head'); p.paint = lambda q: hexa(mane) * ((.7 + .6 * noise(q.p * [3, .3, .6], 60, 2, 2)) * (.55 + .45 * q.ao))[:, None]; D.add(p)
+def cuirass(D, color='8d97a1', brass='c9a042', tris=230):
+    """Breast and back plates over the coat, edged in brass, with straps of scales on the shoulders."""
+    J = D.J; hip = J('hips')[1]; y0, y1 = hip + .085, J('neck')[1] - .03; ax = np.abs(J('armL')[0])
+    e = lambda v: .054 + .02 * ss(hip + .1, hip + .3, v[:, 1]) * ss(-.02, .1, v[:, 2]) + .012 * ss(y0 + .05, y0, v[:, 1]) - .004 * ss(.0, .035, np.abs(v[:, 0]) - ax + .03)
+    v, f, w = D.shell(lambda c, g: (c[:, 1] > y0) & (c[:, 1] < y1) & (D.w(g, 'armL', 'armR', 'foreL', 'foreR') < .22), e, 2, 5); v = hem(v, f, y0); p = Piece('coraza', v, f, cyl_uv(v, f, J('hips'), J('neck'), (0, 0, -1)), w=smooth(w, f, 10), tint=0, tris=tris, density=1.); p.metal = 1
+    def paint(c):
+        col = metal(c, color) * (.9 + .25 * ss(.09, .0, np.abs(c.p[:, 0])) * ss(0, .05, c.p[:, 2]))[:, None]; col = mix(col, col * .55, ss(.006, .002, np.abs(c.p[:, 0])) * ss(0, .05, c.p[:, 2]) * .6); return mix(col, metal(c, brass), ss(y0 + .032, y0 + .028, c.p[:, 1]))
+    p.paint = paint; return D.add(p)
 # ------------------------------------------------------------ hats
+def plume(D, o, path, color, tris=50, tint=0, name='penacho'):
+    """Feathers along a path of (x, y, z, radius) from o."""
+    a = np.arange(8) * np.pi / 4; p = tube([[o + [np.sin(k) * r + x, y, np.cos(k) * r + z] for k in a] for x, y, z, r in path], name, tint=tint, tris=tris, density=.8, bone='head'); p.paint = lambda q: cloth(q, color, 'wool_boucle', .08, 1.2, dirt=0) * (.75 + .45 * noise(q.p * [1, .3, 1], 90, 2, 2))[:, None]; return D.add(p)
+def bearskin(D, fur='1d1715', brass='c9a042', tris=(190, 40)):
+    """Grenadier's tall fur cap with a brass plate, white cords and a red plume at the side."""
+    ey = D.eye['L'][1]; n = 26; base = ring(D, ey + .044, .016, n, -.1); c = base.mean(0); X = (base - c) * [1, 0, 1]; tilt = base - c - X; rows = [c + X * s + tilt * k + [0, y, z] for s, y, z, k in ((.95, -.006, 0, 1), (1.05, -.004, 0, 1), (1.13, .03, 0, .9), (1.19, .09, -.002, .6), (1.2, .15, -.008, .3), (1.1, .205, -.014, .1), (.85, .245, -.018, 0), (.45, .262, -.02, 0), (.03, .266, -.02, 0))]
+    p = tube(rows, 'morrion_pelo', tint=0, tris=tris[0], density=1.1, bone='head'); p.floor = 80; p.paint = lambda q: hexa(fur) * ((.55 + 1.1 * noise(q.p * [2.2, .5, 2.2], 70, 3, 2)) * (.6 + .4 * q.ao))[:, None]; D.add(p)
+    front = lambda x, y: c[2] + X[:, 2].max() * (1.1 + .1 * min(max(y, 0) / .09, 1)) * np.sqrt(max(1 - (x / (X[:, 0].max() * 1.2)) ** 2, .1)) + .012; q = tube([[[x * w, c[1] + y, front(x * w, y)] for x in np.linspace(-1, 1, 7)] for y, w in ((-.0, .06), (.03, .066), (.07, .058), (.105, .035), (.125, .006))][::-1], 'chapa', closed=False, tint=0, tris=tris[1], density=1., bone='head'); q.metal = 1; q.paint = lambda z: metal(z, brass); D.add(q)
+    plume(D, c + [X[:, 0].max() * 1.12, .06, 0], [(0, -.02, 0, .006), (.012, .03, 0, .022), (.02, .1, 0, .03), (.016, .17, -.004, .03), (.006, .225, -.01, .018), (0, .24, -.014, .003)], 'b3221f', 46)
+def pelt(D, tris=430):
+    """Jaguar skin over the shoulders, the coat of the Tiger of the Plains and of those who followed him."""
+    p = shawl(D, W=.98, L=.92, tint=0, tris=tris); p.name = 'piel'
+    def paint(q):
+        u = q.p * [1, 1, 1.]; ang = np.arctan2(u[:, 0], u[:, 2]) * .2; g = np.stack([ang, u[:, 1]], 1) / .05; cell = np.floor(g); best = np.full(len(g), 9.)
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                k = cell + [i, j]; h = np.modf(np.abs(np.sin(k @ np.array([[12.9898, 39.35], [78.233, 11.13]])) * 43758.5453))[0]; best = np.minimum(best, np.linalg.norm(k + .25 + h * .5 - g, axis=1))
+        col = hexa('d09a4e') * ((.8 + .4 * noise(q.p, 40, 3, 3)) * (.55 + .45 * q.ao))[:, None]; return mix(col, hexa('241611'), ss(.12, .06, np.abs(best - .3)))
+    p.paint = paint; return p
 def hat(D, kind='fieltro', color='2b2523', band_color='c9c7c3', band_tint=1, tris=170, brim=.075, height=.1, tilt=-.1):
     """Round hats from rings: fieltro, paja, copa, teja and morrion (shako)."""
     ey = D.eye['L'][1]; n = 30; A = np.arange(n) * 2 * np.pi / n; y0 = ey + .05; g = .012; base = ring(D, y0, g, n, tilt); c = base.mean(0); X = base - c; roll = np.zeros(n); sx = np.abs(np.sin(A)); sz = np.cos(A); R = []

@@ -9,10 +9,15 @@ Personas en 3D que cumplen el contrato de `docs/figuras.md`. Todo sale de estos 
 
 Para probar un solo movimiento: `python -I mover.py <trabajo> <fuentes>/cmu lancero idle,walk` y después `python -I armar.py <trabajo> lancero <salida>`, con el Python que trae Blender.
 
+Para cambiar solo los movimientos de una figura ya publicada, sin tocar su malla ni su textura: después de `mover.py`, `python -I injertar.py <trabajo> <figura.glb> <salida.glb>`.
+
 ## Archivos
 
 - `cuerpo.py`: cuerpo, huesos y pose de descanso. `malla.py`: telas, reducción y oclusión. `pintura.py`: color de cada texel. `ropa.py`: prendas y armas. `figuras.py`: quién viste qué.
 - `mocap.py`: lee las capturas. `rig.py`: apoyo de los pies, brazos que alcanzan el arma, poses y telas. `mover.py`: los movimientos de cada figura.
+- `estampa.mjs`: el último paso, `node estampa.mjs <entrada.glb> <salida.glb>`. Agranda la cabeza, las manos, las botas y las armas, oscurece hacia los pies y aviva la textura. Va una sola vez por modelo, y también en el caballo.
+
+- `galas.mjs`: lo que la herrería y la facción le suman a una figura. `node galas.mjs <carpeta de figuras>` escribe `gala-<figura>.glb`. Va después de `estampa.mjs`, y de nuevo cada vez que cambia la malla de esa figura.
 
 ## Para quien dibuja
 

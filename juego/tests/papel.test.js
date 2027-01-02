@@ -92,15 +92,55 @@ test("the night changes every tone that the day gives to the paper", () => {
   // Leather, thread and wax are the same, and so is what is written on them.
   for (const name of Object.keys(day).filter(
     (name) =>
-      !/^(texto|cifras|marfil|cuero|costura|puntada|lacre.*)$/.test(name),
+      !/^(texto|cifras|marfil|filete|cuero|costura|puntada|lacre.*)$/.test(
+        name,
+      ),
   ))
     assert.ok(names[name], `--${name}`);
+});
+
+test("what is written on leather can be read, also where it shines", async () => {
+  const { data, info } = await sharp("art/hud-cuero.webp")
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const tones = [];
+  for (let i = 0; i < data.length; i += info.channels)
+    tones.push(light(data[i], data[i + 1], data[i + 2]));
+  tones.sort((a, b) => a - b);
+  const tone = tones[Math.floor(tones.length * 0.98)],
+    leather = inks("  --hueso: var(--marfil);\n");
+  for (const name of ["apagado", "sobre", "aviso", "falta"])
+    assert.ok(contrast(hex(leather[name]), tone) >= 4.5, `--${name}`);
+  assert.ok(contrast(hex(day.marfil), tone) >= 7, "--marfil");
 });
 
 test("and on the red of an attack", () => {
   const alarm = inks(".alarm:not(.event) {");
   for (const name of TEXT)
     assert.ok(contrast(hex(alarm[name]), hex("#4c1f18")) >= 4.5, `--${name}`);
+});
+
+test("the first interface can be read, and so can the far colours", () => {
+  const first = inks(":root {", readFileSync("src/style.css", "utf8")),
+    colours = readFileSync("src/colores.css", "utf8"),
+    far = inks(":root[data-distintos] {", colours),
+    dark = inks(":root[data-distintos][data-noche] {", colours);
+  for (const base of ["tinta", "panel", "hueco", "alto"])
+    for (const [names, where] of [
+      [first, "style"],
+      [{ ...first, ...far }, "colores"],
+    ])
+      for (const name of TEXT)
+        assert.ok(
+          contrast(hex(names[name]), hex(first[base])) >= 4.5,
+          `--${name} on --${base}, ${where}`,
+        );
+  // On paper what goes well is written in blue ink.
+  assert.ok(contrast(hex(far.hierba), hex(day.fondo)) >= 4.5);
+  assert.ok(contrast(hex(dark.hierba), hex(PAPERS[1][1].fondo)) >= 4.5);
+  // And on the red of an attack.
+  const alarm = inks("[data-distintos] .alarm", colours);
+  assert.ok(contrast(hex(alarm.bien), hex("#4c1f18")) >= 4.5);
 });
 
 test("the textures are there and weigh little", () => {

@@ -1,7 +1,7 @@
 import { type Actor, Audit, history, PanelError } from "./auditoria";
 import { chat, clean, isAdmin } from "./charla";
 import type { Bindings } from "./cuentas";
-import { setMedal } from "./medallas";
+import { NoSuchMedal, setMedal } from "./medallas";
 import {
   chatMetrics,
   metrics,
@@ -10,8 +10,9 @@ import {
   present,
   setApart,
 } from "./metricas";
-import { world } from "./mundo";
+import { Refusal, world } from "./mundo";
 import { isCarrier, notes } from "./recados";
+import { cases, decide } from "./revision";
 import { permissions, type Role, roleOf } from "./roles";
 import { realmOf, signs } from "./temporadas";
 
@@ -23,8 +24,10 @@ interface Input {
   date?: string;
   days?: number;
   fresh?: boolean;
+  medalKind?: unknown;
   merit?: unknown;
   message?: number;
+  nota?: unknown;
   reason?: string;
   seenNotes?: unknown;
   who?: string;
@@ -42,7 +45,16 @@ const common = [
   "charla",
   "actividad",
 ];
-const manage = [...common, "metricas", "apartar", "medalla", "equipo", "rol"];
+const manage = [
+  ...common,
+  "sospechas",
+  "fallar",
+  "metricas",
+  "apartar",
+  "medalla",
+  "equipo",
+  "rol",
+];
 const grants: Record<Actor["role"], Set<string>> = {
   player: new Set(),
   cartero: new Set(["recados"]),
@@ -318,7 +330,14 @@ async function editAccount(
     throw new PanelError();
   }
   if (action === "medalla") {
-    return setMedal(db, audit.target, act === "dar", input.merit, audit);
+    return setMedal(
+      db,
+      audit.target,
+      act === "dar",
+      input.merit,
+      audit,
+      input.medalKind
+    );
   }
   if (action === "apartar") {
     return setApart(db, audit.target, act === "apartar", audit);
@@ -371,6 +390,17 @@ async function run(env: Bindings, actor: Actor, input: Input, audit: Audit) {
   switch (action) {
     case "session":
       return { role, permissions: permissions(role), worlds: await signs(env) };
+    case "sospechas":
+      return cases(env);
+    case "fallar":
+      return decide(
+        env,
+        actor.name,
+        audit.target,
+        input.act,
+        input.nota,
+        audit
+      );
     case "equipo":
       return roster(env);
     case "rol":
@@ -424,8 +454,14 @@ export async function panel(
     }
     return { ...data, user: user.name, role: actor.role };
   } catch (error) {
+    const rejected = error instanceof NoSuchMedal || error instanceof Refusal;
     if (!audit.recorded || action === "resolver") {
-      await audit.log(error instanceof PanelError ? "rechazado" : "error");
+      await audit.log(
+        rejected || error instanceof PanelError ? "rechazado" : "error"
+      );
+    }
+    if (rejected) {
+      throw new PanelError(error.message, 400);
     }
     throw error;
   }

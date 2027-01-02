@@ -1,6 +1,7 @@
 // The score of the season: how many points each faction gathered with its cities,
 // how long is left and who gave the most. The server counts and Blood says what
 // each city is worth. It is only asked for when somebody opens it.
+import { ask, points as list } from "./ayuda.js";
 import { REIGN, THEM } from "./epoca.js";
 import { civs, safe } from "./game.js";
 import { insignia } from "./insignia.js";
@@ -73,6 +74,36 @@ function restorer(power, c, mine, allies) {
         : `<b>La Coalición.</b> ${size} Quienes entran no se atacan entre sí, y al sacarle una ciudad al Restaurador se les suman voluntarios. No se sale mientras esa facción siga primera.`
     }</p>${allies ? "" : '<button class="primary" data-swear>Sumarme</button>'}</div>`;
 }
+/** What the Coalition is, before and while there is one. */
+function pact(c, pace, rule) {
+  if (c.end <= 0) return "";
+  return ask(
+    "¿Qué es la Coalición?",
+    `<p>Es la unión de caudillos de distintas facciones contra el Restaurador, que es la facción que va primera en este marcador.</p>
+    ${list([
+      [
+        "Cuándo",
+        `Desde el día ${few.format(rule(80, 0, 1) / pace)} de la temporada, que dura ${few.format(rule(73) / pace)}. ${c.now === REIGN ? "Ya se puede entrar." : `Faltan ${lasting(c.reign)}.`}`,
+      ],
+      [
+        "Cómo se entra",
+        "Se suma cada caudillo por su cuenta, no la facción entera. Hay que tener un pueblo y tocar Sumarme, acá en el Marcador. Los de la facción que va primera no pueden.",
+      ],
+      [
+        "Qué cambia",
+        "Quienes entran no se atacan entre sí, aunque sean de otra facción. Y al que le saca una ciudad al Restaurador se le suman voluntarios.",
+      ],
+      [
+        "Qué no cambia",
+        "Los puntos siguen siendo de cada facción, y gana la que más junta.",
+      ],
+      [
+        "Hasta cuándo",
+        "No se sale mientras esa facción siga primera. Si pasa a ir primera otra, hay que sumarse de nuevo.",
+      ],
+    ])}`,
+  );
+}
 const GIFTS = [
   "de alimento",
   "de madera",
@@ -126,6 +157,7 @@ export function scoreSheet(
     <p class="how">Cada ciudad histórica le da a la facción que la gobierna de ${few.format(c.least)} a ${few.format(c.most)} puntos por día, según su importancia. ${c.final === 1 ? "El último día" : `Los últimos ${plural(c.final, "día", "días")}`}, desde Caseros, ${c.final === 1 ? "vale" : "valen"} ${times}.</p>
     ${gains(mine, boosts)}
     ${restorer(restaurador, c, mine, allies)}
+    ${pact(c, pace, era.rule)}
     <h2>Los que más puntos dieron</h2>
     ${best ? `<ol>${best}</ol>` : "<p>Todavía nadie sumó. Gobernar una ciudad histórica te pone en esta lista.</p>"}`;
 }

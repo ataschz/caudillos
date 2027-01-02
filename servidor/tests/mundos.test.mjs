@@ -94,6 +94,10 @@ test("A world that has not opened is announced and lets nobody in", async (t) =>
     doors.map((d) => d.id),
     ["uno"]
   );
+  // How big each faction is: only those who have a town.
+  assert.deepEqual(doors[0].sizes, [0, 0, 0, 0, 0]);
+  const { map } = await ana.play({ mapa: true, op: "estado" });
+  assert.deepEqual(map.sizes, [0, 0, 0, 0, 0]);
 });
 
 test("Without a date the second world is not decided yet", async (t) => {

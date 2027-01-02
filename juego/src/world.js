@@ -23,7 +23,7 @@ import {
   TROOPER,
 } from "./elenco.js";
 import { Figures, SHADE, UNITS } from "./figuras.js";
-import { sway, swayVS, swayFS } from "./viento.js";
+import { flagFS, sway, swayVS, swayFS } from "./viento.js";
 import { GRAIN, net, grain, groundVS, groundFS } from "./suelo.js";
 import { Relief, SIZE } from "./lomas.js";
 import { chartWoods, Glade, plantWoods } from "./monte.js";
@@ -55,9 +55,12 @@ import campoSrc from "../art/campo.webp";
 import maskSrc from "../art/divisas.webp";
 import sueloSrc from "../art/suelo.webp";
 import aireSrc from "../art/aire.webp";
+import backsSrc from "../art/banderas.webp";
+import { bulk } from "./muestra.js";
 import { Turf } from "./cesped.js";
 import { COLS, ROWS, Veil, veilFS } from "./bruma.js";
 import { MOAT } from "./plano.js";
+import { isClear, livery } from "./pano.js";
 import { Rain } from "./lluvia.js";
 
 // The camera never rotates, so the battlefield is drawn from ray-traced sprites.
@@ -68,7 +71,7 @@ const LEN = Math.hypot(38, 41),
   TALL = 41 / LEN, // screen height of one unit of altitude
   PPU = [...atlas.ppu, ...extra.ppu, air.ppu];
 const STRIDE = 20,
-  MAX = 4096;
+  MAX = 4096; // at first: with more on screen the list grows
 const HEIGHT = [
   0, 1.55, 1.6, 1.75, 2.25, 3.4, 1.9, 2.3, 4.6, 0.7, 2, 2.6, 1.3, 1.3, 0, 2.1,
   2,
@@ -96,24 +99,6 @@ const SPRITE = [
 ];
 const KIND = ["", "peon", "lancero", "fusilero", "jinete"];
 const FRAME = { idle: 0, walk: 1, act: 9, die: 15 };
-// Livery of each faction. Values multiply the neutral cloth in the sprites.
-export const livery = [
-  { css: "#7fa9cf", tint: [0.54, 0.76, 1.02] },
-  { css: "#5d8a62", tint: [0.33, 0.52, 0.35] },
-  { css: "#b8332a", tint: [0.9, 0.15, 0.12] },
-  { css: "#d39a3a", tint: [1.0, 0.66, 0.22] },
-  { css: "#4b4441", tint: [0.24, 0.21, 0.21] },
-];
-// Second colour of each faction, for a rival who leads the same one.
-const marfil = { css: "#d8cdb2", tint: [1.0, 0.95, 0.82] };
-livery.push(livery[4], marfil, marfil, livery[4], marfil);
-// Beyond the factions: the Empire of Brazil and people without a caudillo.
-export const EMPIRE = 10,
-  NOBODY = 11;
-livery.push(
-  { css: "#3f8f4f", tint: [0.35, 0.72, 0.28] },
-  { css: "#a39a86", tint: [0.78, 0.72, 0.6] },
-);
 const splats = [];
 // Criollo coats: alazán, zaino, oscuro, bayo, tobiano claro, colorado.
 const coats = [
@@ -125,19 +110,36 @@ const coats = [
   [0.6, 0.31, 0.19],
 ];
 const BEAM = [0.36, 0.29, 0.22],
-  RAIL = [0.44, 0.34, 0.25];
+  RAIL = [0.5, 0.39, 0.28],
+  HIDE = [0.27, 0.17, 0.11];
 /** One of the rails that hold the stakes, to be drawn in its turn. */
 const rail = ([a, b]) => [
   Math.max(a[2], b[2]) + 0.12,
   8,
   [0, a, b, 0.065, RAIL],
 ];
+/** The two together that lash a rail to the stakes behind it. */
+const lashes = ([a, b]) =>
+  [0.2, 0.7].map((t) => {
+    const [x, y, z] = a.map((v, k) => v + (b[k] - v) * t),
+      foot = [x - 0.03, y - 0.1, z];
+    return [
+      Math.max(a[2], b[2]) + 0.13,
+      8,
+      [0, foot, [x + 0.03, y + 0.1, z], 0.05, HIDE],
+    ];
+  });
+/** How a piece of the ditch closes and, if it is near, how far from there it
+ * stops, in one number for the shader: see zanja-luz.js. */
+const ending = (turn, far) =>
+  (turn ?? 0) + (far < 2.5 ? 100 * (1 + Math.round(far * 20)) : 0);
 const GREY = [1.22, 1.2, 1.16],
   LEAF = [1, 0.99, 0.95];
 const FLOOR = [0.13, 0.13, 0.07]; // of a wood
 const SHADOW = 0.59; // how dark, as in the sprites
 const MIST = 8, // the units of their textures
-  HILLS = 9;
+  HILLS = 9,
+  BACKS = 10; // what is behind the flags
 const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Which way the shade of something one pace tall falls: right, and away. */
 const CAST = [0.7576, 0.515];
@@ -148,18 +150,20 @@ uniform vec2 cam,ext;uniform float clock,px;`;
 const spriteVS = `${shared}
 in vec2 corner;in vec4 A,B,C,D,E;out vec2 uv,st;out vec4 team,coat;flat out vec4 opt,wind;flat out vec3 cell;
 ${swayVS}
-void main(){st=corner;uv=B.xy+vec2(corner.x,1.-corner.y)*B.zw;team=C;coat=D;opt=E;cell=vec3(B.z,-B.w,log2(max(abs(B.z*px/A.z),1e-6)));
- int mode=int(D.w);
+void main(){int mode=int(D.w);
+ // A flag that touches the top of its drawing needs some room above.
+ st=corner;if(mode==8)st.y*=1.04;
+ uv=B.xy+vec2(st.x,1.-st.y)*B.zw;team=C;coat=D;opt=E;cell=vec3(B.z,-B.w,log2(max(abs(B.z*px/A.z),1e-6)));
+ vec2 p=A.xy+st*A.zw;gl_Position=vec4(p/ext,0,1);
  wind=mode==9||mode>10||mode<6&&(mode>0||E.z<2.)?vec4(0):breath(mode,D.xyz,A,vec2(A.x+cam.x,E.w));
- if(mode>12){wind=B;st=corner*A.zw;}
- vec2 p=A.xy+corner*A.zw;gl_Position=vec4(p/ext,0,1);}`;
+ if(mode>12){wind=B;st=corner*A.zw;}}`;
 // Kinds of instance, in coat.w: 0 a sprite, 1 ring, 2 worn ground, 3 dot,
 // 4 glow, 5 pole, 9 smoke, 11 a figure from its cell, 12 the shade of all
 // figures, 13 a piece of a ditch and 14 the shade of a row of stakes. The others, from 6 on, are sprites that the wind moves.
 const spriteFS = (light) => `${shared}
 precision highp sampler2DArray;${SHADE}
 in vec2 uv,st;in vec4 team,coat;flat in vec4 opt,wind;flat in vec3 cell;out vec4 color;
-uniform sampler2DArray art,art2,tile;uniform sampler2D divisa,divisa2,aire;
+uniform sampler2DArray art,art2,tile;uniform sampler2D divisa,divisa2,aire,backs;
 ${toneGLSL}${swayFS}${digFS}
 // The camera is flat, so each sprite knows the size of its copy; a little larger
 // keeps the art crisp, and what the wind bends shows no seams.
@@ -170,6 +174,7 @@ vec4 look(vec2 p){
 vec2 cloth(vec2 p){vec2 m=opt.y>2.5?texture(divisa2,vec2(p.x,(p.y+opt.y-3.)/3.)).rg:texture(divisa,vec2(p.x,(p.y+opt.y)/3.)).rg;return min(m*1.12,1.);}
 bool straw(vec4 s){return s.a>.8&&s.r>s.b*1.3&&s.r<s.b*3.&&s.g>s.b*1.12&&s.r>.2;}
 vec3 dye(vec3 c,vec2 m,vec3 fur){c=mix(c,c*team.rgb,m.r);return mix(c,c*fur,m.g);}
+${flagFS}
 void main(){
  int mode=int(coat.w);
  if(mode==11){color=texture(cells,uv)*team.a;return;}
@@ -177,15 +182,14 @@ void main(){
  if(mode==13){color=ditch(st-wind.xy,wind.zw,team,coat.xyz,opt);return;}
  if(mode==14){color=row(st-wind.xy,wind.zw,team.xyz,team.a);return;}
  if(mode==0||mode>5&&mode!=9){
-  if(st.y>opt.x)discard;
+  if(st.y>opt.x&&opt.x<1.)discard;
   int kind=int(opt.z);bool dyed=opt.y<1.5||opt.y>2.5&&opt.y<5.5||kind%2==1;
-  // Where the wind brings this point from. Whatever moves looks twice, and a flag three times
-  // where it uncovers what is behind.
-  vec2 by=vec2(0);float curl=0.;
+  // Where the wind brings this point from. Whatever moves looks twice; a flag, see viento.js.
+  vec2 by=vec2(0);float curl=0.;bool flying=false;
   if(${light})by=vec2(0);
   else if(mode==6)by=-bend(st,wind);
   else if(mode==7)by=-crop(st,coat.x*.25,wind);
-  else if(mode==8){if(st.x>coat.x&&st.y>coat.y-.045&&st.y<coat.z+.045){
+  else if(mode==8){flying=flies(st);if(flying&&st.x>coat.x){
    // The pole holds one end; the wave grows towards the other.
    float u=(st.x-coat.x)*9.,f=clock*(4.+wind.x*3.)+wind.y,k=u*5.-f;
    by.y=sin(k)*.017*min(1.,u*1.6)*(.45+wind.x)+(1.-wind.x)*u*.012;curl=.24*cos(k)*min(1.,u*2.);}}
@@ -195,15 +199,13 @@ void main(){
    float n=floor(st.x*130.),r=.3+.7*fract(sin(n*12.99)*4375.5);
    by.y=r*.016*(.25+wind.x)*(1.+sin(clock*(2.5+r*2.)+r*40.));}
   vec2 to=uv+by*cell.xy;
-  vec4 c=look(mode==7?to:uv);vec2 m=dyed?cloth(uv):vec2(0);
-  if(${!light}&&mode!=7&&by!=vec2(0)){
+  vec4 c=mode==8&&st.y>1.?vec4(0):look(mode==7?to:uv);vec2 m=dyed?cloth(uv):vec2(0);
+  if(${!light}&&mode!=7&&!flying&&by!=vec2(0)){
    vec4 s=look(to);
    if(mode==6)c=plant(c,s);
    else if(mode==0){if(!straw(c)&&straw(s))c=s;}
-   else{vec2 q=cloth(to);if((mode==8?q.r:max(q.r,q.g))*s.a>.45){c=s;m=q;c.rgb*=1.+curl;}
-    // Where the painted flag was and the wind took it from: what is just past its
-    // nearest edge, close enough to be under the same shadow, or two flags would be seen.
-    else if(mode==8&&m.r>.08){float e=st.y*2.>coat.y+coat.z?coat.z:coat.y,y=e+(e-st.y)*.3;c=y<1.?look(uv+vec2(0,y-st.y)*cell.xy):vec4(0);m=vec2(0);}}}
+   else if(mode==10){vec2 q=cloth(to);if(max(q.r,q.g)*s.a>.45){c=s;m=q;c.rgb*=1.+curl;}}}
+  if(flying){c=flag(st,by.y,curl);m=vec2(0);}
   if(mode==6)c.rgb*=team.rgb;
   if(dyed)c.rgb=dye(c.rgb,m,mode==8?vec3(1):mode==10?team.rgb.brg:coat.rgb);
   if(c.a<.004)discard;
@@ -211,7 +213,8 @@ void main(){
  }else{
   vec2 p=st*2.-1.;float r=length(p);
   if(mode==1){float w=opt.x,f=fwidth(r);float a=smoothstep(1.,1.-f,r)*smoothstep(1.-w-f,1.-w,r);
-   float o=smoothstep(1.,1.-f,r)*smoothstep(1.-w*2.6,1.-w*1.2,r)*.45;color=vec4(team.rgb*a,max(a,o))*team.a;}
+   float o=smoothstep(1.,1.-f,r)*smoothstep(1.-w*2.6,1.-w*1.2,r)*.45;
+   if(opt.z>.5){float g=smoothstep(.36,.42,abs(fract(atan(p.y,p.x)*.15915*opt.z)-.5)*2.);a*=g;o*=g;}color=vec4(team.rgb*a,max(a,o))*team.a;}
   else if(mode==2){float n=texture(tile,vec3(st*.45+opt.zw,${GRAIN}.)).a;float a=smoothstep(1.,.1,r+(n-.4)*.7);color=vec4(team.rgb*(.82+n*.2),1.)*a*team.a;}
   else if(mode==3){color=vec4(team.rgb,1.)*team.a*smoothstep(1.,.55,r);}
   else if(mode==5){vec2 q=opt.zw,k=st*(q+.2)-.1;if(opt.y>.5)k.y=q.y-k.y;
@@ -285,6 +288,7 @@ export function loadArt(detail = needsDetail()) {
     bitmap(maskSrc),
     bitmap(sueloSrc),
     bitmap(aireSrc),
+    bitmap(backsSrc),
   ]).catch((e) => {
     artwork = undefined;
     throw e;
@@ -433,7 +437,7 @@ export class World {
     this.furniture = null;
     this.folk = null;
   }
-  setup([tropa, tropa2, campo, mask, suelo, aire]) {
+  setup([tropa, tropa2, campo, mask, suelo, aire, backs]) {
     const gl = this.gl;
     this.land = program(gl, groundVS, groundFS(SPAN));
     this.sprites = program(gl, spriteVS, spriteFS(this.light));
@@ -516,6 +520,9 @@ export class World {
     );
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, aire);
     gl.generateMipmap(gl.TEXTURE_2D);
+    texture(BACKS, gl.TEXTURE_2D, gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, backs);
+    gl.generateMipmap(gl.TEXTURE_2D);
     texture(3, gl.TEXTURE_2D, gl.LINEAR, gl.CLAMP_TO_EDGE);
     texture(MIST, gl.TEXTURE_2D, gl.LINEAR, gl.CLAMP_TO_EDGE);
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG8, COLS, ROWS);
@@ -548,7 +555,8 @@ export class World {
     this.spriteVAO = corner(this.sprites);
     this.buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
+    this.kept = this.data.byteLength;
+    gl.bufferData(gl.ARRAY_BUFFER, this.kept, gl.DYNAMIC_DRAW);
     ["A", "B", "C", "D", "E"].forEach((name, i) => {
       const a = this.sprites.at(name);
       gl.enableVertexAttribArray(a);
@@ -566,6 +574,7 @@ export class World {
     gl.uniform1i(this.sprites.u.art2, 4);
     gl.uniform1i(this.sprites.u.divisa2, 5);
     gl.uniform1i(this.sprites.u.aire, 6);
+    gl.uniform1i(this.sprites.u.backs, BACKS);
     gl.uniform1i(this.sprites.u.cells, UNITS.cells);
     gl.uniform1i(this.sprites.u.sun, UNITS.sun);
     gl.useProgram(this.sun.p);
@@ -756,6 +765,7 @@ export class World {
     let best = 0,
       score = 1;
     for (const [i, o] of this.objects) {
+      if (o.apart) continue;
       if (o.k === STAKES) {
         // As long as it is, and behind whoever stands before it.
         const [p, q] = [o.a, o.b].map(([a, b]) => this.screen(a, o.y + 0.7, b)),
@@ -818,6 +828,7 @@ export class World {
   }
   effect(e) {
     if (e.raid || e.death) return;
+    if (e.i && this.objects.get(e.i)?.apart) return;
     const { x, z, k, tx, tz } = e;
     if (![3, 5, 8, CANNON].includes(k)) return;
     const d = Math.hypot(tx - x, tz - z) || 1,
@@ -881,7 +892,11 @@ export class World {
     this.resize();
   }
   push(ax, ay, w, h, u, v, du, dv, c, alpha, d, mode, e0, e1, e2, e3) {
-    if (this.count >= MAX) return;
+    if ((this.count + 1) * STRIDE > this.data.length) {
+      const more = new Float32Array(this.data.length * 2);
+      more.set(this.data);
+      this.data = more;
+    }
     this.data.set(
       [
         ax,
@@ -921,8 +936,9 @@ export class World {
     divisa = 0,
     move = null,
   ) {
-    const [layer, u, v, w, h, ox, oy] = f,
-      k = scale / PPU[layer];
+    // Some are finer than their sheet: see tools/aire.mjs.
+    const [layer, u, v, w, h, ox, oy, dense = 1] = f,
+      k = scale / PPU[layer] / dense;
     if (layer > 2 && layer < 6 && !this.furniture) return;
     const sx = x - this.x - ox * k,
       sy = -(z - this.z) * FLAT + y * TALL - (h - oy) * k;
@@ -1036,7 +1052,7 @@ export class World {
     );
   }
   /** One piece of the ditch, painted on the ground. See zanja-luz.js. */
-  ditch({ a, b, out, from, to }) {
+  ditch({ a, b, out, from, to, left, right }) {
     const { wide, deep, bank } = this.works,
       at = ([x, z]) => [
         x - this.x,
@@ -1074,7 +1090,7 @@ export class World {
     this.push(
       ...[l, u, r - l, v - u],
       ...[p[0] - l, p[1] - u, q[0] - p[0], q[1] - p[1]],
-      [from ?? 99, to ?? 99, long],
+      [ending(from, left), ending(to, right), long],
       1,
       [out[0], out[1], wide],
       13,
@@ -1113,11 +1129,14 @@ export class World {
   floor(x, z) {
     return this.relief ? this.level(x, z) : ground(this.game.map, x, z);
   }
-  ring(x, z, r, color, alpha = 1) {
+  /** The ring of a rival is broken in pieces, whatever its colour. */
+  ring(x, z, r, color, alpha = 1, broken = false) {
     this.disc(x, this.floor(x, z), z, r, r * FLAT, color, alpha, 1, [
-      Math.min(0.12, 1.9 / (r * this.unit)),
+      broken
+        ? Math.min(0.2, 3 / (r * this.unit))
+        : Math.min(0.12, 1.9 / (r * this.unit)),
       0,
-      0,
+      broken ? 5 : 0,
     ]);
   }
   /** Where those who are selected will stand, and the places after that one. */
@@ -1141,6 +1160,7 @@ export class World {
   }
   sync(selection, hover, dt, alpha) {
     const { game } = this,
+      chosen = new Set(selection),
       { w, map, skins, previous: old } = game;
     for (const [i, o] of this.objects)
       // Who goes into the fog is gone, and leaves nothing behind.
@@ -1148,6 +1168,8 @@ export class World {
       else if (!w[i] || o.id !== w[i + 19]) {
         this.objects.delete(i);
         if (o.leaving && atEdge(o)) continue;
+        // Nobody saw him, so nobody sees him fall.
+        if (o.apart) continue;
         if (o.k <= 4) this.remains.push({ ...o, t: 0, life: 9 });
         else if (o.k === STAKES) this.breach(o);
         else if (o.k <= 8 || o.k > 14) {
@@ -1227,7 +1249,7 @@ export class World {
         o.leader = k === 4 && w[14 + 12 * o.team] === o.id;
         o.leaving = homebound(w, i);
         o.smoke -= dt;
-        if (w[i + 18] === 1 && o.smoke < 0 && dt) {
+        if (w[i + 18] === 1 && o.smoke < 0 && dt && !o.apart) {
           const ride = k === 4 || k === CANNON;
           o.smoke = ride ? 0.13 : 0.4 + this.rand() * 0.3;
           this.air.dust(
@@ -1268,8 +1290,36 @@ export class World {
       if (seen || o.grow === undefined)
         o.grow =
           w[i + 11] > 0 ? clamp(1 - w[i + 11] / game.cmd(4, k), 0, 1) : 1;
-      o.ring = selection.includes(i) ? 2 : hover === i ? 1 : 0;
+      o.ring = chosen.has(i) ? 2 : hover === i ? 1 : 0;
       o.i = i;
+    }
+    this.muster();
+  }
+  /** On a small screen, who stands for the rest: see muestra.js. */
+  muster() {
+    const ratio = this.sample?.ratio ?? 1;
+    if (ratio < 2) {
+      if (this.sampled)
+        for (const o of this.objects.values()) o.apart = o.bulk = undefined;
+      this.sampled = false;
+      return;
+    }
+    this.sampled = true;
+    const men = [];
+    for (const [i, o] of this.objects)
+      if (o.k <= 4 && o.k !== CANNON && !o.leader)
+        men.push({
+          id: i + ":" + o.id,
+          key: o.team + ":" + o.k,
+          x: o.x,
+          z: o.z,
+          o,
+        });
+    const shown = this.sample.choose(men),
+      size = bulk(ratio);
+    for (const { id, o } of men) {
+      o.apart = !shown.has(id);
+      o.bulk = size;
     }
   }
   /** A stretch of stakes comes down, and its pieces stay there. */
@@ -1433,7 +1483,8 @@ export class World {
     this.cloud(dt);
     this.sync(selection, hover, dt, alpha);
     const bone = [0.95, 0.91, 0.8],
-      rival = [0.93, 0.28, 0.18],
+      // Red over the grass is lost to who does not see it: dark is not.
+      rival = isClear() ? [0.09, 0.05, 0.05] : [0.93, 0.28, 0.18],
       neutral = [0.93, 0.76, 0.42];
     // Ground marks first, then everything standing, back to front.
     for (const p of this.props)
@@ -1459,7 +1510,6 @@ export class World {
     if (!this.still) this.air.step(dt);
     // Low grass and flowers never hide anybody, so they need no sorting.
     for (const p of this.props) if (p.low && !p.hidden) this.plant(p);
-    if (!this.still) this.air.shadows();
     for (const o of this.objects.values())
       if (o.k > 4 && !o.posts)
         this.disc(
@@ -1514,7 +1564,8 @@ export class World {
       Math.abs(x - this.x) < this.ex + 4 &&
       Math.abs(z - this.z) * FLAT < this.ey + 4;
     for (const p of this.fence) if (seen(p)) queue.push([p.z, 10, p, p.y]);
-    for (const line of this.rails) if (within(line)) queue.push(rail(line));
+    for (const line of this.rails)
+      if (within(line)) queue.push(rail(line), ...lashes(line));
     for (const [a, b] of this.gates) {
       const [p, q] = [a, b].map(([x, z]) => [x, this.floor(x, z), z]);
       for (const [x, y, z] of [p, q])
@@ -1528,6 +1579,7 @@ export class World {
         queue.push([near, 8, [0, from, to, 0.085 * this.works.post, BEAM]]);
     }
     for (const o of this.objects.values()) {
+      if (o.apart) continue;
       if (o.posts) {
         const light = o.ring ? 1.3 : 1;
         for (const [n, p] of o.posts.entries())
@@ -1538,7 +1590,8 @@ export class World {
           )
             queue.push([p.z, 10, p, p.y, light]);
         if (o.whole > 0.6)
-          for (const line of o.rails) if (within(line)) queue.push(rail(line));
+          for (const line of o.rails)
+            if (within(line)) queue.push(rail(line), ...lashes(line));
         if (o.ring) {
           const line = [o.a, o.b].map(([x, z]) => [
             x,
@@ -1562,6 +1615,17 @@ export class World {
               : o.r * 1.14,
           o.team === 2 ? neutral : o.team === game.me ? bone : rival,
           o.ring === 2 ? 0.95 : 0.55,
+          o.team === 1 - game.me,
+        );
+      // A rival stands on a broken ring also when nobody points at them.
+      else if (o.k <= 4 && o.team === 1 - game.me)
+        this.ring(
+          o.x,
+          o.z,
+          o.k === CANNON ? 0.95 : o.k === 4 ? 0.62 : 0.42,
+          rival,
+          isClear() ? 0.95 : 0.5,
+          true,
         );
       // How far a gun reaches, while it is the one that takes orders.
       if (o.ring === 2 && o.k === CANNON && o.team === game.me)
@@ -1636,7 +1700,8 @@ export class World {
           clamp((o.life - o.t) / 6, 0, 1),
         );
       else {
-        this.ring(o.x, o.z, game.cmd(5, o.k) * 1.1, o.ok ? bone : rival, 0.9);
+        const wide = game.cmd(5, o.k) * 1.1;
+        this.ring(o.x, o.z, wide, o.ok ? bone : rival, 0.9, !o.ok);
         const name =
           o.k === 7 && game.civs[game.me] > 2 ? "cuartel_b" : SPRITE[o.k];
         this.sprite(
@@ -1707,6 +1772,10 @@ export class World {
     gl.bindVertexArray(this.spriteVAO);
     this.view(this.sprites);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+    if (this.kept < this.data.byteLength) {
+      this.kept = this.data.byteLength;
+      gl.bufferData(gl.ARRAY_BUFFER, this.kept, gl.DYNAMIC_DRAW);
+    }
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.count * STRIDE);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
     if (!this.light) this.shine();

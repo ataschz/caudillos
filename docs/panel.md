@@ -12,6 +12,7 @@ Entrá al juego y abrí [el panel](https://panel.caudillos.xyz) en el mismo nave
 | Silenciar permanentemente | Sí | Sí, salvo propietario y administradores | No |
 | Mensajes al equipo | Leer y marcar | Leer y marcar | Leer |
 | Métricas, mapa, fichas completas, rendimiento y errores | Sí | Sí | No |
+| Consultar y clasificar casos de juego limpio | Sí | Sí | No |
 | Medallas y cuentas de prueba | Sí | Sí, salvo propietario y administradores | No |
 | Gestionar moderación | Sí | Sí | No |
 | Gestionar administradores y permisos históricos de anuncios | Sí | No | No |

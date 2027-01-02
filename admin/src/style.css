@@ -61,7 +61,8 @@ a {
   color: inherit;
 }
 button,
-input {
+input,
+.medal select {
   font: inherit;
   color: inherit;
   padding: 7px 14px;
@@ -76,7 +77,7 @@ button:disabled {
   color: var(--apagado);
   cursor: default;
 }
-:is(button, a, summary, input):focus-visible {
+:is(button, a, summary, input, select):focus-visible {
   outline: 2px solid var(--hueso);
   outline-offset: 2px;
 }
@@ -654,7 +655,10 @@ td {
   flex: 1 1 260px;
   font-size: 13px;
 }
-.sheetof .medal input {
+.sheetof .medal .kind {
+  flex: 0 1 170px;
+}
+.sheetof .medal :is(input, select) {
   display: block;
   width: 100%;
   margin-top: 4px;
@@ -823,41 +827,41 @@ td {
 }
 
 /* Reports from the chat, and what players tell the team */
-:is(#reports, #notes) h3 {
+:is(#reports, #notes, #suspects) h3 {
   margin-top: 0;
 }
-:is(#reports, #notes) h3 b {
+:is(#reports, #notes, #suspects) h3 b {
   padding: 1px 7px;
   border-radius: 9px;
   background: #d2452f;
   font-size: 12px;
 }
-:is(#reports, #notes) article {
+:is(#reports, #notes, #suspects) article {
   display: grid;
   gap: 6px;
   margin-bottom: 2px;
   padding: 12px;
   background: var(--hueco);
 }
-:is(#reports, #notes) p {
+:is(#reports, #notes, #suspects) p {
   overflow-wrap: anywhere;
 }
-:is(#reports, #notes) .before {
+:is(#reports, #notes, #suspects) .before {
   padding-left: 10px;
   border-left: 1px solid var(--linea);
   color: var(--apagado);
   font-size: 13px;
 }
-:is(#reports, #notes) .said {
+:is(#reports, #notes, #suspects) .said {
   font-size: 16px;
 }
-:is(#reports, #notes) .acts {
+:is(#reports, #notes, #suspects) .acts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-:is(#reports, #notes) .acts span {
+:is(#reports, #notes, #suspects) .acts span {
   margin-left: 12px;
   color: var(--apagado);
   font-size: 13px;
@@ -940,4 +944,21 @@ td {
   :root {
     scroll-padding-top: 185px;
   }
+}
+
+#suspects :is(article, details) :is(ul, ol) {
+  display: grid;
+  gap: 4px;
+}
+#suspects ol {
+  margin-top: 6px;
+  color: var(--apagado);
+  font-size: 13px;
+}
+#suspects details > article:first-of-type {
+  margin-top: 8px;
+}
+#suspects .acts input {
+  flex: 1 1 220px;
+  min-width: 0;
 }

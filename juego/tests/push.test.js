@@ -49,12 +49,13 @@ test("Se nota si el equipo se activó con otra clave", () => {
 });
 
 /** The worker of the browser, with a phone that writes down what it shows. */
-function worker(pages = []) {
+function worker(pages = [], more = {}) {
   const on = {},
     shown = [],
     opened = [];
   const self = {
     addEventListener: (what, fn) => (on[what] = fn),
+    skipWaiting() {},
     clients: {
       matchAll: async () => pages,
       openWindow: async (url) => opened.push(url),
@@ -68,11 +69,12 @@ function worker(pages = []) {
     new URL("../public/avisos.js", import.meta.url),
     "utf8",
   );
-  vm.runInNewContext(code, { self, URL, Date });
+  vm.runInNewContext(code, { self, URL, Date, ...more });
   const fire = async (what, event) => {
     let done;
-    on[what]({ ...event, waitUntil: (p) => (done = p) });
-    await done;
+    const wait = (p) => (done = p);
+    on[what]({ ...event, respondWith: wait, waitUntil: wait });
+    return done;
   };
   return { fire, opened, shown };
 }
@@ -109,4 +111,62 @@ test("Al tocarlo se vuelve al juego", async () => {
   const closed = worker([page("/privacidad")]);
   await closed.fire("notificationclick", touch());
   assert.deepEqual(closed.opened, ["/login"]);
+});
+/** A browser that keeps things, with or without a connection. */
+function keeper(online = true) {
+  const boxes = new Map(),
+    net = { online };
+  const open = async (name) => {
+    if (!boxes.has(name)) boxes.set(name, new Map());
+    const box = boxes.get(name);
+    return {
+      add: async ({ url }) => {
+        if (!net.online) throw new TypeError("Failed to fetch");
+        box.set(url, "la página guardada");
+      },
+    };
+  };
+  const caches = {
+    delete: async (name) => boxes.delete(name),
+    keys: async () => [...boxes.keys()],
+    match: async (url) =>
+      [...boxes.values()].map((box) => box.get(url)).find(Boolean),
+    open,
+  };
+  const fetch = async () => {
+    if (!net.online) throw new TypeError("Failed to fetch");
+    return "el juego";
+  };
+  class Request {
+    constructor(url) {
+      this.url = url;
+    }
+  }
+  return { boxes, more: { caches, fetch, Request }, net };
+}
+const visit = { request: { mode: "navigate" } };
+test("Sin conexión se abre la página guardada, y con conexión el juego", async () => {
+  const { boxes, more, net } = keeper(),
+    { fire } = worker([], more);
+  await fire("install");
+  assert.deepEqual(
+    [...boxes.values()].flatMap((b) => [...b.keys()]),
+    ["/sin-conexion"],
+  );
+  assert.equal(await fire("fetch", visit), "el juego");
+  const early = { ...visit, preloadResponse: Promise.resolve("ya venía") };
+  assert.equal(await fire("fetch", early), "ya venía");
+  net.online = false;
+  assert.equal(await fire("fetch", visit), "la página guardada");
+  // Everything else goes on its own, as if this was not here.
+  const order = { request: { mode: "cors" } };
+  assert.equal(await fire("fetch", order), undefined);
+});
+test("Si no pudo guardarla, los avisos andan igual", async () => {
+  const { more } = keeper(false),
+    { fire, shown } = worker([], more);
+  await fire("install");
+  await fire("push", { data: { json: () => ({ title: "Viene un ataque" }) } });
+  assert.equal(shown[0].title, "Viene un ataque");
+  await assert.rejects(fire("fetch", visit));
 });

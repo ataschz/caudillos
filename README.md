@@ -20,7 +20,7 @@ Llegás con seis lanceros y dos fusileros, elegís provincia y fundás tu pueblo
 - **Vecinos con lanza.** La herrería guarda lanzas. Cuando atacan el pueblo, los hombres que están en casa las toman y pelean al lado de la tropa. Siguen trabajando, no cobran ni marchan, y valen la mitad que un lancero. De los que caen, la mitad muere y la otra queda herida. Las fuentes y los números están en [docs/tropas.md](docs/tropas.md).
 - **Artillería.** El parque de artillería cuida un cañón por nivel, con sus tres hombres. Para salir lo tiran cuatro mulas del Establo. El cañón rompe mangrullos y edificios desde donde no le contestan, pero va despacio, tarda en acomodarse y no se defiende de cerca. Si perdés la batalla, el otro se queda con la mitad. No se puede llevar contra los pueblos que empiezan. Las fuentes y los números están en [docs/artilleria.md](docs/artilleria.md).
 - **Zanja y palo a pique.** Una obra más del pueblo, para defenderlo. Los primeros niveles cavan una zanja alrededor de la comandancia y desde el cuarto se suman estacas. Quien ataca tiene que entrar por un portón, meterse en la zanja o abrir una brecha, a mano o a cañonazos. Los tuyos pasan sin trabarse. Los pueblos que ya existen empiezan sin ella. Las fuentes, los números y cómo se midió están en [docs/zanja.md](docs/zanja.md).
-- **Lugares ricos.** En el mapa aparecen vetas de plata y de piedra, montes, hacienda alzada y campos fértiles. Mandás gente de tu pueblo a trabajarlos, con soldados que la cuiden, y lo que sacan vuelve solo en carretas. Lo que se saca de una mina se termina para siempre y aparece otra veta en otro lado; el resto vuelve a crecer. En las sierras hay muchos más minerales que en la pampa. Otro caudillo puede disputarte el lugar. Las minas y canteras de tu propio pueblo también se agotan, en la sierra más tarde, y después el oro y la piedra salen del comercio. Las fuentes, los números y cómo se midieron están en [docs/vetas.md](docs/vetas.md).
+- **Lugares ricos.** En el mapa aparecen vetas de plata y de piedra, montes, hacienda alzada y campos fértiles. Mandás gente de tu pueblo a trabajarlos, con soldados que la cuiden, y lo que sacan vuelve solo en carretas. Lo que se saca de una mina se termina para siempre y aparece otra veta en otro lado; el resto vuelve a crecer. En las sierras hay muchos más minerales que en la pampa. Otro caudillo puede disputarte el lugar. Las minas y canteras del pueblo bajan de rendimiento hasta un piso. Mejorarlas frena la caída y dejarlas descansar recupera el rendimiento. Las fuentes, los números y cómo se midieron están en [docs/vetas.md](docs/vetas.md).
 - **Mejoras.** La herrería también mejora, de a una cosa por vez, lo que lleva la tropa (armas y ropa) y las herramientas del pueblo (arados, hachas y sierras, picos). Los soldados pelean con lo que había cuando salieron. El equipo no ayuda contra la tropa que te gana, así que el triángulo queda igual. Las fuentes, los números y cómo se midieron están en [docs/herreria.md](docs/herreria.md).
 - **Heridos.** Una parte de los que caen no muere: queda herida, vuelve a su pueblo y se repone sola, con tiempo y comida. Mientras tanto no cobra, no pelea ni trabaja. El hospital sube la parte que se salva y acorta la espera, y la capilla suma cuando te atacan. Nunca se salva más de la mitad. Las fuentes y los números están en [docs/salud.md](docs/salud.md).
 - **Campo.** De ahí salen los cinco recursos: alimento, madera, oro, piedra y cueros. Todo pueblo tiene lugar para una chacra, un aserradero, una mina y una cantera, y seis lugares más que dependen de su tierra. Al este están **las afueras**: un monte, un llano y una sierra con ocho lugares más. Se abre uno cada dos niveles de comandancia, hasta cinco, así que hay que elegir a qué se dedica el pueblo. La vaquería caza ganado cimarrón y da cueros, que hacen falta para los jinetes y las carretas de colonos. Mejorar una obra nunca pide el recurso que da, y cada edificio pide solo dos o tres recursos ([docs/costos.md](docs/costos.md)). Pasás de una zona a la otra con **Centro | Campo | Afueras** o arrastrando.
@@ -29,7 +29,7 @@ Llegás con seis lanceros y dos fusileros, elegís provincia y fundás tu pueblo
 - **Mercado.** Cambia un recurso por otro, manda carretas entre tus pueblos, una vez o solas cada tantas horas o a una hora fija, y, desde el nivel 3, hace tratos con los vecinos. A los de tu facción les llegás desde el doble de lejos, y podés ofrecerles algo solo a ellos. Podés pedir hasta el doble de lo que das, y lo que nadie acepta vuelve a los dos días.
 - **Todo lo tuyo en una lista.** Con más de un pueblo, el panel muestra la suma de recursos y de tropa. Al tocarla se ve lo que hay en cada uno, y la tropa que está en camino, de guardia, en batalla o entrenando. Si te falta algo para una obra, ofrece traerlo de los que lo tengan, con lo que tarda cada uno. El pueblo que manda se guarda un día de comida y de sueldos si gasta más de lo que le entra. Las cuentas están en [juego/src/reservas.js](juego/src/reservas.js).
 - **Mapa.** El Virreinato del Río de la Plata, Chile y el sur del Imperio del Brasil. Hay bandoleros para saquear, 36 ciudades históricas y lugar para miles de pueblos. No se puede fundar en tierras del Imperio.
-- **Coordenadas y buscador.** Cada casillero tiene su X, que crece hacia el este, y su Y, que crece hacia el sur. Los números están en los bordes del mapa. En el buscador ponés «120, 85» o el nombre de un lugar y, con Enter, el mapa va ahí. Al tocar un casillero, sus coordenadas se copian para pasárselas a alguien. Por nombre aparece solo lo que ya conocés: la niebla vale también para el buscador. Está en [juego/src/buscador.js](juego/src/buscador.js).
+- **Coordenadas y buscador.** Cada casillero tiene su X, que crece hacia el este, y su Y, que crece hacia el sur. Los números están en los bordes del mapa. En el buscador ponés «120, 85», el nombre de un lugar o el de un jugador, y elegís de la lista adónde va el mapa. Al tocar un casillero, sus coordenadas se copian para pasárselas a alguien. Por nombre aparece solo lo que ya conocés, y de un jugador, solo los pueblos suyos que ya viste: la niebla vale también para el buscador. Está en [juego/src/buscador.js](juego/src/buscador.js).
 - **Ciudades históricas.** Tienen guarnición y se conquistan. Le dan recursos y voluntarios a quien las tiene, y una ventaja a toda su facción.
 - **El Cabildo.** Desde la comandancia en nivel 3, los vecinos del primer pueblo traen asuntos con dos respuestas, y cada una deja algo distinto: recursos, gente, tropa, tiempo de obra o respeto. Llega uno cada 20 horas, esperan hasta tres y nadie pierde nada por no contestar ([docs/cabildo.md](docs/cabildo.md)).
 - **Invitar amigos.** Cada jugador tiene un link, en el menú. Quien crea su cuenta con él puede elegir la misma facción y fundar en el lugar libre más cercano al pueblo de quien lo invitó, hasta diez casilleros. Una invitación cuenta cuando el amigo sigue jugando a la semana y ya tiene una comandancia en nivel 5; se revisa cada noche. Da un título y laureles en el escudo y en la charla, nunca recursos ni tropa. El servidor lo lleva en [servidor/src/invitaciones.ts](servidor/src/invitaciones.ts).
@@ -64,6 +64,8 @@ La salida siguiente arranca como la última: quién dirige y si en los puestos d
 | Los dos    | En tiempo real, uno contra otro                         |
 | Uno solo   | En tiempo real, y la IA maneja al ausente               |
 | Nadie      | Se calcula con la fuerza de cada bando y algo de suerte |
+
+Un ejército no tiene tope, y pelean todos a la vez: si atacás con 200, los 200 están en el campo desde el principio. Lo mismo vale para el que defiende. Cómo entran y cuánto cuesta en el servidor y en la pantalla está en [docs/aforo.md](docs/aforo.md).
 
 Importa qué tropa mandás. A igual costo, cada una le gana a otra y pierde con la tercera:
 
@@ -161,7 +163,9 @@ Un **grupo** es una charla cerrada, de hasta 20 personas. Quien lo arma le pone 
 
 Desde un grupo se puede **pedir ayuda**: qué recurso, cuánto y para qué pueblo. El pedido queda en la charla como una tarjeta, que leen solo los de la misma facción en ese mundo, y ellos mandan desde ahí lo que quieran con las carretas de su mercado. Dice dónde queda ese pueblo porque su dueño lo pide, y nada más del mapa. Dura dos días y hay uno por pueblo. En un día se puede recibir hasta lo que los pueblos propios producen en seis horas, y 1.500 como mínimo, sumando a todos los que mandan. Quien está bajo la protección de principiante puede pedir, pero no mandar. Está en [apoyo.ts](servidor/src/apoyo.ts) y [apoyo.js](juego/src/apoyo.js).
 
-Del mismo modo se pide **tropa para defender** un pueblo: hasta 55 soldados prestados por pueblo, por 48 horas. Siguen siendo de quien los manda, que les paga y los puede llamar; comen donde están, y ahí nadie puede atacar con ellos. Las bajas se reparten en proporción. Todo lo que pasa con ellos, y cómo se midió el tope, está en [docs/auxilio.md](docs/auxilio.md).
+Del mismo modo se pide **tropa para defender** un pueblo: los que hagan falta, por el tiempo que haga falta. Siguen siendo de quien los manda, que les paga y los puede llamar; comen donde están, y ahí nadie puede atacar con ellos. Las bajas se reparten en proporción. Todo lo que pasa con ellos está en [docs/auxilio.md](docs/auxilio.md).
+
+También se puede **mandar a defender** un pueblo conocido de la misma facción sin que nadie lo pida, desde el mapa. No hay tope de soldados ni de tiempo: esa tropa come solo los víveres que le dio su pueblo y vuelve sola cuando se terminan. Quien la recibe la puede mandar de vuelta, o cerrarle la tranquera en la Comandancia.
 
 ### Avisos en el celular
 
@@ -171,6 +175,14 @@ Quien quiere se entera con el juego cerrado de tres cosas: sale un **ataque** ha
 - **Obras y galpones:** no suenan si tenés el juego a la vista. Los galpones se miran cada diez minutos, y cada pueblo avisa como mucho una vez cada seis horas.
 
 Son notificaciones web push, sin otra empresa en el medio: el servidor le habla directo al navegador de cada uno (Google, Apple, Mozilla o Microsoft), y el texto viaja cifrado hasta el equipo. El cifrado está en [sobre.ts](servidor/src/sobre.ts), qué se manda y a quién en [avisos.ts](servidor/src/avisos.ts), y lo que corre en el navegador en [avisos.js](juego/public/avisos.js). La clave que firma sale de `DOMINIOS_AUTH_SECRET`, así que no hay otro secreto que cuidar; si ese cambia, cada equipo se vuelve a anotar solo al abrir el juego.
+
+### Sin conexión
+
+Si se corta mientras alguien juega, una franja debajo de la cabecera lo dice hasta que vuelve, con la hora de lo último que contestó el servidor. Si hay internet y el que falla o tarda es el servidor, dice «El juego no contesta»: lo decide [corte.js](juego/src/corte.js). Si abre el juego sin señal, ve una página propia en vez del error del navegador, y entra sola cuando hay conexión. Esa página es [sin-conexion.html](juego/portada/sin-conexion.html), con todo lo que muestra adentro, y la guarda [avisos.js](juego/public/avisos.js) la primera vez que se entra. No guarda nada más. Si la página cambia, hay que subir el número de `KEPT` en ese archivo.
+
+### Instalar el juego
+
+Se ofrece en la tarjeta de avisos y en el menú, solo donde se puede y mientras no esté instalado. Donde el navegador presta su ventana, como Chrome en Android y en la compu, el botón la abre. En iPhone y iPad no hay forma de abrirla desde la página, así que se muestran los pasos. Está en [instalar.js](juego/src/instalar.js).
 
 ### La Crónica
 
@@ -357,7 +369,9 @@ El destino es independiente para cada edificio. Las unidades que ya salieron con
 
 ## Cuenta y partida en la nube
 
-En [caudillos.xyz](https://caudillos.xyz) elegí **Crear cuenta** o iniciá sesión. Usá un nombre de 3 a 20 caracteres y una contraseña de 8 a 128 caracteres. No hace falta correo electrónico.
+En [caudillos.xyz](https://caudillos.xyz) elegí **Crear cuenta** o iniciá sesión. Usá un nombre de 3 a 20 caracteres y una contraseña de 8 a 128 caracteres, y un correo: te llega un código para confirmar que es tuyo. Con Google no hace falta el código.
+
+Cada correo sirve para una sola cuenta, y los temporales no se aceptan. Las cuentas que ya existían sin correo tienen una semana para agregarlo desde que el juego se los pide. Después quedan suspendidas, sin perder nada, hasta que lo agregan.
 
 Guardá el código de recuperación en un gestor de contraseñas. Se muestra una sola vez. Si te olvidás la contraseña, elegí **Olvidé mi contraseña** e ingresá el nombre y el código. Al recuperar el acceso se cierran las sesiones anteriores y recibís un código nuevo.
 
@@ -447,6 +461,8 @@ bun run reglas
 gh workflow run caudillos.yml -R ataschz/me
 ```
 
+**Los códigos por correo** salen de `cuentas@caudillos.xyz` con [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/). El dominio se habilita una sola vez, antes de publicar: `bunx wrangler email sending enable caudillos.xyz`. Sin eso nadie puede crear una cuenta con contraseña. Los dominios temporales están en [vedados.ts](servidor/src/vedados.ts); para sumar uno sin publicar, ponelo en el secreto `DOMINIOS_CORREO_VEDADOS`, separados por comas.
+
 **Para anunciar una novedad:** agregá la actualización al principio de `UPDATES` en [juego/src/novedades.js](juego/src/novedades.js), con la fecha como `id`, y dejá los videos y sus imágenes en [juego/public/caudillos/novedades](juego/public/caudillos/novedades). Cada video va en mp4 H.264 de 960×540, sin sonido, de 4 a 8 segundos y hasta 900 KB; la imagen, en JPEG de hasta 60 KB. Una prueba lo comprueba. El sitio no sirve archivos por partes, algo que Safari exige para los videos, así que el juego los baja enteros y los reproduce desde la memoria.
 
 **Para poner un aviso en la tarjeta de abajo a la derecha:** agregá una entrada al principio de `NOTICES` en [juego/src/tarjeta.js](juego/src/tarjeta.js), con un `id` que no se haya usado, un título, un texto corto y, si hace falta, una acción: `href` abre un enlace en otra pestaña y `open: "novedades"` abre las Novedades. Cada uno lo ve hasta que lo cierra, y uno nuevo aparece aunque antes se hayan cerrado otros.
@@ -484,21 +500,12 @@ node discord/foro.js                       # quién espera respuesta en #ideas y
 node discord/foro.js responder HILO texto.md  # contesta en ese hilo
 node discord/foro.js contestar MENSAJE texto.md  # contesta un mensaje de #general
 node discord/foro.js marcar HILO Hecha     # le pone la etiqueta de cómo va
-node discord/ensayo.js                     # prueba qué contestaría el bot, sin tocar Discord
+node discord/ensayo.js                     # prueba modelos con la guía, sin tocar Discord
 ```
 
-**El bot que contesta:** es un Worker aparte, `caudi-bot`, en [discord/bot](discord/bot/wrangler.jsonc). No tiene dirección pública ni llega a los datos del juego.
+**Respuestas en Discord.** Caudillos · Comunidad responde a los jugadores con la cuenta de caudi-bot. El [Worker del mismo nombre](discord/bot/worker.js) quedó sin cron. Aunque se publique con `CAUDI_PRENDIDO=si`, no lee Discord, no consulta Workers AI ni envía respuestas pendientes o avisos de preguntas a #moderación. Se conserva el Durable Object `Memoria` con sus datos.
 
-- **Cómo escucha.** Una vez por minuto mira qué canales e hilos cambiaron, lee solo esos y contesta a quien lo nombró. Lo que tiene que recordar está en un Durable Object: hasta dónde leyó, a quién le contestó en el último día y cuánto gastó. El texto de un mensaje no se guarda, y el de una respuesta se borra al publicarla. Está en [ronda.js](discord/bot/ronda.js).
-- **Qué sabe.** Solo [guia.md](discord/bot/guia.md), que va entera en cada pregunta. Con cada novedad hay que actualizarla: una prueba falla si la última no está. Lo que no sabe, lo dice, y deja la pregunta en #moderación.
-- **Con qué piensa.** Un modelo de Workers AI, sin nombres ni números de nadie. Las reglas y la lectura de lo que contesta están en [pensar.js](discord/bot/pensar.js).
-- **Cuánto gasta.** Cloudflare regala 10.000 neuronas por día a toda la cuenta. El bot para en 8.000, avisa una vez a cada persona y sigue al otro día. Contesta hasta 6 veces por hora a cada una.
-- **Prenderlo.** Se publica apagado. Contesta solo con `CAUDI_PRENDIDO` en `si`, y arranca desde ese momento: lo que se dijo antes no lo contesta. El token va en el secret `DISCORD_BOT_TOKEN`.
-
-```sh
-cd discord
-bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
-```
+Los avisos de «Mandar al equipo» a #moderación y las publicaciones en #novedades funcionan por separado. El ensayo manual sigue usando [guia.md](discord/bot/guia.md), que se actualiza con cada novedad.
 
 ## Cómo está hecho
 
@@ -539,10 +546,12 @@ bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
 - [respeto.ts](servidor/src/respeto.ts) lleva el respeto de cada caudillo y su partida. La gente de la partida ya está contada en la tropa del pueblo donde para, y ahí solo se anota cuántos son, de dónde salieron y dónde están. Las pantallas están en [juego/src/respeto.js](juego/src/respeto.js).
 - [auxiliares.ts](servidor/src/auxiliares.ts) anota los jinetes que mandó una nación. Nunca están en la tropa del pueblo ni de la marcha: van aparte, y así no pueden terminar siendo soldados de nadie. Las pantallas están en [juego/src/auxiliares.js](juego/src/auxiliares.js).
 - [herreria.ts](servidor/src/herreria.ts) guarda las lanzas de cada pueblo y cuenta quién salió y quién cayó. La ventana está en [juego/src/herreria.js](juego/src/herreria.js), hecha de secciones: cada cosa nueva que se forje es otra sección, con su propia tabla.
+- [registro.ts](servidor/src/registro.ts) anota lo que cada uno puso en marcha y cuándo terminó, y [juego/src/enmarcha.js](juego/src/enmarcha.js) lo muestra junto con las colas de todos los pueblos. Ninguna regla lo lee. Está explicado en [docs/registro.md](docs/registro.md).
 - [mejoras.ts](servidor/src/mejoras.ts) guarda lo que mejoró cada pueblo. Cada marcha se lleva anotado con qué salió, y cada batalla, con qué pelea cada lado. La ventana está en [juego/src/mejoras.js](juego/src/mejoras.js).
 - [artilleria.ts](servidor/src/artilleria.ts) cuenta los cañones de un ejército, que van en quinto lugar después de las carretas, y dice qué fue de ellos después de una batalla. Las ventanas están en [juego/src/artilleria.js](juego/src/artilleria.js). La figura la arma `node tools/canon.mjs` y el estampido `node tools/canonazo.mjs`, los dos desde `juego/`.
 - [ciudades.ts](servidor/src/ciudades.ts) sortea lo que les pasa a las ciudades y anota quién ayudó a cada una. Los textos están en [juego/src/crisis.js](juego/src/crisis.js), y la ficha, los partes y la marca del mapa en [juego/src/ciudades.js](juego/src/ciudades.js).
 - [comercio.ts](servidor/src/comercio.ts) lleva la reputación en cada ciudad, las casas de comercio y los impuestos. Lo guardado en una casa se calcula recién cuando alguien lo mira. Los textos están en [juego/src/trato.js](juego/src/trato.js) y las pantallas en [juego/src/comercio.js](juego/src/comercio.js).
+- [vigia.ts](servidor/src/vigia.ts) anota cuándo una cuenta parece manejada por un programa, y [juicio.ts](servidor/src/juicio.ts) hace la cuenta. Solo toma nota: no rechaza ni demora ninguna orden, y no guarda direcciones, textos ni lugares del mapa. Sin sus claves en el servidor no hace nada. Cómo se dio cada orden lo dice [juego/src/senal.js](juego/src/senal.js). [juego/tools/bot.mjs](juego/tools/bot.mjs) juega solo en una copia local para probarlo; necesita Chromium y playwright-core.
 - [juego/src/mundo.js](juego/src/mundo.js) es la interfaz del mundo y [juego/src/mapa.js](juego/src/mapa.js) dibuja el mapa: el relieve lo pone [juego/src/terreno.js](juego/src/terreno.js) y los nombres, [juego/src/rotulos.js](juego/src/rotulos.js). De qué datos sale el relieve, sus licencias y cómo volver a pintarlo está en [docs/mapa.md](docs/mapa.md).
 - [juego/src/vista.js](juego/src/vista.js) dice qué cambiaría en el dibujo con un nivel más de una obra. Con eso el botón **Ver cómo queda** aparece solo si hay algo para ver, y arma el pueblo con esa obra hecha. No sale ningún pedido al servidor y el estado guardado no se toca. La función `raise` de `mundo.js` guarda el pueblo de verdad y lo repone al volver.
 - [juego/src/plano.js](juego/src/plano.js) tiene el trazado de cada etapa y [juego/src/vida.js](juego/src/vida.js) mueve a vecinos, animales, carretas y cuadrillas. [juego/src/barrio.js](juego/src/barrio.js) traza el barrio que crece con la población. Es sólo ambientación y no toca las reglas. [juego/src/sonido.js](juego/src/sonido.js) mezcla música, ambiente y voces según lo que está en pantalla. Las imágenes y los sonidos de los pueblos están en [juego/public/caudillos](juego/public/caudillos) y se bajan recién cuando hacen falta.

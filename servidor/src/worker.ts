@@ -3,6 +3,7 @@ import { forgetAudit } from "./auditoria";
 import { keepers } from "./avisos";
 import { chat } from "./charla";
 import { emptyOld, freeTowns, keepCopy } from "./copias";
+import { forgetCodes } from "./correo";
 import { accounts, type Bindings, ORIGIN } from "./cuentas";
 import { sweep } from "./google";
 import { countGuests } from "./invitaciones";
@@ -12,12 +13,14 @@ import { forgetNotes } from "./recados";
 import { PANEL } from "./roles";
 import { opened, remember } from "./temporadas";
 import { forgetRemovals, removals } from "./traslado";
+import { compare, forgetOld } from "./vigia";
 
 // biome-ignore lint/performance/noBarrelFile: Cloudflare finds these classes here.
 export { Batalla } from "./batalla";
 export { Charla } from "./charla";
 export { Mundo } from "./mundo";
 export { Sala } from "./sala";
+export { Vigia } from "./vigia";
 
 type Site = Bindings & { ASSETS: Fetcher };
 
@@ -140,8 +143,14 @@ export default {
     ctx.waitUntil(sweep(env.DOMINIOS_DB));
     ctx.waitUntil(forgetSamples(env.DOMINIOS_DB));
     ctx.waitUntil(forgetAudit(env.DOMINIOS_DB));
+    ctx.waitUntil(forgetCodes(env.DOMINIOS_DB));
     ctx.waitUntil(forgetNotes(env.DOMINIOS_DB));
     ctx.waitUntil(forgetRemovals(env.DOMINIOS_DB));
+    ctx.waitUntil(
+      forgetOld(env.DOMINIOS_DB)
+        .then(() => compare(env))
+        .catch((cause) => stumble(env.DOMINIOS_DB, `Vigía: ${cause}`))
+    );
     ctx.waitUntil(chat(env, "limpiar", { now: Date.now() }));
   },
 };

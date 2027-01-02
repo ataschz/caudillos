@@ -60,6 +60,17 @@ export const FLAGS = {
   posta2: [0.01, 0.836, 0.988],
   parque: [0.075, 0.658, 0.798],
 };
+/** The sheet with what is behind each flag, in their order: how wide and high
+ * each piece is, in pixels of the drawing, and how many go in a row. */
+export const BACK = [80, 72, 4];
+/** Where the piece of a flag starts in its drawing, from its top left corner. */
+export const BACKS = (name, [, , , w, h]) => {
+  const [pole, low, top] = FLAGS[name];
+  return [
+    Math.floor(pole * w) - 8,
+    Math.round((1 - (low + top) / 2) * h - BACK[1] / 2),
+  ];
+};
 const LINES = { ropa: [0.06, 0.55, 0.97] };
 const STRAW = new Set(
   "casa rancho1 rancho2 rancho3 cuartel_b mangrullo pulperia cobertizo parva granja".split(
@@ -87,7 +98,12 @@ export function sway(name, f) {
       : name in CROPS
         ? [CROPS[name], base, 0, CROP]
         : name in FLAGS
-          ? [...FLAGS[name], FLAG]
+          ? [
+              FLAGS[name][0],
+              ...BACKS(name, f),
+              // Which piece is its own goes behind the point.
+              FLAG + (Object.keys(FLAGS).indexOf(name) + 0.5) / 16,
+            ]
           : name in LINES
             ? [...LINES[name], LINE]
             : null;
@@ -95,6 +111,9 @@ export function sway(name, f) {
   known.set(name, move);
   return move;
 }
+
+/** Size of the sheets where the buildings are. */
+const SHEET = [4096, 2048];
 
 // Vertex: one breath for the whole sprite. Fragment: how each pixel follows it.
 export const swayVS = `${gustGLSL}
@@ -121,3 +140,22 @@ vec2 crop(vec2 st,float far,vec4 w){
  vec2 e=smoothstep(vec2(.06,.12),vec2(.22,.34),st)*smoothstep(vec2(.98,.98),vec2(.72,.78),st);
  float k=w.z+st.x*4.-(w.w-st.y*4.)*.5;
  return vec2(far*e.x*e.y*(.2+w.x)*(.6+.4*sin(k*1.5-clock*2.2)+.25*sin(k*3.7-clock*3.9+w.y)),0.);}`;
+
+// A flag from any distance: behind, the piece of the sheet where it was never
+// painted; over it, the cloth where the wind has it, with an edge of its own. It
+// needs what the sprites have: `look`, `cloth`, `dye`, and `backs` with the sheet.
+const [PW, PH, PC] = BACK;
+export const flagFS = `
+/** Where a point falls in its piece of the sheet, in pixels of the drawing. */
+vec2 piece(vec2 p){return vec2(p.x,1.-p.y)*abs(cell.xy)*vec2(${SHEET})-coat.yz;}
+bool flies(vec2 p){vec2 q=piece(p);return q.x>3.&&q.y>3.&&q.x<${PW - 3}.&&q.y<${PH - 3}.;}
+vec4 flag(vec2 p,float by,float curl){
+ int n=int(fract(coat.w)*16.);
+ vec2 one=1./(abs(cell.xy)*vec2(${SHEET})),at=vec2(n%${PC},n/${PC})*vec2(${PW}.,${PH}.)+piece(p);
+ vec4 c=textureLod(backs,at/vec2(textureSize(backs,0)),cell.z+log2(float(${SHEET[0]}))-.7);
+ // The cloth starts at the pole itself. Close to its edges the paint is mixed
+ // with what was behind, so it is cut a little further in.
+ vec2 q=uv+vec2(max(0.,coat.x+one.x*4.-p.x),by)*cell.xy,m=cloth(q);
+ float a=smoothstep(-.5,.5,(p.x-coat.x)/one.x)*smoothstep(.42,.72,m.r);
+ if(a>0.){vec4 s=look(q);c=mix(c,vec4(dye(s.rgb/max(s.a,.01),m,vec3(1))*(1.+curl),1),a);}
+ return c;}`;

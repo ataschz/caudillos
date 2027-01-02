@@ -3,7 +3,7 @@
 import { clamp } from "./game.js";
 import { ago } from "./niebla.js";
 import { aside, HOMES, NATIONS, territories, WITHIN } from "./naciones.js";
-import { NOBODY } from "./world.js";
+import { NOBODY } from "./pano.js";
 
 const known = new WeakMap();
 /** The nations with the corners of their land and where their name goes. */

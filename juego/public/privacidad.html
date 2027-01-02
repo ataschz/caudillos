@@ -64,7 +64,7 @@
     </header>
     <main>
       <h1>Política de privacidad</h1>
-      <small>Última actualización: 30 de diciembre de 2026</small>
+      <small>Última actualización: 2 de enero de 2027</small>
       <p>
         Caudillos guarda lo necesario para que puedas jugar y para saber si el
         juego anda bien. No tiene publicidad y no vende datos. Las visitas a la
@@ -75,17 +75,29 @@
       <ul>
         <li>
           <b>Tu cuenta:</b> el nombre de jugador que elegís. Si usás contraseña,
-          la guardamos cifrada de forma que nadie puede leerla. No pedimos tu
-          correo.
+          la guardamos cifrada de forma que nadie puede leerla.
         </li>
         <li>
-          <b>Si entrás con Google:</b> solo el número con el que Google te
-          identifica. No pedimos ni recibimos tu nombre, tu correo, tu foto ni
-          tus contactos, y no guardamos permisos para usar tu cuenta de Google.
+          <b>Tu correo:</b> lo pedimos para que cada persona tenga una sola
+          cuenta y para mandarte los códigos que confirman que es tuyo. No lo
+          ven los demás jugadores, no te mandamos publicidad y no se lo damos a
+          nadie más que a Cloudflare, que entrega esos mensajes. Para saber si es
+          un correo temporal consultamos su dominio, lo que va después de la @,
+          en el servicio de nombres de Cloudflare. Los códigos, a dónde los
+          mandamos y una marca cifrada de la red que los pidió se borran en uno
+          o dos días. El correo se borra con tu cuenta.
+        </li>
+        <li>
+          <b>Si entrás con Google:</b> el número con el que Google te identifica
+          y tu correo, que pasa a ser el de tu cuenta si no tenías uno. No
+          pedimos tu nombre, tu foto ni tus contactos, y no guardamos permisos
+          para usar tu cuenta de Google.
         </li>
         <li>
           <b>Tus sesiones:</b> cuándo entraste y con qué navegador. Duran 14
-          días. No guardamos tu dirección IP en la base de datos.
+          días. No guardamos tu dirección IP en la base de datos, solo las marcas
+          que se explican en Tu correo y en
+          <a href="#a-mano">Cuidar que se juegue a mano</a>.
         </li>
         <li>
           <b>Tu juego:</b> tu caudillo, tus pueblos, tus ejércitos, tus batallas
@@ -98,9 +110,10 @@
           tenías. Lo ves solo vos, en Mi cuenta. Todo se borra con tu cuenta.
         </li>
         <li>
-          <b>Tu medalla de colaborador</b>, si te la damos por ayudar a hacer el
-          juego: qué hiciste y desde cuándo. La ven los demás jugadores junto a
-          tu nombre. Se borra con tu cuenta, y podés pedir que la saquemos.
+          <b>Tu medalla</b>, de colaborador o de cazador de bugs, si te la damos
+          por ayudar a hacer el juego o por avisar de sus errores: cuál es, qué
+          hiciste y desde cuándo. La ven los demás jugadores junto a tu nombre.
+          Se borra con tu cuenta, y podés pedir que la saquemos.
         </li>
         <li>
           <b>El chat:</b> los mensajes, las respuestas, las reacciones y a quién
@@ -152,8 +165,8 @@
           <b>Cómo anda el juego:</b> muestras sin tu nombre de velocidad, placa
           de video y nivel de gráficos; los errores, con el lugar del código
           donde fallaron, la pantalla y la versión del juego, y qué navegador
-          era; y cuántas personas había conectadas cada cinco minutos, sin decir quiénes. Se borran a los 90
-          días.
+          era; y cuántas personas había conectadas cada cinco minutos, sin decir
+          quiénes. Se borran a los 90 días.
         </li>
       </ul>
       <p>
@@ -179,6 +192,44 @@
         resultado. Esos registros se conservan hasta 180 días, incluso si se
         borra una cuenta. No se copian al historial los textos de la charla ni
         los mensajes enviados al equipo.
+      </p>
+
+      <h2 id="a-mano">Cuidar que se juegue a mano</h2>
+      <p>
+        Caudillos es para personas. Para encontrar programas que juegan solos
+        podemos guardar, junto a tu cuenta:
+      </p>
+      <ul>
+        <li>
+          <b>Cómo das tus órdenes:</b> la hora, qué orden fue, si hubo una mano
+          de por medio (mouse, toque o teclado) y hace cuánto, y si tu navegador
+          dice que lo maneja un programa. Hasta 200 órdenes, por 7 días. No
+          guardamos qué tecla apretaste, dónde tocaste ni qué escribiste.
+        </li>
+        <li>
+          <b>Señales y un puntaje:</b> cuántas veces algo de eso se pareció a un
+          programa, con hasta diez órdenes de ejemplo si hay algo para revisar.
+          Se borran a los 30 días de la última señal, o a los 90 si hay algo
+          para revisar.
+        </li>
+        <li>
+          <b>Lo que decidió el equipo</b> si revisó tu cuenta: si le pareció un
+          programa o una persona, por qué, quién y cuándo. Se borra a los 90
+          días.
+        </li>
+        <li>
+          <b>Una marca de tu equipo y otra de tu red:</b> una cookie con un
+          número al azar y tu dirección IP, convertidos con una clave en un
+          código del que no se puede volver atrás sin ella. Sirven para saber si
+          dos cuentas comparten equipo o red, que por sí solo no es una falta y
+          no suma puntaje. La de tu red se borra a los 30 días sin usarla, y la
+          de tu equipo, a los 180.
+        </li>
+      </ul>
+      <p>
+        Hoy esto solo se registra: nadie recibe una sanción por ese puntaje. No
+        lo ven los demás jugadores, no se lo damos a nadie y se borra con tu
+        cuenta.
       </p>
 
       <h2>Cómo contamos las visitas</h2>
@@ -250,20 +301,21 @@
 
       <h2>El bot de Discord</h2>
       <p>
-        Si nombrás al bot en nuestro Discord, un modelo de Cloudflare lee tu
-        mensaje y los anteriores de ese canal, sin los nombres de usuario, para
-        contestarte. No guardamos esos textos. Si no sabe la respuesta, le pasa
-        la pregunta a nuestro equipo. Guardamos tu número de usuario de Discord
-        hasta un día, para contar las respuestas.
+        En nuestro Discord, Caudillos · Comunidad puede leer tu mensaje y
+        responderte con la cuenta de caudi-bot. El programa que antes contestaba
+        automáticamente ya no lee los mensajes ni los envía a Workers AI de
+        Cloudflare.
       </p>
 
       <h2>Cookies</h2>
       <p>
         Usamos solo las necesarias para mantener tu sesión, para completar el
-        ingreso con Google y para llevarte directo al juego si ya jugaste en
-        este navegador. El conteo de visitas no usa ninguna. Tu navegador
-        también guarda tus ajustes de sonido, pantalla y avisos, qué leíste de
-        la Crónica y tu partida de práctica.
+        ingreso con Google, para llevarte directo al juego si ya jugaste en este
+        navegador y para reconocer tu equipo, como se explica en
+        <a href="#a-mano">Cuidar que se juegue a mano</a>. Esta última dura 180
+        días. El conteo de visitas no usa ninguna. Tu navegador también guarda
+        tus ajustes de sonido, pantalla y avisos, qué leíste de la Crónica, tu
+        partida de práctica y la página que te avisa que no hay conexión.
       </p>
 
       <h2>Cómo borrar todo</h2>

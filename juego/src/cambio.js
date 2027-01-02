@@ -14,6 +14,21 @@ export const pick = (names, chosen, { hint, except, only }) =>
     )
     .join("")}`;
 
+/** The same at one's own market, where all of them fit: one tap instead of a
+ * list. What is on the other side stays in its place, but cannot be chosen. */
+export const goods = (names, chosen, { name, title, face, except }) =>
+  `<fieldset class="goods-in"><legend>${title}</legend>${names
+    .map(
+      (it, i) =>
+        `<label><input type="radio" name="${name}" value="${i}" ${i === chosen ? "checked" : ""} ${i === except ? "disabled" : ""}>${face(i)}<span>${it}</span></label>`,
+    )
+    .join("")}</fieldset>`;
+
+/** The most that can be given: what there is, unless less already fills the
+ * storehouse. */
+export const most = ({ has, rate, space }) =>
+  Math.max(1, Math.floor(Math.min(has, Math.ceil(space / rate))));
+
 /** What is left to choose, or nothing. */
 export const unchosen = (give, take) =>
   give === undefined

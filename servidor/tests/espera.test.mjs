@@ -122,7 +122,7 @@ test("One work waits for a crew, and nothing is paid until then", async (t) => {
     near(v, before[r], 1, "Taking it away moved the goods");
   }
   await ask({ op: "quitarobra", what: HOUSES }, "No hay ninguna obra");
-  // What began cannot be taken away.
+  // What began is called off with another order: see cancelar.test.mjs.
   await ask({ op: "quitarobra", what: FARM }, "No hay ninguna obra");
 
   // It begins when the first of them ends, with nobody looking.
@@ -286,22 +286,19 @@ test("With what the works give it begins on its own", async (t) => {
   near(after, 60 / rates[1], 0.05, "Hours until it began");
 });
 
-test("What cannot begin any more says why, and does not get in the way", async (t) => {
+test("A mine at its floor starts from the queue and other limits still apply", async (t) => {
   const { ask, build, later, look, put, wait } = await village(t);
   await build(FARM);
   await build(SAW);
   await wait(MINE);
-  const spentVein = Object.fromEntries([[MINE, [9999, 3]]]);
+  const spentVein = Object.fromEntries([[MINE, [1, 2]]]);
   await later(ended(1000, FARM), [
     "UPDATE town SET dug=? WHERE id=1",
     [JSON.stringify(spentVein)],
   ]);
   let town = await look();
-  assert.deepEqual(works(town), [SAW]);
-  assert.equal(town.espera.what, MINE);
-  assert.ok(town.espera.why.includes("veta"), town.espera.why);
-  // Another one takes its place.
-  await build(STORE);
+  assert.deepEqual(works(town), [SAW, MINE]);
+  assert.equal(town.espera, undefined);
   town = await wait(HOUSES);
   assert.deepEqual(town.espera, { trade: 0, what: HOUSES, why: "" });
   town = await ask({ op: "quitarobra", what: HOUSES });

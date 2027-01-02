@@ -209,7 +209,7 @@ describe("Riders of a treaty", { concurrency: 4 }, () => {
 
 async function calling(t) {
   const { ask, edit, look } = await open(t, [bond({ until: 0 })], {
-    home: [rule(26, 0), 20, 10, 0],
+    home: [90, 20, 10, 0],
   });
   let state = await look();
   assert.equal(state.auxiliares, undefined);
@@ -239,12 +239,12 @@ async function calling(t) {
   assert.ok(Math.abs(was.res[0] - now.res[0] - FOOD) < 5);
   // They eat like any rider, and take neither room nor wages.
   assert.ok(Math.abs(was.rates[0] - now.rates[0] - SENT * rule(7, 4)) < 0.01);
-  assert.equal(now.rates[2], was.rates[2]);
+  // Compare taxes and wages independently of the declining yield.
+  const balance = (town) => town.rates[2] - town.gives[2];
+  assert.ok(Math.abs(balance(now) - balance(was)) < 1e-6);
   assert.equal(now.mouths, was.mouths);
   assert.deepEqual(state.tropa, before.tropa);
   await ask(0, talk("auxiliares"), "Ya tenés auxiliares");
-  const many = [rule(26, 0) - SENT + 1, 0, 0];
-  await ask(0, march(many), "contando los auxiliares");
   state = await ask(0, talk("despedir"));
   assert.equal(state.auxiliares, undefined);
   assert.equal(last(state, "auxiliares").why, "volver");

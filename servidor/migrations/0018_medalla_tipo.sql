@@ -1,0 +1,1 @@
+ALTER TABLE medal ADD COLUMN kind TEXT NOT NULL DEFAULT 'colaborador';

@@ -30,6 +30,7 @@ export const ORDERS: ReadonlySet<unknown> = new Set([
   "fundacion",
   "construir",
   "quitarobra",
+  "cancelarobra",
   "entrenar",
   "especializar",
   "faena",
@@ -37,6 +38,7 @@ export const ORDERS: ReadonlySet<unknown> = new Set([
   "lanzas",
   "licenciar",
   "conchabar",
+  "pausarmina",
   "negocio",
   "criar",
   "faenar",
@@ -61,6 +63,8 @@ export const ORDERS: ReadonlySet<unknown> = new Set([
   "apoyar",
   "desistir",
   "devolver",
+  "defender",
+  "tranquera",
   "nombrar",
   "postura",
   "volver",
@@ -606,7 +610,7 @@ export const players = (env: Bindings, fresh: boolean, realm: Realm) =>
 /** What somebody has built and done, for their page of the panel. */
 export async function player(env: Bindings, who: unknown, realm: Realm) {
   const account = await env.DOMINIOS_DB.prepare(
-    `SELECT id, name, CASE WHEN id=?2 THEN 'owner' ELSE (SELECT role FROM panel_roles WHERE user_id=id) END AS panelRole, id IN (SELECT user_id FROM staff) AS staff, id IN (SELECT user_id FROM apart) AS apart, id IN (SELECT user_id FROM admin) AS admin, (SELECT text FROM medal WHERE user_id=id) AS medal FROM "user" WHERE username=?1`
+    `SELECT id, name, CASE WHEN id=?2 THEN 'owner' ELSE (SELECT role FROM panel_roles WHERE user_id=id) END AS panelRole, id IN (SELECT user_id FROM staff) AS staff, id IN (SELECT user_id FROM apart) AS apart, id IN (SELECT user_id FROM admin) AS admin, (SELECT text FROM medal WHERE user_id=id) AS medal, (SELECT kind FROM medal WHERE user_id=id) AS medalKind FROM "user" WHERE username=?1`
   )
     .bind(
       typeof who === "string" ? who.toLowerCase() : "",
@@ -619,6 +623,7 @@ export async function player(env: Bindings, who: unknown, realm: Realm) {
       id: string;
       /** What their medal says, or null without one. */
       medal: string | null;
+      medalKind: string | null;
       name: string;
       staff: number;
     }>();

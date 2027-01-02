@@ -125,8 +125,12 @@ class Rig:
         if bell.any():  # a wide skirt has to enclose the legs: how far they reach towards each chain
             dirs = np.array([unit((s.tips[c[-1]] - s.J[0]) * [1, 0, 1]) for c in ch]); hz = PP[:, ID['hips']] * [1, 0, 1]; reach = lambda names, m: np.max([np.einsum('fj,cj->fc', PP[:, ID[n]] * [1, 0, 1] - hz, dirs) + m for n in names], 0) / .9
             need = np.zeros((F, C, N)); need[:, :, 2 if N > 2 else 1] = reach(('toeL', 'toeR', 'footL', 'footR'), .085); need[:, :, 1] = reach(('shinL', 'shinR'), .075); need[:, ~bell] = -9
-        goal = PP[:, pr][:, :, None] + np.einsum('fcij,cnj->fcni', GG[:, pr], rest - s.pos[pr][:, None]); x = goal[0].copy(); v = np.zeros_like(x); out = np.zeros((F, C, N, 3)); w0 = 2 * np.pi / (F / 30) if loop else 2 * np.pi
-        kk = np.arange(N)[None, :]; drag = (np.where(flag, 7., 6.)[:, None] * (.6 + .4 * kk) * sw[:, None])[..., None]; grav = np.zeros((C, 1, 3)); grav[:, 0, 1] = -9.81 * np.where(flag, .55, 1); hold = st * 900 + np.where(flag, 0, 38)[:, None, None]; share = np.where(flag, 1., .35)[:, None, None]; pre = int(np.ceil(150 / F)) * F if loop else 45; cone = np.cos(np.radians(np.array([ex(c).get('cone', 48) for c in ch])))[:, None]; free = np.where(flag, True, False)[:, None]
+        # The shoulders of a poncho hang: they take only part of the turn of the arm, or a raised arm lifts them like horns.
+        HG = GG[:, pr].copy(); arm_ = [i for i, k in enumerate(pr) if k in (ID['armL'], ID['armR'])]
+        for i in arm_: HG[:, i] = blend(GG[:, ID['chest']], GG[:, pr[i]], np.full(F, .35))
+        goal = PP[:, pr][:, :, None] + np.einsum('fcij,cnj->fcni', HG, rest - s.pos[pr][:, None]); x = goal[0].copy(); v = np.zeros_like(x); out = np.zeros((F, C, N, 3)); w0 = 2 * np.pi / (F / 30) if loop else 2 * np.pi
+        kk = np.arange(N)[None, :]; drag = (np.where(flag, 7., 6.)[:, None] * (.6 + .4 * kk) * sw[:, None])[..., None]; grav = np.zeros((C, 1, 3)); grav[:, 0, 1] = -9.81 * np.where(flag, .55, 1); hold = st * 900 + np.where(flag, 0, 38)[:, None, None]; share = np.where(flag, 1., .35)[:, None, None]; pre = int(np.ceil(150 / F)) * F if loop else 45; cone = np.cos(np.radians(np.array([min(ex(c).get('cone', 48), 55 if s.par[c[0]] in (ID['armL'], ID['armR']) else 32 if ex(c)['chain'][:3] == 'pon' else 180) for c in ch])))[:, None]; free = np.where(flag, True, False)[:, None]
+        top_ = np.where(flag, 12., 5.)[:, None, None]  # wool does not whip
         for fr in range(-pre, F):
             f, g_ = (fr % F, (fr + 1) % F) if loop else (max(fr, 0), min(max(fr + 1, 0), F - 1)); tt = (fr % F if loop else fr) / 30
             if fr >= 0: out[f] = x
@@ -140,7 +144,8 @@ class Rig:
                     for k in range(1, N): 
                         dd = x[:, k] - x[:, k - 1]; dd = dd / np.maximum(np.linalg.norm(dd, axis=1, keepdims=True), 1e-9); rd = gl[:, k] - gl[:, k - 1]; rd = rd / np.maximum(np.linalg.norm(rd, axis=1, keepdims=True), 1e-9); down = np.where(rd[:, 1:2] > -.5, rd * .5 + [0, -.7, 0], rd); down = down / np.linalg.norm(down, axis=1, keepdims=True); co = (dd * down).sum(1, keepdims=True); side = dd - down * co; side = side / np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-9)
                         dd = np.where((co < cone) & ~free, down * cone + side * np.sqrt(1 - cone ** 2), dd); x[:, k] = x[:, k - 1] + dd * ln[:, k - 1:k]
-                v = np.clip((x - old) / dt, -12, 12); v[:, 0] = 0
+                v = np.clip((x - old) / dt, -top_, top_); v[:, 0] = 0
+        cl = ~flag; out[:, cl] = soften(out[:, cl], 2, loop)  # heavy wool: no trembling from one frame to the next
         for i, c in enumerate(ch):
             for f in range(F):
                 R = GG[f, pr[i]]

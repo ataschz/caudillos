@@ -123,13 +123,28 @@ export function rulebook(module) {
 // Every rule of the match lives in the Blood engine. This class only shares its
 // memory with the interface and turns numbers into friendlier calls.
 const WORLD = 8192,
-  AUX = 9600,
   EVENTS = 6000,
-  IDS = 9001,
-  // What each side knows of the other, as reglas/niebla.blood keeps it.
-  SEEN = 7936,
-  MET = 8184,
+  // Where the setup of a battle goes.
+  SETUP = 9001,
   LOST = 45;
+/** The buffers for so many bodies beyond the usual 248, as reglas/aforo.blood
+ * reads them: how long they are, where the identifiers of an order go, where what
+ * there was before the step is, and what each side knows of the other. */
+const layout = (more) => ({
+  world: more ? 11498 + 36 * more : WORLD,
+  aux: more ? 15848 + 25 * more : 9600,
+  ids: more ? 15600 + 24 * more : SETUP,
+  before: more ? 9600 : 0,
+  bodies: 6000 + 24 * more,
+  most: 248 + more,
+  seen: 7936 + 32 * more,
+  met: 8184 + 33 * more,
+});
+/** Everybody who goes to a battle, by its setup: leaders, troops, neighbours and
+ * guns of both. */
+const MEN = [3, 4, 5, 6, 9, 10, 11, 12, 33, 40, 41];
+export const bodies = (setup) =>
+  MEN.reduce((n, slot) => n + (setup[slot] || 0), 0);
 /** Room for the paths, in numbers of 16 bits: see reglas/routes.blood. With a
  * slot for each soldier, nobody loses the way that another one still needs. It
  * changes how long a step takes and never what happens in it. */
@@ -188,13 +203,18 @@ export class Game {
     { me = 0, foe = -1, call, setup } = {},
   ) {
     const engine = start(module);
+    const room = layout(
+        call === "deploy" ? engine.rule(26, bodies(setup), 0, 0, 0, 0) : 0,
+      ),
+      { world: WORLD, aux: AUX } = room;
+    this.room = room;
     const pages = (bytes) =>
       engine.memory.grow(Math.ceil(bytes / 65536)) * 65536;
     const ptr = pages((WORLD + AUX) * 8),
       aux = ptr + WORLD * 8;
     // foe is the talent of a second person. Without one, Blood plays that side.
     if (call) {
-      new Float64Array(engine.memory.buffer, aux, AUX).set(setup, IDS);
+      new Float64Array(engine.memory.buffer, aux, AUX).set(setup, SETUP);
       engine[call](ptr, WORLD, aux, AUX);
     } else engine.start(ptr, WORLD, civ, map, enemy, skill, foe);
     // Where there is a barracks, more will come.
@@ -210,15 +230,15 @@ export class Game {
     this.w = new Float64Array(buffer, ptr, WORLD);
     this.aux = new Float64Array(buffer, aux, AUX);
     // Positions before the last step, for the renderer to interpolate.
-    this.previous = this.aux.subarray(0, 6000);
+    this.previous = this.aux.subarray(room.before, room.before + room.bodies);
     this.cmd = (op, a = 0, b = 0, c = 0, d = 0) =>
       engine.command(ptr, WORLD, op, a, b, c, d);
     this.advance = (dt) => engine.advance(ptr, WORLD, aux, AUX, ways, size, dt);
     this.march = (count, target, x, z) =>
       engine.order(ptr, WORLD, aux, AUX, count, target, x, z);
     this.issue = (team, [op, ids = [], target = 0, k = 0, x = 0, z = 0]) => {
-      this.aux.set(ids.slice(0, 248), IDS);
-      const count = Math.min(ids.length, 248);
+      this.aux.set(ids.slice(0, room.most), room.ids);
+      const count = Math.min(ids.length, room.most);
       return engine.issue(
         ptr,
         WORLD,
@@ -285,7 +305,7 @@ export class Game {
   known(i) {
     const team = this.w[i + 1];
     if (team === this.me || team > 1 || !this.foggy || this.over) return 2;
-    return this.w[SEEN + (i - 32) / 24];
+    return this.w[this.room.seen + (i - 32) / 24];
   }
   /** Of all there is, what you know about. */
   shown() {
@@ -299,7 +319,9 @@ export class Game {
   /** Nobody in sight for so long that the dust of the others gives them away. */
   get dusty() {
     return (
-      !!this.battle && this.foggy && this.w[1] - this.w[MET + this.me] >= LOST
+      !!this.battle &&
+      this.foggy &&
+      this.w[1] - this.w[this.room.met + this.me] >= LOST
     );
   }
   get aiTime() {
@@ -324,7 +346,7 @@ export class Game {
   fingerprint() {
     const { buffer, byteOffset } = this.w;
     let h = 2166136261;
-    for (const n of new Uint32Array(buffer, byteOffset, WORLD * 2))
+    for (const n of new Uint32Array(buffer, byteOffset, this.w.length * 2))
       h = Math.imul(h ^ n, 16777619);
     return h >>> 0;
   }
@@ -352,7 +374,7 @@ export class Game {
     return resources.map((_, r) => this.cmd(3, k, r, this.civs[team]));
   }
   order(ids, j = 0, x = 0, z = 0) {
-    this.aux.set(ids, IDS);
+    this.aux.set(ids, this.room.ids);
     this.march(ids.length, j, x, z);
   }
   valid(k, x, z) {

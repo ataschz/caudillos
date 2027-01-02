@@ -249,6 +249,8 @@ const EVENTS = {
   "animales:vendidos": "Animales vendidos en ciudades",
   pedido: "Pedidos de ayuda",
   "tropa:prestada": "Tropa prestada a un amigo",
+  "tropa:sinpedir": "Tropa mandada a defender sin pedido",
+  "tropa:hambre": "Tropa mandada sin pedido que pasó hambre",
   "pueblo:auxiliares": "Auxiliares pedidos a una nación",
   "auxiliares:vuelta:bajas": "Auxiliares que se volvieron por bajas",
   "auxiliares:vuelta:comida": "Auxiliares que se volvieron por hambre",

@@ -87,6 +87,19 @@ test("Cada parte que manda el servidor tiene título", () => {
   }
 });
 
+test("Una ciudad libre tiene guarnición aunque no tenga caudillo", () => {
+  const report = { kind: "batalla", place: "Paraná", side: 0, won: false };
+  assert.equal(
+    headline({ ...report, freeCity: true }),
+    "La guarnición de Paraná rechazó tu ataque",
+  );
+  assert.equal(headline(report), "Perdiste en Paraná");
+  assert.equal(
+    headline({ ...report, freeCity: true, won: true, conquered: true }),
+    "Paraná es tuya",
+  );
+});
+
 test("Si no se puede atacar, el parte dice por qué", () => {
   const says = (reason) =>
     headline({ kind: "protegido", place: "Luján", reason });
@@ -95,6 +108,19 @@ test("Si no se puede atacar, el parte dice por qué", () => {
   assert.match(says("coalicion"), /Coalición/);
   // Those from before do not have it.
   assert.equal(says(), "Luján no se puede atacar. Tu ejército vuelve.");
+});
+
+test("Si la ciudad la tomaron los suyos, el parte dice cuándo y quién", () => {
+  const says = (reason, taken) =>
+    headline({ kind: "protegido", place: "Paraná", reason, taken });
+  assert.equal(
+    says("faccion", "espera"),
+    "Mientras tu ejército esperaba para pelear, alguien de tu facción tomó Paraná. Tu tropa vuelve entera",
+  );
+  assert.match(says("coalicion", "espera"), /alguien de la Coalición tomó/);
+  assert.match(says("faccion", "viaje"), /viajaba, alguien de tu facción tomó/);
+  // It may have been another army of the same caudillo.
+  assert.match(says("propia", "viaje"), /viajaba, otro ejército tuyo tomó/);
 });
 
 test("Un parte que esta página no conoce pide recargar", () => {

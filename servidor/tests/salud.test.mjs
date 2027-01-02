@@ -164,7 +164,9 @@ async function fed(t) {
   assert.equal(lying(data), 10);
   const eaten = 6 * rule(7, 2) + 4 * rule(88);
   assert.ok(Math.abs(well.rates[0] - sick.rates[0] - eaten) < 0.1);
-  assert.equal(sick.rates[2], well.rates[2]);
+  // Compare taxes and wages independently of the declining yield.
+  const balance = (town) => town.rates[2] - town.gives[2];
+  assert.ok(Math.abs(balance(sick) - balance(well)) < 1e-6);
   assert.deepEqual(sick.troops, well.troops);
   // Only the ten who are well can go.
   const [x, y] = outlaws();

@@ -1,6 +1,7 @@
 // The artillery on the board: the guns of each park, how they leave with an army
 // and what became of them after a battle. The numbers are in
 // reglas/artilleria.blood.
+import { less, more } from "./cuenta.js";
 import { herdOf } from "./establo.js";
 import { spareRanks } from "./limite.js";
 import { PARK } from "./plano.js";
@@ -69,7 +70,7 @@ export function lostGuns(
 
 /** The panels. `on` gives what the rest of the board already knows how to do. */
 export function artillery(on) {
-  const { clockTag, plural, span } = on;
+  const { plural, span } = on;
   const many = (n) => plural(n, "cañón", "cañones");
 
   /** What a park makes, and what a gun is good for. */
@@ -91,17 +92,15 @@ export function artillery(on) {
         ),
       ),
       count = Math.max(1, Math.min(on.draft[`n${BATCH}`] ?? 1, free || 1)),
-      each = rule(9, CANNON, t.levels[PARK]) / on.pace(),
-      order = t.jobs.filter((j) => j.kind === "pieza").at(-1);
+      each = rule(9, CANNON, t.levels[PARK]) / on.pace();
     return `<section class="rack"><h3>Cañones</h3>
       <p>Rompen torres y edificios desde donde el mangrullo no llega, y lastiman a los que están apretados. Son lentos: todo el ejército va a su paso. De cerca no se defienden, así que mandalos con quien los cuide.</p>
       <div class="step"><span>Acá</span><b>${t.troops[GUNS] ?? 0}</b></div>
       <div class="step"><span>Entre todos tus pueblos</span><b>${guns} de ${room}</b></div>
-      ${order ? `<div class="line">${on.tile("canon")}<span>${many(order.qty)} en la maestranza</span>${clockTag(order.done + (order.qty - 1) * order.each)}</div>` : ""}
       ${
         free
           ? `${on.priceTag(t, price)}
-      <div class="count"><input type="number" name="n${BATCH}" min="1" max="${free}" value="${count}" aria-label="Cantidad de cañones"><button data-max="${BATCH}" data-n="${most}">Máx. ${most}</button><button class="go" data-do="piezas">Encargar <small>${span(each)} cada uno</small></button></div>
+      <div class="count">${less}<input type="number" name="n${BATCH}" min="1" max="${free}" value="${count}" aria-label="Cantidad de cañones">${more}<button data-max="${BATCH}" data-n="${most}">Máx. ${most}</button><button class="go" data-do="piezas">Encargar <small>${span(each)} cada uno</small></button></div>
       <p class="why">${on.short(t, price) || (!hands ? `Faltan hombres: cada cañón lleva ${crew}.` : places ? "" : `No entran más artilleros en tu tropa. En el cuartel ves el límite de todos tus pueblos.`)}</p>`
           : `<p class="why">No podés mantener más. Ampliá un parque.</p>`
       }

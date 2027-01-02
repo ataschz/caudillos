@@ -3,7 +3,7 @@
 // chapel. The numbers are in reglas/iglesia.blood.
 import { clamp, safe } from "./game.js";
 import { JESUITS, MISSIONS, phase, STANCES, standing } from "./misiones.js";
-import { NOBODY } from "./world.js";
+import { NOBODY } from "./pano.js";
 import mision from "../art/pueblos/mision.webp";
 import ruinas from "../art/pueblos/ruinas.webp";
 

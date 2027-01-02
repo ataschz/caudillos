@@ -4,13 +4,17 @@
 // house never moves the others. It is all scenery and the rules know nothing.
 import { STALLS } from "../../reglas/negocios.js";
 import {
+  ANNEX,
   COMMONS,
   FIELDS,
+  HOMES,
+  LOOKOUTS,
   PEN,
   plot,
   roadway,
   SITES,
   spot,
+  STALL,
   STRAIGHT,
   streetway,
   UP,
@@ -113,17 +117,17 @@ const KEEP = [2.6, 0, 0, 0, 0, 2, 1.7, 2.4, 1.1, 2];
 // And what else takes its place in the town as it rises: u, v and radius.
 const TAKEN = [
   [-6.6, 5.8, 3], // the church
-  [-11.6, 10.7, 1.6],
+  [...ANNEX, 1.6],
   [-2.4, 9.6, 1.1],
   [-1.7, 5.5, 2.9], // the plaza
   [2.3, 5.5, 2.9],
   [3.4, 9.6, 1.1],
   [-13.4, 5, 2.2], // the yard of the barracks
   [-10.8, 5, 2.2],
-  [-7.6, 11.4, 2.6], // the posta and its horses
-  [-3.7, 12.1, 2],
-  [-5.6, 14.5, 1.3],
-  [-9.6, 14, 1.2],
+  [-6.9, 14.8, 2.4], // the posta and its horses
+  [-10, 14.9, 1],
+  [...STALL, 2],
+  [-15, 15.1, 1],
   [-0.4, -5, 1.2],
   [...PEN, 2.1], // the establo
   [PEN[0] - 2.8, PEN[1] - 0.8, 1.2],
@@ -131,6 +135,8 @@ const TAKEN = [
   [-2, 15.2, 2], // the hospital
   [-17.7, 5.4, 2.1], // the park of artillery
   ...STALLS.map((n) => [...plot(...SITES[n]), 1.6]), // the shops
+  ...HOMES.map((at) => [...at, 1.6]),
+  ...LOOKOUTS.map((at) => [...at, 1.1]),
 ];
 /** Beyond the old town the streets were made by walking: with the rest so
  * straight, there they wave a little, and the lots with them. */

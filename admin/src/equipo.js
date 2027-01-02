@@ -21,6 +21,8 @@ const actions = {
   anuncio: "Permiso de anuncios",
   apartar: "Cuenta de prueba",
   medalla: "Medalla",
+  sospechas: "Consulta de juego limpio",
+  fallar: "Revisión de juego limpio",
   respaldo: "Respaldo",
   actividad: "Consulta de actividad",
 };

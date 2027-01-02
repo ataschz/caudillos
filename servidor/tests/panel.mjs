@@ -16,6 +16,8 @@ export async function makeOwner(db, name) {
     "visit.user_id",
     "origin.user_id",
     "staff.user_id",
+    "correo_plazo.user_id",
+    "correo.user_id",
   ];
   await db.batch([
     db.prepare("PRAGMA defer_foreign_keys=ON"),
@@ -29,6 +31,8 @@ export async function makeOwner(db, name) {
 }
 
 const panel = new Set([
+  "sospechas",
+  "fallar",
   "enlinea",
   "jugador",
   "jugadores",

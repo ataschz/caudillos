@@ -10,6 +10,432 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2027-01-02",
+    title: "Un correo por cuenta",
+    items: [
+      {
+        title: "Agregá el tuyo esta semana",
+        text: "Desde ahora cada cuenta necesita un correo, y cada correo sirve para una sola. Así todos jugamos con la misma cantidad de cuentas. Si todavía no tenés uno, el juego te lo pide al entrar y tenés una semana. Con Google es un toque; si no, te mandamos un código.",
+      },
+      {
+        title: "Si se pasa la semana",
+        text: "La cuenta queda suspendida hasta que agregues el correo. No se borra nada: tu caudillo y tus pueblos siguen ahí. Los correos temporales no sirven. No lo ven los demás jugadores y podés cambiarlo en Mi cuenta.",
+      },
+    ],
+  },
+  {
+    id: "2027-01-01-3",
+    title: "Si te quedás sin conexión",
+    items: [
+      {
+        title: "Un aviso mientras jugás",
+        text: "Si se corta internet, una franja roja te lo dice hasta que vuelve, con la hora de lo último que llegó. Y si el que no contesta es el juego, también te avisa.",
+      },
+      {
+        title: "Una página propia sin señal",
+        text: "Si abrís el juego sin conexión, en vez del error del navegador ves una página que te cuenta que tu pueblo sigue andando, y entrás solo cuando vuelve. Para eso tu navegador guarda esa página. Lo hizo Fermin, un jugador. ¡Gracias!",
+      },
+    ],
+  },
+  {
+    id: "2027-01-01-2",
+    title: "Por qué no podés fundar todavía",
+    items: [
+      {
+        title: "El motivo, arriba del botón",
+        text: "Si el botón Fundar está apagado, un recuadro te dice qué falta: la gente, el lugar en el galpón o cuánto te falta juntar de cada recurso, y en cuánto te alcanza. Antes estaba abajo, en letra chica.",
+      },
+    ],
+  },
+  {
+    id: "2027-01-01",
+    title: "Qué pasó con tus vecinos con lanza",
+    items: [
+      {
+        title: "Los que cayeron defendiendo el pueblo",
+        text: "Tener lanzas no le saca gente al pueblo, pero los vecinos que caen en una defensa sí faltan: la mitad muere y la otra queda herida y no trabaja hasta reponerse. Ahora La gente te dice cuántos murieron, cuántos están heridos y cuándo vuelven. Lo avisó un jugador en el Discord.",
+      },
+      {
+        title: "Cuándo vuelven, también en el parte",
+        text: "El parte de la batalla dice cuánto falta para que los vecinos heridos vuelvan al trabajo. Y la herrería avisa, antes de que salgan, que si el pueblo pierde pueden caer todos. Las reglas son las de siempre.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-12",
+    title: "Cancelar una obra empezada",
+    items: [
+      {
+        title: "Si te equivocaste de obra",
+        text: "Ahora una obra que ya empezó tiene el botón Cancelar, en su panel y en el resumen del pueblo. Vuelve la mitad de lo que costó, falte mucho o poco, hasta donde entre en tu galpón. Antes de hacerlo te pregunta y te dice cuánto vuelve. La cuadrilla queda libre y, si tenías una obra en espera, empieza esa. Lo pidió un jugador desde el juego.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-11",
+    title: "Pelean todos",
+    items: [
+      {
+        title: "Si atacás con 200, pelean los 200",
+        text: "Ya no hay reserva ni un máximo de soldados en el campo. Todos los que mandás están desde el principio, y los que defienden también.",
+      },
+      {
+        title: "Mandá toda la tropa que quieras a defender",
+        text: "En el pueblo de un aliado ya no hay un máximo de 110 soldados que nadie pidió. Siguen comiendo lo que llevan, vuelven solos cuando se termina y el dueño los puede mandar de vuelta.",
+      },
+      {
+        title: "Pedí los soldados que necesites",
+        text: "Tampoco está el máximo de 55 por pueblo, ni se van a las 48 horas. Se quedan hasta que vos o su dueño los hagan volver. Mientras tanto comen de tu galpón.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-10",
+    title: "La gente, más clara",
+    items: [
+      {
+        title: "Lo que cuesta la leva, antes de confirmarla",
+        text: "Al llamar a los muchachos, el último paso repite cuántos se van y todo lo que cuesta, ahora también el respeto. Ya lo bajaba, pero no lo decía ahí.",
+      },
+      {
+        title: "Por qué no viene gente y cuánto falta",
+        text: "Si por ahora no viene nadie, La gente lo dice arriba de todo, con el tiempo que falta. Y si perdiste hombres, te cuenta cuántos habría sin las bajas, por qué vuelven lento y cuándo se completan.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-9",
+    title: "La leva, solo si la confirmás",
+    items: [
+      {
+        title: "Por qué no viene gente",
+        text: "Si habías mandado gente a fundar, La gente decía que no venía nadie por la leva de muchachos, aunque no la hubieras hecho. Ahora cuenta las dos causas posibles, y cuando se sabe que fue la fundación, lo dice.",
+      },
+      {
+        title: "Ninguna leva sin confirmar",
+        text: "El juego rechaza cualquier leva que no haya pasado por Confirmar la leva, y un doble toque en Llamarlos no la confirma. Lo que cuesta sigue igual.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-8",
+    title: "La batalla, más a mano",
+    items: [
+      {
+        title: "Un mando para el celular",
+        text: "En pantallas chicas hay un botón grande por cada tropa y tres órdenes: Atacar, Aguantar y Retirarse. Los tres puntos abren las posturas y las formaciones. Los grupos numerados, Avanzar y Alto quedan para la computadora: con la postura en Ataque, tocar el piso ya es avanzar peleando.",
+        poster: AT + "2026-12-31-8-mando.jpg",
+        alt: "Una batalla en un celular acostado, con un botón por tropa abajo a la izquierda y las órdenes a la derecha",
+      },
+      {
+        title: "Banderines en vez de barritas",
+        text: "También en el celular, cada grupo lleva un banderín con cuántos son. El de los rivales tiene el borde cortado, y si lo tocás, los atacan. En las batallas grandes cada figura representa a varios soldados: pelean todos, y los números son los de siempre.",
+      },
+      {
+        title: "Una tecla por tropa",
+        text: "En la computadora, Q elige a los lanceros, W a los cañones, E a los fusileros, R a los jinetes y G a todos, y la cámara va hasta ellos. Si mantenés la letra, los sigue. Cargar es la Y y Alto, la U. En la batalla, WASD ya no mueve el mapa: usá las flechas o el borde de la pantalla. Todo esto lo hizo Tute, un jugador. ¡Gracias!",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-7",
+    title: "Una zanja de verdad",
+    items: [
+      {
+        title: "La zanja y el palo a pique, redibujados",
+        text: "Las estacas van pegadas, con corteza y la punta cortada a hachazos. La zanja muestra la tierra que se cavó, y las más hondas juntan agua. Se ve en tu pueblo y en las batallas. Es solo el dibujo: defiende y cuesta lo mismo. Lo hizo Tute, un jugador. ¡Gracias!",
+        poster: AT + "2026-12-31-7-zanja.jpg",
+        alt: "La esquina de un pueblo rodeado por estacas con punta, y delante la zanja con agua en el fondo",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-6",
+    title: "Tocá el signo de pregunta",
+    items: [
+      {
+        title: "Las dudas se responden donde aparecen",
+        text: "Cinco pantallas tienen ahora una pregunta con un signo. Tocala y se abre la respuesta, con los números de hoy. Ninguna regla cambió. Las cinco preguntas llegaron por el Discord.",
+      },
+      {
+        title: "Por qué crece la población",
+        text: "Tocá la gente, arriba, y bajá hasta Crece: ahí dice qué trae gente, cuánto pesa cada cosa y qué la frena.",
+      },
+      {
+        title: "Malones y respeto",
+        text: "En el aviso de un malón y en la ficha de cada nación, cómo funcionan y qué podés hacer. En la ficha de tu caudillo, cómo se gana y cómo se pierde respeto, más arriba que antes.",
+      },
+      {
+        title: "La Coalición y las postas",
+        text: "En el Marcador, qué es la Coalición, desde cuándo se puede entrar y cómo. En el mapa, tocá una posta, un vado o un paso: ahora dice su nombre y para qué sirve.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-5",
+    title: "Tres cosas que confundían",
+    items: [
+      {
+        title: "Cuántos vienen a atacarte",
+        text: "Si un mangrullo tuyo ve al ejército, también el de campaña, el aviso dice cuántos son. Antes lo decía solo el mapa.",
+      },
+      {
+        title: "Dónde están tus hombres",
+        text: "En La gente y en el Cuartel, los heridos aparecen aparte de la tropa. Y si te faltan hombres, te cuenta por qué: cuando mueren en una batalla, su lugar lo llenan familias, y los hombres se reponen de a poco.",
+      },
+      {
+        title: "Tu pueblo se guarda solo",
+        text: "Mi cuenta ya no dice que falta una partida guardada. Eso era de las batallas de práctica, y ahora aparece solo si hay una.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-4",
+    title: "Cada casa en su lugar",
+    items: [
+      {
+        title: "Las casas ya no se enciman",
+        text: "Al ampliar las casas, algunas quedaban dibujadas encima de la posta o de la casa de un vecino. Ahora cada una tiene su lugar, y la posta y su corral están un poco más abajo. Lo avisaron en el Discord.",
+      },
+      {
+        title: "La zanja rodea el campo",
+        text: "En la esquina de la izquierda, la zanja pasaba por encima de una parcela. Ahora la rodea, y los peones y las vacas ya no la pisan. Es solo el dibujo: las batallas siguen igual.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31-2",
+    title: "La tropa se luce en la batalla",
+    items: [
+      {
+        title: "Una tropa distinguida por facción",
+        text: "El Coracero de Lavalle, el Fusilero veterano, el Colorado del Monte, el Lancero del Litoral y el Montonero ahora tienen figura propia. Pelean igual que antes: cambia cómo se ven. Las hizo Tute, un jugador. ¡Gracias!",
+        poster: AT + "2026-12-31-2-tropas.jpg",
+        alt: "Las cinco tropas distinguidas, una al lado de la otra, cada una con su nombre",
+      },
+      {
+        title: "La herrería, a la vista",
+        text: "En la batalla, las armas y la ropa que mejoraste se notan en tu tropa: primero detalles blancos, después dorados, y en el nivel 3, capa y bandera o la mochila cargada. También ves la herrería del rival, y el rival ve la tuya. Hace falta tener los gráficos en Completos.",
+        video: AT + "2026-12-31-2-herreria.mp4",
+        poster: AT + "2026-12-31-2-herreria.jpg",
+        alt: "Cuatro coraceros a caballo, sin herrería y con los niveles 1, 2 y 3, cada vez con más adornos",
+      },
+      {
+        title: "Pelean con más cuerpo",
+        text: "La caballería carga, los lanceros se arrodillan para esperarla y los fusileros se defienden con la bayoneta. Los soldados son un poco más grandes y tienen más color, para reconocerlos de lejos. También es obra de Tute.",
+        video: AT + "2026-12-31-2-batalla.mp4",
+        poster: AT + "2026-12-31-2-batalla.jpg",
+        alt: "Tropa unitaria, con jinetes y fusileros, pelea contra otro ejército entre el humo de los tiros",
+      },
+    ],
+  },
+  {
+    id: "2026-12-31",
+    title: "Todo más a mano, sobre todo en el teléfono",
+    items: [
+      {
+        title: "Reclutar y cambiar con un toque",
+        text: "En el Cuartel, reclutar queda arriba, y la obra que todavía no podés pagar se pliega en un renglón. Con el dedo, la cantidad cambia con − y +. En el mercado tocás qué das y qué recibís, y Máx. pone lo más que podés cambiar.",
+      },
+      {
+        title: "Un menú más corto",
+        text: "Tamaño, gráficos, interfaz, papel, colores, sonido y Recargar el juego ahora están juntos, en el menú, en Ajustes.",
+      },
+      {
+        title: "Pensado para el dedo",
+        text: "En el teléfono los avisos empiezan chicos y no tapan el pueblo. La batalla y Cómo jugar dicen qué tocar, en vez de hablar del mouse. El botón En marcha ahora se llama Marcha, para entrar en cualquier pantalla. Y si tu teléfono tiene notch, el juego llega hasta los bordes.",
+      },
+      {
+        title: "Instalá el juego",
+        text: "En el menú, Instalar el juego lo deja con su ícono en tu teléfono o tu compu. En iPhone te muestra los pasos. Aparece solo si tu navegador lo permite.",
+      },
+      {
+        title: "Detalles que se notan",
+        text: "Las ventanas y los botones responden con movimientos cortos, que se apagan si tu equipo pide menos movimiento. La carta del final de una batalla lleva su sello de lacre. Y el juego se entiende mejor con lector de pantalla. Todo esto lo hizo Fermin, un jugador. ¡Gracias!",
+      },
+      {
+        title: "Galpón lleno, a la vista",
+        text: "Cuando de un recurso no entra más, arriba dice «lleno» en vez de lo que dan las obras por hora. Con el juego cerrado los recursos siguen entrando, hasta que se llena el galpón.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-36",
+    title: "Buscar a un jugador en el mapa",
+    items: [
+      {
+        title: "Poné su nombre y elegí el pueblo",
+        text: "El buscador del mapa ahora también encuentra jugadores. Al escribir aparece una lista con los pueblos suyos que ya conocés, y al tocar uno el mapa va ahí. Lo que tapa la niebla no aparece.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-35",
+    title: "Sin figuras cortadas",
+    items: [
+      {
+        title: "Ya no titilan pedazos de otros",
+        text: "A veces aparecían pedazos de soldados o animales encima de los vecinos y de la tropa, en el pueblo y en las batallas. Ya no pasa. Lo encontró y lo arregló Tute, un jugador. ¡Gracias!",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-33",
+    title: "Ejércitos de cualquier tamaño",
+    items: [
+      {
+        title: "Ya no hay un tope de 90",
+        text: "Mandá a todos los que quieras en un solo ataque. En el campo pelean 90 a la vez y los demás esperan en la reserva: entran por tu lado a medida que caen los de adelante. La idea salió del Discord.",
+      },
+      {
+        title: "Los pueblos también se defienden con todos",
+        text: "Pelean 110 a la vez y el resto va entrando. Antes, los que no tenían lugar se quedaban mirando.",
+      },
+      {
+        title: "Cuántos te quedan",
+        text: "Durante la batalla, debajo de tu tropa, dice cuántos hay en reserva. Tocalo para ver quiénes son. La reserva del otro no se ve.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-32",
+    title: "Defender a los tuyos",
+    items: [
+      {
+        title: "Sin que te lo pidan",
+        text: "Tocá un pueblo de tu facción y elegí Mandar a defender. La tropa se queda mientras le dure la comida que le des, sin límite de tiempo. En cada pueblo entran hasta 110 soldados que nadie pidió, sumando los de todos. Cuando se termina la comida, vuelve sola: si no le alcanza para el camino, algunos mueren de hambre. La idea salió del Discord.",
+      },
+      {
+        title: "Si la recibís vos",
+        text: "Te avisa un parte cuando sale y otro cuando llega. No gasta tu comida y la podés mandar de vuelta cuando quieras, también en camino. Si preferís no recibirla, cerrale la tranquera en la Comandancia.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-29",
+    title: "Las minas y canteras ya no se agotan",
+    items: [
+      {
+        title: "Vale la pena ampliarlas",
+        text: "Cada nivel da más por hora, frena la caída y sube el mínimo que podés sacar. Las que ya se habían agotado vuelven a producir en ese mínimo. Tocá el edificio para ver cuánto rinde y qué ganás al mejorarlo. La idea la propuso FArgie en la charla.",
+      },
+      {
+        title: "Podés dejarlas descansar",
+        text: "En descanso se libera a los peones y la veta se recupera sin producir. Del mínimo al 100 % tarda 30 días, o 15 en el mundo rápido. Tocá Volver a trabajar cuando quieras retomar la extracción.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-27",
+    title: "Qué tenés en marcha",
+    items: [
+      {
+        title: "Todo en un solo lugar",
+        text: "Abajo, en cualquier pantalla, está el botón En marcha. Muestra las obras, las mejoras, la tropa que se entrena y los viajes de todos tus pueblos, con lo que falta para cada cosa y lo que sigue en la cola. Tocá una para ir al lugar. La idea salió del Discord.",
+      },
+      {
+        title: "Qué pasó mientras no estabas",
+        text: "Ahí mismo hay un registro con lo que empezó y lo que terminó, y a qué hora. Se anota desde hoy. Además, el cuartel, la posta y el parque de artillería ahora muestran su propia cola.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-25",
+    title: "La interfaz de época, más prolija",
+    items: [
+      {
+        title: "Papel, cuero y lacre, mejor terminados",
+        text: "Es la misma interfaz que hizo Tute, repasada pantalla por pantalla. Lo que elegís se marca siempre en rojo, los botones de papel tienen su borde y los controles deslizantes son una gota de lacre. Si hay más para leer abajo, en casi todos los navegadores la hoja se desvanece en el borde en vez de cortarse.",
+      },
+      {
+        title: "Más pueblo a la vista",
+        text: "En el teléfono, la tarjeta de avisos ocupa mucho menos y los recursos de arriba respiran. Los carteles del pueblo que quedaban a medias detrás de una barra o de la tarjeta ahora se esconden, y vuelven cuando movés la vista. Esto también vale para la clásica.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-22",
+    title: "Colores para daltónicos",
+    items: [
+      {
+        title: "Colores bien distintos",
+        text: "En el menú, en Colores, elegí Bien distintos. Las facciones usan paños que no se confunden entre sí, y los avisos cambian el verde por azul. Se cambia al momento, también en plena batalla, y queda guardado en tu aparato.",
+        poster: AT + "2026-12-30-22-colores.jpg",
+        alt: "El mismo mapa con los colores comunes y con los bien distintos",
+      },
+      {
+        title: "Señales para todos",
+        text: "Aunque no lo actives, ya no hace falta el color para entender. En batalla, los rivales pisan un aro cortado y su barra de vida va en tramos. Lo que te falta va subrayado, lo que podés mejorar lleva una flechita, y en el mapa cada facción tiene su escudo con un dibujo propio.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-21",
+    title: "Quién defiende una ciudad libre",
+    items: [
+      {
+        title: "La guarnición sigue ahí",
+        text: "Podés mandar la tropa sin tu caudillo. Para tomar una ciudad libre tenés que vencer a su guarnición. Si rechaza tu ataque, ahora el parte te lo dice.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-20",
+    title: "Enlaces en la charla",
+    items: [
+      {
+        title: "Se tocan y se copian",
+        text: "Las direcciones web que se escriben en cualquier charla ahora se abren en otra pestaña. Y el texto de los mensajes se puede marcar y copiar, también con el clic derecho. Lo pidieron en el Discord.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-19",
+    title: "Arreglos chicos",
+    items: [
+      {
+        title: "Por qué se volvió tu ejército",
+        text: "Si alguien de tu facción o de la Coalición toma una ciudad mientras tu ejército espera para pelear, ahora te llega un parte. Dice qué ciudad fue y que la tropa vuelve entera. Si la tomaron mientras viajaba, también lo dice. La idea salió de la charla.",
+      },
+      {
+        title: "Escribir una cantidad",
+        text: "Al tocar una casilla de cantidad queda marcado todo el número: lo que escribas lo reemplaza, sin borrar antes. Si la tocás otra vez, corregís una sola cifra. La idea salió del Discord.",
+      },
+      {
+        title: "Sombras de las aves",
+        text: "Parecían otras aves, más grises. Ahora son una mancha suave y chata, cerca de cada una, y también pasan por los techos. Lo avisaron en el Discord.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-18",
+    title: "Qué tan grande es cada facción",
+    items: [
+      {
+        title: "Se ve antes de elegir",
+        text: "Al crear tu caudillo, cada facción dice cuántos caudillos tiene y cuál es la más grande y la más chica. Cuenta a los que tienen un pueblo y entraron en los últimos 10 días. En un mundo nuevo también lo ves al llegar. La idea salió del Discord.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-17",
+    title: "Correo, mulas y banderas",
+    items: [
+      {
+        title: "Para qué sirve el correo",
+        text: "Al mandar un chasqui, la casilla del correo ahora lo cuenta: vuelve siempre al mismo lugar y mantiene al día esa parte del mapa. Ocupa a ese chasqui hasta que lo cortes en la posta.",
+      },
+      {
+        title: "Mulas que se compran",
+        text: "Si no te alcanzan para un ataque lejano, además de criarlas te dice dónde comprarlas: en Salta con cualquier mercado, o a otro caudillo desde el nivel 3. Con un botón que te lleva.",
+      },
+      {
+        title: "Banderas de cerca",
+        text: "Al acercar mucho la vista quedaban manchas y tejas estiradas detrás de la tela. Ya no. Lo avisaron en el Discord.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-16",
     title: "Qué hacer y para qué sirve",
     items: [
@@ -1725,7 +2151,6 @@ export function newsroom({
   const box = document.querySelector("#dialog");
   let shown = null,
     item = 0,
-    before = null,
     clip = null;
 
   /** Lets go of the clip on screen and of its download. */
@@ -1846,7 +2271,6 @@ export function newsroom({
   }
   function show(update) {
     drop();
-    const from = before ?? document.activeElement;
     const { items, letter } = update,
       others = updates.filter((u) => u !== update);
     modal(
@@ -1880,12 +2304,7 @@ export function newsroom({
           : ""
       }`,
     );
-    before = from;
     shown = update;
-    box.setAttribute("role", "dialog");
-    box.setAttribute("aria-modal", "true");
-    box.setAttribute("aria-label", "Novedades");
-    box.tabIndex = -1;
     if (box.querySelector("#close"))
       box.querySelector("#close").onclick = leave;
     const back = box.querySelector("#news-back"),
@@ -1937,10 +2356,6 @@ export function newsroom({
       drop();
       shown = null;
       box.replaceChildren();
-      for (const name of ["role", "aria-modal", "aria-label", "tabindex"])
-        box.removeAttribute(name);
-      if (before?.isConnected) before.focus({ preventScroll: true });
-      before = null;
     },
   };
 }

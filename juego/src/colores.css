@@ -1,0 +1,78 @@
+/* What tells something without its colour, for everybody, and the colours of the
+   notices for whoever chose the ones that are far apart: see pano.js. */
+
+/* What is short of in a price has a line of stitches under it. */
+.price .lack,
+.deal .lack,
+.need.lack b {
+  text-decoration: underline dashed 1.5px;
+  text-underline-offset: 3px;
+}
+/* What fills a storehouse is filled to the brim. */
+.stores td.full {
+  box-shadow: inset 0 2px 0 var(--aviso);
+}
+/* The cloth of a faction may be as dark as what is behind. */
+.flag path:first-child {
+  stroke: var(--raya, #7d7260);
+}
+/* A seal with a notch can be used right now. */
+#plots .ready b {
+  position: relative;
+}
+#plots .ready b::after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  width: 13px;
+  height: 11px;
+  background: #14110f;
+  translate: var(--muesca, none);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+#plots .ready b::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -4px;
+  right: -3px;
+  width: 7px;
+  height: 6px;
+  background: #ffe9b0;
+  translate: var(--muesca, none);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+/* The life of a rival is told in pieces, and yours in one. */
+#bars span {
+  background: var(--propio, #a9c26a);
+}
+#bars .rival span {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--rival, #e0523b) 0 5px,
+    #14100d 0 7px
+  );
+}
+
+/* Blue ink instead of green: it is told from the red in every eye. */
+:root[data-distintos] {
+  --bien: #8cc4ee;
+  --amigo: #a6d0f0;
+  --falta: #ff9478;
+  --hierba: #164a78;
+  --vida: #2f6fa3;
+  --rival: #f0603a;
+  --propio: #f3ecdb;
+}
+:root[data-distintos][data-noche] {
+  --hierba: #a3cdf0;
+  --vida: #6aa9d8;
+}
+[data-distintos] .alarm:not(.event) {
+  --bien: #a9d3f2;
+  --amigo: #a9d3f2;
+}
+[data-distintos] #news .won summary span:before {
+  border-radius: 50%;
+}

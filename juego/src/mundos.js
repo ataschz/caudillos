@@ -83,6 +83,22 @@ export const opening = (at) =>
     // Some browsers put a comma after the day of the week.
     .replace(/^(\S+),/, "$1");
 
+/** How many caudillos a faction has, beside the others: `sizes` has them all, and
+ * the bar is as long as its part of the biggest. */
+export function factionSize(sizes, faction) {
+  const n = sizes?.[faction];
+  if (n === undefined) return "";
+  const [most, least] = [Math.max(...sizes), Math.min(...sizes)],
+    alone = (v) => sizes.filter((o) => o === v).length === 1,
+    rank =
+      n === most && alone(n)
+        ? ", la más grande"
+        : n === least && alone(n)
+          ? ", la más chica"
+          : "";
+  return `<span class="size"><i><i style="width:${most ? Math.round((n / most) * 100) : 0}%"></i></i>${n ? many(n, "caudillo", "caudillos") : "Nadie todavía"}${rank}</span>`;
+}
+
 /** What comes after a season, and what goes on to the next one. */
 export const nextSeason = (at) =>
   `La próxima temporada empieza el ${opening(at)}. Conservás tu cuenta, tu caudillo, tus mensajes privados y un recuerdo de esta partida. Los pueblos y la tropa no pasan, y la facción se vuelve a elegir.`;

@@ -123,6 +123,8 @@ test("Role changes, reduced responses, immediate revocation and atomic audit", a
     "medalla",
     "metricas",
     "anuncio",
+    "sospechas",
+    "fallar",
     "desconocido",
   ]) {
     await call(mod, act, { role: "owner", act: "dar", who: user.name }, 404);
@@ -175,6 +177,19 @@ test("Role changes, reduced responses, immediate revocation and atomic audit", a
       .first("n"),
     1
   );
+});
+
+test("An account pending email verification cannot use the panel after the deadline", async (t) => {
+  const { db, register, call } = await setup(t);
+  const admin = await register("Admina");
+  await db.exec(
+    `INSERT INTO panel_roles SELECT id,'admin','seed',1 FROM "user"`
+  );
+  await call(admin, "session");
+  await db.exec("DELETE FROM correo; UPDATE correo_plazo SET until=1");
+  for (const action of ["session", "sospechas", "equipo"]) {
+    assert.equal((await call(admin, action, {}, 403)).suspended, true);
+  }
 });
 
 test("Missing owner configuration closes role management", async (t) => {

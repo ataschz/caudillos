@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { LEAST, reach, Rig } from "../src/camara.js";
 import { WILDS } from "../src/terrain.js";
-import { FLAGS, gust, sway } from "../src/viento.js";
+import { BACK, BACKS, FLAGS, gust, sway } from "../src/viento.js";
 import { grain } from "../src/suelo.js";
 
 const FLAT = 38 / Math.hypot(38, 41);
@@ -181,6 +181,93 @@ test("Cada bandera ondea donde está pintada, y ninguna se queda quieta", async 
     }
   }
   assert.deepEqual(seen.sort(), Object.keys(FLAGS).sort());
+});
+
+test("Detrás de cada bandera está el mismo edificio, sin la bandera pintada", async () => {
+  const { default: sharp } = await import("sharp"),
+    open = async (file) =>
+      sharp(readFileSync(new URL(`../${file}`, import.meta.url)))
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true }),
+    names = Object.keys(FLAGS),
+    [wide, high, cols] = BACK,
+    behind = await open("art/banderas.webp");
+  assert.deepEqual(
+    [behind.info.width, behind.info.height],
+    [wide * cols, high * Math.ceil(names.length / cols)],
+  );
+  for (const [table, part, art, dyed] of [
+    ["art/atlas.json", "campo", "art/campo.webp", "art/divisas.webp"],
+    [
+      "art/pueblo.json",
+      "pueblo",
+      "public/caudillos/caserio.webp",
+      "public/caudillos/ropas.webp",
+    ],
+  ]) {
+    const all = JSON.parse(
+        readFileSync(new URL(`../${table}`, import.meta.url)),
+      )[part],
+      [paint, cloth] = await Promise.all([open(art), open(dyed)]);
+    // Where a flag is comes from the size of these sheets.
+    assert.deepEqual([paint.info.width, paint.info.height], [4096, 2048]);
+    for (const [n, name] of names.entries()) {
+      if (!all[name]) continue;
+      const [, X, Y, w, h] = all[name],
+        [left, top] = BACKS(name, all[name]),
+        // How far the wind takes it, and what is never drawn of the piece.
+        far = Math.ceil(0.026 * h) + 3;
+      const red = (x, y) => {
+        const [u, v] = [left + x, top + y];
+        if (u < 0 || v < 0 || u >= w || v >= h) return false;
+        const p =
+          (((Y + v + 4096) >> 1) * cloth.info.width + ((X + u) >> 1)) * 4;
+        return cloth.data[p] > 60 && cloth.data[p + 1] < 90;
+      };
+      let [same, wrong, white, hidden] = [0, 0, 0, 0];
+      for (let y = 0; y < high; y++)
+        for (let x = 0; x < wide; x++) {
+          if (red(x, y)) {
+            assert.ok(
+              x > 3 && x < wide - 3 && y >= far && y < high - far,
+              `${name}: la tela se sale de su pedazo`,
+            );
+          }
+          const [u, v] = [left + x, top + y],
+            p =
+              ((Math.floor(n / cols) * high + y) * wide * cols +
+                (n % cols) * wide +
+                x) *
+              4,
+            q = ((Y + v) * paint.info.width + X + u) * 4,
+            inside = u >= 0 && v >= 0 && u < w && v < h;
+          // As the graphics card has them: colour by how solid it is.
+          const off = (c) =>
+            Math.abs(
+              (behind.data[p + c] * behind.data[p + 3]) / 255 -
+                (inside ? (paint.data[q + c] * paint.data[q + 3]) / 255 : 0),
+            );
+          const apart = Math.max(off(0), off(1), off(2));
+          let near = false;
+          for (let j = -4; j <= 4 && !near; j++)
+            for (let i = -4; i <= 4 && !near; i++) near = red(x + i, y + j);
+          if (!near) apart > 40 ? wrong++ : same++;
+          else if (red(x, y) && red(x - 3, y) && red(x + 3, y)) {
+            hidden++;
+            if (apart < 12) white++;
+          }
+        }
+      assert.ok(
+        same > 1500 && wrong < same * 0.01,
+        `${name} se volvió a dibujar: corré tools/banderas.mjs (${wrong} de ${same})`,
+      );
+      assert.ok(
+        hidden > 300 && white < hidden * 0.1,
+        `${name} todavía tiene la bandera pintada atrás: ${white} de ${hidden}`,
+      );
+    }
+  }
 });
 
 test("El grano del suelo se repite sin costura", () => {

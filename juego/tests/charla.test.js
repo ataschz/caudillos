@@ -149,6 +149,7 @@ test("Un hilo se abre aparte y avisa a quien participa", (t) => {
   assert.equal(messages.length, 1, "la conversación no se llena de respuestas");
   assert.equal(messages[0].answers.n, 2);
   assert.equal(messages[0].answers.last.text, "Texto 7");
+  assert.equal(messages[0].answers.last.name, "Benicio Paz");
   assert.equal(talk.waiting, 1, "el servidor dice cuáles son tuyas");
   talk.unfold(5);
   assert.deepEqual(line.sent.at(-1), { t: "abrir", id: 5 });

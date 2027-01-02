@@ -18,6 +18,7 @@ import {
 } from "./equipo.js";
 import { talk, worldPage } from "./mundo.js";
 import { notesPage } from "./recados.js";
+import { suspectsPage } from "./sospechas.js";
 
 // For whoever runs the game. The page itself holds nothing private: every
 // number comes from the server, which only answers to the staff.
@@ -29,6 +30,7 @@ const PARTS = [
   ["now", "Ahora", ""],
   ["reports", "Denuncias", ""],
   ["notes", "Mensajes", ""],
+  ["suspects", "Juego limpio", ""],
   ["growth", "Cómo viene", ""],
   ["funnel", "Nuevos", ""],
   ["players", "Jugadores", ""],
@@ -59,6 +61,7 @@ async function ask(action, body = {}) {
   if (!response.ok)
     throw Object.assign(Error(data.error || "El servidor no respondió bien."), {
       status: response.status,
+      suspended: data.suspended,
     });
   return data;
 }
@@ -116,11 +119,15 @@ async function open() {
   const part = (id) => page.querySelector("#" + id),
     status = page.querySelector("[role=status]"),
     foot = page.querySelector("footer"),
-    [again, copy, reports, notes] = ["again", "copy", "reports", "notes"].map(
-      part,
-    ),
+    [again, copy, reports, notes, suspects] = [
+      "again",
+      "copy",
+      "reports",
+      "notes",
+      "suspects",
+    ].map(part),
     view = { span: 7, sort: "days", up: false, q: "", all: false, who: "" };
-  let quick, slow, people, more;
+  let quick, slow, people, more, checking;
   function finish(show) {
     ended = true;
     clearTimeout(quick);
@@ -139,9 +146,14 @@ async function open() {
       if (ended || started !== generation) throw Error("Cambió el mundo.");
       return data;
     } catch (err) {
+      if (err.suspended) finish(() => broken(err.message));
       if (err.status === 401) finish(login);
       if (err.status === 404 && !ended) {
-        const current = await ask("session").catch(() => null);
+        // Several requests may discover the same revocation at once.
+        checking ??= ask("session").catch(() => null);
+        const current = await checking;
+        checking = undefined;
+        if (ended) throw err;
         if (!current) finish(lost);
         else if (current.role !== session.role || current.user !== session.user)
           finish(() => location.reload());
@@ -272,6 +284,11 @@ async function open() {
       e.preventDefault();
       meet(view.q.trim());
     };
+  async function doubts() {
+    // What somebody is writing about a case is not thrown away.
+    if (suspects.querySelector(":focus")?.value) return;
+    draw(suspects, suspectsPage(await call("sospechas")));
+  }
   async function count(fresh = false) {
     clearTimeout(slow);
     again.disabled = true;
@@ -281,6 +298,7 @@ async function open() {
         .then((data) => draw(part("roster"), roster(data.members, allow)))
         .catch(showError);
     letters().catch((err) => (status.textContent = err.message));
+    if (allow.manage) doubts().catch(showError);
     try {
       if (limited) {
         const [stats, list] = await Promise.all([
@@ -363,11 +381,11 @@ async function open() {
     view.q = e.target.value;
     rank();
   });
-  /** Gives the medal, changes what it says or takes it away. */
-  async function honour(b, act, merit) {
+  /** Gives the medal, changes it or takes it away. */
+  async function honour(b, act, medalKind, merit) {
     b.disabled = true;
     try {
-      await call("medalla", { act, merit, who: view.who });
+      await call("medalla", { act, medalKind, merit, who: view.who });
       await meet(view.who);
       status.textContent = "Listo.";
     } catch (err) {
@@ -378,7 +396,8 @@ async function open() {
   page.addEventListener("submit", (e) => {
     if (!e.target.matches(".medal")) return;
     e.preventDefault();
-    honour(e.submitter, "dar", e.target.elements.merit.value);
+    const { kind, merit } = e.target.elements;
+    honour(e.submitter, "dar", kind.value, merit.value);
   });
   page.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
@@ -434,6 +453,25 @@ async function open() {
       b.disabled = false;
     }
   };
+  if (allow.manage)
+    suspects.onclick = async (e) => {
+      const b = e.target.closest("[data-verdict]");
+      if (!b) return;
+      const one = b.closest("[data-suspect]");
+      b.disabled = true;
+      try {
+        const data = await call("fallar", {
+          who: one.dataset.suspect,
+          act: b.dataset.verdict,
+          nota: one.querySelector("[data-note]").value,
+        });
+        draw(suspects, suspectsPage(data));
+        status.textContent = "Listo.";
+      } catch (err) {
+        status.textContent = err.message;
+        b.disabled = false;
+      }
+    };
   reports.onclick = async (e) => {
     const b = e.target.closest("[data-act]");
     if (!b) return;

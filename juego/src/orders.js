@@ -34,6 +34,14 @@ export const FORMATIONS = [
 export const DRILL = 4;
 const soldiers = ({ w, me }, ids) =>
   ids.filter((i) => w[i] > 1 && w[i] <= 4 && w[i + 1] === me);
+/** Practice also has buildings and workers. Keep their orders when selected. */
+export const commandsTroops = (game, ids) =>
+  game.battle || (ids.length > 0 && soldiers(game, ids).length === ids.length);
+
+/** On a phone, open practice with the same command as a battle. */
+export const firstSelection = (game, phone, army) =>
+  game.battle || (phone && army.length) ? army : [game.bases[game.me]];
+
 /** The postures there are among your soldiers of a selection. */
 export function postures(game, ids) {
   const men = soldiers(game, ids);
@@ -83,6 +91,36 @@ export function intent(game, selected, j, x, z) {
   return { rally, label: task(w, j, me) + (j ? " · " + names[w[j]] : " aquí") };
 }
 
+/** With a finger there is no right button, no Shift and no Esc. The styles hide
+ * the keys under this same condition. */
+export const byTouch = () =>
+  globalThis.matchMedia?.("(pointer: coarse)").matches ?? false;
+
+/** What is said over the field and in the panel, for a mouse and for a finger. */
+export const WORDS = {
+  mouse: {
+    build: "Clic para construir · Esc para cancelar",
+    advance: "Clic para avanzar peleando · Esc para cancelar",
+    choose: "Clic para seleccionar · Arrastrá para agrupar",
+    join: "Mayús + clic para agrupar",
+    order: (what) => `Clic derecho para ${what}`,
+    move: "Clic derecho para mover · Mayús + clic para agrupar",
+    work: "Clic derecho en recurso, suelo o edificio",
+    rally: "Clic derecho en suelo o enemigo",
+  },
+  finger: {
+    build: "Tocá dónde construir",
+    advance: "Tocá hasta dónde avanzar peleando",
+    choose: "Tocá una unidad o un edificio",
+    join: "Tocá para seleccionar",
+    order: (what) => `Tocá para ${what}`,
+    move: "Tocá adónde ir",
+    work: "Tocá un recurso, el suelo o un edificio",
+    rally: "Tocá el suelo o un enemigo",
+  },
+};
+const words = () => WORDS[byTouch() ? "finger" : "mouse"];
+
 export function productionPanel({ tile, flag, close, notice, update, paused }) {
   const $ = (q) => document.querySelector(q);
   const panel = $("#production"),
@@ -112,8 +150,8 @@ export function productionPanel({ tile, flag, close, notice, update, paused }) {
           ? task(w, j, me) + " · " + names[w[j]]
           : "Punto de reunión"
         : w[i] === 5
-          ? "Clic derecho en recurso, suelo o edificio"
-          : "Clic derecho en suelo o enemigo";
+          ? words().work
+          : words().rally;
     const next = [i, ...queue, label].join(":");
     if (next !== key) {
       key = next;
@@ -174,12 +212,12 @@ export function productionPanel({ tile, flag, close, notice, update, paused }) {
       marker.classList.toggle("attack", !!j && w[j + 1] === 1 - me);
     }
     let text;
-    if (building) text = "Clic para construir · Esc para cancelar";
-    else if (aiming) text = "Clic para avanzar peleando · Esc para cancelar";
+    if (building) text = words().build;
+    else if (aiming) text = words().advance;
     else if (drag?.pan) text = "Soltá para dejar de mover la cámara";
     else if (drag) text = "Unidades en el recuadro · " + count;
     else if (!i || w[i + 1] !== me || (!rally && w[i] > 4))
-      text = "Clic para seleccionar · Arrastrá para agrupar";
+      text = words().choose;
     else if (hover) {
       const action = intent(game, selected, hover, ...world.spot(...pointer));
       text =
@@ -187,13 +225,13 @@ export function productionPanel({ tile, flag, close, notice, update, paused }) {
         " · " +
         (action.error
           ? w[hover + 1] === me && w[hover] < 5
-            ? "Mayús + clic para agrupar"
+            ? words().join
             : action.error
-          : "Clic derecho para " +
-            (rally ? "asignar · " : "") +
-            task(w, hover, me).toLowerCase());
+          : words().order(
+              (rally ? "asignar · " : "") + task(w, hover, me).toLowerCase(),
+            ));
     } else if (rally) text = "";
-    else text = "Clic derecho para mover · Mayús + clic para agrupar";
+    else text = words().move;
     if (hint.textContent !== text) hint.textContent = text;
   }
   return { draw, track };

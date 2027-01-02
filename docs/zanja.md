@@ -169,6 +169,10 @@ Están en pasos del juego. La proporción de la zanja más grande, dos de hondo 
 
 Los palos se modelaron en Blender ([zanja.py](../juego/art/blender/zanja.py)). La zanja no es un objeto: cada pedazo de suelo sabe qué altura tiene el terreno y busca el punto que ve la cámara ([zanja-luz.js](../juego/src/zanja-luz.js)). Por eso una más honda muestra más pared y esconde el fondo.
 
+Las estacas se tocan, como las de verdad, y cada una es una de seis: cuatro con corteza y dos peladas, con la punta cortada a hachazos y tierra pisada al pie. Se renderizan al doble de la lámina, así no se ven borrosas de cerca. Las varas van atadas con tientos. La zanja termina redondeada donde hay un portón, en las esquinas la luz pasa de un lado al otro de a poco, y la pared muestra la tierra negra de arriba, la greda y los cortes de la pala. Las hondas juntan agua en el fondo. Todo esto suma 21 KB a la lámina `aire.webp`. Con la batalla del nivel 10 en 3200 por 1800 y una RTX 3060, un cuadro pasó de unos 10,6 ms a unos 11,1.
+
+Al sumarlo se midió de nuevo, pintando sin placa de video y con los gráficos livianos, que es donde más pesa. Pintar la zanja del nivel 10 lleva entre 1,1 y 1,7 veces lo de antes, y el cuadro entero de la batalla, entre 1 y 8 % más, en 640 por 360 y en tamaño celular. La máquina estaba cargada, así que vale como orden de magnitud. Falta un teléfono real. En el pueblo, donde falta una sola estaca ya no se dibuja un portón: quedaban dos postes encimados.
+
 Preparar un cuadro del pueblo lleva 3,8 ms con palo a pique y 3,0 sin nada. En la batalla lleva 3,4 en los dos casos.
 
 Con la zanja que se nota en cada nivel (#46) se volvió a medir, la versión de antes y la nueva por turnos en la misma máquina, que esta vez estaba cargada: por eso solo sirve comparar cada par. Son milisegundos para preparar un cuadro, la mediana de 400.

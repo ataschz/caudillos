@@ -3,8 +3,22 @@ import file from "../../reglas/engine.wasm?url&inline";
 
 // The same Blood engine the browsers run. Here it prices the world and referees
 // its battles, so nothing a browser says about them has to be believed.
-const WORLD = 8192;
 const AUX = 9600;
+/** The buffers for so many bodies beyond the usual 248, as reglas/aforo.blood
+ * reads them and the game.js of the browser makes them. */
+const layout = (more: number) => ({
+  aux: more ? 15_848 + 25 * more : AUX,
+  /** Where the identifiers of an order go. */
+  ids: more ? 15_600 + 24 * more : IDS,
+  /** Where the field keeps, after PARTED, those who already left it. */
+  tail: 8184 + 33 * more,
+  world: more ? 11_498 + 36 * more : 8192,
+});
+/** Everybody who goes to a battle, by its setup: leaders, troops, neighbours and
+ * guns of both. */
+const MEN = [3, 4, 5, 6, 9, 10, 11, 12, 33, 40, 41];
+const bodies = (setup: number[]) =>
+  MEN.reduce((n, slot) => n + (setup[slot] ?? 0), 0);
 /** Room for the paths, as in the game.js of the browser: a slot per soldier. It
  * changes how long a step takes and never what happens in it. */
 const grid = (slots: number) => 20_480 * (3 + slots) + 2 + 2 * slots;
@@ -31,8 +45,8 @@ const ENCLOSED = 46;
 const FRIENDS = 47;
 const HOLD = 49;
 const ALIVE = 51;
-/** Where the field keeps those of each side who already left it. */
-const PARTED = 8188;
+/** Those of each side who already left the field, after its tail. */
+const PARTED = 4;
 export interface Allied {
   /** With how many of them left they turn back. */
   hold: number;
@@ -234,6 +248,9 @@ const ALLOWED: ReadonlyMap<unknown, number> = new Map([
   [12, 2],
 ]);
 
+/** The highest identifier that anybody could ask for. Which ones there are, and
+ * whose, is for the engine to say. */
+const LAST = 1e6;
 /** Complete order from a browser, or null when any part is out of range. */
 export function readOrder(value: unknown): Order | null {
   if (!Array.isArray(value)) {
@@ -245,9 +262,8 @@ export function readOrder(value: unknown): Order | null {
     !(
       most !== undefined &&
       Array.isArray(ids) &&
-      ids.length <= 248 &&
-      ids.every((id) => whole(id, 6000)) &&
-      whole(target, 6000) &&
+      ids.every((id) => whole(id, LAST)) &&
+      whole(target, LAST) &&
       whole(kind, most) &&
       Number.isFinite(x) &&
       Number.isFinite(z)
@@ -271,19 +287,22 @@ export class Field {
   private readonly ways: number;
   private readonly size: number;
   private readonly blood = engine();
+  private readonly room: ReturnType<typeof layout>;
 
   constructor(setup: number[] | Match) {
     const { memory } = this.blood;
+    this.room = layout(Array.isArray(setup) ? rule(26, bodies(setup)) : 0);
+    const { room } = this;
     const pages = (bytes: number) =>
       memory.grow(Math.ceil(bytes / 65_536)) * 65_536;
-    this.at = pages((WORLD + AUX) * 8);
-    const aux = this.at + WORLD * 8;
+    this.at = pages((room.world + room.aux) * 8);
+    const aux = this.at + room.world * 8;
     // Where there is a barracks, more will come.
     let soldiers = 64;
     if (Array.isArray(setup)) {
-      new Float64Array(memory.buffer, aux, AUX).set(setup, IDS);
-      this.blood.deploy(this.at, WORLD, aux, AUX);
-      const w = new Float64Array(memory.buffer, this.at, WORLD);
+      new Float64Array(memory.buffer, aux, room.aux).set(setup, IDS);
+      this.blood.deploy(this.at, room.world, aux, room.aux);
+      const w = new Float64Array(memory.buffer, this.at, room.world);
       soldiers = 0;
       for (let i = 32; i < w[0]; i += 24) {
         soldiers += Number(w[i] > 1 && w[i] <= 4);
@@ -293,13 +312,13 @@ export class Field {
       const { factions, map, skills } = setup;
       const ground = rule(220, map);
       const [one, two] = factions;
-      this.blood.start(this.at, WORLD, one, ground, two, ...skills);
+      this.blood.start(this.at, room.world, one, ground, two, ...skills);
     }
     this.size = grid(slotsFor(soldiers));
     this.ways = pages(this.size * 2);
     // Asking for memory moves the rest, so the views come last.
-    this.w = new Float64Array(memory.buffer, this.at, WORLD);
-    this.aux = new Float64Array(memory.buffer, aux, AUX);
+    this.w = new Float64Array(memory.buffer, this.at, room.world);
+    this.aux = new Float64Array(memory.buffer, aux, room.aux);
   }
 
   get over() {
@@ -307,20 +326,31 @@ export class Field {
   }
 
   step() {
-    const aux = this.at + WORLD * 8;
-    this.blood.advance(this.at, WORLD, aux, AUX, this.ways, this.size, 0.05);
+    const { room } = this;
+    const aux = this.at + room.world * 8;
+    this.blood.advance(
+      this.at,
+      room.world,
+      aux,
+      room.aux,
+      this.ways,
+      this.size,
+      0.05
+    );
   }
 
   /** One turn: the orders it carries and then two steps of the engine. */
   turn(orders: Turn) {
-    for (const [team, [op, ids, target, kind, x, z]] of orders) {
-      this.aux.set(ids, IDS);
-      const aux = this.at + WORLD * 8;
+    const { room } = this;
+    const aux = this.at + room.world * 8;
+    for (const [team, [op, all, target, kind, x, z]] of orders) {
+      const ids = all.slice(0, room.aux - room.ids);
+      this.aux.set(ids, room.ids);
       this.blood.issue(
         this.at,
-        WORLD,
+        room.world,
         aux,
-        AUX,
+        room.aux,
         team,
         op,
         ids.length,
@@ -359,7 +389,7 @@ export class Field {
     for (const side of [0, 1]) {
       const here = this.marked(4, ALLIED, side) + this.marked(4, LEAVING, side);
       (side ? foe : left)[2] -= here;
-      allied[side] = here + this.w[PARTED + side];
+      allied[side] = here + this.w[this.room.tail + PARTED + side];
     }
     left[0] += riding;
     left[2] -= riding;
@@ -379,7 +409,7 @@ export class Field {
   hash() {
     let h = 2_166_136_261;
     const { buffer, byteOffset } = this.w;
-    for (const n of new Uint32Array(buffer, byteOffset, WORLD * 2)) {
+    for (const n of new Uint32Array(buffer, byteOffset, this.w.length * 2)) {
       // biome-ignore lint/suspicious/noBitwiseOperators: FNV hash shared with the browser.
       h = Math.imul(h ^ n, 16_777_619);
     }
@@ -388,7 +418,7 @@ export class Field {
   }
 
   private count(kind: number, team: number) {
-    return this.blood.command(this.at, WORLD, 12, kind, team, 0, 0);
+    return this.blood.command(this.at, this.room.world, 12, kind, team, 0, 0);
   }
 
   /** Soldiers of a kind who are not of the line, by what slot 11 says. */

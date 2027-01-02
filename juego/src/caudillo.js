@@ -1,6 +1,7 @@
 import { civs, safe, skills } from "./game.js";
 import { THEM } from "./epoca.js";
-import { livery } from "./world.js";
+import { factionSize, MAIN } from "./mundos.js";
+import { cloth, inkOf, weave } from "./pano.js";
 
 const $ = (selector) => document.querySelector(selector);
 const motifs = ["Sol", "Estrella", "Cóndor", "Lanzas"];
@@ -36,13 +37,12 @@ const laurels = (leaves) =>
     .join("");
 /** `honour` is how many laurels they earned bringing friends: 0, 1 or 2. */
 export function shield(faction, emblem, honour = 0) {
-  const field = livery[faction].css,
-    ink = faction === 0 || faction === 3 ? "#1d1a17" : "#efe7d6";
+  const ink = inkOf(faction);
   const frame = honour ? "-16 -8 96 92" : "0 0 64 72",
     around = honour
       ? `<g fill="#d8a24a" stroke="#14110f" stroke-width="1.5">${laurels(honour > 1 ? 7 : 3)}</g>`
       : "";
-  return `<svg class="shield${honour ? " laureled" : ""}" viewBox="${frame}" aria-hidden="true">${around}<path d="M4 3H60V36Q60 56 32 70Q4 56 4 36Z" fill="${field}" stroke="#14110f" stroke-width="3"/><g fill="${ink}" transform="translate(32 33) scale(1.05)">${symbols[emblem]}</g></svg>`;
+  return `<svg class="shield${honour ? " laureled" : ""}" viewBox="${frame}" aria-hidden="true">${around}<path d="M4 3H60V36Q60 56 32 70Q4 56 4 36Z" style="fill:${cloth(faction)}" stroke="#14110f" stroke-width="3"/>${weave(faction)}<g fill="${ink}" transform="translate(32 33) scale(1.05)">${symbols[emblem]}</g></svg>`;
 }
 /** The shield of a whole faction, with its own emblem. */
 export const banner = (faction) => shield(faction, [1, 0, 0, 2, 3][faction]);
@@ -82,6 +82,17 @@ export function editLeader({
     until = accounts.player.skillUntil,
     resting = settled && Date.now() < until;
   const choices = [2, 3, 4, 0, 1];
+  let sizes;
+  /** How big each one is in the first world, whose faction is the one of the
+   * account. Without an answer they choose as always. */
+  async function weigh() {
+    sizes ??= await accounts
+      .signs()
+      .then((all) => all.find((w) => w.id === MAIN)?.sizes)
+      .catch(() => undefined);
+    for (const el of document.querySelectorAll("[data-band] [data-size]"))
+      el.innerHTML = factionSize(sizes, Number(el.dataset.size));
+  }
   function factions() {
     modal(
       "Elegí tu facción",
@@ -89,14 +100,14 @@ export function editLeader({
       `
       ${host && host.faction !== null ? `<p class="convite"><b>${safe(host.user)}</b>, que te invitó, está con ${THEM[host.faction]}.</p>` : ""}
       <div class="roster-grid">
-        <div class="bands">${choices.map((i, n) => `<button data-band="${i}">${banner(i)}<span>${civs[i][0]}<em>${civs[i][2]} · ${n < 3 ? "Federal" : "Unitaria"}</em></span></button>`).join("")}</div>
+        <div class="bands">${choices.map((i, n) => `<button data-band="${i}">${banner(i)}<span>${civs[i][0]}<em>${civs[i][2]} · ${n < 3 ? "Federal" : "Unitaria"}</em><span data-size="${i}"></span></span></button>`).join("")}</div>
         <section id="allegiance" aria-live="polite"></section>
       </div>
       <footer><button id="leave-editor">${existing ? "Cancelar" : "Mi cuenta"}</button><button class="primary" id="to-leader">Continuar</button></footer>`,
     );
     function pick(i) {
       draft.faction = i;
-      document.documentElement.style.setProperty("--divisa", livery[i].css);
+      document.documentElement.style.setProperty("--divisa", cloth(i));
       const [name, bonus, , leader, , unit, , building] = civs[i];
       document
         .querySelectorAll("[data-band]")
@@ -107,6 +118,7 @@ export function editLeader({
         `<h2>${leader}</h2><p>${name}, ${civs[i][2]}. ${bonus}</p><div class="specialties"><figure>${tile(civs[i][4], i)}<figcaption>${unit}</figcaption></figure><figure>${tile(civs[i][6], i)}<figcaption>${building}</figcaption></figure></div>`;
     }
     pick(draft.faction);
+    weigh();
     document
       .querySelectorAll("[data-band]")
       .forEach((b) => (b.onclick = () => pick(Number(b.dataset.band))));

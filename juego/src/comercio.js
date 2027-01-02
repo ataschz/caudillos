@@ -442,7 +442,7 @@ export function commerce(on) {
       )}<p>${casas.length >= most ? "Ya tenés todas las que se puede." : limite > casas.length ? `Podés abrir ${on.plural(limite - casas.length, "casa", "casas")} donde te tengan confianza.` : `Para ${casas.length ? "otra" : "abrir una"} necesitás un mercado de nivel ${on.rule(217, casas.length + 1)}.`}</p>
       ${friends.length ? `<h3>Donde te conocen</h3>${friends.map(({ city, rung, value }) => line(city, `${RUNGS[rung]}. ${what(city)}`, points(value))).join("")}` : ""}
       <h3>${friends.length ? "Otras cerca de" : "Ciudades cerca de"} ${safe(t.name)}</h3>${near.map(({ city }) => line(city, what(city))).join("")}
-      ${herds.length ? `<h3>Caballos y mulas, en oro</h3>${herds.join("")}` : ""}
+      ${herds.length ? `<h3 data-herds>Caballos y mulas, en oro</h3>${herds.join("")}` : ""}
       <p class="why">Tocá una ciudad para mandarle carretas. Cuanto más te conocen, mejor te pagan.</p>`;
   }
 

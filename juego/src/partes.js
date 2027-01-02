@@ -11,7 +11,21 @@ const REFUSALS = {
   coalicion: ": su dueño está con vos en la Coalición",
   faccion: ": su dueño es de tu facción",
   nuevo: ": su dueño tiene la protección de los recién llegados",
+  propia: ": ya está en tus manos",
 };
+/** Who took the city they were going to attack. */
+const TAKERS = {
+  coalicion: "alguien de la Coalición",
+  faccion: "alguien de tu facción",
+  propia: "otro ejército tuyo",
+};
+/** An army that came back because its own side had taken the city: while it
+ * waited to fight, or on its way there. */
+const taken = ({ reason, taken: when }, place) =>
+  when === "espera"
+    ? `Mientras tu ejército esperaba para pelear, ${TAKERS[reason] ?? "alguien de los tuyos"} tomó ${place}. Tu tropa vuelve entera`
+    : when === "viaje" &&
+      `Mientras tu ejército viajaba, ${TAKERS[reason] ?? "alguien de los tuyos"} tomó ${place}. Tu tropa vuelve entera`;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 export function reports({ provinces, safe, tellers }) {
@@ -50,6 +64,8 @@ export function reports({ provinces, safe, tellers }) {
     const theirs = first(r);
     if (theirs) return theirs;
     if (r.kind === "batalla") {
+      if (r.side === 0 && !r.won && r.freeCity)
+        return `La guarnición de ${place} rechazó tu ataque`;
       if (r.side === 0)
         return r.won
           ? r.conquered
@@ -85,7 +101,7 @@ export function reports({ provinces, safe, tellers }) {
       oferta: `${safe(r.user ?? "")} le propone un trato a ${place}`,
       vencida: `Nadie tomó tu trato. Lo que ofrecías volvió a ${place}.`,
       refuerzo: `Llegaron refuerzos a ${place}`,
-      sobra: `En ${place} no había lugar para que pelearan todos. Los demás salieron y vuelven enteros`,
+      sobra: `En ${place} no llegaron a pelear todos. Los que esperaban en la reserva salieron y vuelven enteros`,
       tarde: r.place
         ? `Tu tropa llegó tarde a ${place} y vuelve entera`
         : "Tu tropa ya no encontró el lugar y vuelve entera",
@@ -103,7 +119,9 @@ export function reports({ provinces, safe, tellers }) {
       quemado: `Quemaste ${place}, que estaba vacío`,
       peaje: `Pagaste peaje en ${r.tolls?.length === 1 ? safe(r.tolls[0].place) : "dos puestos"}`,
       cerrado: `No te dejaron pasar por ${place}. Se vuelven.`,
-      protegido: `${place} no se puede atacar${REFUSALS[r.reason] ?? ""}. Tu ejército vuelve.`,
+      protegido:
+        taken(r, place) ||
+        `${place} no se puede atacar${REFUSALS[r.reason] ?? ""}. Tu ejército vuelve.`,
       sincanones: `${place} recién empieza y no se le tiran cañonazos. Tu ejército vuelve.`,
       paz: "La guerra terminó en Caseros. Tu ejército vuelve.",
     }[r.kind];

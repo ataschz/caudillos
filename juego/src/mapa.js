@@ -10,7 +10,15 @@ import { shrines } from "./iglesia.js";
 import { turmoil } from "./ciudades.js";
 import { sail } from "./teclas.js";
 import { nations } from "./territorios.js";
-import { livery, EMPIRE, NOBODY } from "./world.js";
+import {
+  badge,
+  EMPIRE,
+  isClear,
+  livery,
+  NOBODY,
+  onColours,
+  woven,
+} from "./pano.js";
 import { dye, picture, sheets, spot, COLS as SHEET } from "./icons.js";
 import { arrange, gather, geography, HAMLETS, looks, rule } from "./rotulos.js";
 import { Ground } from "./terreno.js";
@@ -50,6 +58,7 @@ provinces[30] = "Gran Chaco";
 provinces[31] = "Tierra Adentro";
 const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
 const RICH = 11; // from this close the rich lands are marked
+const STAGES = 7; // and the postas, fords and passes
 const FAR = 5; // farther than this there is no place for rich places
 /** The ring of a rich place that nobody works. No faction nor enemy is violet,
  * and it does not look like any of them to whoever is colour blind. */
@@ -91,6 +100,17 @@ const inks = () =>
         };
 /** What a plate has to spare at both sides of its name, with its two cuts. */
 const SLACK = 18;
+/** What the small shield of a faction takes from it, with the air after it. */
+const ARMS = 13;
+const shielded = (faction) => faction >= 0 && faction < 5;
+/** The colour and the shield that a name has. */
+const arms = (faction) =>
+  faction >= 0 ? { bar: livery[faction].css, of: faction } : { bar: "" };
+/** Those who come to attack are drawn in long dashes, the rest in dots. */
+const [DOTS, DASHES] = [
+  [2, 7],
+  [10, 8],
+];
 export const terrains = ["Pampa", "Monte", "Sierra", "Costa de río"];
 
 /** The turns of a route, without the shares of time. */
@@ -133,7 +153,15 @@ export class Chart {
     this.x = this.cols / 2;
     this.y = this.rows / 2;
     this.scale = 0;
-    this.inset = { low: false, right: 0, bottom: 0, top: 44, tabs: 0, size: 1 };
+    this.inset = {
+      low: false,
+      right: 0,
+      bottom: 0,
+      top: 44,
+      left: 0,
+      tabs: 0,
+      size: 1,
+    };
     this.towns = [];
     this.marches = [];
     this.deals = [];
@@ -142,6 +170,8 @@ export class Chart {
     this.showers = new Showers(this.cols, this.rows, this.land);
     this.cleared = new Set();
     this.posts = [];
+    // What hangs over the map: no name is written behind it.
+    this.slips = () => [];
     this.veins = [];
     this.armies = [];
     this.rides = [];
@@ -193,6 +223,11 @@ export class Chart {
   }
   async load() {
     onWear(() => this.redraw());
+    onColours(() => {
+      this.stain();
+      this.redraw();
+      sheets.forEach((_, skin) => dye(skin).then(() => this.redraw()));
+    });
     this.icons = await createImageBitmap(await picture(iconSrc));
     this.redraw();
   }
@@ -306,6 +341,7 @@ export class Chart {
       ...this.camps.map((p) => [p.x, p.y, 0.9]),
       ...this.missions.map((p) => [p.x, p.y, 0.9]),
       ...(this.scale > 9 ? this.bands : []).map(([a, b]) => [a, b, 1.3]),
+      ...(this.scale > STAGES ? stops : []).map(([a, b]) => [a, b, 1.2]),
       ...(this.scale > RICH ? this.rich : []).map(([a, b]) => [a, b, 1.3]),
     ];
     for (const [a, b, weight] of marks) {
@@ -365,6 +401,18 @@ export class Chart {
     // Each province wears the colour of the faction that rules its city.
     const rulers = [];
     for (const t of towns) if (t.city) rulers[t.city] = t.faction;
+    // The ground keeps the colours: it only hears of them when they change.
+    const news = [rulers, province, [...this.dry]].join("/");
+    if (news !== this.news) {
+      this.rulers = rulers;
+      this.stain();
+    }
+    this.news = news;
+    this.redraw();
+  }
+  stain() {
+    const { province, rulers } = this;
+    if (!rulers) return;
     const c = this.tint.getContext("2d"),
       img = c.createImageData(this.cols, this.rows);
     this.land.forEach((p, i) => {
@@ -378,14 +426,15 @@ export class Chart {
       const css = chosen ? "#ece4d2" : stripe ? "#e0a13c" : livery[f].css;
       for (let k = 0; k < 3; k++)
         img.data[i * 4 + k] = parseInt(css.slice(1 + k * 2, 3 + k * 2), 16);
-      img.data[i * 4 + 3] = chosen ? 105 : stripe ? 150 : 92;
+      // For whoever does not tell the colours apart, also in its weave.
+      const thread =
+        isClear() &&
+        f >= 0 &&
+        woven(f, i % this.cols, Math.floor(i / this.cols));
+      img.data[i * 4 + 3] = chosen ? 105 : stripe ? 150 : thread ? 190 : 92;
     });
     c.putImageData(img, 0, 0);
-    // The ground keeps the colours: it only hears of them when they change.
-    const news = [rulers, province, [...this.dry]].join("/");
-    if (news !== this.news) this.ground.tint(this.tint);
-    this.news = news;
-    this.redraw();
+    this.ground.tint(this.tint);
   }
   /** Where it rains, as [province, how hard]. Says whether it changed. */
   wetten(rain) {
@@ -429,13 +478,15 @@ export class Chart {
       size,
     );
   }
-  plate(text, x, y, { bar, bold, alpha = 1 }) {
+  /** `of` is the faction it belongs to, told by a small shield too. */
+  plate(text, x, y, { bar, bold, of = -1, alpha = 1 }) {
     const { c } = this,
       { ribbon, edge, ink } = inks();
     c.font = plateFont(bold);
     c.textAlign = "left";
     c.textBaseline = "middle";
-    const w = c.measureText(text).width + SLACK,
+    const room = shielded(of) ? ARMS : 0,
+      w = c.measureText(text).width + SLACK + room,
       left = Math.round(x - w / 2),
       top = Math.round(y);
     c.globalAlpha = 0.95 * alpha;
@@ -460,7 +511,8 @@ export class Chart {
       c.fillRect(left, top + 16, w, 3);
     }
     c.fillStyle = ink;
-    c.fillText(text, left + SLACK / 2, top + 9);
+    c.fillText(text, left + SLACK / 2 + room, top + 9);
+    if (room) badge(c, of, left + SLACK / 2 - 1, top + 2.5);
     c.globalAlpha = 1;
   }
   draw() {
@@ -509,7 +561,7 @@ export class Chart {
     geography(c, s, (x, y) => this.screen(x, y), [W, H]);
     this.names(s);
     this.notes = [];
-    if (s > 7) this.stages(s);
+    if (s > STAGES) this.stages(s);
     if (s > RICH) this.wealth(s);
     if (s > 9) this.outlaws(s);
     if (this.chosen) {
@@ -564,7 +616,7 @@ export class Chart {
     this.solid = [];
     const { alone, groups } = gather(this.towns, s);
     this.groups = groups;
-    this.solid.push({ box: this.ruler(s) });
+    this.solid.push({ box: this.ruler(s) }, ...this.slips());
     groups.forEach((g, n) => this.crowd(g, "group" + n));
     if (s > FAR) for (const v of this.veins) this.lode(v, s);
     for (const p of this.posts) this.lookout(p, s);
@@ -602,7 +654,8 @@ export class Chart {
     const { c } = this;
     const labels = this.labels.map((l) => {
       c.font = plateFont(l.look.bold);
-      return { ...l, w: c.measureText(l.text).width + SLACK };
+      const room = shielded(l.look.of) ? ARMS : 0;
+      return { ...l, w: c.measureText(l.text).width + SLACK + room };
     });
     const placed = arrange(labels, this.solid);
     const written = [
@@ -634,7 +687,7 @@ export class Chart {
       aside: half * 0.9,
       of,
       rank: 30 + Math.min(9, count / 5),
-      look: { bar: faction >= 0 ? livery[faction].css : "" },
+      look: arms(faction),
     });
   }
   /** Houses that stand together, more of them the bigger the place. */
@@ -677,10 +730,10 @@ export class Chart {
   /** Where the scale goes: the corner by the board, or below the date, the score
    * and the sources when the board comes from below. */
   ruler(s) {
-    const { low, top, tabs, size } = this.inset,
+    const { low, top, left, tabs, size } = this.inset,
       wide = rule(s).wide + 16,
       // Next to a column it goes over the tabs: the other corner is for notices.
-      x = low ? Math.round(innerWidth - 8 - wide) : 8,
+      x = low ? Math.round(innerWidth - 8 - wide) : 8 + left,
       y = low ? top + 144 * size : Math.round(innerHeight - tabs - 8);
     return [x, y - 30, x + wide, y];
   }
@@ -717,7 +770,10 @@ export class Chart {
   edges(s) {
     const { c } = this,
       [, , top] = this.box,
-      [tall, wide] = EDGE,
+      // The numbers of the rows start where the notch ends.
+      { left } = this.inset,
+      tall = EDGE[0],
+      wide = EDGE[1] + left,
       { strap, number } = inks(),
       [W, H] = [innerWidth, innerHeight];
     c.fillStyle = strap + "e6";
@@ -744,7 +800,7 @@ export class Chart {
     });
     row(y0, y1, this.rows, every(s, 24), this.chosen?.[1], (n) => {
       const [, b] = this.screen(0, n + 0.5);
-      if (b > top + tall + 8) c.fillText(String(n), wide / 2, b + 1);
+      if (b > top + tall + 8) c.fillText(String(n), (left + wide) / 2, b + 1);
     });
   }
   names(s) {
@@ -880,7 +936,7 @@ export class Chart {
       } else c.lineTo(...at);
     });
   }
-  dashes(points, css, alpha = 1) {
+  dashes(points, css, alpha = 1, how = DOTS) {
     const { c } = this;
     c.lineCap = c.lineJoin = "round";
     c.globalAlpha = alpha;
@@ -891,7 +947,7 @@ export class Chart {
     ]) {
       c.strokeStyle = color;
       c.lineWidth = width;
-      c.setLineDash([2, 7]);
+      c.setLineDash(how);
       c.stroke();
     }
     c.setLineDash([]);
@@ -909,7 +965,9 @@ export class Chart {
     c.stroke();
     c.strokeStyle = hostile ? "#ff8a6b" : "#f3d68c";
     c.lineWidth = 2.6;
+    if (hostile) c.setLineDash(DASHES);
     c.stroke();
+    c.setLineDash([]);
     if (!note) return;
     const [x, y] = points[Math.floor(points.length / 2)],
       [a, b] = this.screen(x + 0.5, y + 0.5);
@@ -946,6 +1004,7 @@ export class Chart {
         [[x, y], ...ahead],
         m.hostile ? "#e0432c" : chasqui ? "#d8e0b8" : "#fff3d6",
         chasqui ? 0.75 : 1,
+        m.hostile ? DASHES : DOTS,
       );
       this.rider(
         String(m.id),
@@ -980,7 +1039,7 @@ export class Chart {
         below: py + size * 0.36,
         above: py - size * 0.6 - 18,
         rank: 60,
-        look: { bar: a.faction >= 0 ? livery[a.faction].css : "" },
+        look: arms(a.faction),
       });
     }
   }
@@ -1035,6 +1094,7 @@ export class Chart {
       y + size * 0.1,
       size * 0.9,
     );
+    this.arms(skin, x + size * 0.32, y - size * 0.55, size * 0.34);
     c.globalAlpha = 1;
     const of = `vein${v.x},${v.y}`;
     this.solid.push({
@@ -1049,7 +1109,7 @@ export class Chart {
       below: y + size * 0.55,
       above: y - size * 0.6 - 14,
       rank: v.by?.mine ? 90 : 35,
-      look: { bar: skin >= 0 ? livery[skin].css : "" },
+      look: arms(skin),
     });
   }
   /** A mangrullo or an outpost. */
@@ -1081,10 +1141,14 @@ export class Chart {
       above: y - size * 0.6 - 14,
       rank: p.mine ? 90 : 30,
       look: {
-        bar: p.faction >= 0 ? livery[p.faction].css : "",
+        ...arms(p.faction),
         alpha: p.at ? 0.75 : 1,
       },
     });
+  }
+  /** The small shield of a faction, by what it holds. */
+  arms(faction, x, y, size) {
+    if (shielded(faction)) badge(this.c, faction, x, y, clamp(size, 8, 12));
   }
   /** Mine stand on a ring of their colour. */
   halo(x, y, size, skin) {
@@ -1125,6 +1189,9 @@ export class Chart {
     const label = t.city
       ? s > 6 || (s > 4 && weight > 1) || weight > 3
       : t.mine || s > 15 - look;
+    // Without its name, the shield says whose it is.
+    if (!label && (t.city || (isClear() && s > 5)))
+      this.arms(skin, x + size * 0.3, y - size * 0.5, size * 0.3);
     if (label)
       this.labels.push({
         text:
@@ -1140,7 +1207,7 @@ export class Chart {
         must: t.mine,
         rank: t.mine ? 99 : t.city ? 40 + weight : 10 + look,
         look: {
-          bar: t.faction >= 0 ? livery[t.faction].css : "",
+          ...arms(t.faction),
           bold: t.mine,
           alpha: t.at > 0 ? 0.72 : t.city || t.mine ? 1 : 0.85,
         },

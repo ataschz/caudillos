@@ -224,6 +224,8 @@ const HONEST: u64 = 87
 const DUTIES: u64 = 88
 /// And after them the animals, from 96, the firewood, from 120, and the shops,
 /// from 128: see establo.blood, lena.blood and negocios.blood.
+/// Hourly decline of gold and stone until the next floor.
+const DECLINE: u64 = 142
 const LIFE: u64 = 144
 /// Less than this is the dust of the sums.
 const DUST: f64 = 0.000001
@@ -464,19 +466,37 @@ pub fn live(mut a: [f64]) -> f64 {
     if a[CLOCK] <= DUST/1000.0 { a[CLOCK] = 1.0 }
     kindle(mut a)
     while left > 0.0 {
-        balance(mut a)
         let step = std.num.min(left,a[CLOCK])
+        // The midpoint gives the exact integral of a straight line. The host
+        // splits at every change of slope (a floor, a pause or a new level).
+        let initial_gold = a[GIVES+2]
+        let initial_stone = a[GIVES+3]
+        a[GIVES+2] -= a[DECLINE]*step/2.0
+        a[GIVES+3] -= a[DECLINE+1]*step/2.0
+        balance(mut a)
         let broke = false
         if a[STOCK+2] > 0.0 && a[NET+2] < 0.0 && a[STOCK+2] <= -a[NET+2]*step {
             // The chest is empty before that, and then the hands stop.
-            step = -a[STOCK+2]/a[NET+2]
+            // With a declining mine, solve stock + rate*t - loss*t*t/2 = 0.
+            // Use the conjugate when subtracting nearly equal numbers.
+            let loss = a[DECLINE]*a[SHARE]*(1.0+extra(a[HANDS+2],CREW*a[LEVELS+2]))
+            if loss > 0.0 {
+                let rate = a[NET+2]+loss*step/2.0
+                let root = std.f64.sqrt(rate*rate+2.0*loss*a[STOCK+2])
+                step = std.num.min(step,if rate > 0.0 { (root+rate)/loss } else { 2.0*a[STOCK+2]/(root-rate) })
+            } else { step = -a[STOCK+2]/a[NET+2] }
             broke = true
+            a[GIVES+2] = initial_gold-a[DECLINE]*step/2.0
+            a[GIVES+3] = initial_stone-a[DECLINE+1]*step/2.0
+            balance(mut a)
         }
         for r in 0..5u64 {
             let v = a[STOCK+r]
             a[STOCK+r] = std.num.max(0.0,std.num.min(std.num.max(a[LIMIT],v),v+a[NET+r]*step))
         }
         if broke { a[STOCK+2] = 0.0 }
+        a[GIVES+2] = initial_gold-a[DECLINE]*step
+        a[GIVES+3] = initial_stone-a[DECLINE+1]*step
         left -= step
         gone += step
         a[CLOCK] -= step
@@ -823,6 +843,8 @@ test "It makes no difference how many times somebody looks" {
         once[PATIENCE] = 7.5
         once[BARRED] = 20.5
         once[CLOCK] = 0.35
+        once[DECLINE] = 0.03
+        once[DECLINE+1] = 0.04
         if army == 4 {
             once[RATIONS] = 60.0
             once[ROOM] = 60.0
@@ -846,4 +868,22 @@ test "It makes no difference how many times somebody looks" {
         for n in 0..GROUPS { assert once[FOLK+n] == often[FOLK+n] }
         assert once[PEOPLE] == often[PEOPLE] && once[MOUTHS] == often[MOUTHS] && whole(once)
     }
+}
+
+test "Three days of declining ore give the area under the line, also between visits" {
+    let once = hamlet(200.0,0.0)
+    once[LIMIT] = 100000.0
+    once[DECLINE] = 0.02
+    once[DECLINE+1] = 0.03
+    let often = Vec.filled<f64>(LIFE,0.0)
+    for n in 0..LIFE { often[n] = once[n] }
+    once[HOURS] = 72.0
+    live(mut once)
+    for _ in 0..288u64 {
+        often[HOURS] = 0.25
+        live(mut often)
+    }
+    let stone = 300.0+72.0*(98.0-0.03*36.0)
+    assert std.f64.abs(once[STOCK+3]-stone) < DUST
+    for r in 0..5u64 { assert std.f64.abs(once[STOCK+r]-often[STOCK+r]) < DUST }
 }

@@ -314,6 +314,40 @@ test("The Coalition does not fight itself, and people join it in the cities", as
   ]);
 });
 
+test("Whoever waits at a city that the Coalition takes is told so", async (t) => {
+  const { jump, play } = await open(t, {
+    factions: [2, 3, 1],
+    rows: [city(CAPITAL, 0), city(SMALL, 1), city(MENDOZA, 2)],
+  });
+  await jump(BLOCKADE, [
+    ["INSERT INTO puntos VALUES ('',2,100)", []],
+    ["INSERT INTO pacto VALUES ('persona-1',2,1)", []],
+    ["INSERT INTO pacto VALUES ('persona-2',2,1)", []],
+    army(1, at(SMALL), at(CAPITAL)),
+    // This one means to lead the battle, so it waits.
+    ["UPDATE march SET play=1, arrive=arrive-1000", []],
+    army(2, at(MENDOZA), at(CAPITAL)),
+    // And this one gets there when all is over.
+    army(1, at(SMALL), at(CAPITAL), [9, 0, 0, 0]),
+    ["UPDATE march SET arrive=arrive+2000 WHERE troops LIKE '[9,%'", []],
+  ]);
+  const { battles, reports } = await until(async () => {
+    const seen = await play(1, { op: "estado" });
+    const told = seen.reports.filter((r) => r.kind !== "lena");
+    return told.length >= 2 && { ...seen, reports: told };
+  });
+  assert.deepEqual(battles, []);
+  assert.deepEqual(
+    reports.map((r) => [r.kind, r.reason, r.taken, r.troops[0]]),
+    [
+      ["protegido", "coalicion", "viaje", 9],
+      ["protegido", "coalicion", "espera", 80],
+    ]
+  );
+  const { towns } = await play(2, { op: "estado" });
+  assert.ok(towns.some((o) => o.id === CAPITAL));
+});
+
 test("After Caseros nobody attacks and the end can be told", async (t) => {
   const { jump, no, play } = await open(t, {
     factions: [2, 3],
