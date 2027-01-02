@@ -9,7 +9,8 @@ Cada pueblo de un caudillo tiene una lealtad de 0 a 100. Si lo cuidás, trabaja 
 - Siempre se mueve de a poco, un punto por hora, hacia un valor: 60 más sus causas. Así ninguna cosa suelta cambia un pueblo de golpe.
 - No tiene que castigar a quien hoy juega bien. Con comida y sueldos al día ya son 80.
 - Cada causa se ve con su signo, para que se entienda qué hacer.
-- Atender un pueblo es darle una orden. Entrar a mirar no alcanza.
+- Atendés un pueblo cuando hacés algo en él. Entrar a mirar no alcanza.
+- Cada causa cuenta desde que empieza, nunca para las horas de antes.
 
 ## Las causas
 
@@ -24,18 +25,32 @@ Cada pueblo de un caudillo tiene una lealtad de 0 a 100. Si lo cuidás, trabaja 
 | El caudillo vive ahí                                                 | +5, y +1 cada 10 de respeto              |
 | Un soldado propio cada 20 vecinos, en el pueblo                      | +5                                       |
 | Tropa prestada por otro caudillo, en el pueblo                       | +5                                       |
-| Rechazó un ataque en las últimas 24 horas, también un malón          | +5                                       |
+| Rechazó un ataque serio en las últimas 24 horas, o un malón          | +5                                       |
 | Perdió una defensa en las últimas 24 horas                           | −10                                      |
 | Leva de muchachos, mientras no viene gente por ella                  | −10                                      |
 | Sequía en la provincia                                               | −5                                       |
 | Es el segundo, tercero, cuarto o quinto pueblo de su caudillo, o más | −10, −20, −30, −40                       |
-| Nadie le da una orden                                                | −3 por cada 24 horas reales, hasta −30   |
+| Nadie hace nada en él                                                | −3 por cada 24 horas reales, hasta −30   |
 | Cada vicio que no falta                                              | +5, hasta +15. Todavía no se fabrican    |
 | Fue tomado y tiene menos de un soldado cada 6 vecinos                | −20. Todavía no se puede tomar un pueblo |
 
 El orden de los pueblos es el de sus expediciones, y si empatan, el más viejo va primero. Las ciudades históricas no tienen lealtad todavía ni cuentan como pueblo de más.
 
-Cuentan como atender todas las órdenes aceptadas en ese pueblo: obras, tropa, envíos, tratos, chasquis, conchabar, negocios. Un asunto del Cabildo atiende al primer pueblo. No cuentan cambiarle el nombre, elegir si los vecinos salen con lanza, sacar una obra de la espera ni elegir con qué pueblo quedarse. Un envío programado que sale solo tampoco cuenta.
+**Un ataque es serio** si trajo por lo menos 10 soldados y por lo menos uno cada 10 vecinos del pueblo. Cuentan los auxiliares y no los cañones ni el caudillo. Así, un amigo de otra facción que manda un lancero por día no le regala nada a nadie. Los malones cuentan siempre. El saqueo resta con cualquier tamaño: si entraron con pocos, es que nadie cuidaba el pueblo.
+
+**Atendés un pueblo cuando hacés algo en él:** gastar, empezar, mover o cambiar algo. Una obra, tropa, un envío, un trato, un chasqui, conchabar o despedir peones, abrir o cerrar un negocio, pausar una mina. Un asunto del Cabildo atiende al primer pueblo. No cuentan:
+
+- Una orden que deja todo igual, como conchabar los mismos peones que ya había, pausar una mina que ya estaba en pausa o repetir el plan de cría.
+- Una orden que no es de un pueblo, como elegir quién puede visitarte o cerrar la tranquera, aunque la hayas dado con ese pueblo abierto.
+- Cambiarle el nombre, elegir si los vecinos salen con lanza o sacar una obra de la espera.
+- Un envío programado que sale solo.
+
+### Desde cuándo cuenta cada una
+
+Una causa nueva no cambia las horas que ya pasaron. Para eso, todo lo que cambia una causa pone al día antes la cuenta del pueblo:
+
+- **Lo que pasa por algo que hizo alguien:** el caudillo llega, sale, vuelve herido o escapa; gana o pierde respeto; llega o se va la tropa prestada; se funda, se deja o se pierde un pueblo; empieza o termina una sequía; cambia lo que piensa la Iglesia.
+- **Lo que pasa solo:** la capilla se termina y el respeto se va apagando sin que nadie haga nada. Ahí la cuenta se parte en ese momento exacto, la mire quien la mire y cuando la mire.
 
 ## Qué hace
 
