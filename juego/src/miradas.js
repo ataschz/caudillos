@@ -3,6 +3,7 @@
 // knows more than that. The numbers are in reglas/miradas.blood.
 import { safe } from "./game.js";
 import { ago } from "./niebla.js";
+import { BANDS } from "./lealtad.js";
 import { TRADES } from "./negocios.js";
 
 const TOWER = 8,
@@ -90,7 +91,7 @@ export function glances(on) {
   /** What is going to happen, before sending them. */
   function plan(way, { user, x, y }) {
     if (way === VISIT)
-      return `<p>Va de visita y te trae cada edificio con su nivel. ${safe(user)} se entera.</p>`;
+      return `<p>Va de visita y te trae cada edificio con su nivel, y la lealtad. ${safe(user)} se entera.</p>`;
     const { rule } = on,
       seen = last(x, y),
       n = count(way);
@@ -131,7 +132,11 @@ export function glances(on) {
       const name = TRADES[o[0] ?? o];
       if (name) add(name, "casa", o[1]);
     }
-    return `${r.guardia ? `<p><b>${guarded(r.guardia, r.n)}.</b></p>` : ""}<ul class="works">${[
+    const loyal =
+      r.lealtad === undefined
+        ? ""
+        : `<p>Lealtad: <b>${r.manner === VISIT ? fmt(Math.round(r.lealtad)) : BANDS[r.lealtad]}</b></p>`;
+    return `${loyal}${r.guardia ? `<p><b>${guarded(r.guardia, r.n)}.</b></p>` : ""}<ul class="works">${[
       ...works,
     ]
       .map(
@@ -165,7 +170,7 @@ export function glances(on) {
     if (r.kind === "intruso")
       return "<p>Venía a mirar qué tenés y se fue sin averiguar nada. Con más mangrullo y más guardia es más fácil descubrirlos.</p>";
     if (r.kind === "visitante")
-      return `<p>Vio tus edificios y sus niveles. No vio tu tropa ni tus recursos.</p><button class="quiet" data-doors="ver">Elegir quién te visita</button>`;
+      return `<p>Vio tus edificios, sus niveles y la lealtad. No vio tu tropa ni tus recursos.</p><button class="quiet" data-doors="ver">Elegir quién te visita</button>`;
     if (r.kind !== "mirada") return;
     return `${r.why ? `<p>${WHY[r.why]?.(r) ?? ""}</p>` : `<p>Así estaba a las ${on.hour(r.when)}${r.user ? `, de ${safe(r.user)}` : ""}. Desde entonces puede haber cambiado.</p>${picture(r)}`}<button class="quiet" data-go="${r.x},${r.y}">Ver en el mapa</button>`;
   }

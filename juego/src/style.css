@@ -3801,6 +3801,28 @@ button.chief:hover {
 .draws .less {
   color: var(--aviso);
 }
+/* How loyal a town is: the word says it too, for whoever does not tell the
+ * colours apart. */
+.loyal .step span {
+  flex-shrink: 1;
+  max-width: none;
+}
+.loyal > .step > b {
+  font-size: 20px;
+}
+.loyal .step > b small {
+  display: block;
+  text-align: right;
+}
+.loyal .low {
+  color: var(--falta);
+}
+.loyal .mid {
+  color: var(--aviso);
+}
+.loyal .high {
+  color: var(--bien);
+}
 /* How many are hired for a kind of work */
 .hire {
   display: grid;

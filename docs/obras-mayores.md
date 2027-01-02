@@ -266,7 +266,7 @@ Ata no eligió estos números. Cada uno está en una sola regla y se cambia ahí
 | Cancelar devuelve la mitad                                         | `servidor/src/mayores.ts` | Lo mismo que las obras comunes                                                           |
 | Lo que da cada nivel                                               | 724                       | Entre 10 y 60 % según el edificio: se nota y no decide sola una batalla                  |
 | La herrería lleva una mejora por nivel de 3 a 4                    | 724                       | Obliga a elegir en qué se distingue la tropa                                             |
-| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad         | 724                       | Ayuda en un sitio largo y no lo decide                                                   |
+| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad         | 724                       | Con 12 puntos de más, un sitio arranca más arriba y dura unas 10 horas más               |
 | Comprar todos los géneros con oro alcanza                          | 721 y 722                 | En la prueba costó 168.000 de oro en la temporada. Si parece fácil, subir las cantidades |
 
 ## Dónde está cada cosa
@@ -285,8 +285,8 @@ Ata no eligió estos números. Cada uno está en una sola regla y se cambia ahí
 
 En `servidor/src/mayores.ts`, tres funciones que reciben el pueblo y no leen la base:
 
-| Función                 | Qué devuelve                                                                         | Para qué                      |
-| ----------------------- | ------------------------------------------------------------------------------------ | ----------------------------- |
-| `wallsOf(town)`         | Por cuánto se multiplica la tropa que hace falta para cerrar el cerco. 1 sin muralla | Sitio                         |
-| `vaultOf(town)`         | Unidades de cada recurso que nadie puede sacar del galpón                            | Sitio. Los saqueos ya lo usan |
-| `churchOf(town, enPie)` | Puntos de lealtad de la iglesia, 0 si la capilla no ayuda                            | `causes()` de `lealtad.ts`    |
+| Función                 | Qué devuelve                                                                         | Para qué                        |
+| ----------------------- | ------------------------------------------------------------------------------------ | ------------------------------- |
+| `wallsOf(town)`         | Por cuánto se multiplica la tropa que hace falta para cerrar el cerco. 1 sin muralla | Sitio                           |
+| `vaultOf(town)`         | Unidades de cada recurso que nadie puede sacar del galpón                            | Sitio. Los saqueos ya lo usan   |
+| `churchOf(town, enPie)` | Puntos de lealtad de la iglesia, 0 si la capilla no ayuda                            | Ya es la causa 15 de la lealtad |

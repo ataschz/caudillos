@@ -12,6 +12,8 @@ import { past, rules } from "./past.mjs";
 const rule = await rules();
 const WORLD = "virreinato-2";
 const HOUR = 3_600_000;
+/** Causes of loyalty, as reglas/lealtad.blood numbers them. */
+const [BLESSED, CHURCH] = [3, 15];
 const [HOME, FARM, SAW, STORE, HOUSES, BARRACKS] = [0, 1, 2, 5, 6, 7];
 const [TOWER, MARKET, POSTA, FORGE, STABLE] = [8, 9, 16, 17, 32];
 const [OUT, SECOND] = [20, 2];
@@ -310,11 +312,23 @@ test("Nobody loots what the great store keeps", async (t) => {
 test("A chapel grows into a church, and both go together", async (t) => {
   const { ask, begin, later, look } = await country(t);
   await later(["INSERT INTO chapel VALUES (1,'persona-0',1,0,1)", []]);
+  const points = async (cause) =>
+    (await look()).loyalty.causes.find(([k]) => k === cause)?.[1];
   await begin(CHAPEL);
+  // While it is being built it is still a chapel.
+  assert.deepEqual(
+    [await points(BLESSED), await points(CHURCH)],
+    [5, undefined]
+  );
   await later(ready);
   assert.deepEqual((await look()).grand, { [CHAPEL]: 1 });
+  assert.deepEqual([await points(BLESSED), await points(CHURCH)], [5, 4]);
   await ask({ op: "iglesia", que: "quitar" });
   assert.deepEqual((await look()).grand, {});
+  assert.deepEqual(
+    [await points(BLESSED), await points(CHURCH)],
+    [undefined, undefined]
+  );
 });
 
 test("A shop that is left takes its great works with it", async (t) => {

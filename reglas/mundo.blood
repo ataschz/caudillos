@@ -622,6 +622,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     // and metropolis.blood.
     if op >= 630 && op < 640 { return wares(op,a,b) }
     if op >= 640 && op < 670 { return great_cities(op,a,b,c,d,e) }
+    // How loyal each town is.
+    if op >= 500 && op < 520 { return loyalty(op,a,b,c) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
 }

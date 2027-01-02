@@ -92,14 +92,14 @@ fn open_shops(mut a: [f64], able: f64) -> f64 {
         +SILVER*std.num.max(0.0,people-FEW)*a[SHOPS+6]+GOODS*a[SHOPS+7]
     a[STAFF] = staff
     // Nobody opens to lose money.
-    a[TAKINGS] = std.num.max(0.0,(sold-DAILY*paid)*staff)
+    a[TAKINGS] = std.num.max(0.0,(sold-DAILY*paid)*staff)*zeal(a)
     able-jobs*staff
 }
 /// Buys what is left over, once everybody has eaten.
 fn buy_spare(mut a: [f64], short: bool) {
     a[CURED] = 0.0
     if a[SHOPS] <= 0.0 { return }
-    let staff = a[STAFF]
+    let staff = a[STAFF]*zeal(a)
     let meat = std.num.max(0.0,std.num.min(a[NET],SALTED*a[SHOPS+4]*staff))
     let skins = std.num.max(0.0,std.num.min(a[NET+4],TANNED*a[SHOPS+5]*staff))
     let dried = drying(a)
