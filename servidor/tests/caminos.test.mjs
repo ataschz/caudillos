@@ -200,7 +200,7 @@ test("A chasqui can tell those on the way to take another one", async (t) => {
   const many = new Array(rule(606) + 1).fill(far);
   await ask({ ...order, ruta: { por: many } }, "como mucho");
   // Somewhere ahead of them, and not behind.
-  const middle = way(west, far).cells[24];
+  const middle = way(west, far, [], 1).cells[24];
   const spot = landmark(middle, far);
   state = await ask({ ...order, ruta: { por: [spot] } });
   assert.ok(state.marches.find((m) => m.id === army.id).word.way);
@@ -259,7 +259,7 @@ function country() {
       if (
         rule(24, ...from) &&
         rule(24, ...to) &&
-        way(from, to).cells.every((c) => !rule(58, ...c))
+        way(from, to, [], 1).cells.every((c) => !rule(58, ...c))
       ) {
         return [from, to];
       }

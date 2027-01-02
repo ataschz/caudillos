@@ -1,9 +1,10 @@
 ---
-titulo: La sequía
+titulo: Las sequías que se anuncian
 grupo: mapa
 orden: 90
 resumen: Deja de llover en una provincia entera. Se ve venir, y con pozos salvás casi toda la cosecha.
 buscar: pozos, seca, lluvia, clima, cosecha, chacra, hambre
+rige: revision
 ---
 
 ## Qué es

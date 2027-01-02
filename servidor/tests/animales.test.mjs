@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it as test } from "node:test";
-import { dry, past, rules } from "./past.mjs";
+import { dry, past, rules, sameHour } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const NEW = "virreinato-2";
@@ -356,7 +356,10 @@ test("More mules are born in the north, also in towns that were there", async (t
     await reopen(`UPDATE town SET at=${Date.now() - 12 * HOUR}`);
     return (await look(0)).towns[0].herd;
   };
-  const [north, south] = [await born(SALTA), await born(1)];
+  const [north, south] = await sameHour(async () => [
+    await born(SALTA),
+    await born(1),
+  ]);
   assert.ok(south.mules >= 4, JSON.stringify(south));
   assert.equal(north.mules, Math.floor(south.mules * 1.5 + 0.5) || north.mules);
   assert.ok(north.mules > 1.3 * south.mules, `${north.mules} ${south.mules}`);

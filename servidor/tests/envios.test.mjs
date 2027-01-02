@@ -291,6 +291,7 @@ test("The day rivers get passes, whoever has loads is told by where", async (t) 
   // Not when it is published, but when the revision begins.
   let state = await edit(...before);
   assert.equal(told(state).length, 0);
+  const gone = state.marches;
   state = await begin();
   assert.equal(told(state).length, 1);
   const { lista } = told(state)[0];
@@ -301,14 +302,22 @@ test("The day rivers get passes, whoever has loads is told by where", async (t) 
       [24, "Pueblo 2", "Pueblo 1"],
     ]
   );
-  const [{ arrive, depart }] = state.marches;
-  assert.ok(Math.abs(lista[0].lasts - (arrive - depart)) <= 1);
+  // Whoever was on the way gets there when they thought.
+  assert.deepEqual(
+    state.marches.map(({ arrive, id }) => [id, arrive]),
+    gone.map(({ arrive, id }) => [id, arrive])
+  );
   assert.equal(lista[0].late, lista[0].lasts > 4 * HOUR);
   assert.ok(lista.every(({ over }) => Array.isArray(over)));
   // Only that day, and only whoever has any.
   state = await edit("UPDATE convoy SET sent=sent");
   assert.equal(told(state).length, 1);
   assert.equal(told(await ask(1, { op: "estado" })).length, 0);
+  // The next one takes what they were told.
+  state = await edit(...LATER);
+  const next = state.marches.find((m) => m.kind === "comercio");
+  assert.ok(gone.every((m) => m.id !== next.id));
+  assert.ok(Math.abs(lista[0].lasts - (next.arrive - next.depart)) <= 1);
 });
 
 test("A town that is lost takes its loads with it", async (t) => {

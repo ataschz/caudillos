@@ -181,7 +181,7 @@ test("They load enough to eat for the mud, and get home", async (t) => {
   const march = newest(state);
   const slow = Math.max(mud(FAR, 2), mud(FAR, 3), mud(FAR, 4));
   const pace = Math.max(...[2, 3, 4].map((k) => rule(12, k, 2, 0)));
-  const hours = (way(HOME, FAR).cost * pace) / 3600;
+  const hours = (way(HOME, FAR, [], 1).cost * pace) / 3600;
   assert.ok(slow > 1 && slow <= 1.25, `${slow}`);
   // What the screen says before sending is what it takes.
   const { map } = await ask({ mapa: true, op: "estado" });
@@ -213,13 +213,13 @@ test("Sending them somewhere else does not get them out of the mud", async (t) =
     (await ask({ op: "estado" })).marches.find((m) => m.id === id);
   await march();
   // Another camp, also far away, but not so much that they starve.
-  const most = way(HOME, FAR).cost;
+  const most = way(HOME, FAR, [], 1).cost;
   const goal = Array.from({ length: 31 * 31 }, (_, n) => [
     FAR[0] + (n % 31) - 15,
     FAR[1] + Math.floor(n / 31) - 15,
   ]).find((c) => {
     const isOther = rule(15, ...c) > 0 && String(c) !== String(FAR);
-    const far = isOther ? way(HOME, c).cost : 0;
+    const far = isOther ? way(HOME, c, [], 1).cost : 0;
     return far > most * 0.8 && far < most;
   });
   await ask({ march: id, op: "desviar", x: goal[0], y: goal[1] });
@@ -233,7 +233,7 @@ test("Sending them somewhere else does not get them out of the mud", async (t) =
   }
   // They had just left, so almost all of the way is ahead of them.
   const pace = (rule(12, 2, 2, 0) * 1000) / HASTE;
-  const whole = way(HOME, goal).cost * pace;
+  const whole = way(HOME, goal, [], 1).cost * pace;
   const slow = mud(FAR, 2);
   const took = lasts(after);
   assert.ok(slow > 1.02, `${slow}`);
