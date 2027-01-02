@@ -2875,18 +2875,19 @@ export class Mundo {
           rule(134, 1, Number(this.church.helps(id, now))),
           heard(2, this.peoples.opinions(owner, now)),
           heard(3, this.commerce.opinions(owner, now)),
-          this.calling(x, y, now),
+          ...this.calling(x, y, now),
         ]
-      : [0, 0, 0, 0, 0];
+      : [0, 0, 0, 0];
   }
 
-  /** What a Guaraní town close by adds to it. */
-  private calling(x: number, y: number, now: number) {
+  /** What a Guaraní town close by adds to it, once they count. */
+  private calling(x: number, y: number, now: number): [] | [number] {
+    if (this.reformed(now) === undefined) {
+      return [];
+    }
     const isNear = ({ guarani, ...m }: Mission) =>
       guarani && Math.hypot(m.x - x, m.y - y) <= rule(654, 1);
-    return this.reformed(now) !== undefined && this.church.missions.some(isNear)
-      ? rule(654)
-      : 0;
+    return [this.church.missions.some(isNear) ? rule(654) : 0];
   }
 
   /** Whether the towns of somebody are being brought up to date for that. */
