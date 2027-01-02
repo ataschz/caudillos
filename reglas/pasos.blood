@@ -16,6 +16,8 @@ const GATES: f64 = 10.0
 /// What is left of the strength of whoever forces a pass when nobody leads.
 /// Measured with the battles between lieutenants: see docs/pasos.md.
 const MIDSTREAM: f64 = 0.9
+/// What a pass next to a town adds to those who stop at its inn: as much as a road.
+const BY_PASS: f64 = 0.35
 
 /// Whether the pass on a cell is one of those that are never closed.
 fn open_gate(x: f64, y: f64) -> bool {
@@ -31,6 +33,12 @@ fn public(x: f64, y: f64) -> bool {
         if open_gate(x+i.to_f64()-WATCH,y+j.to_f64()-WATCH) { return true }
     } }
     false
+}
+/// How many go by a place, as `traffic` says, and those who come to cross.
+fn bustle(x: f64, y: f64) -> f64 {
+    let near = false
+    for j in 0..3u64 { for i in 0..3u64 { if pass_at(x+i.to_f64()-1.0,y+j.to_f64()-1.0) > 0 { near = true } } }
+    std.num.min(1.0,traffic(x,y)+(if near { BY_PASS } else { 0.0 }))
 }
 /// The ground of a battle for the pass on a cell.
 fn riverside(x: f64, y: f64) -> f64 {
@@ -55,6 +63,7 @@ fn holding(op: u32, a: f64, b: f64) -> f64 {
     if op == 613 { return GATES }
     if op == 614 { return riverside(a,b) }
     if op == 615 { return if loose(a,b) { 1.0 } else { 0.0 } }
+    if op == 616 { return bustle(a,b) }
     0.0
 }
 
@@ -66,6 +75,19 @@ test "Nobody closes the passes of the great cities" {
         if open_gate(x,y) { found += 1; assert public(x,y) && public(x+2.0,y-2.0) }
     }
     assert found >= 14 && found <= PASSES/4
+}
+test "The inn of a town next to a pass has more guests" {
+    let more: u64 = 0
+    for n in 0..LANDS {
+        let x = (n%COLS).to_f64()
+        let y = (n/COLS).to_f64()
+        if pass_at(x,y) > 0 {
+            let plain = traffic(x+1.0,y)
+            assert bustle(x+1.0,y) == std.num.min(1.0,plain+BY_PASS) && bustle(x+1.0,y) >= plain
+            if bustle(x+2.0,y) == traffic(x+2.0,y) { more += 1 }
+        }
+    }
+    assert more > PASSES/2
 }
 test "Whoever does not want to pay at a bridge goes around it" {
     let found: u64 = 0
@@ -87,7 +109,7 @@ test "Whoever does not want to pay at a bridge goes around it" {
             assert round >= plain && round < LOCKED && !trodden(b,cell)
         }
     }
-    assert found == 3
+    assert found == 5
 }
 priv fn trodden(b: [f64], cell: u64) -> bool {
     for n in 0..b[TRAIL].to_u64() { if b[TRAIL+1+n*2].to_u64() == cell { return true } }
@@ -134,4 +156,21 @@ test "Half of whoever forces a pass begins on the other bank, and it costs" {
         }
         aux[IDS+4] = 20.0
     }
+}
+test "Only the outlaws who were on a pass leave, and nobody else comes" {
+    let left: u64 = 0
+    for y in 0..ROWS {
+        for x in 0..COLS {
+            let a = x.to_f64()
+            let b = y.to_f64()
+            let then = band(a,b,true)
+            let now = band(a,b,false)
+            if then != now {
+                assert now == 0.0 && pass_at(a,b) > 0
+                left += 1
+            }
+            assert !(clearing(a,b) && !vacant(a,b,true))
+        }
+    }
+    assert left == 8
 }

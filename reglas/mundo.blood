@@ -183,25 +183,26 @@ fn city(x: f64, y: f64) -> f64 {
     0.0
 }
 /// Strength of the outlaw band that roams a cell, 0 where there is none. They
-/// keep off the postas, the fords and the passes.
-fn band(x: f64, y: f64) -> f64 {
+/// keep off the postas, the fords and the passes. `before`, as until the revision of
+/// 2027: some were where there are passes from that day on.
+fn band(x: f64, y: f64, before: bool) -> f64 {
     let p = tract(x,y)%32
     if p == 0 || p > PROVINCES || city(x,y) > 0.0 { return 0.0 }
     let seed = dice(dice(dice(y.to_u64()*977+x.to_u64()*131+7)))
-    if (seed/65536)%1000 >= 45 || halt(x,y,false) > 0.0 { return 0.0 }
+    if (seed/65536)%1000 >= 45 || halt(x,y,before) > 0.0 { return 0.0 }
     let luck = (dice(seed)/65536)%100
     // Beyond the border these are imperial patrols.
     if p >= EMPIRE { return if luck < 50 { 3.0 } else if luck < 80 { 4.0 } else { 5.0 } }
     if luck < 42 { 1.0 } else if luck < 68 { 2.0 } else if luck < 85 { 3.0 } else if luck < 95 { 4.0 } else { 5.0 }
 }
 /// Whether nobody lives on a cell and a caudillo could.
-fn vacant(x: f64, y: f64) -> bool {
+fn vacant(x: f64, y: f64, before: bool) -> bool {
     let p = tract(x,y)%32
-    p > 0 && p < EMPIRE && city(x,y) == 0.0 && band(x,y) == 0.0
+    p > 0 && p < EMPIRE && city(x,y) == 0.0 && band(x,y,before) == 0.0
 }
 /// Whether a caudillo may found a settlement on a cell: beside a pass, never on
 /// it. Those who were on one before stay.
-fn clearing(x: f64, y: f64) -> bool { vacant(x,y) && pass_at(x,y) == 0 }
+fn clearing(x: f64, y: f64) -> bool { vacant(x,y,false) && pass_at(x,y) == 0 }
 const BAND: [f64; 15] = [3.0,0.0,0.0, 5.0,3.0,0.0, 9.0,6.0,2.0, 14.0,11.0,6.0, 22.0,18.0,12.0]
 fn outlaws(level: f64, k: f64) -> f64 {
     if level < 1.0 || level > 5.0 || k < 2.0 || k > 4.0 { return 0.0 }
@@ -281,7 +282,8 @@ fn soil(x: f64, y: f64, k: u64) -> f64 {
 }
 /// Some lands are full of a single thing: its kind plus one, or 0.
 fn bonanza(x: f64, y: f64) -> f64 {
-    if !vacant(x,y) { return 0.0 }
+    // The land is what it was, whoever camps on it.
+    if !vacant(x,y,true) { return 0.0 }
     if (omens(x,y,9)/65536)%1000 >= 25 { return 0.0 }
     let roll = ((omens(x,y,10)/65536)%1000).to_f64()/1000.0
     let t = tract(x,y)/32
@@ -388,8 +390,9 @@ fn frontier(x: f64, y: f64) -> f64 {
     }
     found
 }
-/// One of the free cells between two distances, chosen by a roll, or -1.
-fn hideout(x: f64, y: f64, near: f64, far: f64, roll: f64) -> f64 {
+/// One of the free cells between two distances, chosen by a roll, or -1. `before`,
+/// also those on a pass.
+fn hideout(x: f64, y: f64, near: f64, far: f64, roll: f64, before: bool) -> f64 {
     let side = (std.num.min(20.0,far)*2.0+1.0).to_u64()
     let half = std.num.min(20.0,far)
     let count: f64 = 0.0
@@ -401,7 +404,7 @@ fn hideout(x: f64, y: f64, near: f64, far: f64, roll: f64) -> f64 {
                 let dx = i.to_f64()-half
                 let dy = j.to_f64()-half
                 let d = dx*dx+dy*dy
-                if d >= near*near && d <= far*far && clearing(x+dx,y+dy) {
+                if d >= near*near && d <= far*far && (if before { vacant(x+dx,y+dy,true) } else { clearing(x+dx,y+dy) }) {
                     if pass == 1 && seen == want { return (y+dy)*COLS.to_f64()+x+dx }
                     seen += 1.0
                 }
@@ -520,7 +523,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 12 { return march_pace(a,b,c) }
     if op == 13 { return tract(a,b).to_f64() }
     if op == 14 { return city(a,b) }
-    if op == 15 { return band(a,b) }
+    if op == 15 { return band(a,b,c > 0.0) }
     if op == 16 { return outlaws(a,b) }
     if op == 17 { return plunder(a) }
     if op == 18 { return scene(a,b) }
@@ -533,8 +536,9 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 20 { return 0.5+0.03*a }
     if op == 21 { return 600.0*a }
     if op == 22 { return if a >= 1.0 && a <= CITIES.to_f64() { (if b == 0.0 { CITY_X[a.to_u64()-1] } else { CITY_Y[a.to_u64()-1] }).to_f64() } else { -1.0 } }
-    // Until the revision one could also live on a pass.
-    if op == 24 { return if (if c > 0.0 { vacant(a,b) } else { clearing(a,b) }) { 1.0 } else { 0.0 } }
+    // Until the revision, with c in 1, one could also live on a pass. In 2, as it is
+    // now and whether there is a pass or not.
+    if op == 24 { return if (if c > 0.0 { vacant(a,b,c < 2.0) } else { clearing(a,b) }) { 1.0 } else { 0.0 } }
     if op == 25 { return garrison(a,b) }
     // Bodies beyond the usual ones that a battle with a men needs: see aforo.blood.
     if op == 26 { return berths(a) }
@@ -555,7 +559,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 39 { return omen(a,b,c) }
     if op == 40 { return if a >= 6.0 { 0.0 } else if b > 0.0 { SPANS_REVISED[a.to_u64()] } else { SPANS[a.to_u64()] } }
     if op == 41 { return frontier(a,b) }
-    if op == 42 { return hideout(a,b,c,d,e) }
+    // And 617, what it gave until the revision of 2027.
+    if op == 42 || op == 617 { return hideout(a,b,c,d,e,op == 617) }
     if op == 43 { return promise(a,b,c) }
     if op == 44 { return prospect(a,b,c) }
     if op == 45 { return if a >= 0.0 && a < LOTS.to_f64() { FIRST_LAND[a.to_u64()] } else { -1.0 } }
@@ -701,7 +706,7 @@ test "Growth costs more every level and the cities stand in their provinces" {
         let y = CITY_Y[n].to_f64()
         assert n >= PROVINCES || tract(x,y)%32 == n+1
         assert garrison(n.to_f64()+1.0,2.0) > 0.0
-        assert band(x,y) == 0.0
+        assert band(x,y,false) == 0.0 && band(x,y,true) == 0.0
     }
     assert tract(-1.0,0.0) == 0
     assert tract(400.0,0.0) == 0
@@ -719,7 +724,7 @@ test "The land promises what its ground can give" {
             let a = x.to_f64()
             let b = y.to_f64()
             // One of every few is enough to know them all.
-            if (x+y*3)%7 == 0 && vacant(a,b) {
+            if (x+y*3)%7 == 0 && vacant(a,b,true) {
                 free += 1.0
                 let rich = bonanza(a,b)
                 let sum: f64 = 0.0
@@ -818,10 +823,10 @@ test "Raids grow with the settlement and smugglers beat the shop" {
     // A hideout is always free land at the distance asked for.
     let x = CITY_X[0].to_f64()
     let y = CITY_Y[0].to_f64()
-    let spot = hideout(x,y,3.0,6.0,0.7)
+    let spot = hideout(x,y,3.0,6.0,0.7,false)
     assert spot >= 0.0
     let row = std.f64.floor(spot/COLS.to_f64())
-    assert vacant(spot-row*COLS.to_f64(),row)
+    assert clearing(spot-row*COLS.to_f64(),row)
 }
 
 test "The years go by without ever going back and the season ends at Caseros" {

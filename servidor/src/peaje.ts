@@ -26,6 +26,12 @@ export interface Rules {
 export const WAYS = ["pagar", "rodear", "fuerza"] as const;
 export type Manner = (typeof WAYS)[number];
 export const CLOSED = -1;
+export const NOTHING: Fee = [0, 0];
+/** The best of two fees for whoever pays. */
+export const softer = (one: number, other: number) =>
+  one === CLOSED || other === CLOSED
+    ? Math.max(one, other)
+    : Math.min(one, other);
 /** People with a deal of their own that an outpost can remember. */
 export const DEALS = 20;
 
@@ -33,7 +39,8 @@ export const DEALS = 20;
 export const PASSERS = 10;
 /** Why somebody left nothing: they were on their way back or carried news, they
  * are not from here, they had already paid here, the rules let them through,
- * the carts were empty, two others charged them, or they are new. */
+ * the carts were empty, two others charged them, they are new, or they had
+ * already left here all that one person may give another in a day. */
 export type Excuse =
   | "vuelve"
   | "fuera"
@@ -41,7 +48,8 @@ export type Excuse =
   | "reglas"
   | "vacia"
   | "dos"
-  | "nuevo";
+  | "nuevo"
+  | "tope";
 /** Somebody who went by. How many they were and where they were going is never
  * written down, nor when it was. */
 export interface Passer {

@@ -906,10 +906,13 @@ export class Assaults {
     const mine =
       attacker && m["carry"](attacker, battle, lost, outcome.won, now);
     const riders = herded(mine?.saved ?? []);
-    const horses = m["roundUp"](alone.battle, undefined, alone.outcome, {
-      horses: 0,
-      riders,
-    });
+    const horses = m["roundUp"](
+      alone.battle,
+      undefined,
+      alone.outcome,
+      { horses: 0, riders },
+      now
+    );
     const allied = m["muchObliged"](battle, outcome, now);
     const common = {
       ...m["tale"](battle, outcome, fight, undefined),

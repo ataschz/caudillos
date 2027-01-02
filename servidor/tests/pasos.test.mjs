@@ -111,7 +111,8 @@ test("A closed pass never stops newcomers nor empty carts", async (t) => {
     ],
     ["UPDATE player SET shield=? WHERE id='persona-0'", [shield]],
     [
-      "UPDATE march SET loot=?, arrive=?+arrive-depart, depart=?",
+      // As if they had left without a deal, which would still hold.
+      "UPDATE march SET loot=?, arrive=?+arrive-depart, depart=?, trip=json_remove(trip,'$.deals')",
       [JSON.stringify(loot), Date.now() + 3000, Date.now() + 3000],
     ],
   ];

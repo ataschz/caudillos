@@ -8,6 +8,7 @@ import {
   pact,
   RICH,
   RUSH,
+  reply,
   told,
   town,
 } from "./cerco.mjs";
@@ -171,7 +172,7 @@ test("A capitulation: everybody goes home as they came", async (t) => {
     parte: 0.2,
     que: "ofrecer",
   });
-  await ask(0, { camp: id, op: "cerco", que: "aceptar" });
+  await reply(ask, 0, id);
   await until(0, (s) => !(s.marches.length || s.cercos.length), 40);
   const now = await tables(peek);
   assert.deepEqual(now.campamento, []);

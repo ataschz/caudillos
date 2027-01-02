@@ -1,6 +1,6 @@
 # Quién tiene un paso
 
-Las reglas están en `reglas/pasos.blood` (610 a 614) y en `reglas/caminos.blood`. En el servidor, en `servidor/src/pasos.ts`, `servidor/src/peaje.ts` y las funciones de puestos de `servidor/src/mundo.ts`. La página del jugador es [pasos](cartilla/pasos.md). El mapa y las rutas están en [caminos.md](caminos.md).
+Las reglas están en `reglas/pasos.blood` (610 a 616) y en `reglas/caminos.blood`. En el servidor, en `servidor/src/pasos.ts`, `servidor/src/peaje.ts` y las funciones de puestos de `servidor/src/mundo.ts`. La página del jugador es [pasos](cartilla/pasos.md). El mapa y las rutas están en [caminos.md](caminos.md).
 
 ## A quién para
 
@@ -22,9 +22,10 @@ Un paso sin dueño está abierto y es gratis. Lo tiene el primero que llega, de 
 | Guardia            | 4 a 45   | Nada                                   | Lo que lleva, hasta 3.000 | Sí                 |
 | Guardia de al lado | 4 a 45   | Nada                                   | Del galpón de su pueblo   | No                 |
 
-- **La guardia** es un puesto de clase 4. Pide comandancia 4, mercado y estar a 45 leguas o menos. No se le puede mandar más comida. Cuando se le acaba, vuelve a su pueblo y no queda nada en el paso.
+- **La guardia** es un puesto de clase 4. Si el pueblo no toca el paso, pide **comandancia 4 y mercado**, y estar a 45 leguas o menos. El mercado es porque la comida sale en carretas. No se le puede mandar más comida. Cuando se le acaba, vuelve a su pueblo y no queda nada en el paso.
 - **La de al lado** sale de un pueblo que toca el paso. No pide comandancia ni mercado, sale con comida para un día y cada vez que se le termina toma otro día del galpón. Si el galpón no alcanza, se vuelve.
 - **El límite es el de los puestos:** uno cada 4 niveles de comandancia, sumando guardias y puestos. Las de al lado no suman, porque ya las limita tener un pueblo ahí.
+- **Con un mangrullo encima del paso no se puede apostar.** Dos no entran en la misma celda. El juego rechaza la orden y dice de quién es: si es tuyo, hay que desarmarlo; si es de otro, atacarlo. Antes la tropa iba y volvía con un parte que no era cierto.
 - Un puesto de avanzada ahora también se puede levantar sobre un paso, aunque no haya camino. Conserva sus distancias a pueblos, ciudades y otros puestos. La guardia no las tiene.
 
 ## Sacárselo a otro
@@ -67,11 +68,41 @@ Una carreta que lleva solo géneros cuenta como cargada: un paso cerrado la para
 Siempre pasan, aunque esté cerrado:
 
 - Los recién llegados con protección.
-- Quien vuelve a su casa y los chasquis.
+- Quien vuelve a su casa y los chasquis. **También las carretas que vuelven**, lleven lo que lleven: las que no pudieron entregar, las que compraron en una ciudad y las que se hicieron volver. Antes, desde un paso cerrado, se las paraba.
 - Las carretas vacías. Antes, un puesto cerrado las paraba.
 - **Una carga sin pueblo al que volver:** la de una casa de comercio que cerró, lo cobrado en un puesto que ya se levantó, o la que salió de un pueblo que se perdió. Antes se daba por perdida. Ahora pasa gratis y llega.
 
+### El trato de salida
+
+Lo que pide cada puesto de la ruta se anota cuando la tropa o las carretas salen (`agreed`). **Si el dueño lo endurece después, vale lo anotado. Si lo afloja, vale lo nuevo.** Si en el camino toman otra ruta, se anotan los puestos que se suman. Un puesto que se levantó después de la salida no tiene trato anotado: pide lo que diga.
+
+**Un cruce ya hecho no se cobra nunca después.** A quien la guardia ya dejó pasar no se le pide nada más en ese viaje, aunque cambien las reglas, termine un pacto o vuelva una cuenta suspendida. Quien cruzó mientras la guardia estaba peleando tampoco paga cuando vuelve.
+
+**Las carretas que un sitio desvía a otro pueblo pagan como cualquiera,** salvo en los pasos que ya pagaron en ese viaje. Si el pueblo adonde siguen es el mismo del que salieron, están volviendo y cruzan gratis. Si todo está cerrado y no hay otro camino, llegan igual: esa carga nunca se pierde.
+
+**Quien va a encontrarse con alguien justo en la celda del puesto también lo cruza.** Una carreta de víveres, una tropa que sale al cruce o una que persigue un malón pagan como cualquiera, y si está cerrado se vuelven sin entregar ni pelear. Solo no se le cobra a quien va al puesto mismo: a atacarlo, a tomarlo o a llevarle gente o comida.
+
+### Cuánto puede dejarle una cuenta a otra
+
+Un peaje también pasa recursos de una cuenta a otra. Por eso cuenta dentro del tope de ayuda que ya existía: 6 horas de lo que producen los pueblos del que cobra, y 1.500 como mínimo, cada 24 horas.
+
+- Se cuenta entre **las dos cuentas**: lo que una le dejó a la otra en peajes más lo que le mandó de ayuda. Así un dueño con mucho tránsito sigue cobrándoles a todos los demás, y cobrar no le saca lugar para pedir ayuda.
+- El último peaje cobra justo lo que entra, hasta la última bolsa. Pasado el tope, **ese pagador cruza gratis** hasta que pasen las 24 horas. En la lista del puesto dice «hoy ya te dejó todo lo que puede en un día».
+- Tampoco puede mandarle más ayuda que lo que falta para ese tope.
+- La comida que se manda al campamento de un amigo en un [sitio](sitio.md) cuenta igual. Lo que no llega deja lugar otra vez, una sola vez por viaje y solo a quien lo mandó.
+- **La ayuda mandada antes de la fecha no cuenta para esto:** ni hace cruzar gratis ni saca lugar. Solo cuenta la que sale desde ese momento.
+- El equipo lo lee en el panel, en «Peajes que llegan al tope»: quién, a quién, cuánto y qué días, durante 30 días. Se anota apenas se llega al tope, sea con un peaje o con una ayuda y aunque no se cruce más, una vez por día para cada dos personas. Si después hacen volver la ayuda, queda anotado igual. Lo de más de 30 días se borra. Nadie se sanciona solo.
+
+Está en `servidor/src/cobros.ts`.
+
+### Cuentas suspendidas y cambios de facción
+
+- **Mientras una cuenta está suspendida, sus guardias no cierran ni cobran.** Cuando vuelve, sus reglas siguen como las dejó. Quien salió durante la suspensión cruza gratis en ese viaje, aunque la cuenta vuelva antes de que llegue: es el trato de salida, y vale como cualquier otro. Quien ya venía en camino cruza gratis si pasa mientras dura.
+- **Quien cambia de facción** abre el paso a la nueva. Antes, el puesto seguía tratando como propia a la facción de cuando se guardaron las reglas.
+
 **Los pasos de las metrópolis nunca se cierran.** Son los que están a 10 celdas o menos de una de 14 ciudades. Tampoco puede cerrar un puesto que los alcance desde al lado. Sí se puede cobrar. Uno que ya estaba cerrado ahí pasa a cobrar el máximo.
+
+**La fonda de un pueblo pegado a un paso** tiene más gente: suma 0,35, igual que un camino, sin pasar de 1 (regla 616). En medio de la nada, la fonda pasa de la quinta parte de lo que puede dar a algo más de la mitad.
 
 Un paso cerrado para quien no tiene trato se ve en el mapa con un cartel: «Cerrado por» y el nombre. Lo ve cualquiera que esté viendo ese lugar, también a quien sí dejan pasar. Si lo dejó de ver, queda el recuerdo con su fecha.
 
@@ -84,10 +115,29 @@ Nada de esto existe hasta `DOMINIOS_REVISION`. Se publica antes y el juego sigue
 - Mandar una guardia se rechaza, y un puesto va solo sobre un camino.
 - Un puesto cerrado al lado de una metrópolis sigue cerrado, y las carretas vacías lo rodean como cualquiera.
 - Un temporal cuenta los 14 vados viejos.
+- Las carretas que vuelven y las cargas sin pueblo pagan, no hay trato de salida ni tope de peajes, y la fonda no cuenta los pasos.
+- El panel de un puesto dice lo de siempre: se puede cerrar también al lado de una metrópolis, uno ajeno solo se ataca, y no habla de topes, de pasos ni de quién lo cerró.
+- Dos ataques que esperan frente al mismo campamento se llevan cada uno el botín entero.
 
 El parte que cuenta por dónde van los envíos sale una sola vez, cuando empieza la revisión.
 
-Tres cosas mínimas cambian desde que se publica: 8 campamentos de bandoleros estaban sobre un paso y no están más, el mapa ya dibuja los 217 pasos, y a nadie le toca empezar encima de uno. Además, las cargas sin pueblo ya no se pierden.
+- Los 8 campamentos de bandoleros que están sobre un paso siguen ahí, se puede fundar o empezar encima de uno, y los malones y los contrabandistas salen de donde salían.
+- El mapa y el buscador muestran las 71 paradas de siempre, con sus nombres. Un paso nuevo es una celda como cualquiera, y ningún puesto lleva el cartel de quién lo cerró. Lo que mira la fecha para eso está en `juego/src/lugares.js`.
+
+Celda por celda, los campamentos, los lugares para fundar, las vetas y los escondites dan lo mismo que con las reglas de `main`. Solo se empiezan a guardar tres datos que nadie ve: quién mandó cada ayuda, qué carretas están volviendo y cuándo salió quien se abre paso peleando.
+
+**Hay una sola diferencia, y vale siempre:** si dos personas mandaron la misma cantidad en el mismo momento y una hace volver sus carretas, en `main` se podía borrar la ayuda de la otra. Ahora se borra la propia.
+
+### Lo que ya está sobre un paso ese día
+
+- **Un campamento de bandoleros** no está más: no se lo puede atacar de nuevo, y el paso se puede tomar. Las vetas del lugar no cambian.
+- **Quien ya había salido a atacarlo** lo encuentra, pelea y se lleva su botín. Una batalla que empezó o que espera sigue hasta el final. Si en el medio llegó una guardia, no se pelea con ella, estén o no los bandoleros: la tropa vuelve entera con el parte de que no había nadie. Tomar otro camino o abrirse paso no cambia nada. Mandarla a otro lado después de la fecha, sí.
+- **Un campamento se saquea una sola vez**, también en el resto del mapa. Desde la fecha se pelea de a una batalla por campamento, y cuando alguien gana, los demás que esperaban vuelven enteros. Si ya había dos batallas empezadas, las dos terminan, pero lo que daba el campamento es para la primera que gana: recursos, caballos, rendidos, bandoleros que se suman y respeto.
+- **Un pueblo** se queda, también si las familias salieron antes y llegan después. Mientras esté, nadie puede tomar ese paso, así que se cruza gratis.
+- **Un puesto** se queda con su gente y sus víveres, y desde ese día tiene el paso.
+- **Un malón en marcha** sigue: su lugar de salida no importa más. Los próximos salen de otro lado.
+- **Unos contrabandistas que esperan** se quedan hasta que se les vence el trato.
+- **Las misiones** no se mueven nunca.
 
 ## Lo que ya estaba
 
