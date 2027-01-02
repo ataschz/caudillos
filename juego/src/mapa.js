@@ -1,6 +1,6 @@
 import iconSrc from "../art/iconos.webp";
 import { every } from "./buscador.js";
-import { roads, routeOf, stops, whereabouts } from "./caminos.js";
+import { formerStops, roads, routeOf, stops, whereabouts } from "./caminos.js";
 import { CARTS, closest, rideKey } from "./encuentro.js";
 import { clamp } from "./game.js";
 import { ago, Mist } from "./niebla.js";
@@ -156,7 +156,7 @@ export class Chart {
     this.kinds = [];
     this.haunts = [];
     this.bands = [];
-    this.stops = stops;
+    this.stops = formerStops;
     const sums = [];
     for (let y = 0; y < this.rows; y++)
       for (let x = 0; x < this.cols; x++) {
@@ -409,8 +409,7 @@ export class Chart {
     isRevised = false,
   }) {
     this.bands = this.haunts.filter(([, , , stays]) => stays || !isRevised);
-    const haunted = new Set(this.bands.map(([x, y]) => `${x},${y}`));
-    this.stops = stops.filter(([x, y]) => !haunted.has(`${x},${y}`));
+    this.stops = isRevised ? stops : formerStops;
     this.deals = deals;
     this.dry = new Set(dry.map(([p]) => p));
     this.drying = new Set(drying.map(([p]) => p));

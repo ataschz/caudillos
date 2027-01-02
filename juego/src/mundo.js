@@ -1191,7 +1191,7 @@ export function realm({
         .filter((o) => rule(14, o[1], o[2]))
         .map((o) => [o[1], o[2], 0, o[5]]),
     find: ({ t, x, y }, how) => ways([t.x, t.y], [x, y], how),
-    name: (x, y) => stopAt(x, y)?.[3] ?? nameOf(x, y),
+    name: (x, y) => stopAt(x, y, old())?.[3] ?? nameOf(x, y),
     /** Places of others that are on the map. */
     neighbours: () => {
       const mine = new Set(state.towns.map((o) => o.id));
@@ -3031,7 +3031,7 @@ export function realm({
               .flatMap((n, r) => (n ? [amountOf(r, n)] : []))
               .join(
                 ", ",
-              )}<small>${rhythm(c.every, c.at)}. Sale en ${clockTag(c.at)}</small>${c.escolta ? `<small>Escolta de ${c.escolta.reduce((a, b) => a + b, 0)}</small>` : ""}${c.way?.via ? `<small>Pasa por ${safe(c.way.via.map(([x, y]) => stopAt(x, y)?.[3] ?? nameOf(x, y)).join(" y por "))}</small>` : ""}${last ? `<small class="why">${last}</small>` : ""}</span><button class="quiet" data-suspend="${c.id}">Cancelar</button></div>`;
+              )}<small>${rhythm(c.every, c.at)}. Sale en ${clockTag(c.at)}</small>${c.escolta ? `<small>Escolta de ${c.escolta.reduce((a, b) => a + b, 0)}</small>` : ""}${c.way?.via ? `<small>Pasa por ${safe(c.way.via.map(([x, y]) => stopAt(x, y, old())?.[3] ?? nameOf(x, y)).join(" y por "))}</small>` : ""}${last ? `<small class="why">${last}</small>` : ""}</span><button class="quiet" data-suspend="${c.id}">Cancelar</button></div>`;
           })
           .join("")}`
       : "";
@@ -3526,7 +3526,7 @@ export function realm({
         <p>Si los vencés te llevás ${fmt(rule(17, level))} de cada recurso.</p>${army(x, y, "ataque")}`;
     }
     // The postas, fords and passes that the map shows along the roads.
-    const stop = stopAt(x, y),
+    const stop = stopAt(x, y, old()),
       halt = stop ? camp.stop(stop) + camp.detour(x, y) : "";
     if (!p)
       return head("", 0, "Fuera del territorio", "Acá no llega el virreinato.");
@@ -5510,7 +5510,7 @@ export function realm({
         )
         .join("");
     const turned = rerouted(r, {
-      name: (x, y) => stopAt(x, y)?.[3] ?? nameOf(x, y),
+      name: (x, y) => stopAt(x, y, old())?.[3] ?? nameOf(x, y),
       span,
     });
     if (turned) return turned;

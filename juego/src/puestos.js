@@ -492,7 +492,7 @@ export function outposts(on) {
       price = (r) => fmt(rule(54, PUESTO, r)),
       what = [
         /^Posta/.test(name) ? "Es una posta" : "Es una parada",
-        "Es un vado",
+        on.revised() ? "Es un vado" : "Es un cruce de río",
         "Es un paso de montaña",
         "Es un paso de canoas",
         "Es un puente",
