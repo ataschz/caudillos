@@ -36,15 +36,15 @@ Cuanto más lejos estás de un puerto, más caras salen las armas. Si la guerra 
 | Un fusilero, un cañón                   | {regla(636, fusilero)} y {regla(636, canon)} de efectos                        |
 | Cada nivel de una mejora de la herrería | {regla(637, 1)}, {regla(637, 2)}, {regla(637, 3)} y {regla(637, 4)} de efectos |
 
-| Qué                                                                                 | Cuánto                                                                                              |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Armas sin efectos, a menos de {codigo(reglas/generos, AT_HAND)} leguas de un puerto | Al precio de siempre                                                                                |
-| A {(codigo(reglas/generos, AT_HAND) + codigo(reglas/generos, REMOTE)) / 2} leguas   | {regla(634, (codigo(reglas/generos, AT_HAND) + codigo(reglas/generos, REMOTE)) / 2) \| %} más caras |
-| Desde {codigo(reglas/generos, REMOTE)} leguas                                       | {regla(634, 999) \| %} más caras, y ahí se queda                                                    |
-| Si tu puerto está bloqueado                                                         | {codigo(reglas/generos, CUT_OFF) \| %} más                                                          |
-| Armas del vencido que se queda quien gana                                           | {regla(639, 6) \| %}                                                                                |
-| Lo que recompone la herrería, por nivel                                             | {regla(638, 1) \| %} de las de tus caídos                                                           |
-| Al empezar, nadie te pide ropa ni efectos por                                       | {24 * regla(639, 5) \| horas}                                                                       |
+| Qué                                                                                 | Cuánto                                                                                                         |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Armas sin efectos, a menos de {codigo(reglas/generos, AT_HAND)} leguas de un puerto | Al precio de siempre                                                                                           |
+| A {(codigo(reglas/generos, AT_HAND) + codigo(reglas/generos, REMOTE)) / 2} leguas   | {regla(634, (codigo(reglas/generos, AT_HAND) + codigo(reglas/generos, REMOTE)) / 2) \| %} más caras            |
+| Desde {codigo(reglas/generos, REMOTE)} leguas                                       | {regla(634, 999) \| %} más caras, y ahí se queda                                                               |
+| Si tu puerto está bloqueado                                                         | {codigo(reglas/generos, CUT_OFF) \| %} más                                                                     |
+| Armas del vencido que se queda quien gana                                           | {regla(639, 6) \| %}                                                                                           |
+| Lo que recompone la herrería, por nivel                                             | {regla(638, 1) \| %} de las de tus caídos                                                                      |
+| Plazo en que nadie te pide ropa ni efectos                                          | {24 * regla(639, 5) \| horas} desde que empiezan los géneros o desde que llegás al mundo, lo que sea más tarde |
 
 En oro, lo que termina costando cada soldado:
 
