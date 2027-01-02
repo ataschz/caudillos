@@ -3,24 +3,22 @@ titulo: Ropa y armas para la tropa
 grupo: comercio
 orden: 16
 resumen: Cuánto más cuesta la tropa sin tejidos o lejos de un puerto, y cómo pagar menos.
-buscar: ropa, vestir, tejidos, fusiles, armas, puerto, bloqueo, bloqueado, recargo, fusileros más caros, cañones más caros, fusiles más baratos
+buscar: ropa, vestir, tejidos, fusiles, puerto, bloqueo, bloqueado, recargo, fusileros más caros, cañones más caros, fusiles más baratos
 rige: revision
 ---
 
 ## Qué es
 
-Los soldados de línea gastan ropa, y la tropa con fusil y los cañones necesitan armas que llegan por mar. Si tenés los [géneros](generos), los ponés vos. Si no, **se paga con oro**: nunca te impide reclutar.
+Los soldados de línea gastan ropa, y la tropa con fusil y los cañones necesitan armas que llegan por mar. Si tenés los [géneros](generos), los ponés vos. Si no, **se paga con oro**: nunca te impide reclutar. La [milicia](unidades) trae lo suyo.
 
 Cuanto más lejos estás de un puerto, más caras salen las armas. Si la guerra bloquea tu puerto, suben todavía más.
-
-La [milicia](unidades) trae lo suyo.
 
 ## Cómo hago
 
 ### Cómo pagar menos por la tropa con fusil y los cañones
 
 1. Abrí el galpón: dice qué puerto te queda a mano y cuánto más caras salen las armas. {ir galpon}
-2. Tené efectos de ultramar guardados. Se usan solos cuando te conviene.
+2. Tené efectos de ultramar guardados: fusiles y herramientas que llegan en barco. Se usan solos cuando te conviene.
 3. Subí la [herrería](herreria): recompone armas de los caídos. No hace armas nuevas.
 
 ### Cómo vestir a la tropa
@@ -56,16 +54,12 @@ En oro, lo que termina costando cada soldado:
 | Fusilero | Nada                             | {regla(8, fusilero, 2) + regla(635, 0) * (regla(8, fusilero, 0) + regla(8, fusilero, 1) + regla(8, fusilero, 2) + regla(8, fusilero, 3) + regla(8, fusilero, 4))} | {regla(8, fusilero, 2) + (regla(635, 0) + regla(634, 999)) * (regla(8, fusilero, 0) + regla(8, fusilero, 1) + regla(8, fusilero, 2) + regla(8, fusilero, 3) + regla(8, fusilero, 4))} | {regla(8, fusilero, 2) + (regla(635, 1) + regla(634, 999, 1)) * (regla(8, fusilero, 0) + regla(8, fusilero, 1) + regla(8, fusilero, 2) + regla(8, fusilero, 3) + regla(8, fusilero, 4))} |
 | Jinete   | {regla(8, jinete, 2)}            | {regla(8, jinete, 2) + regla(635, 0) * (regla(8, jinete, 0) + regla(8, jinete, 1) + regla(8, jinete, 2) + regla(8, jinete, 3) + regla(8, jinete, 4))}             | {regla(8, jinete, 2) + regla(635, 0) * (regla(8, jinete, 0) + regla(8, jinete, 1) + regla(8, jinete, 2) + regla(8, jinete, 3) + regla(8, jinete, 4))}                                 | {regla(8, jinete, 2) + regla(635, 1) * (regla(8, jinete, 0) + regla(8, jinete, 1) + regla(8, jinete, 2) + regla(8, jinete, 3) + regla(8, jinete, 4))}                                    |
 
-Los demás recursos no cambian. El cuartel te muestra cada recargo, y el total, antes de reclutar.
+Los demás recursos no cambian. El cuartel te muestra cada recargo antes de reclutar.
 
 ::: tuyo
 {mis_generos}
 
 :::
-
-## Palabras
-
-- **Efectos de ultramar:** lo que llegaba en barco: fusiles, herramientas, telas finas.
 
 ## De dónde sale
 

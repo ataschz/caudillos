@@ -1,8 +1,8 @@
 ---
-titulo: Cómo pelea cada facción
+titulo: Las doctrinas: cómo pelea cada bando
 grupo: tropa
 resumen: Cada facción tiene una ventaja propia en la guerra.
-buscar: doctrina, facción, manera de pelear, puerto, tres armas, veteranos, montonera, remonta, qué facción conviene
+buscar: doctrina, manera de pelear, puerto, tres armas, veteranos, montonera, remonta, qué facción conviene
 rige: revision
 ---
 

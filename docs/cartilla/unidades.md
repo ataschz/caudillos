@@ -32,13 +32,11 @@ Y cada facción pelea [a su manera](doctrinas).
 
 ### Cómo elegir quiénes van a una salida
 
-1. Elegí el destino en el mapa. {ir mapa}
-2. Cada clase tiene su renglón: poné cuántos van. Los demás se quedan en casa.
+1. Elegí el destino en el mapa y poné cuántos van de cada clase. {ir mapa}
 
 ### Cómo saber qué unidad tengo enfrente
 
-1. En la [batalla](batalla), cada unidad lleva un cartel con sus letras y cuántos quedan: Bl son blandengues. {ir practica}
-2. El cuadrado es tuyo y el rombo, del otro.
+1. En la [batalla](batalla), cada una lleva un cartel con sus letras: Bl son blandengues. El cuadrado es tuyo y el rombo, del otro. {ir practica}
 
 ### Cómo defender un pueblo con poca plata
 
@@ -69,4 +67,4 @@ A quién le gana y con quién pierde cada una:
 | Sueldo de la milicia                           | Nada                     |
 | Lo que pega de más la milicia en su pueblo     | {regla(686, 6) - 1 \| %} |
 
-Lo que cuesta cada una, y por qué cambia de un pueblo a otro, está en [la tabla de precios](unidades-tabla).
+Lo que cuesta cada una, está en [la tabla de precios](unidades-tabla).

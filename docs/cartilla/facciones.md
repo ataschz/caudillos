@@ -3,7 +3,7 @@ titulo: Las facciones
 grupo: empezar
 orden: 20
 resumen: Qué le da cada bando a tu pueblo y dónde se funda.
-buscar: bando, unitarios, federales, litoral, liga, rosas, lavalle, paz, quiroga, lópez, ventajas
+buscar: bando, unitarios, federales, litoral, liga, rosas, lavalle, paz, quiroga, lópez
 ---
 
 ## Qué es
@@ -22,7 +22,7 @@ Al fundar elegís un bando y queda para toda la temporada. Te da una ventaja, de
 
 ### Cómo elegir facción
 
-1. Si querés crecer tranquilo, mirá las que dan recursos. Si querés pelear, las que dan tropa.
+1. Para crecer tranquilo, mirá las que dan recursos. Para pelear, las que dan tropa.
 2. {rige revision} Mirá la tierra: cada una tiene una [unidad propia](unidades) que se recluta ahí.
 3. Si jugás con amigos, elijan la misma: así arrancan en la misma tierra.
 4. Fijate cuántos tiene cada una. Con menos gente hay más lugar.
@@ -40,10 +40,6 @@ Al fundar elegís un bando y queda para toda la temporada. Te da una ventaja, de
 | Liga del Interior                       | Los fusileros pegan más fuerte                                                                                                                                                                       | Córdoba, Santiago del Estero, Tucumán o Salta     |
 
 Si las provincias de tu facción se llenan, se abren las vecinas. Después podés [fundar](fundar) en cualquier lado.
-
-## Palabras
-
-- **Facción:** el bando de tu caudillo. Queda para toda la temporada.
 
 ## De dónde sale
 

@@ -12,7 +12,7 @@ Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Ha
 
 {rige revision} Además de estos, que son la línea, hay [milicia y unidades de cada tierra](unidades).
 
-{rige revision} Cada soldado de línea se lleva un [tejido](generos), y los fusiles vienen de lejos: sin tejidos, cada uno suma {regla(635, 0) | parte} de todo su precio, en oro. Un lancero pasa de {regla(8, lancero, 2)} a {regla(8, lancero, 2) + regla(635, 0) * (regla(8, lancero, 0) + regla(8, lancero, 1) + regla(8, lancero, 2) + regla(8, lancero, 3) + regla(8, lancero, 4))} de oro. Los fusileros, además, cuestan más lejos de un puerto.
+{rige revision} Cada soldado de línea se lleva un [tejido](generos): sin eso, suma {regla(635, 0) | parte} de todo su precio, en oro. Un lancero pasa de {regla(8, lancero, 2)} a {regla(8, lancero, 2) + regla(635, 0) * (regla(8, lancero, 0) + regla(8, lancero, 1) + regla(8, lancero, 2) + regla(8, lancero, 3) + regla(8, lancero, 4))}.
 
 ## Cómo hago
 
@@ -41,7 +41,7 @@ Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Ha
 | Fusilero | {precio(fusilero)}             | {pide cuartel regla(10, fusilero)} | {regla(9, fusilero, 1) \| segundos} |
 | Jinete   | {precio(jinete)}, y un caballo | {pide cuartel regla(10, jinete)}   | {regla(9, jinete, 1) \| segundos}   |
 
-{rige revision} Los precios son sin el oro de más por ropa o armas. El cuartel te dice el de tu pueblo, y [Los géneros](generos), cómo pagar menos.
+{rige revision} A eso se suma el oro de más por [ropa o armas](armas). El cuartel te dice cuánto sale en tu pueblo.
 
 Cada nivel del cuartel acorta la espera un {(1 - regla(9, lancero, 6) / regla(9, lancero, 1)) / 5 | %}.
 
@@ -52,24 +52,13 @@ Cada nivel del cuartel acorta la espera un {(1 - regla(9, lancero, 6) / regla(9,
 | Fusilero                 | {regla(7, fusilero) \| por hora} | {regla(87, fusilero) \| por hora}       | {regla(11, fusilero)} | {10 * regla(12, fusilero) \| segundos} |
 | Jinete                   | {regla(7, jinete) \| por hora}   | {regla(87, jinete) \| por hora}         | {regla(11, jinete)}   | {10 * regla(12, jinete) \| segundos}   |
 
-{rige revision} Sin tejidos en el pueblo de donde salió, la tropa cobra {regla(639, 2) | %} más.
+{rige revision} El lancero trae su caballo.
 
 Un ejército va al paso del más lento. Por camino se tarda menos.
 
-{rige revision} El lancero trae su caballo.
-
-{rige revision} **El cuartel.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Entrena {regla(724, cuartel, 1, 0) + 1 | letras} tandas a la vez y tarda menos, para toda la tropa:
-
-::: niveles 1 5
-
-| {rige revision} Nivel | Tarda menos                      |
-| --------------------- | -------------------------------- |
-| {regla(725, 2) + n}   | {regla(724, cuartel, n, 1) \| %} |
-
-:::
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)}, el cuartel pide [obras mayores](obras-mayores). Entrena {regla(724, cuartel, 1, 0) + 1 | letras} tandas a la vez y tarda menos: {regla(724, cuartel, 1, 1) | %} en el primero y {regla(724, cuartel, regla(725, 0), 1) | %} en el último.
 
 ## Palabras
 
 - **Lancero:** soldado con lanza larga, para frenar a los jinetes.
 - **Fusilero:** soldado de a pie con fusil, que tira de lejos y tarda en cargar.
-- **Licenciar:** mandar a un soldado de vuelta a su casa.
