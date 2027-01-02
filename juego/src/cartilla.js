@@ -45,8 +45,18 @@ async function shelve(id) {
 }
 
 /** `ready()` says whether there is a game to open it over, and `reading()` the
- * world it talks about. `go` takes to the screen of a button. */
-export function handbook({ modal, icon, leave, ready, reading, go, notice }) {
+ * world it talks about. `go` takes to the screen of a button. `from` says what to
+ * go back to from what a link opened, if it is not the game. */
+export function handbook({
+  modal,
+  icon,
+  leave,
+  ready,
+  reading,
+  go,
+  notice,
+  from,
+}) {
   let asked = 0;
   async function open(to = "", back = leave) {
     const mine = ++asked;
@@ -104,7 +114,7 @@ export function handbook({ modal, icon, leave, ready, reading, go, notice }) {
       if (to === null) return;
       e.preventDefault();
       e.stopPropagation();
-      open(to);
+      open(to, from?.(link));
     },
     true,
   );

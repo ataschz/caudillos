@@ -3,7 +3,8 @@
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { defineConfig } from "vite";
-import { UPDATES } from "../src/novedades.js";
+import { published } from "../src/novedades.js";
+import { revisionIn } from "../tools/fecha.js";
 import { BEFORE } from "./historia.js";
 import { changelog, latest } from "./cambios.js";
 import { library } from "./cartilla.js";
@@ -12,7 +13,7 @@ import { library } from "./cartilla.js";
 const LIVE = { tierras: true };
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url)),
-  updates = [...UPDATES, ...BEFORE],
+  updates = [...published(revisionIn()), ...BEFORE],
   parts = {
     cambios: () => changelog(updates),
     ultimo: () => latest(updates),

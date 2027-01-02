@@ -128,7 +128,7 @@ import { chronicle } from "./cronica.js";
 import { ending } from "./epoca.js";
 import { inviting } from "./invitaciones.js";
 import { scoreboard } from "./marcador.js";
-import { newsroom } from "./novedades.js";
+import { newsroom, published } from "./novedades.js";
 import { phoneNotices, ready } from "./push.js";
 import { noticeCard } from "./tarjeta.js";
 import { installer } from "./instalar.js";
@@ -1940,6 +1940,7 @@ const news = newsroom({
   icon,
   // A match that is over has nothing to go back to but its menu.
   leave: () => (!realm.on && (!game || w[2]) ? menu() : close()),
+  updates: published(__REVISION__),
   calm: () =>
     saving === 2 ||
     !!navigator.connection?.saveData ||
@@ -2070,6 +2071,8 @@ const manual = handbook({
   modal,
   icon,
   notice,
+  // Whoever went to read more goes back to the same news.
+  from: (link) => (link.closest("#dialog.news") ? news.here() : undefined),
   leave: () => (!realm.on && (!game || w[2]) ? menu() : close()),
   ready: () => !!accounts.player?.caudillo && (realm.on || !!game) && !building,
   reading: async () => ({

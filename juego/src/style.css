@@ -6282,6 +6282,17 @@ details.pass summary {
   margin: 0;
   font-size: 15px;
 }
+#dialog.news .told .more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 4px;
+}
+.news .more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+}
 .news nav {
   display: flex;
   align-items: center;

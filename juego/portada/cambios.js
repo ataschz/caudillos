@@ -20,8 +20,13 @@ const clip = ({ video, poster, alt }) =>
   video
     ? `<div class="clip"><img src="${path(poster)}" width="960" height="540" loading="lazy" decoding="async" alt="${safe(alt ?? "")}"><video src="${path(video)}" muted loop playsinline preload="none" aria-hidden="true" hidden></video></div>`
     : "";
+/** The pages of the Cartilla that explain it. */
+const read = ({ more }) =>
+  more
+    ? `<p class="leer">${more.map(([says, page]) => `<a href="/cartilla${page && `/${page}`}">${safe(says)}</a>`).join(" ")}</p>`
+    : "";
 const item = (it, level) =>
-  `<li>${clip(it)}<h${level}>${safe(it.title)}</h${level}><p>${safe(it.text)}</p></li>`;
+  `<li>${clip(it)}<h${level}>${safe(it.title)}</h${level}><p>${safe(it.text)}</p>${read(it)}</li>`;
 
 /** Every update, for its own page. */
 export const changelog = (updates) =>
@@ -35,9 +40,14 @@ export const changelog = (updates) =>
     )
     .join("\n");
 
-/** The newest one, for the landing. */
+/** The newest one, for the landing. Of a long one, how it begins: the rest is
+ * in the page of the changelog. */
+const FEW = 4;
 export const latest = ([u]) =>
   `${clip(u.items.find((it) => it.video) ?? {})}
 <p class="cuando">${when(u.id)}</p>
 <h3>${safe(u.title)}</h3>
-<dl>${u.items.map((it) => `<dt>${safe(it.title)}</dt><dd>${safe(it.text)}</dd>`).join("\n")}</dl>`;
+<dl>${u.items
+    .slice(0, FEW)
+    .map((it) => `<dt>${safe(it.title)}</dt><dd>${safe(it.text)}</dd>`)
+    .join("\n")}</dl>`;

@@ -8,6 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
 import { bound, clean, constant, GROUPS, sealed } from "../tools/cartilla.mjs";
+import { revisionIn, settingsOf } from "../tools/fecha.js";
 import { dressed, printed } from "./imprenta.js";
 
 const at = (path) => new URL(path, import.meta.url);
@@ -16,7 +17,7 @@ const SHEET = at("../dist/hoja.html");
 
 /** The worlds that there are, or that have a date. */
 export function worlds(
-  settings = readFileSync(at("../../servidor/wrangler.jsonc"), "utf8"),
+  settings = settingsOf(),
 ) {
   const double = Date.parse(
     /"DOMINIOS_DOBLE":\s*"([^"]*)"/.exec(settings)?.[1] ?? "",
@@ -38,14 +39,9 @@ export function worlds(
 
 /** How far the revision is known to have got when the site is built, by the date
  * of the settings. After that, whoever reads asks the server. */
-export function stageAt(
-  settings = readFileSync(at("../../servidor/wrangler.jsonc"), "utf8"),
-  now = Date.now(),
-) {
-  const date = Date.parse(
-    /"DOMINIOS_REVISION":\s*"([^"]*)"/.exec(settings)?.[1] ?? "",
-  );
-  return date <= now ? "rige" : "no";
+export function stageAt(settings = settingsOf(), now = Date.now()) {
+  const date = revisionIn(settings);
+  return date && date <= now ? "rige" : "no";
 }
 
 /** Everything to publish, by the name of its file. `keep` puts one in the site
