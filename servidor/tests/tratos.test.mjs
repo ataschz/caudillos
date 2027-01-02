@@ -24,6 +24,7 @@ import { revised, seat } from "./past.mjs";
 
 const { signOf } = await import("../src/pasos.ts");
 const { trimmed } = await import("../src/cobros.ts");
+const { position } = await import("../src/cruce-enganches.ts");
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 /** The rules change while somebody is already on the way. */
 const change = (rest, more = {}) => [
@@ -331,6 +332,62 @@ test("Nobody pays later for a pass that they have already crossed", async (t) =>
     await ask(0, send());
     await wait(0, told("peaje"));
   });
+});
+
+test("A column that gets food on its way pays for the pass once", async (t) => {
+  const world = await open(t, ford);
+  const { ask, edit, raw, wait } = world;
+  await block(world, [20, 4]);
+  await ask(0, reinforce());
+  const { march } = (await raw("respaldo")).data.tables;
+  const column = march.find((m) => m.kind === "refuerzo");
+  const { deals, route } = JSON.parse(column.trip);
+  assert.ok(deals.length);
+  const at = route.findIndex(
+    (x, n) => n % 3 === 0 && x === ford.pass[0] && route[n + 1] === ford.pass[1]
+  );
+  assert.ok(at > 2, "they go by the pass");
+  // A hundredth of the way in each second, and the pass in six.
+  const crossing = Date.now() + 6000;
+  const depart = crossing - route[at + 2] * 10;
+  const arrive = depart + 100_000;
+  /** A cart that finds them there at that moment. */
+  const cart = (id, when) => {
+    const spot = position({ ...column, arrive, depart, trip: { route } }, when);
+    const [x, y] = [Math.round(spot.x), Math.round(spot.y)];
+    const way = [...ford.from, 0, x, y, 10_000];
+    const trip = { follow: { dried: false, id: column.id }, route: way };
+    return [
+      "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip) VALUES (?,'persona-0','abasto',1,?,?,?,?,'[0,0,0,0,0]',0,'[40,0,0,0,0]','tu columna',0,?,?,?)",
+      [id, x, y, ...ford.from, when - 1000, when, JSON.stringify(trip)],
+    ];
+  };
+  await edit(
+    [
+      "UPDATE march SET depart=?, arrive=?, trip=json_set(trip,'$.food',5,'$.mules',9) WHERE id=?",
+      [depart, arrive, column.id],
+    ],
+    cart(901, crossing - 3000),
+    cart(902, crossing + 3000)
+  );
+  const fed = (many) => (s) =>
+    only(s, "cruce").filter((r) => r.text.includes("recibió 40")).length ===
+    many;
+  const chest = async () =>
+    (await ask(1, { op: "estado" })).posts[0].chest.slice();
+  // The first one gets there before the pass, and the other one after it.
+  await wait(0, fed(1));
+  assert.deepEqual(await chest(), [0, 0, 0, 0, 0]);
+  await wait(0, fed(2));
+  const toll = [0, 0, 4 * 20, 0, 0];
+  assert.deepEqual(await chest(), toll);
+  await edit(["UPDATE march SET arrive=? WHERE id=?", [Date.now(), column.id]]);
+  const state = await wait(0, still);
+  assert.deepEqual(
+    only(state, "peaje").flatMap(({ tolls }) => tolls.map((n) => n.loot)),
+    [toll]
+  );
+  assert.deepEqual(await chest(), toll);
 });
 
 test("Nobody collects while they are suspended", async (t) => {
