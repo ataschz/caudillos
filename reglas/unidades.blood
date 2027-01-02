@@ -68,10 +68,10 @@ fn thicket_pace(w: [f64], i: u64) -> f64 {
 const LORE: u64 = 6
 fn lore(team: f64) -> u64 { LORE+(if team == 1.0 { 1u64 } else { 0u64 }) }
 /// In a match there is gold there, and nobody has a doctrine.
-fn told(w: [f64], team: f64) -> u64 { if battle(w) { w[lore(team)].to_u64() } else { 0 } }
-fn creed(w: [f64], team: f64) -> u64 { told(w,team)%10 }
-fn whole_army(w: [f64], team: f64) -> bool { told(w,team)/10%10 == 1 }
-fn at_home(w: [f64], team: f64) -> bool { told(w,team)/100%10 == 1 }
+fn brief(w: [f64], team: f64) -> u64 { if battle(w) { w[lore(team)].to_u64() } else { 0 } }
+fn creed(w: [f64], team: f64) -> u64 { brief(w,team)%10 }
+fn whole_army(w: [f64], team: f64) -> bool { brief(w,team)/10%10 == 1 }
+fn at_home(w: [f64], team: f64) -> bool { brief(w,team)/100%10 == 1 }
 
 /// The doctrines, one more than the number of each faction.
 const PORT: u64 = 1
