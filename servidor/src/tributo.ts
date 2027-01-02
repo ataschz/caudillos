@@ -121,11 +121,19 @@ export class Tributes {
     return Number.isFinite(t) ? { id: "", t } : undefined;
   }
 
+  /** What is left of each part that somebody gives, when all of them together
+   * are more than anybody may be made to give. */
+  private fit(payer: string) {
+    const all = this.paidBy(payer).reduce((n, t) => n + t.share, 0);
+    return Math.min(1, rule(534) / all);
+  }
+
   /** Those to collect now, with the hours since the last time. `starts` is when
    * somebody begins to pay: nobody does while they are under protection. */
   ripe(now: number, starts: (payer: string) => number) {
     return this.list().map((t) => ({
       ...t,
+      share: t.share * this.fit(t.payer),
       hours: Math.max(0, now - Math.max(t.at, starts(t.payer))) / this.beat,
     }));
   }

@@ -16,29 +16,33 @@ import { BLOW, type Camp, fresh, number, type Siege, soldiers } from "./sitio";
 
 /** What a battle has to do with a siege. */
 export interface Campo {
+  /** When it was announced. */
+  at?: number;
   /** The camp of whoever attacks, if they come from one. */
   camp?: number;
   /** Those who camp there and defend themselves, once it begins. */
   camps?: { id: number; owner: string; troops: Army }[];
   /** Where whoever attacks comes from. */
   de?: "afuera" | "campamento" | "marcha" | "pueblo";
-  errand?: Pick<Task, "enters">;
+  errand?: Pick<Task, "enters" | "of">;
   /** Only these camps, and not all of them. */
   foes?: number[];
   hace: "asalto" | "campo";
+  /** Whether the caudillo who is in the camp goes too. */
+  leads?: boolean;
   /** The army that was getting there. */
   march?: March;
+  /** Those of a camp who will go. They do not leave it until it begins, and
+   * fight there if somebody comes first. */
+  sent?: Army;
   town: number;
 }
+/** Whether those who besiege a town are to fight each other. */
+const isFeud = ({ trip: { campo } }: Battle) => campo?.de === "campamento";
 
 const nothing = (): Goods => [0, 0, 0, 0, 0];
 const plus = (a: number[], b: number[]) =>
   a.map((n, k) => n + (b[k] ?? 0)) as Army;
-
-/** What goes with an army that leaves its camp. Loose animals stay there. */
-const gear = ({
-  trip: { allied, kit, mounts, party },
-}: Camp): March["trip"] => ({ allied, kit, mounts, party });
 
 /** What those who camped are told of a battle, and what is left of them. */
 interface Told {
@@ -63,6 +67,29 @@ export class Assaults {
       "SELECT * FROM battle WHERE json_extract(trip,'$.campo.town')=?",
       town
     );
+  }
+
+  /** Whether they are fighting there at this moment. */
+  isOn = (town: number) => this.of(town).some((b) => b.since > 0);
+
+  /** What was announced in a siege and did not begin. */
+  waiting(town: number) {
+    const all = this.of(town).filter((b) => !b.since);
+    const inField = all.filter((b) => b.trip.campo?.hace === "campo");
+    return {
+      assault: all.some((b) => b.trip.campo?.hace === "asalto"),
+      feud: inField.some(isFeud),
+      /** Those inside, or whoever came to help them. */
+      relief: inField.filter((b) => !isFeud(b)),
+    };
+  }
+
+  /** The soldiers and the caudillo of a battle, wherever they are now. */
+  cast({ hero, trip: { campo }, troops }: Battle) {
+    return {
+      hero: campo?.leads ? 1 : hero,
+      troops: campo?.sent ?? troops,
+    };
   }
 
   /** What part of its strength a camp has lost. */
@@ -91,8 +118,16 @@ export class Assaults {
     if (book.of(camp.town)?.stage !== "cerco") {
       refuse("El pueblo ya se sublevó: no hay a quién asaltar.");
     }
-    if (this.siege.isBusy(camp.town) || m["fighting"](camp.town)) {
+    if (this.isOn(camp.town) || m["fighting"](camp.town)) {
       refuse("Ya hay una batalla en ese lugar. Esperá a que termine.");
+    }
+    const { assault, feud } = this.waiting(camp.town);
+    if (assault || feud) {
+      refuse(
+        assault
+          ? "Ya hay un asalto en marcha contra ese pueblo."
+          : "Están por pelear entre los que sitian. Esperá a que termine."
+      );
     }
     if (town.city && !(camp.troops[0] + camp.troops[1] + camp.troops[4])) {
       refuse(
@@ -105,24 +140,28 @@ export class Assaults {
     if (!soldiers(sent)) {
       refuse("No queda nadie en condiciones de asaltar.");
     }
-    const leads = hero && camp.hero > 0;
-    const { allied, kit, mounts, party } = camp.trip;
     this.insert(
       {
         foeowner: town.owner,
-        hero: Number(leads),
+        hero: 0,
         origin: camp.origin,
         owner: player.id,
         play,
         town: town.id,
-        trip: { allied, kit, mounts, party },
-        troops: sent,
+        trip: {},
+        troops: army([]),
         until: now + m["patience"](),
       },
       town,
-      { camp: camp.id, hace: "asalto", town: town.id }
+      {
+        at: now,
+        camp: camp.id,
+        hace: "asalto",
+        leads: hero && camp.hero > 0,
+        sent,
+        town: town.id,
+      }
     );
-    this.leaveCamp(camp, sent, leads);
     this.siege.tell(town.owner, now, "asalto", town, { user: player.user });
     this.siege.ring(
       town.owner,
@@ -145,6 +184,58 @@ export class Assaults {
         sent.map((n) => -n)
       ),
     });
+  }
+
+  /** A battle of a siege is about to begin: whoever waited in a camp goes. */
+  begin(battle: Battle, now: number) {
+    const { m } = this;
+    const { campo } = battle.trip;
+    if (!campo) {
+      return;
+    }
+    if (this.isOn(campo.town)) {
+      m.refuse("Ya hay otra batalla en ese lugar. Esperá a que termine.");
+    }
+    if (this.isIdle(battle)) {
+      m.refuse("Ya no queda a quién enfrentar ahí.");
+    }
+    const camp = campo.sent && this.siege.book.camp(campo.camp);
+    if (!camp) {
+      return;
+    }
+    const { leads, sent, ...rest } = campo;
+    const { allied, kit, mounts, party } = camp.trip;
+    this.siege.feed(camp, now);
+    // Some may have gone hungry, or fallen, since it was announced.
+    const able = this.able(camp, campo, now);
+    const isLed = leads === true && camp.hero > 0;
+    battle.troops = able.map((n, k) => Math.min(n, sent?.[k] ?? 0)) as Army;
+    battle.hero = Number(isLed);
+    battle.trip = {
+      ...battle.trip,
+      allied,
+      campo: rest,
+      hold: m["allies"].ready(battle.owner, allied)?.hold,
+      kit,
+      mounts,
+      party,
+    };
+    m["sql"].exec(
+      "UPDATE battle SET troops=?, hero=?, trip=? WHERE id=?",
+      JSON.stringify(battle.troops),
+      battle.hero,
+      JSON.stringify(battle.trip),
+      battle.id
+    );
+    this.leaveCamp({ ...camp, waits: 0 }, battle.troops, isLed);
+  }
+
+  /** Those of a camp who can fight. Whoever was thrown out of their town has
+   * just come out of their beds. */
+  private able(camp: Camp, { de }: Campo, now: number) {
+    return de === "afuera"
+      ? camp.troops
+      : fresh(camp.troops, this.tiredness(camp, now));
   }
 
   private insert(
@@ -220,23 +311,31 @@ export class Assaults {
       this.m["store"](town);
       this.siege.tell(town.owner, now, "golpe", town, { side: 1 });
       this.siege.tell(attacker.id, now, "golpe", town, { side: 0 });
+      const siege = this.siege.book.of(town.id);
+      if (siege) {
+        const state = { ...siege.state, stormed: true };
+        this.siege.book.keep({ ...siege, state });
+      }
     }
+    this.hasten(town.id, now);
     this.siege.review(town.id, now);
   }
 
   // In the open ------------------------------------------------------------------
 
-  /** An army finds a closed circle, or was sent to break it. */
+  /** An army finds a closed circle, or was sent to break it. Only one waits for
+   * its caudillo at a time: the others do not put anything off. */
   comeTo(
     player: Player,
     march: March,
     town: Town,
-    errand: Pick<Task, "enters">,
+    errand: Pick<Task, "enters" | "of">,
     now: number
   ) {
-    const { hero, origin, play, trip, troops } = march;
+    const { hero, origin, trip, troops } = march;
+    const play = march.play > 0 && !this.waiting(town.id).relief.length;
     this.clash(
-      { hero, origin, owner: player.id, play: play > 0, trip, troops },
+      { hero, origin, owner: player.id, play, trip, troops },
       town,
       { de: "marcha", errand, hace: "campo", march, town: town.id },
       now
@@ -257,8 +356,11 @@ export class Assaults {
     if (!(siege && this.siege.besiegers(town.id).length)) {
       return m.refuse("No hay nadie sitiando ese pueblo.");
     }
-    if (this.siege.isBusy(town.id) || m["fighting"](town.id)) {
+    if (this.isOn(town.id) || m["fighting"](town.id)) {
       return m.refuse("Ya están peleando. Esperá a que termine la batalla.");
+    }
+    if (this.waiting(town.id).relief.length) {
+      return m.refuse("Ya va tropa contra el cerco. Esperá a que peleen.");
     }
     if (siege.stage === "alzado") {
       const out = book
@@ -270,10 +372,8 @@ export class Assaults {
         );
       }
       const { hero, origin, troops } = out;
-      const trip = gear(out);
-      this.leaveCamp(out, troops, hero > 0);
       this.clash(
-        { hero, origin, owner: player.id, play, trip, troops },
+        { hero, origin, owner: player.id, play, trip: {}, troops },
         town,
         { camp: out.id, de: "afuera", hace: "campo", town: town.id },
         now
@@ -328,7 +428,8 @@ export class Assaults {
       [0, 1, 2].map((k) => Math.max(0, town.troops[k] - party[k]))
     );
     const outside = camps.reduce((n, c) => n + soldiers(c.troops), 0);
-    if (!town.owner || soldiers(troops) <= outside) {
+    const isReady = this.waiting(town.id).relief.length > 0;
+    if (!town.owner || isReady || soldiers(troops) <= outside) {
       return;
     }
     town.troops = plus(
@@ -354,11 +455,9 @@ export class Assaults {
   /** Somebody who camps there goes for others who do too. */
   turnOn(camp: Camp, foes: Camp[], town: Town, now: number, play = false) {
     const { hero, origin, owner } = camp;
-    const trip = gear(camp);
-    const sent = fresh(camp.troops, this.tiredness(camp, now));
-    this.leaveCamp({ ...camp, waits: 0 }, sent, hero > 0);
+    const troops = fresh(camp.troops, this.tiredness(camp, now));
     this.clash(
-      { hero, origin, owner, play, trip, troops: sent },
+      { hero, origin, owner, play, trip: {}, troops },
       town,
       {
         camp: camp.id,
@@ -372,7 +471,7 @@ export class Assaults {
   }
 
   private clash(
-    army: Pick<Battle, "hero" | "origin" | "owner" | "troops"> & {
+    force: Pick<Battle, "hero" | "origin" | "owner" | "troops"> & {
       play: boolean;
       trip: March["trip"];
     },
@@ -381,13 +480,18 @@ export class Assaults {
     now: number
   ) {
     const { m } = this;
-    const { play, trip, ...who } = army;
+    const { play, trip, ...who } = force;
     const town = m["town"](id) as Town;
-    const foes = this.facing(campo);
+    const foes = this.facing(campo, who.owner);
+    const waits = campo.camp !== undefined && {
+      leads: who.hero > 0,
+      sent: who.troops,
+    };
     const { allied, food, horses, kit, mounts, mules, party } = trip;
     this.insert(
       {
         ...who,
+        ...(waits && { hero: 0, troops: army([]) }),
         foeowner: foes[0]?.owner ?? null,
         play,
         town: 0,
@@ -395,10 +499,12 @@ export class Assaults {
         until: now + (play ? m["patience"]() : 0),
       },
       town,
-      campo
+      { ...campo, ...waits, at: now }
     );
-    this.loosen(town, now);
-    const user = this.siege.nameOf(army.owner);
+    if (campo.de === "campamento") {
+      this.loosen(town, now);
+    }
+    const user = this.siege.nameOf(who.owner);
     if (play) {
       for (const owner of new Set(foes.map((c) => c.owner))) {
         this.siege.tell(owner, now, "atacado", town, { user });
@@ -406,14 +512,15 @@ export class Assaults {
           owner,
           town,
           `Atacan tu campamento en ${town.name}`,
-          `${user} viene con ${soldiers(army.troops)} soldados.`
+          `${user} viene con ${soldiers(who.troops)} soldados.`
         );
       }
     }
     m["note"](`sitio:campo:${campo.de}`, now);
   }
 
-  /** While they fight outside, anybody goes in and out. */
+  /** While those who besiege fight each other, anybody goes in and out. Whoever
+   * comes against them only opens the circle if too few are left afterwards. */
   private loosen(town: Town, now: number) {
     const { book } = this.siege;
     const siege = book.of(town.id);
@@ -437,17 +544,24 @@ export class Assaults {
     this.m["stalls"] = undefined;
   }
 
-  /** The camps that somebody is going to find. */
-  facing({ camp, foes, town }: Campo) {
+  /** The camps that somebody is going to find. Nobody fights their own people,
+   * nor whoever they made peace with on the way. */
+  facing({ camp, foes, town }: Campo, owner: string) {
     return this.siege
       .besiegers(town)
-      .filter((c) => c.id !== camp && (!foes || foes.includes(c.id)));
+      .filter(
+        (c) =>
+          c.id !== camp &&
+          c.owner !== owner &&
+          (!foes || foes.includes(c.id)) &&
+          !this.siege.peace(owner, c.owner)
+      );
   }
 
   /** Those who camp take their places. */
   lineUp(battle: Battle, now: number) {
     const campo = battle.trip.campo as Campo;
-    const camps = this.facing(campo);
+    const camps = this.facing(campo, battle.owner);
     const [main] = camps;
     const ready = camps.map((c) => ({
       id: c.id,
@@ -469,16 +583,108 @@ export class Assaults {
     };
   }
 
-  /** Nobody is left in the camps, so there is no battle. */
-  isIdle({ since, trip: { campo } }: Battle) {
-    return !since && campo?.hace === "campo" && !this.facing(campo).length;
+  /** Nobody is left to fight against, or to do it, so there is no battle. */
+  isIdle({ owner, since, trip: { campo } }: Battle) {
+    if (since || !campo) {
+      return false;
+    }
+    const { book } = this.siege;
+    const camp = book.camp(campo.camp);
+    if (campo.sent && !(camp && soldiers(camp.troops) + camp.hero)) {
+      return true;
+    }
+    return campo.hace === "asalto"
+      ? book.of(campo.town)?.stage !== "cerco"
+      : !this.facing(campo, owner).length;
   }
 
   passBy(battle: Battle, now: number) {
+    const { sent, town } = battle.trip.campo as Campo;
     this.m["sql"].exec("DELETE FROM battle WHERE id=?", battle.id);
     const player = this.m["player"](battle.owner);
-    if (player) {
-      this.proceed(player, battle, battle.troops, battle.hero > 0, true, now);
+    if (player && !sent) {
+      const isFree = !this.siege
+        .besiegers(town)
+        .some((c) => c.owner !== battle.owner);
+      const { hero, troops } = battle;
+      this.proceed(player, battle, troops, hero > 0, isFree, now);
+      return;
+    }
+    // Those of a camp never left it.
+    this.siege.review(town, now);
+  }
+
+  /** There will be no battle, and everybody goes back to where they were. */
+  callOff(battle: Battle, now: number) {
+    const { m } = this;
+    const { camp: id, sent } = battle.trip.campo as Campo;
+    const { allied, horses, loot = nothing(), mounts, party } = battle.trip;
+    const player = m["player"](battle.owner);
+    m["sql"].exec("DELETE FROM battle WHERE id=?", battle.id);
+    if (!player || sent) {
+      return;
+    }
+    const camp = this.siege.book.camp(id);
+    if (camp) {
+      this.siege.book.store(
+        this.returned(
+          camp,
+          battle.troops,
+          battle.hero,
+          { allied, horses, mounts, party },
+          loot
+        )
+      );
+      return;
+    }
+    m["goHome"](player, battle, battle.troops, loot, now);
+  }
+
+  /** An account is about to go. What is fought over its towns ends there, and
+   * its camps are not in anybody's way any more. */
+  forget(id: string, towns: number[], now: number) {
+    const { m } = this;
+    for (const battle of m["rows"]<Battle>(
+      "SELECT * FROM battle WHERE owner<>? AND json_extract(trip,'$.campo.town')>0",
+      id
+    )) {
+      const campo = battle.trip.campo as Campo;
+      if (towns.includes(campo.town)) {
+        this.callOff(battle, now);
+      } else if (battle.foeowner === id) {
+        // They find whoever is left, or an open way.
+        const [next] = this.facing(campo, battle.owner);
+        if (campo.camp === undefined) {
+          m["sql"].exec(
+            "UPDATE battle SET foeowner=?, since=0, until=? WHERE id=?",
+            next?.owner ?? null,
+            now,
+            battle.id
+          );
+        } else {
+          this.callOff(battle, now);
+        }
+      }
+    }
+  }
+
+  /** What a camp was about to do, once it leaves. */
+  cancel({ id, town }: Camp, now: number) {
+    for (const battle of this.of(town)) {
+      if (battle.trip.campo?.camp === id && !battle.since) {
+        this.callOff(battle, now);
+      }
+    }
+  }
+
+  /** What could not begin because of another battle does not wait any longer.
+   * Nor does anything, when there is nobody left to fight against. */
+  hasten(town: number, now: number, isOver = false) {
+    for (const b of this.of(town)) {
+      const isLed = (b.play || b.foeplay) && !isOver;
+      if (!(b.since || isLed) && b.until > now) {
+        this.m["sql"].exec("UPDATE battle SET until=? WHERE id=?", now, b.id);
+      }
     }
   }
 
@@ -556,8 +762,8 @@ export class Assaults {
     const { m } = this;
     const { won } = outcome;
     const { book } = this.siege;
-    const { camps = [], town: id } = battle.trip.campo as Campo;
-    const town = m["town"](id) as Town;
+    const { camps = [] } = battle.trip.campo as Campo;
+    const { x, y } = battle;
     const sent = camps.map((c) => c.troops.slice(0, 3) as Troops);
     const alive = portions(sent, outcome.foe);
     let spoils = nothing();
@@ -569,7 +775,6 @@ export class Assaults {
       }
       const fell = sent[n].map((v, k) => Math.max(0, v - alive[n][k]));
       m["tend"](camp.origin, now);
-      const { x, y } = town;
       const hurt = m["carry"](
         chief,
         { origin: camp.origin, x, y },
@@ -594,7 +799,7 @@ export class Assaults {
       });
       if (won) {
         spoils = plus(spoils, camp.loot.map(Math.floor)) as never;
-        this.siege.dismiss({ ...next, loot: nothing() }, town, now);
+        this.siege.dismiss({ ...next, loot: nothing() }, battle, now);
       } else {
         book.store(next);
       }
@@ -663,19 +868,30 @@ export class Assaults {
     };
     const hero = Number(hasHero);
     const camp = this.siege.book.camp(own);
+    const town = this.m["town"](id);
+    if (!town) {
+      // There is nothing left to go back to.
+      const back = { ...battle, hero, trip: load };
+      this.m["goHome"](player, back, left, loot, now);
+      if (camp) {
+        this.siege.dismiss(camp, battle, now);
+      }
+      return;
+    }
     const isFree = isWon && !this.siege.besiegers(id).some((c) => c.id !== own);
     if (camp) {
       this.siege.book.store(this.returned(camp, left, hero, load, loot));
     }
     if (isFree && de !== "campamento") {
       // Before anybody else goes in, so that they find it as it is now.
-      this.siege.lift(this.m["town"](id) as Town, "roto", now, true);
+      this.siege.lift(town, "roto", now, true);
     }
     if (camp) {
       this.settleDown(camp.id, de !== "campamento" || isWon, now);
     } else if (soldiers(left) + hero + left[4]) {
       this.goOn(player, battle, { hero, left, load, loot }, isWon, now);
     }
+    this.hasten(id, now);
     this.siege.review(id, now);
   }
 
@@ -762,12 +978,14 @@ export class Assaults {
     player: Player,
     march: March,
     town: Town,
-    { enters }: Pick<Task, "enters">,
+    { enters, of }: Pick<Task, "enters" | "of">,
     now: number
   ) {
     const { m } = this;
     const host = m["player"](town.owner);
-    if (!(enters && host)) {
+    // They went to help whoever ruled it then.
+    const isSame = of === undefined || of === host?.id;
+    if (!(enters && host && isSame)) {
       this.siege.back(player, march, now);
       return;
     }

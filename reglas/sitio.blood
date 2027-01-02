@@ -93,10 +93,11 @@ fn freemen(people: f64) -> f64 { std.num.max(FREE_FEW,std.num.min(FREE_MANY,std.
 /// for how many days, 18 people who stay in it, 19 hours of food that an army is
 /// told to take, 20 cells away from whoever took their last town, 21 loyalty at
 /// which soldiers begin to leave, 22 hours without calling for help after a
-/// chasqui was caught.
-const SIEGE_NUMBERS: [f64; 23] = [PARTY,SIEGE_GUN,2.0,24.0,3.0,14.0,2.0,24.0,12.0,14.0,7.0,4.0,0.5,10.0,25.0,30.0,60.0,3.0,0.5,48.0,30.0,SHAKY,1.0]
+/// chasqui was caught, 23 days between two payments of the same two people, 24
+/// hours of a closed circle without which no town rises.
+const SIEGE_NUMBERS: [f64; 25] = [PARTY,SIEGE_GUN,2.0,24.0,3.0,14.0,2.0,24.0,12.0,14.0,7.0,4.0,0.5,10.0,25.0,30.0,60.0,3.0,0.5,48.0,30.0,SHAKY,1.0,7.0,12.0]
 fn sieges(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
-    if op == 550 { return if a >= 0.0 && a < 23.0 { SIEGE_NUMBERS[a.to_u64()] } else { 0.0 } }
+    if op == 550 { return if a >= 0.0 && a < 25.0 { SIEGE_NUMBERS[a.to_u64()] } else { 0.0 } }
     if op == 551 { return circle(a,b,c,d) }
     if op == 552 { return siege_force(a,b) }
     if op == 553 { return covered(a,b) }

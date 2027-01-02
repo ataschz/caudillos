@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS sitio (town INTEGER PRIMARY KEY, stage TEXT NOT NULL,
 CREATE TABLE IF NOT EXISTS campamento (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, owner TEXT NOT NULL, origin INTEGER NOT NULL, troops TEXT NOT NULL, hero INTEGER NOT NULL, food REAL NOT NULL, at INTEGER NOT NULL, since INTEGER NOT NULL, loot TEXT NOT NULL, waits INTEGER NOT NULL, trip TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS consigna (town INTEGER PRIMARY KEY, sally INTEGER NOT NULL, aside INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS tregua (a TEXT NOT NULL, b TEXT NOT NULL, until INTEGER NOT NULL, PRIMARY KEY (a, b));
+CREATE TABLE IF NOT EXISTS rescate (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b));
 CREATE TABLE IF NOT EXISTS capital (owner TEXT PRIMARY KEY, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS afuera (owner TEXT PRIMARY KEY, rival TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS traspaso (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, name TEXT NOT NULL, loser TEXT, winner TEXT, at INTEGER NOT NULL);`;
@@ -41,7 +42,9 @@ export const [
   EXILE,
   SHAKY,
   WARY,
-] = Array.from({ length: 23 }, (_, n) => n);
+  PAUSE,
+  LOCKED,
+] = Array.from({ length: 25 }, (_, n) => n);
 export const number = (which: number) => rule(550, which);
 
 /** A town that is besieged, one that rose against its caudillo, and one that
@@ -60,7 +63,7 @@ export interface Siege {
     /** What they count for, and what the circle needs. */
     force: number;
     need: number;
-    /** While they fight outside: whether it was closed before. */
+    /** While those who besiege fight each other: whether it was closed before. */
     paused?: boolean;
     /** Until when no other chasqui tries to get through. */
     quiet?: number;
@@ -68,6 +71,10 @@ export interface Siege {
     seen?: number;
     /** Whether several have to agree on who goes in. */
     shared?: boolean;
+    /** Hours of the clock that the circle has been closed, in all. */
+    shut?: number;
+    /** Whether an assault was won in this siege. */
+    stormed?: boolean;
     /** What its people were already told: 50, 25 or that it was closed. */
     told: (number | string)[];
     /** Hours that guns have been on the ditch. */
@@ -321,8 +328,11 @@ export class Sieges {
     return this.peace;
   }
 
-  truce(a: string, b: string, until: number) {
+  /** Two of them do not fight until some moment, or until a later one if they
+   * had already agreed on it. */
+  truce(a: string, b: string, limit: number) {
     const [one, two] = [a, b].sort();
+    const until = Math.max(limit, this.truces().get(`${one} ${two}`) ?? 0);
     this.host.write(
       "INSERT OR REPLACE INTO tregua (a,b,until) VALUES (?,?,?)",
       one,
@@ -330,6 +340,26 @@ export class Sieges {
       until
     );
     this.truces().set(`${one} ${two}`, until);
+  }
+
+  /** When one of the two last paid the other to leave, all at once. */
+  paidAt(a: string, b: string) {
+    const [one, two] = [a, b].sort();
+    return this.host.rows<{ at: number }>(
+      "SELECT at FROM rescate WHERE a=? AND b=?",
+      one,
+      two
+    )[0]?.at;
+  }
+
+  pays(a: string, b: string, now: number) {
+    const [one, two] = [a, b].sort();
+    this.host.write(
+      "INSERT OR REPLACE INTO rescate (a,b,at) VALUES (?,?,?)",
+      one,
+      two,
+      now
+    );
   }
 
   /** Until when two of them may not fight each other, or 0. */
@@ -436,6 +466,7 @@ export class Sieges {
   /** What was kept of somebody, once their camps are gone. */
   forget(owner: string) {
     this.host.write("DELETE FROM tregua WHERE a=?1 OR b=?1", owner);
+    this.host.write("DELETE FROM rescate WHERE a=?1 OR b=?1", owner);
     this.host.write("DELETE FROM capital WHERE owner=?", owner);
     this.peace = undefined;
   }

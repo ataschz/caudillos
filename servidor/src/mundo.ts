@@ -7235,7 +7235,9 @@ export class Mundo {
       this.aim(player, "ataque", { hero: hero > 0, troops, x, y }, now);
     }
     const towns = this.townsOf(player.id).filter(
-      (t) => t.riders > sum(this.departed(t.id).map(ridersIn))
+      (t) =>
+        t.riders > sum(this.departed(t.id).map(ridersIn)) &&
+        !this.sieges.isShut(t.id)
     );
     if (
       !towns.length ||
@@ -8875,12 +8877,14 @@ export class Mundo {
         : undefined;
     const mounts = this.saddled(town, troops, order.caballos);
     const errand = this.sieges.read(order);
-    if (order.kind === "ataque" && order.traicion === true) {
+    const betrays = order.kind === "ataque" && order.traicion === true;
+    // Whoever goes for a circle fights those who camp, and not the town.
+    if (betrays && errand?.hace !== "romper") {
       this.betray(player, x, y, now);
     }
     if (errand) {
       const extras = Boolean(hero || mounts || troops[GUNS] || allied);
-      this.sieges.check(player, errand, { extras, troops, x, y }, now);
+      this.sieges.check(player, errand, { betrays, extras, troops, x, y }, now);
     }
     if (errand?.hace !== "romper") {
       this.aim(player, order.kind, { hero, mounts, troops, x, y }, now);
@@ -10243,7 +10247,12 @@ export class Mundo {
       owner,
       foe
     )) {
-      tell(battle.x, battle.y, battle.troops);
+      const { troops } = this.sieges.fights.cast(battle);
+      tell(battle.x, battle.y, troops);
+      if (battle.trip.campo) {
+        this.sieges.fights.callOff(battle, now);
+        continue;
+      }
       this.sql.exec("DELETE FROM battle WHERE id=?", battle.id);
       const loot = battle.trip.loot ?? nothing();
       this.goHome(player, battle, battle.troops, loot, now);
@@ -11149,6 +11158,7 @@ export class Mundo {
     ) {
       refuse("Ya hay otra batalla en ese lugar. Esperá a que termine.");
     }
+    this.sieges.fights.begin(battle, now);
     if (town) {
       this.settle(town, now);
       if (
@@ -14634,14 +14644,14 @@ export class Mundo {
       "SELECT * FROM battle WHERE owner=?1 OR foeowner=?1 ORDER BY until",
       id
     ).map((b) => ({
-      hero: b.hero,
+      ...this.sieges.fights.cast(b),
       id: b.id,
       live: b.since > 0,
       place: this.fight(b).place,
       play: (b.owner === id ? b.play : b.foeplay) > 0,
       raid: outsider(b.owner) !== undefined,
       side: b.owner === id ? 0 : 1,
-      troops: b.owner === id ? b.troops : null,
+      ...(b.owner !== id && { troops: null }),
       until: b.until,
       user: this.player(b.owner)?.user ?? alias(b.owner),
       x: b.x,
