@@ -20,6 +20,9 @@ export const [PUB, INN, MILL, SALTING, TANNERY, SILVER, STORE] = [
 ];
 /** Places of the town for shops. */
 export const STALLS = PLACES.flatMap((p, n) => (p && "shop" in p ? [n] : []));
+/** How many of them the mercado opens up to its level 10. Those after them are of
+ * its great works, out of the way, and sell less. */
+export const CORNERS = 4;
 /** Number of the shop in a place, or -1.
  * @param {number} place */
 export const stallAt = (place) => STALLS.indexOf(place);
@@ -40,10 +43,11 @@ export function working({ levels, shops }, trade) {
  * @param {number[]} levels */
 export const counters = (levels) =>
   STALLS.reduce((all, n) => all + (levels[n] ?? 0), 0);
-/** What `live` wants to know: all the levels at work, those of each trade and
- * how many people go by. It goes in 128. `finer` is how much more each place
- * gives for its great works, which ask for no more people. On the plains the
- * Saladero has a place of its own, `salting`, and is worth what a shop is.
+/** What `live` wants to know: all the levels at work, those of each trade, under
+ * zero if it is out of the way, and how many people go by. It goes in 128.
+ * `finer` is how much more each place gives for its great works, which ask for no
+ * more people. On the plains the Saladero has a place of its own, `salting`, and
+ * is worth what a shop is, never out of the way.
  * @param {Street} town
  * @param {number} traffic
  * @param {number[]} [finer]
@@ -55,9 +59,10 @@ export function street(
   salting = { level: 0, more: 0 },
 ) {
   const each = TRADES.slice(1).map((_, n) => working(town, n + 1));
-  const sold = each.map(
-    (level, n) => level * (1 + (finer[town.shops.indexOf(n + 1)] ?? 0)),
-  );
+  const sold = each.map((level, n) => {
+    const at = town.shops.indexOf(n + 1);
+    return level && level * (1 + (finer[at] ?? 0)) * (at < CORNERS ? 1 : -1);
+  });
   if (salting.level > each[SALTING - 1]) {
     each[SALTING - 1] = salting.level;
     sold[SALTING - 1] = salting.level * (1 + salting.more);

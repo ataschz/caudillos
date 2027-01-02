@@ -639,9 +639,7 @@ export function realm({
       fmt,
       amount,
       pace(),
-      kind === HIDES
-        ? (rule(48) + giftOf(rule, t, 10, 1)) * harvest(t)
-        : undefined,
+      kind === HIDES ? rule(48) * harvest(t) : undefined,
     );
   /** By how much history multiplies a kind of thing in a town. */
   const times = (kind, t = town()) =>
@@ -1029,6 +1027,7 @@ export function realm({
     spend: outlet,
     state: () => state,
     store: () => shelf(accounts.realm.id, undefined, accounts.realm.season),
+    vault: (t) => giftOf(rule, t, STORE),
   });
   // Who has given their word to whom, and what nobody may do meanwhile.
   const pacts = diplomacy({
@@ -2731,7 +2730,7 @@ export function realm({
         ? `<details class="tuck upgrade" data-fold="ampliar" ${draft.ampliar ? "open" : ""}><summary>Ampliar al nivel ${next}<small>${lacking}</small></summary>${action}</details>`
         : action;
     return `<header>${tile(face, me().faction)}<div><h2>${name}${bookLink(PAGE_OF[work])}</h2><small>${level ? `Nivel ${levelAt(t, n)}. ` : ""}${about}</small></div></header>
-      ${level && !over && !mineral(kind) && n !== CRAFT_PLACE ? `<div class="step"><span>Hoy${kind >= 0 && sums(t).share < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level) * zeal(rule, t) * pace())}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
+      ${level && !over && !mineral(kind) && n !== CRAFT_PLACE ? `<div class="step"><span>Hoy${kind >= 0 && sums(t).share < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level) * bonusAt(rule, t, n) * zeal(rule, t) * pace())}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
       ${pits.panel(t, n, kind, gives)}
       ${kind >= 0 && !level ? `<p class="epoca">${LYING[kind]}</p>` : ""}
       ${kind >= 0 ? settling.reason(t) + kindred(t, kind) : ""}
@@ -2750,6 +2749,7 @@ export function realm({
       ${LINES[n] ? ongoing.line(t, LINES[n]) : ""}
       ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${works.halt(t, job)}${workTag(job.done)}</div>${works.sure(t, job)}` : ""}
       ${t.espera?.why && t.espera.what === n ? works.panel(t) : ""}
+      ${next > 10 && held(t)?.what !== n ? "" : greats.over(t, n)}
       ${later}
       ${recruits.length ? reason(TRAINING, t) : ""}
       ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${home.serving(t)}.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>${force.panel(t)}` : ""}
@@ -4020,6 +4020,11 @@ export function realm({
         icon(Hammer, 16),
         j.what === CHAPEL ? "Iglesia" : titleOf(t, j.what),
       ];
+    if (j.kind === "brecha")
+      return [
+        icon(Hammer, 16),
+        `Cerrar ${plural(j.qty, "brecha", "brechas")} de la muralla`,
+      ];
     if (j.kind === "chasqui") return [tile("chasqui"), "Chasqui"];
     if (j.kind === "pieza")
       return [tile("canon"), plural(j.qty, "cañón", "cañones")];
@@ -4118,6 +4123,7 @@ export function realm({
   }
   /** Where each kind of thing is made. */
   const MAKERS = {
+    brecha: MOAT,
     chasqui: POSTA,
     lanza: FORGE,
     mejora: FORGE,
@@ -5241,6 +5247,8 @@ export function realm({
         what: Number(d.place),
         nivel: Number(d.level),
       });
+    else if (d.do === "patch")
+      send({ op: "mayor", que: "reparar", town: t.id });
     else if (d.do === "fell") {
       delete draft.halt;
       send(

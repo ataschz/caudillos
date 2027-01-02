@@ -49,7 +49,7 @@ if (value("codigo")) {
 
 const { clock, DAY, HOUR, PLACES, province, rule, seed, STALLS, stopwatch } =
   await import("./mundo.mjs");
-const { world, workAt } = await import("./mundo.mjs");
+const { masterOf, world, workAt } = await import("./mundo.mjs");
 const { CLASSES, Player, sum, sums } = await import("./jugadores.mjs");
 const { default: wares } = await import("./conductas/generos.mjs");
 const { default: great, PROFILES } = await import("./conductas/mayores.mjs");
@@ -171,11 +171,12 @@ const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
         p.men = p.now.tropa.used;
         p.mood = t.loyalty?.value;
         p.hasGreat = Boolean(t.grand) && !args.includes("--solos");
-        p.great = sum(Object.values(t.grand ?? {}));
-        p.whole = Object.values(t.grand ?? {}).filter((n) => n >= 5).length;
+        const raised = PLACES.map((_, n) => t.grand?.[n] ?? 0);
+        p.great = sum(raised);
+        p.whole = raised.filter((n) => n >= 5).length;
         if (t.jobs.some((j) => j.kind === "mayor")) p.first ??= clock.now;
         // The last that somebody could do: none of the great works is left.
-        if (PLACES.every((l, n) => !l || (t.grand?.[n] ?? 0) >= 5))
+        if (PLACES.every((l, n) => !l || raised[n] >= 5 || masterOf(t, n) >= 0))
           p.all ??= clock.now;
         const busy = t.espera || t.jobs.some((j) => j.kind === "obra");
         if (!(busy || p.options(t).length)) p.end ??= clock.now;

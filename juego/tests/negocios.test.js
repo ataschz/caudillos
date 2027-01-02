@@ -17,6 +17,8 @@ import {
   worth,
 } from "../src/negocios.js";
 
+import { CORNERS } from "../../reglas/negocios.js";
+
 const module = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
@@ -106,7 +108,9 @@ test("Los lugares se abren con el mercado, y se avisa cuál sigue", () => {
   assert.deepEqual([some.open, some.shut], [[STALLS[0]], [STALLS[2]]]);
   assert.equal(some.next, 6);
   // The last three ask for the great works of the mercado.
-  const full = pitches(rule, town());
+  const before = pitches(rule, town());
+  assert.deepEqual([before.open.length, before.shut, before.next], [4, [], 0]);
+  const full = pitches(rule, town({}, { town: { grand: {} } }));
   assert.equal(full.open.length, 4);
   assert.deepEqual([full.shut, full.next], [[STALLS[4]], 11]);
   const great = (n) => pitches(rule, town({}, { town: { grand: { 9: n } } }));
@@ -131,6 +135,15 @@ test("En tierra de ganado el saladero no ocupa un lugar de negocio", () => {
   // Six trades for seven places.
   const great = pitches(rule, here({}, 0, { grand: { 9: 5 } }));
   assert.deepEqual([great.open.length, great.shut, great.next], [6, [], 0]);
+  assert.deepEqual([great.total, pitches(rule, here({}, 0)).total], [6, 4]);
+  // So the last place of a great mercado is left over, and says why.
+  const every = [1, 2, 3, 5, 6, 7].map((trade) => [trade, 1]),
+    whole = here({ ...every }, 1, { grand: { 9: 5 } }),
+    { next, open, shut: later, taken } = pitches(rule, whole);
+  assert.deepEqual([taken.length, open, later, next], [6, [], [], 0]);
+  const spare = panels({}).panel(whole, STALLS[6]);
+  assert.ok(spare.includes("Ya tenés tus 6 negocios."), spare);
+  assert.ok(!spare.includes("data-trade"));
   // It leaves what the shop did, with the same people.
   const { traffic } = here({}, 0),
     shop = sums(town({ 0: [SALTING, 4] }, { town: { traffic } })),
@@ -138,6 +151,13 @@ test("En tierra de ganado el saladero no ocupa un lugar de negocio", () => {
   assert.equal(own.clerks, shop.clerks);
   assert.ok(Math.abs(own.net[GOLD] - shop.net[GOLD]) < 1e-9);
   assert.ok(own.shops[0] > 0 && own.shops[0] === shop.shops[0]);
+  // And it is never out of the way, as the places of a great mercado are.
+  const harvest = { gives: [9000, 500, 300, 300, 400], traffic },
+    far = sums(town({ 5: [SALTING, 4] }, { town: harvest })),
+    near = sums(town({ 0: [SALTING, 4] }, { town: harvest })),
+    there = sums(here({}, 4, harvest));
+  assert.ok(far.shops[0] <= 4 * rule(728) && there.shops[0] > far.shops[0]);
+  assert.equal(there.shops[0], near.shops[0]);
   const shut = sums(here({}, 4, { wares: { shut: 1, stock: noWares() } }));
   assert.deepEqual([shut.clerks, shut.shops[0]], [0, 0]);
 });
@@ -155,6 +175,55 @@ test("Lo que promete cada negocio es lo que después deja", () => {
   const poor = town({}, { town: { gives: [90, 500, 300, 300, 0] } });
   for (const trade of [SALTING, TANNERY])
     assert.ok(worth(sums, poor, STALLS[0], trade, 5).goods[GOLD] <= 0);
+});
+test("Los lugares del mercado grande venden con tope, y lo dicen", () => {
+  assert.equal(CORNERS, rule(303, 10));
+  const [usual, back] = [STALLS[CORNERS - 1], STALLS[CORNERS]];
+  const { folk } = town();
+  const people = {
+    town: { people: 880, folk: folk.map((n) => 2 * n), room: 1200, grand: {} },
+  };
+  const t = town({}, people),
+    most = rule(728);
+  for (const trade of TRADES.keys()) {
+    if (!trade) continue;
+    const here = worth(sums, t, usual, trade, 4).goods[GOLD],
+      there = worth(sums, t, back, trade, 4).goods[GOLD];
+    assert.ok(there > 0 && there <= here, TRADES[trade]);
+    assert.ok(there <= 4 * most, TRADES[trade]);
+  }
+  const html = (place) =>
+    panels({ trade: PUB }).panel(
+      town(
+        { 0: [SALTING, 1], 1: [TANNERY, 1], 2: [2, 1], 3: [3, 1] },
+        {
+          town: { grand: { 9: 1 } },
+        },
+      ),
+      place,
+    );
+  assert.match(html(back), /a trasmano: cada nivel vende hasta 65 de oro/);
+  assert.ok(!html(usual).includes("trasmano"));
+});
+test("A la platería sus obras mayores le suman menos que a otro negocio", () => {
+  const more = (trade) => {
+    const at = (grand) =>
+      sums(town({ 0: [trade, 10] }, { town: { grand } })).net[GOLD];
+    const clerks = at({}) - at({ [STALLS[0]]: 1 });
+    return -clerks;
+  };
+  const none = (trade) => worth(sums, town(), STALLS[0], trade, 10);
+  const SILVER = 6;
+  assert.ok(more(SILVER) > 0 && more(PUB) > 0);
+  // What it sells is what it leaves and the wages of whoever looks after it.
+  const wages = 10 * rule(307) * 1;
+  for (const [trade, k] of [
+    [SILVER, 1],
+    [PUB, 0],
+  ]) {
+    const sold = none(trade).goods[GOLD] + wages;
+    assert.ok(Math.abs(more(trade) / sold - rule(724, 30, 1, k)) < 0.005);
+  }
 });
 test("Cada nivel de un negocio ocupa a un solo vecino", () => {
   assert.equal(sums(town({ 0: [PUB, 3], 1: [SALTING, 2] })).clerks, 5);

@@ -18,7 +18,7 @@ A cualquier pueblo de otro caudillo y a 22 ciudades históricas. No a quien tien
 
 ## El cerco
 
-Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres números (regla 551): 30, un soldado cada 3 vecinos (cada 2 en una ciudad) o una vez y media los que hay adentro. Un cañón cuenta por 6. Los campamentos con pacto suman. La muralla de adobe, que es la [obra mayor](obras-mayores.md) de la zanja, pide del 20 al 60 % más, y deja de contar si los cañones bajan la zanja del nivel 10.
+Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres números (regla 551): 30, un soldado cada 3 vecinos (cada 2 en una ciudad) o una vez y media los que hay adentro. Un cañón cuenta por 6. Los campamentos con pacto suman. La muralla de adobe, que es la [obra mayor](obras-mayores.md) de la zanja, pide del 20 al 60 % más, un nivel menos por cada brecha, y deja de contar cuando no le queda ninguno.
 
 |                        | Cerco abierto                             | Cerco cerrado                                    |
 | ---------------------- | ----------------------------------------- | ------------------------------------------------ |
@@ -47,7 +47,7 @@ Los vicios no cuentan dos veces: durante el sitio la lealtad va a donde la lleva
 
 ### Adentro
 
-Los negocios, los edificios y el Cabildo siguen. Los envíos programados hacia el pueblo se frenan y no le tocan malones. Con dos cañones o más afuera, la zanja pierde un nivel cada 24 horas.
+Los negocios, los edificios y el Cabildo siguen. Los envíos programados hacia el pueblo se frenan y no le tocan malones. Con dos cañones o más afuera, la zanja pierde un nivel cada 24 horas. Si tiene muralla de adobe, primero se abren brechas en ella, una cada 24 horas, y la zanja baja recién cuando la muralla no cuenta más. Las brechas no se cierran hasta que se levanta el sitio.
 
 El dueño deja dicho qué hace su guarnición cuando no está (aguantar, o salir si los de afuera son menos) y qué hace la tropa suya que vuelve (pelear para entrar o ir a otro pueblo).
 
@@ -179,4 +179,5 @@ Eso es un techo y no un pronóstico: la cuenta no tiene ayudas, salidas, tratos 
 - [servidor/tests/sitio-cruce.test.mjs](../servidor/tests/sitio-cruce.test.mjs): la tropa que pelea en el camino, la guardia de un pueblo que cae y el fin de la temporada.
 - [servidor/tests/sitio-tratos.test.mjs](../servidor/tests/sitio-tratos.test.mjs): pagos con tope, pactos, treguas, protección y lo que ve cada uno.
 - [servidor/tests/sitio-firme.test.mjs](../servidor/tests/sitio-firme.test.mjs): las órdenes, las peleas en espera, el plazo, las metrópolis, los géneros y las obras mayores.
+- [servidor/tests/sitio-muralla.test.mjs](../servidor/tests/sitio-muralla.test.mjs): los cañones contra la muralla, la zanja y las brechas que esperan a que se vayan.
 - [juego/tests/sitio.test.js](../juego/tests/sitio.test.js): las pantallas.

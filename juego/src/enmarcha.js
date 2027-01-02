@@ -2,7 +2,7 @@
 // the log of what began and ended. It only tells what the server already knows:
 // nothing is ordered from here. See docs/registro.md.
 import { raisedAt } from "../../reglas/mayores.js";
-import { levelAt } from "./mayores.js";
+import { nextAt } from "./mayores.js";
 import { craftName } from "./mejoras.js";
 
 const BARRACKS = 7;
@@ -28,7 +28,7 @@ export const isWork = (j) => j.kind === "obra" || j.kind === "mayor";
 /** The level that a work brings, after those of the same place before it. */
 const levelOf = (t, { id = Infinity, kind, what }) =>
   kind === "mayor"
-    ? levelAt(t, what) + 1
+    ? nextAt(t, what)
     : t.levels[what] +
       1 +
       t.jobs.filter((o) => o.kind === "obra" && o.what === what && o.id < id)
@@ -103,7 +103,7 @@ export function agenda(on) {
         ? "Arranca cuando termine el nivel anterior"
         : "En cola: sigue después de lo anterior"
       : j.qty > 1
-        ? `El próximo sale en ${clockTag(j.done)}`
+        ? `${j.kind === "brecha" ? "La próxima queda cerrada" : "El próximo sale"} en ${clockTag(j.done)}`
         : "";
   const task = (t, j, notes = []) => {
     const [face, name] = on.making(t, j);
@@ -132,7 +132,7 @@ export function agenda(on) {
   function works({ towns }) {
     const rows = soonest(
       towns.flatMap((t) =>
-        lined(t, ["obra", "mayor", "mejora"]).map((j) => ({
+        lined(t, ["obra", "mayor", "brecha", "mejora"]).map((j) => ({
           ...task(t, j, [place(t)]),
           goes: door(t, on.siteOf(j)),
         })),
@@ -208,6 +208,7 @@ export function agenda(on) {
       return [tile(on.faceOf({ ...e, kind: e.type })), safe(tripName(e))];
     if (e.type === "obra" || e.type === "mayor")
       return [icons.work, `${safe(e.name ?? "Obra")}, nivel ${e.level}`];
+    if (e.type === "brecha") return [icons.work, "Brechas de la muralla"];
     if (e.type === "mejora")
       return [tile("herreria"), `Mejora: ${craftName(e.what).toLowerCase()}`];
     const [one, many] = COUNTED[e.type] ?? on.soldiers(e.what);
