@@ -6,6 +6,7 @@ const signal = (points, need, limit = 0, share = 0) => ({
   share,
 });
 export const RULES = {
+  alert: { declared: 30, orders: 20, score: 70, since: 1 },
   caps: {
     declarada: 50,
     entrada: 15,

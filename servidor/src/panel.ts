@@ -1,6 +1,6 @@
 import { type Actor, Audit, history, PanelError } from "./auditoria";
 import { chat, clean, isAdmin } from "./charla";
-import type { Bindings } from "./cuentas";
+import { type Bindings, expel } from "./cuentas";
 import { NoSuchMedal, setMedal } from "./medallas";
 import {
   chatMetrics,
@@ -14,6 +14,7 @@ import { Refusal, world } from "./mundo";
 import { isCarrier, notes } from "./recados";
 import { cases, decide } from "./revision";
 import { permissions, type Role, roleOf } from "./roles";
+import { punish } from "./sanciones";
 import { realmOf, signs } from "./temporadas";
 
 interface Input {
@@ -49,6 +50,7 @@ const manage = [
   ...common,
   "sospechas",
   "fallar",
+  "sancionar",
   "metricas",
   "apartar",
   "medalla",
@@ -401,6 +403,13 @@ async function run(env: Bindings, actor: Actor, input: Input, audit: Audit) {
         input.nota,
         audit
       );
+    case "sancionar": {
+      const out = await punish(env, input, audit, actor.name);
+      if (out) {
+        await expel(env, out);
+      }
+      return cases(env);
+    }
     case "equipo":
       return roster(env);
     case "rol":

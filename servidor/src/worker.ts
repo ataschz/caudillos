@@ -11,6 +11,7 @@ import { forgetSamples, stumble } from "./metricas";
 import { world } from "./mundo";
 import { forgetNotes } from "./recados";
 import { PANEL } from "./roles";
+import { forgetSanctions } from "./sanciones";
 import { opened, remember } from "./temporadas";
 import { forgetRemovals, removals } from "./traslado";
 import { compare, forgetOld } from "./vigia";
@@ -150,6 +151,11 @@ export default {
       forgetOld(env.DOMINIOS_DB)
         .then(() => compare(env))
         .catch((cause) => stumble(env.DOMINIOS_DB, `Vigía: ${cause}`))
+    );
+    ctx.waitUntil(
+      forgetSanctions(env.DOMINIOS_DB).catch((cause) =>
+        stumble(env.DOMINIOS_DB, `Sanciones: ${cause}`)
+      )
     );
     ctx.waitUntil(chat(env, "limpiar", { now: Date.now() }));
   },

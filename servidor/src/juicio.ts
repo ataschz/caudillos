@@ -59,6 +59,16 @@ interface Weight {
   share: number;
 }
 export interface Rules {
+  /** When to warn the player, which asks for more than the queue. Without it
+   * nobody is warned. */
+  alert?: {
+    declared: number;
+    /** With fewer orders than these, nothing is said. */
+    orders: number;
+    score: number;
+    /** Nothing from before this counts. */
+    since: number;
+  };
   caps: Record<Family, number>;
   /** So many orders that admit it go to the queue without another family. */
   declared: number;
@@ -95,7 +105,14 @@ export function readRules(text: string | undefined): Rules | null {
         const { limit, need, points, share } = rules.signals[signal];
         return positive(need) && [limit, points, share].every(amount);
       });
-    return good ? rules : null;
+    if (!good) {
+      return null;
+    }
+    const { alert } = rules;
+    const warns =
+      alert &&
+      [alert.declared, alert.orders, alert.score, alert.since].every(positive);
+    return warns ? rules : { ...rules, alert: undefined };
   } catch {
     return null;
   }
@@ -276,4 +293,31 @@ export function judge(marks: Marks, now: number, rules: Rules): Verdict {
     return { score, state: "cola" };
   }
   return { score, state: score >= rules.watch ? "observacion" : null };
+}
+
+/** What to warn somebody of, if their orders since the last warning are enough
+ * on their own. What was known from before does not count, nor how much they
+ * play or at what hours. */
+export function warning(
+  deeds: Deed[],
+  after: number,
+  now: number,
+  rules: Rules
+) {
+  const { alert } = rules;
+  if (!alert) {
+    return null;
+  }
+  const from = Math.max(after, alert.since);
+  const fresh = deeds.filter((d) => d.at > from);
+  if (fresh.length < alert.orders) {
+    return null;
+  }
+  const marks = look({}, fresh, [], now, rules);
+  const { score, state } = judge(marks, now, {
+    ...rules,
+    declared: alert.declared,
+    queue: alert.score,
+  });
+  return state === "cola" ? { marks, score } : null;
 }

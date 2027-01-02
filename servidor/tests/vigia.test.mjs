@@ -110,7 +110,7 @@ async function game(t, bindings = KEYS) {
   return { caseOf, db, join, mf, proofs, until };
 }
 
-test("A program is found and recorded, and never notices", async (t) => {
+test("A program is found and recorded, and only the warning tells it", async (t) => {
   const { caseOf, join, proofs, until } = await game(t);
   const bot = await join("robot");
   const ana = await join("ana_paz", "10.0.0.2");
@@ -144,8 +144,14 @@ test("A program is found and recorded, and never notices", async (t) => {
   assert.ok(answers.every((a) => a.status === 200));
   const { data } = await bot.ask("session");
   assert.equal(data.user, "robot");
-  const kept = Object.keys((await ana.ask("session")).data);
-  assert.deepEqual(Object.keys(data), kept);
+  const { data: hers } = await ana.ask("session");
+  assert.equal(data.fair.count, 1);
+  assert.equal(hers.fair, undefined);
+  const kept = Object.keys(hers);
+  assert.deepEqual(
+    Object.keys(data).filter((key) => key !== "fair"),
+    kept
+  );
 });
 
 test("One family alone never reaches the queue, two do", async (t) => {

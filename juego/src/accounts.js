@@ -3,6 +3,7 @@ import { award, merit } from "./insignia.js";
 import { answered, invitation, invited as called, sender } from "./convite.js";
 import { mute } from "./corte.js";
 import { civs, maps, safe } from "./game.js";
+import { suspension, tally, unread, warnings } from "./limpio.js";
 import { meter } from "./medidor.js";
 import { stock } from "./motor.js";
 import { asked, chosen, keep, keepsake, kept, MAIN } from "./mundos.js";
@@ -121,6 +122,7 @@ export function playerAccounts({
           worlds: pinned(data.worlds),
           keepsakes: data.keepsakes ?? [],
           brought: data.brought ?? 0,
+          fair: data.fair,
         }
       : null;
     badge.querySelector("span").textContent = player?.user ?? "Cuenta";
@@ -129,6 +131,7 @@ export function playerAccounts({
       : "Iniciar sesión o crear cuenta";
     badge.setAttribute("aria-label", badge.dataset.tip);
     badge.classList.toggle("connected", !!player);
+    badge.classList.toggle("warned", unread(player?.fair));
   }
   async function request(action, body = {}, refresh = true) {
     let response,
@@ -189,11 +192,13 @@ export function playerAccounts({
       // Nobody has to be told that it failed: the page is on its way out.
       if (!response.ok) return new Promise(() => {});
     }
-    // Its time to give an address is over: the page opens again to ask for it.
+    // Suspended, or its time to give an address is over: the page opens again
+    // and says so.
     if (result.suspended && player) {
       location.reload();
       return new Promise(() => {});
     }
+    if (response.headers.get("x-alerta")) warned();
     if (!response.ok) {
       const refusal = new Error(
         result.error || "No se pudo completar la operación.",
@@ -219,6 +224,12 @@ export function playerAccounts({
       if (player) at("/");
     }
     return result;
+  }
+  /** Nobody is stopped in the middle of something: it waits in their account,
+   * and is told on the next entrance. */
+  function warned() {
+    badge.classList.add("warned");
+    notice("Hay un aviso sobre tu cuenta. Miralo en Mi cuenta.", 8000);
   }
   function message(text) {
     const status = $("#account-status");
@@ -262,9 +273,12 @@ export function playerAccounts({
       await new Promise((resolve) => setTimeout(resolve, 10000));
       message("Google tarda en responder. Probá de nuevo.");
     });
-  /** Into the game, once the account has an address or still has time. */
+  /** Into the game, once they know what they have to, and the account has an
+   * address or still has time. */
   function proceed(refusal) {
-    if (player?.mail && !player.mail.address) askMail(refusal);
+    if (player?.fair?.ban) banned();
+    else if (unread(player?.fair)) warns(() => proceed(refusal));
+    else if (player?.mail && !player.mail.address) askMail(refusal);
     else lobby();
   }
   /** Asks for the address of an account, or for another one. */
@@ -385,6 +399,60 @@ export function playerAccounts({
         proceed(refusal);
       });
     };
+  }
+  /** An answer, a dispute or an appeal, with what they wrote. */
+  function answers(again) {
+    for (const b of document.querySelectorAll("#dialog [data-fair]"))
+      b.onclick = () => {
+        const one = b.closest("[data-alert]");
+        run(async () => {
+          const { fair } = await request(
+            "alerta",
+            {
+              name: player.user,
+              act: b.dataset.fair,
+              message: Number(one.dataset.alert),
+              nota: one.querySelector("textarea").value,
+            },
+            false,
+          );
+          player.fair = fair;
+          again();
+          message("Listo. Ya lo tiene el equipo.");
+        });
+      };
+  }
+  function warns(next) {
+    show("Un aviso sobre tu cuenta", warnings(player.fair));
+    answers(() => warns(next));
+    $("#fair-done").onclick = () =>
+      run(async () => {
+        if (unread(player.fair)) {
+          const { fair } = await request(
+            "alerta",
+            { name: player.user, act: "vista" },
+            false,
+          );
+          player.fair = fair;
+          badge.classList.remove("warned");
+        }
+        next();
+      });
+  }
+  function banned() {
+    if (!player.fair?.ban) return proceed();
+    show(
+      "Cuenta suspendida",
+      `${suspension(player.fair)}<div class="links"><button id="logout">Cerrar sesión</button><button id="remove-player">Eliminar cuenta</button>${ALSO}</div>`,
+    );
+    answers(banned);
+    $("#remove-player").onclick = () => form("delete");
+    $("#logout").onclick = () =>
+      run(async () => {
+        await silence();
+        await request("logout", { name: player.user });
+        leaves();
+      });
   }
   /** The team changed their name. They go in once they know, and only once. */
   function renamed(refusal) {
@@ -556,7 +624,12 @@ export function playerAccounts({
     if (!player || busy) return;
     const { user } = player,
       seen = () =>
-        JSON.stringify([player.saved, player.google, player.keepsakes]),
+        JSON.stringify([
+          player.saved,
+          player.google,
+          player.keepsakes,
+          player.fair,
+        ]),
       before = seen(),
       name = $("#player-name");
     try {
@@ -573,6 +646,7 @@ export function playerAccounts({
       form();
       return;
     }
+    if (player.fair?.ban) return banned();
     const saved = player.saved,
       slot = practice(
         saved &&
@@ -585,6 +659,7 @@ export function playerAccounts({
       <h3 id="player-name"></h3>
       ${merit(player.user, true)}
       ${player.mail ? `<p class="mail">${player.mail.address ? safe(player.mail.address) : "Sin correo"} <button id="change-mail">${player.mail.address ? "Cambiar" : "Agregar"}</button></p>` : ""}
+      ${player.fair ? `<button id="to-fair">${unread(player.fair) ? "Hay un aviso nuevo" : "Avisos sobre tu cuenta"}: ${tally(player.fair)}</button>` : ""}
       ${slot && `<div class="save-slot">${icon(Cloud, 24)}${slot}</div>`}
       ${saved && player.caudillo ? '<button class="primary" id="cloud-load">Cargar práctica</button>' : ""}
       ${canSave() ? '<button id="cloud-save">' + icon(CloudUpload, 19) + "Guardar práctica</button>" : ""}
@@ -599,6 +674,7 @@ export function playerAccounts({
     $("#player-name").textContent = player.user;
     if ($("#change-mail")) $("#change-mail").onclick = () => askMail();
     if (locked()) $("#to-setup").onclick = () => proceed();
+    if ($("#to-fair")) $("#to-fair").onclick = () => warns(profile);
     if ($("#cloud-load")) $("#cloud-load").onclick = load;
     if ($("#cloud-save")) $("#cloud-save").onclick = save;
     $("#remove-player").onclick = () => form("delete");
@@ -750,7 +826,9 @@ export function playerAccounts({
       const user = player.user;
       try {
         const result = await request("session", {}, false);
-        if (result.user !== user) location.reload();
+        if (result.user !== user || result.fair?.ban) location.reload();
+        player.fair = result.fair;
+        if (unread(result.fair)) warned();
       } catch {
         notice("Sin conexión. No se pudo comprobar la sesión.");
       }

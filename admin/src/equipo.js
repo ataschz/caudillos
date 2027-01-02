@@ -23,6 +23,7 @@ const actions = {
   medalla: "Medalla",
   sospechas: "Consulta de juego limpio",
   fallar: "Revisión de juego limpio",
+  sancionar: "Alertas y suspensiones",
   respaldo: "Respaldo",
   actividad: "Consulta de actividad",
 };
