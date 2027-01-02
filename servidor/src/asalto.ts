@@ -40,6 +40,14 @@ const gear = ({
   trip: { allied, kit, mounts, party },
 }: Camp): March["trip"] => ({ allied, kit, mounts, party });
 
+/** What those who camped are told of a battle, and what is left of them. */
+interface Told {
+  allied?: { away?: unknown; left?: number };
+  common: Report;
+  guns: number;
+  respect?: number;
+}
+
 export class Assaults {
   private readonly siege: Asedio;
   private readonly m: Mundo;
@@ -529,9 +537,7 @@ export class Assaults {
     if (attacker) {
       battle.trip.loot = plus(battle.trip.loot ?? nothing(), spoils) as never;
       if (battle.hero && !outcome.hero) {
-        const bed = m["homeFor"](attacker, battle.origin)?.id ?? 0;
-        const healed = now + m["wound"](bed, now);
-        m["storeHero"]({ ...attacker, healed, home: bed });
+        this.toBed(attacker, battle.origin, now);
       }
       const left = army(outcome.left, ours);
       this.proceed(attacker, battle, left, outcome.hero, outcome.won, now);
@@ -545,28 +551,14 @@ export class Assaults {
 
   /** What a battle cost to those who camped. The beaten go home, and leave what
    * they had gathered. */
-  private bear(
-    battle: Battle,
-    { foe, foeHero, won }: Outcome,
-    {
-      allied,
-      common,
-      guns,
-      respect,
-    }: {
-      allied?: { away?: unknown; left?: number };
-      common: Report;
-      guns: number;
-      respect?: number;
-    },
-    now: number
-  ) {
+  private bear(battle: Battle, outcome: Outcome, told: Told, now: number) {
     const { m } = this;
+    const { won } = outcome;
     const { book } = this.siege;
     const { camps = [], town: id } = battle.trip.campo as Campo;
     const town = m["town"](id) as Town;
     const sent = camps.map((c) => c.troops.slice(0, 3) as Troops);
-    const alive = portions(sent, foe);
+    const alive = portions(sent, outcome.foe);
     let spoils = nothing();
     for (const [n, { id: which, owner }] of camps.entries()) {
       const camp = book.camp(which);
@@ -584,49 +576,68 @@ export class Assaults {
         !won,
         now
       );
-      const before = camp.troops;
-      const troops = army(
-        before.slice(0, 3).map((v, k) => Math.max(0, v - fell[k])),
-        // Those who hold the field have all the guns that are left.
-        n || won ? 0 : guns
-      );
+      // Those who hold the field have all the guns that are left.
+      const next = this.thinned(camp, fell, n || won ? 0 : told.guns);
       if (camp.trip.party) {
-        m["renown"].cut(owner, before, troops);
+        m["renown"].cut(owner, camp.troops, next.troops);
       }
-      const isMain = n === 0;
-      const isDown = isMain && battle.foehero > 0 && !foeHero;
-      if (isDown) {
-        const bed = m["homeFor"](chief, camp.origin)?.id ?? 0;
-        const healed = now + m["wound"](bed, now);
-        m["storeHero"]({ ...chief, healed, home: bed });
+      if (!n) {
+        this.led(next, chief, battle, outcome, told, now);
       }
-      const next: Camp = {
-        ...camp,
-        hero: isDown ? 0 : camp.hero,
-        loot: won ? nothing() : camp.loot,
-        trip: {
-          ...camp.trip,
-          allied:
-            isMain && camp.trip.allied
-              ? (!allied?.away && allied?.left) || undefined
-              : camp.trip.allied,
-        },
-        troops,
-      };
       m["report"](owner, now, {
-        ...common,
+        ...told.common,
         hurt,
-        respect: isMain ? respect : undefined,
+        respect: n ? undefined : told.respect,
         side: 1,
         won: !won,
       });
-      book.store(next);
       if (won) {
         spoils = plus(spoils, camp.loot.map(Math.floor)) as never;
-        this.siege.dismiss(next, town, now);
+        this.siege.dismiss({ ...next, loot: nothing() }, town, now);
+      } else {
+        book.store(next);
       }
     }
     return spoils;
+  }
+
+  /** What became of the caudillo and the riders of the first of the camps. */
+  private led(
+    camp: Camp,
+    chief: Player,
+    { foehero }: Battle,
+    { foeHero }: Outcome,
+    { allied }: Told,
+    now: number
+  ) {
+    if (foehero > 0 && !foeHero) {
+      camp.hero = 0;
+      this.toBed(chief, camp.origin, now);
+    }
+    if (camp.trip.allied) {
+      const riders = allied?.away ? undefined : allied?.left;
+      camp.trip = { ...camp.trip, allied: riders || undefined };
+    }
+  }
+
+  private readonly thinned = (
+    camp: Camp,
+    fell: number[],
+    guns: number
+  ): Camp => ({
+    ...camp,
+    troops: army(
+      fell.map((n, k) => Math.max(0, camp.troops[k] - n)),
+      guns
+    ),
+  });
+
+  /** A caudillo who fell goes home to heal. */
+  private toBed(chief: Player, origin: number, now: number) {
+    const { m } = this;
+    const bed = m["homeFor"](chief, origin)?.id ?? 0;
+    const healed = now + m["wound"](bed, now);
+    m["storeHero"]({ ...chief, healed, home: bed });
   }
 
   /** What whoever attacked those outside does once it is over. */
@@ -638,66 +649,68 @@ export class Assaults {
     isWon: boolean,
     now: number
   ) {
-    const { m } = this;
-    const { book } = this.siege;
     const { campo, loot = nothing(), ...trip } = battle.trip;
-    const { camp: own, de, errand, march, town: id } = campo as Campo;
-    const { allied, food, horses, mounts, mules, party } = trip;
+    const { camp: own, de, town: id } = campo as Campo;
+    const { allied, food = 0, horses, mounts, mules, party } = trip;
     const load = {
       allied,
-      food: (food ?? 0) >= 1 ? food : undefined,
+      food: food >= 1 ? food : undefined,
       horses,
       mounts,
       mules,
       party,
     };
     const hero = Number(hasHero);
-    const camp = book.camp(own);
+    const camp = this.siege.book.camp(own);
     const isFree = isWon && !this.siege.besiegers(id).some((c) => c.id !== own);
-    if (de === "campamento" && camp) {
-      const back = this.returned(camp, left, hero, load, loot);
-      book.store(back);
-      const town = m["town"](id) as Town;
-      if (!isWon) {
-        this.siege.dismiss(back, town, now);
-      }
-      this.siege.review(id, now);
+    if (camp) {
+      this.siege.book.store(this.returned(camp, left, hero, load, loot));
+    }
+    if (isFree && de !== "campamento") {
+      // Before anybody else goes in, so that they find it as it is now.
+      this.siege.lift(this.m["town"](id) as Town, "roto", now, true);
+    }
+    if (camp) {
+      this.settleDown(camp.id, de !== "campamento" || isWon, now);
+    } else if (soldiers(left) + hero + left[4]) {
+      this.goOn(player, battle, { hero, left, load, loot }, isWon, now);
+    }
+    this.siege.review(id, now);
+  }
+
+  /** Those who came from a camp stay in it if they won, and go home if not. Those
+   * who were thrown out of the town have no other place, whatever happens. */
+  private settleDown(id: number, stays: boolean, now: number) {
+    const { book } = this.siege;
+    const camp = book.camp(id);
+    if (!camp) {
+      // The town took them in when the circle was broken.
       return;
     }
-    if (de === "afuera" && camp) {
-      const back = this.returned(camp, left, hero, load, loot);
-      if (soldiers(left) + hero) {
-        book.store(back);
-      } else {
-        book.strike(camp.id);
-      }
+    if (!stays) {
+      this.siege.dismiss(camp, this.m["town"](camp.town) as Town, now);
+    } else if (!(soldiers(camp.troops) + camp.hero)) {
+      book.strike(id);
     }
-    // Before anybody else goes in, so that they find it as it is now.
-    if (isFree) {
-      this.siege.lift(m["town"](id) as Town, "roto", now, true);
-    }
+  }
+
+  /** And those who came from the town or from somewhere else go in, or home. */
+  private goOn(
+    player: Player,
+    battle: Battle,
+    {
+      hero,
+      left,
+      load,
+      loot,
+    }: { hero: number; left: Army; load: March["trip"]; loot: Goods },
+    isWon: boolean,
+    now: number
+  ) {
+    const { m } = this;
+    const { de, errand, march, town: id } = battle.trip.campo as Campo;
     const town = m["town"](id);
-    if (de === "afuera") {
-      this.siege.review(id, now);
-      return;
-    }
     const isHome = town?.owner === player.id;
-    if (de === "pueblo" && town && isHome) {
-      if (soldiers(left) + hero + (left[4] ?? 0)) {
-        this.receive(
-          player,
-          { hero, loot, trip: load, troops: left },
-          town,
-          now
-        );
-      }
-      this.siege.review(id, now);
-      return;
-    }
-    if (!(soldiers(left) + hero)) {
-      this.siege.review(id, now);
-      return;
-    }
     const back = {
       ...battle,
       ...march,
@@ -707,15 +720,15 @@ export class Assaults {
       troops: left,
     } as March;
     const hasOther = m["townsOf"](player.id).some((t) => t.id !== id);
-    if (town && isWon) {
-      this.afterwards(player, back, town, errand ?? {}, now);
-    } else if (town && isHome && !hasOther) {
-      // They know where to get in, one by one.
+    // Who lives there knows where to get in, one by one.
+    const slips = isHome && (de === "pueblo" || !(isWon || hasOther));
+    if (town && slips) {
       this.receive(player, back, town, now);
+    } else if (town && isWon) {
+      this.afterwards(player, back, town, errand ?? {}, now);
     } else {
       this.siege.back(player, { ...back, x: battle.x, y: battle.y }, now);
     }
-    this.siege.review(id, now);
   }
 
   private returned(

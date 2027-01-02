@@ -185,6 +185,36 @@ export class Conquest {
     if (chief) {
       this.part(chief, town, now);
     }
+    this.empty(town, chief, now);
+    this.settleNew(town, heir, stay, now);
+    if (!town.city) {
+      this.takeRoot(town, heir, chief, now);
+    }
+    book.end(id);
+    book.say(id, { aside: false, sally: false });
+    book.handover({
+      at: now,
+      loser: chief?.id ?? null,
+      name: town.name,
+      town: id,
+      winner: heir?.id ?? null,
+    });
+    m["gains"].clear();
+    m["refresh"]();
+    m["redirect"](town, now);
+    m["overtaken"](town);
+    if (heir) {
+      this.welcome(heir, town, now);
+    }
+    if (chief && m["player"](chief.id)) {
+      this.mourn(chief, heir, foe, town, now);
+    }
+  }
+
+  /** What was being done in a town by order of whoever lost it is not done. */
+  private empty(town: Town, chief: Player | undefined, now: number) {
+    const { m } = this;
+    const { id } = town;
     m["leaveUndone"](chief?.id ?? null, town, now);
     m["sql"].exec("DELETE FROM job WHERE town=?", id);
     m["sql"].exec("DELETE FROM happening WHERE kind='trato' AND town=?", id);
@@ -194,6 +224,15 @@ export class Conquest {
     m["crafts"].lose(id);
     m["church"].lose(id);
     m["withdraw"](town);
+  }
+
+  /** Who is left in it, and what they think of whoever comes. */
+  private settleNew(
+    town: Town,
+    heir: Player | undefined,
+    stay: Army,
+    now: number
+  ) {
     // Half of its people do not want to live there any more.
     const part = number(REMAIN);
     town.folk = town.folk.map((n) => Math.floor(n * part));
@@ -213,46 +252,35 @@ export class Conquest {
       // They look after themselves, and nobody else comes to do it.
       town.troops = army([rule(561, town.people), 0, 0]);
     }
-    m["store"](town);
-    if (!town.city) {
-      this.takeRoot(town, heir, chief, now);
+    this.m["store"](town);
+  }
+
+  private welcome(heir: Player, { city, id }: Town, now: number) {
+    const { m } = this;
+    m["note"](city ? "conquista" : "sitio:toma", now);
+    if (heir.home === 0 && !this.siege.isOut(heir.id)) {
+      m["storeHero"]({ ...heir, home: id });
     }
-    book.end(id);
-    book.say(id, { aside: false, sally: false });
-    book.handover({
-      at: now,
-      loser: chief?.id ?? null,
-      name: town.name,
-      town: id,
-      winner: heir?.id ?? null,
-    });
-    m["gains"].clear();
-    m["refresh"]();
-    m["redirect"](town, now);
-    m["overtaken"](town);
+    if (!city) {
+      this.siege.book.admit(heir.id);
+    }
+  }
+
+  private mourn(
+    chief: Player,
+    heir: Player | undefined,
+    foe: string,
+    town: Town,
+    now: number
+  ) {
+    const { m } = this;
+    const que = heir ? "perdido" : "suelto";
+    this.siege.tell(chief.id, now, que, town, heir && { user: heir.user });
     if (heir) {
-      m["note"](town.city ? "conquista" : "sitio:toma", now);
-      if (heir.home === 0 && !this.siege.isOut(heir.id)) {
-        m["storeHero"]({ ...heir, home: id });
-      }
-      if (!town.city) {
-        book.admit(heir.id);
-      }
+      m["embassy"].fell(chief.id, now);
     }
-    if (chief && m["player"](chief.id)) {
-      this.siege.tell(
-        chief.id,
-        now,
-        heir ? "perdido" : "suelto",
-        town,
-        heir && { user: heir.user }
-      );
-      if (heir) {
-        m["embassy"].fell(chief.id, now);
-      }
-      if (!m["townsOf"](chief.id).some((t) => !t.city)) {
-        this.expel(chief, foe, town, now);
-      }
+    if (!m["townsOf"](chief.id).some((t) => !t.city)) {
+      this.expel(chief, foe, town, now);
     }
   }
 

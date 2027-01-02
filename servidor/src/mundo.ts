@@ -1007,6 +1007,17 @@ const readPass = (value: unknown): Manner =>
 const isLent = ({ kind, trip }: Pick<March, "kind" | "trip">) =>
   kind === "refuerzo" && trip.gift !== undefined;
 
+/** Who defends a town that has no caudillo: the militia of an old city, or
+ * those who live in a town that nobody rules. */
+const locals = ({ city }: Town, empire: boolean) => {
+  const militia = empire ? "Imperio del Brasil" : "Milicia de la ciudad";
+  return city ? militia : "Vecinos";
+};
+/** What comes to an end or is paid at its time. See embajada.ts. */
+const PROMISES = new Set(["pact", "tribute"]);
+/** What an army has to do with a siege, while it is on its way there. */
+const taskOf = ({ kind, trip }: { kind: Errand; trip?: March["trip"] }) =>
+  kind === "ataque" || kind === "abasto" ? trip?.cerco : undefined;
 /** Whether an army goes against a place, and not to help those inside, to take
  * food to those outside or to stay in one that nobody rules. */
 const strikes = ({ kind, trip }: Pick<March, "kind" | "trip">) =>
@@ -2208,12 +2219,10 @@ export class Mundo {
       this.befall(Number(id), t);
     } else if (kind === "house") {
       this.commerce.act(Number(id), t);
-    } else if (kind === "pact") {
-      this.embassy.lapse(t);
     } else if (kind === "siege") {
       this.sieges.review(Number(id), t);
-    } else if (kind === "tribute") {
-      this.embassy.collect(t);
+    } else if (PROMISES.has(kind)) {
+      this.embassy.pass(kind, t);
     } else if (kind === "vein") {
       this.prospect(t);
     } else if (kind === "root") {
@@ -4664,10 +4673,7 @@ export class Mundo {
       march.trip ?? {};
     const { allied, food, guests, light, mounts, offered, riders } =
       march.trip ?? {};
-    const cerco =
-      march.kind === "ataque" || march.kind === "abasto"
-        ? march.trip?.cerco
-        : undefined;
+    const cerco = taskOf(march);
     // On the way back the carts are not for anybody else.
     const { aid, fair, trade } =
       (march.kind === "abasto" ? march.trip : undefined) ?? {};
@@ -8342,14 +8348,8 @@ export class Mundo {
       this.betray(player, x, y, now);
     }
     if (errand) {
-      const host = this.townAt(x, y)?.owner;
-      const extras = hero || mounts || troops[GUNS] || allied;
-      this.sieges.check(player, errand, { troops, x, y }, now);
-      if (errand.enters && host !== player.id && extras) {
-        refuse(
-          "Para quedarse a defender a otro no van el caudillo, los cañones, los caballos ni los auxiliares."
-        );
-      }
+      const extras = Boolean(hero || mounts || troops[GUNS] || allied);
+      this.sieges.check(player, errand, { extras, troops, x, y }, now);
     }
     if (errand?.hace !== "romper") {
       this.aim(player, order.kind, { hero, mounts, troops, x, y }, now);
@@ -8373,15 +8373,12 @@ export class Mundo {
             now
           )
         : { load: this.hitch(town, troops) };
-    const load =
-      errand && errand.hace !== "tomar"
-        ? this.sieges.provide(
-            town,
-            { allied, mounts, troops },
-            needed,
-            errand.hace === "romper" ? 0 : order.viveres
-          )
-        : needed;
+    const load = this.sieges.provide(
+      town,
+      { allied, mounts, troops },
+      needed,
+      errand?.hace === "sitiar" ? order.viveres : 0
+    );
     town.troops = town.troops.map((n, i) => n - troops[i]) as Army;
     this.store(town);
     if (hero) {
@@ -9730,6 +9727,9 @@ export class Mundo {
   /** Paid goods are for the town they were sent to, whoever rules it. Help is
    * only for who asked for it. */
   private deliver(march: March, target: Town | undefined, now: number) {
+    if (this.sieges.stops(march, target, now)) {
+      return;
+    }
     const seller = this.player(march.owner);
     const { gift, horses, mules } = march.trip;
     // The goods tell by themselves what was left on the way.
@@ -9840,9 +9840,7 @@ export class Mundo {
     const player = this.player(march.owner);
     const target = this.townAt(march.x, march.y);
     if (march.kind === "venta") {
-      if (!this.sieges.stops(march, target, now)) {
-        this.deliver(march, target, now);
-      }
+      this.deliver(march, target, now);
       return;
     }
     if (!player) {
@@ -9882,8 +9880,6 @@ export class Mundo {
       this.receive(player, march, target, now);
     } else if (march.kind === "vuelta") {
       this.shelter(player, march, now);
-    } else if (CARGO.has(march.kind)) {
-      this.turnBack(player, march, now);
     } else {
       this.turnAway(player, march, target, now);
     }
@@ -9920,6 +9916,10 @@ export class Mundo {
     now: number
   ) {
     const { kind, loot, troops } = march;
+    if (CARGO.has(kind)) {
+      this.turnBack(player, march, now);
+      return;
+    }
     if (kind === "refuerzo") {
       this.report(player.id, now, {
         kind: "tarde",
@@ -10590,9 +10590,6 @@ export class Mundo {
       leader: player ? { ...player.leader } : null,
       name: player?.user ?? name,
     });
-    const militia = empire ? "Imperio del Brasil" : "Milicia de la ciudad";
-    // A town that nobody rules is defended by those who live there.
-    const ruled = town?.city ? militia : "Vecinos";
     const patrol = empire ? "Patrulla imperial" : "Bandoleros";
     const { allied = 0, foeallied, hold = 0 } = battle.trip;
     const cart = outsider(battle.foeowner);
@@ -10630,7 +10627,7 @@ export class Mundo {
       sides: [
         side(attacker, alias(battle.owner)),
         {
-          ...side(defender, town ? ruled : band),
+          ...side(defender, town ? locals(town, empire) : band),
           ...(empire && !cart && { empire }),
         },
       ],
@@ -10693,7 +10690,6 @@ export class Mundo {
       this.sieges.fights.finish(battle, outcome, now, led);
       return;
     }
-    const isAssault = battle.trip.campo !== undefined;
     const origin = this.town(battle.origin);
     if (origin) {
       this.settle(origin, now);
@@ -10705,10 +10701,7 @@ export class Mundo {
     this.sql.exec("DELETE FROM battle WHERE id=?", id);
     const attacker = this.player(battle.owner);
     const fight = this.fight(battle);
-    // Once towns can be besieged, nobody takes a city in an afternoon.
-    const conquered = Boolean(
-      outcome.won && town?.city && attacker && !this.isOpen(now)
-    );
+    const conquered = this.isConquest(battle, town, outcome, now);
     this.note(led ? "batalla:dirigida" : "batalla:sola", now);
     if (conquered) {
       this.note("conquista", now);
@@ -10718,7 +10711,7 @@ export class Mundo {
     const followers = this.follow(battle, town, outcome, now);
     const post = this.garrisonOf(battle);
     const loot =
-      outcome.won && !(conquered || isAssault)
+      outcome.won && !conquered
         ? this.plunder(battle, town, outcome, now)
         : nothing();
     const { alone, others } = apart(battle, outcome);
@@ -10728,9 +10721,7 @@ export class Mundo {
       alone.outcome,
       now
     );
-    const sacked = isAssault
-      ? undefined
-      : this.desecrate(battle, town, outcome, now);
+    const sacked = this.desecrate(battle, town, outcome, now);
     const { mine, riders, theirs } = this.nurse(
       alone.battle,
       { conquered, post, town },
@@ -11001,10 +10992,7 @@ export class Mundo {
     const horses = caught(
       battle.troops[2] + battle.foe[2] - left[2] - foe[2] - nursed + loose
     );
-    const taken =
-      won &&
-      Boolean(town?.city && this.player(battle.owner)) &&
-      !this.isOpen(Date.now());
+    const taken = this.isConquest(battle, town, outcome, Date.now());
     if (won && !taken) {
       trip.horses = (trip.horses ?? 0) + horses;
       return [horses];
@@ -11106,6 +11094,10 @@ export class Mundo {
     now: number
   ): Goods {
     const post = this.garrisonOf(battle);
+    if (battle.trip.campo) {
+      // Those who camp there are after the town, and not after its barns.
+      return nothing();
+    }
     if (battle.trip.prey) {
       return battle.trip.prey.loot;
     }
@@ -11131,6 +11123,39 @@ export class Mundo {
     return loose.map((v) => Math.floor(v * share)) as Goods;
   }
 
+  /** What a raid leaves behind in a town, besides the dead. */
+  private suffer(battle: Battle, town: Town, outcome: Outcome, now: number) {
+    if (outcome.won) {
+      const taken = this.plunder(battle, town, outcome, now);
+      town.res = town.res.map((v, r) => v - taken[r]) as Goods;
+      this.commerce.sacked(battle.owner, town, now);
+      this.humble(battle, now);
+    }
+    if (town.owner && this.isFickle(town)) {
+      town.mood = attacked(town.mood, outcome.won, now, this.tempo);
+    }
+  }
+
+  /** Whoever loses at home does not collect from anybody any more. */
+  private humble({ foeowner, owner }: Battle, now: number) {
+    if (foeowner && this.player(owner) && this.player(foeowner)) {
+      this.embassy.fell(foeowner, now);
+    }
+  }
+
+  /** Whether a battle gives a city to whoever won it. Once towns can be besieged
+   * nobody takes one in an afternoon. */
+  private isConquest(
+    { owner }: Battle,
+    town: Town | undefined,
+    { won }: Outcome,
+    now: number
+  ) {
+    return (
+      Boolean(won && town?.city && this.player(owner)) && !this.isOpen(now)
+    );
+  }
+
   private afterDefence(
     battle: Battle,
     town: Town,
@@ -11140,22 +11165,15 @@ export class Mundo {
   ) {
     town.rest = now;
     const saved = conquered ? this.spared(battle, town) : undefined;
-    if (outcome.won && !(conquered || battle.trip.campo)) {
-      const taken = this.plunder(battle, town, outcome, now);
-      town.res = town.res.map((v, r) => v - taken[r]) as Goods;
-      this.commerce.sacked(battle.owner, town, now);
-    }
-    if (town.owner && this.isFickle(town) && !battle.trip.campo) {
-      town.mood = attacked(town.mood, outcome.won, now, this.tempo);
+    if (!(conquered || battle.trip.campo)) {
+      this.suffer(battle, town, outcome, now);
     }
     const chief = this.player(battle.foeowner);
     this.thinOut(battle, town, outcome, conquered);
     const attacker = this.player(battle.owner);
     const attackerFaction = attacker?.leader.faction;
-    if (outcome.won && attacker && chief && !battle.trip.campo) {
-      this.embassy.fell(chief.id, now);
-    }
     if (conquered) {
+      this.humble(battle, now);
       this.witness(town.x, town.y, now);
       town.riders = 0;
       this.smithy.empty(town.id);
@@ -11997,6 +12015,7 @@ export class Mundo {
     const sacked =
       town !== undefined &&
       outcome.won &&
+      !battle.trip.campo &&
       this.player(battle.owner) !== undefined &&
       this.church.chapel(town.id) !== undefined &&
       this.church.stands(town.id, now);

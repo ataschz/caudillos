@@ -279,6 +279,14 @@ export class Embassy<T extends Town> {
   }
 
   /** Nobody answered these in time. */
+  /** The time comes for a pact to end or for a tribute to be paid. */
+  pass(kind: string, now: number) {
+    if (kind === "tribute") {
+      this.collect(now);
+    } else {
+      this.lapse(now);
+    }
+  }
   lapse(now: number) {
     for (const { id, owner, who } of this.pacts.expired(now)) {
       this.pacts.withdraw(id);

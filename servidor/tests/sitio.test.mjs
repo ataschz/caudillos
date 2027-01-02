@@ -73,7 +73,11 @@ async function open(t, { factions = [2, 3, 1], rows, rush = RUSH }) {
     if (order.op !== "estado") {
       note(n, JSON.stringify(order), status, data.error ?? "");
     }
-    assert.equal(status, refused ? 409 : 200, JSON.stringify([order, data.error]));
+    assert.equal(
+      status,
+      refused ? 409 : 200,
+      JSON.stringify([order, data.error])
+    );
     if (refused) {
       assert.ok(data.error.includes(refused), data.error);
     }
@@ -86,7 +90,13 @@ async function open(t, { factions = [2, 3, 1], rows, rush = RUSH }) {
     for (const end = Date.now() + hours * HOUR; Date.now() < end; ) {
       state = await ask(n, order);
       const now = JSON.stringify([
-        state.cercos?.map((c) => [c.town, c.etapa, c.cerrado, c.cubierto, c.lealtad]),
+        state.cercos?.map((c) => [
+          c.town,
+          c.etapa,
+          c.cerrado,
+          c.cubierto,
+          c.lealtad,
+        ]),
         state.towns.map((x) => [x.id, x.loyalty?.value, x.troops]),
         state.marches.map((x) => [x.kind, x.troops]),
         state.reports.slice(0, 4).map((r) => r.que ?? r.kind),
@@ -132,7 +142,8 @@ const besiege = (id, troops, more = {}) => ({
 /** With VER=1 it tells how it goes, for whoever is writing one of these. */
 const began = Date.now();
 const note = (...what) =>
-  process.env.VER && console.error(((Date.now() - began) / HOUR).toFixed(1), ...what);
+  process.env.VER &&
+  console.error(((Date.now() - began) / HOUR).toFixed(1), ...what);
 /** Nobody in the camps worries about food. */
 const FEED = "UPDATE campamento SET food=1000000";
 const told = (state, que) => state.reports.find((r) => r.que === que);
@@ -162,7 +173,10 @@ test("A town is besieged, rises and is taken", async (t) => {
   assert.ok(told(theirs, "sitiado") && told(theirs, "cerrado"));
   // Nothing goes in or out, and nothing is gathered.
   const besieged = theirs.towns.find((x) => x.id === 2);
-  assert.equal(besieged.gives.reduce((a, b) => a + b), 0);
+  assert.equal(
+    besieged.gives.reduce((a, b) => a + b),
+    0
+  );
   await ask(
     1,
     {
@@ -197,7 +211,10 @@ test("A town is besieged, rises and is taken", async (t) => {
   assert.ok(told(mine, "tomado"));
   assert.deepEqual(mine.cercos, []);
   theirs = await ask(1);
-  assert.deepEqual(theirs.towns.map((x) => x.id), [3]);
+  assert.deepEqual(
+    theirs.towns.map((x) => x.id),
+    [3]
+  );
   assert.equal(theirs.capital.town, 3, "the oldest one left is the capital");
   assert.ok(told(theirs, "perdido"));
   assert.ok(before);
