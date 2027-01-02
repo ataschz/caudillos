@@ -273,7 +273,10 @@ async function everyday(late = false) {
                 kind: "ataque",
                 play: false,
                 sitio: { hace: "sitiar" },
-                troops: men.get(t.id) ?? [0, 0, 0],
+                // One of them may have just left in the raid.
+                troops: (men.get(t.id) ?? [0, 0, 0]).map((n, k) =>
+                  Math.max(0, k ? n : n - 1),
+                ),
                 viveres: 2,
                 x: foe.x,
                 y: foe.y,
