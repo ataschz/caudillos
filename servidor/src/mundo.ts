@@ -397,7 +397,7 @@ import {
   Veins,
   reach as wayTo,
 } from "./vetas";
-import { spareFood, storeFood, supplyTrip } from "./viveres";
+import { recordHunger, spareFood, storeFood, supplyTrip } from "./viveres";
 
 // The shared world. One object keeps every settlement, march and battle, and
 // wakes up only when something is due. All amounts come from the Blood rules.
@@ -5784,6 +5784,7 @@ export class Mundo {
         this.tend(m.origin, t);
         this.recount(m, t);
         const ready = this.unpack({ ...m, loot: [...m.loot] }, t);
+        recordHunger(m, ready);
         ready.trip.fedAt = t;
         return ready;
       },
@@ -11950,6 +11951,7 @@ export class Mundo {
     if (!this.survived(player, found, march, now)) {
       return;
     }
+    march.trip.starved = undefined;
     this.lag(player, march, now);
     if (march.trip.follow) {
       this.crossing.deliverFood(march, now);
@@ -12048,10 +12050,11 @@ export class Mundo {
   /** Tells how many died of hunger on the way, and whether anybody is left. */
   private survived(
     player: Player,
-    { troops: before }: March,
+    { troops: sent, trip }: March,
     { troops, x, y }: March,
     now: number
   ) {
+    const before = trip.starved ? add(sent, trip.starved) : sent;
     const all = sum(before);
     const left = sum(troops);
     if (left < all) {
@@ -12320,6 +12323,7 @@ export class Mundo {
           ...this.crossing.herd(from.trip),
           mounts,
           offered: isOffered,
+          starved: from.trip?.starved,
           party,
           wares,
           fromPost: dest === station ? station.id : undefined,

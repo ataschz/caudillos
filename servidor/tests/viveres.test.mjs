@@ -194,6 +194,11 @@ test("Si ya llegaron, salieron del camino o se demoraron, nadie se queda con los
     [{ arrive: now }, "ya llegó"],
     [{ fy: 28 }, "alejó del camino"],
     [{ fx: 124 }, "No coincidieron"],
+    [
+      { fx: 124, trip: { food: 10, delayedAt: now - 5 } },
+      "Una pelea demoró a la columna",
+    ],
+    [{ fx: 124, trip: { food: 10, delayedAt: now - 5000 } }, "No coincidieron"],
   ]) {
     const m = ride(1, "ataque", {
       trip: { food: 10 },
@@ -201,6 +206,7 @@ test("Si ya llegaron, salieron del camino o se demoraron, nadie se queda con los
       ...changes,
     })[1];
     const cart = ride(2, "abasto", {
+      depart: now - 1000,
       x: 122,
       y: 22,
       trip: { follow: { id: 1 } },
@@ -462,3 +468,36 @@ for (const toll of [10, -1]) {
     }
   );
 }
+
+test("El parte al llegar cuenta a quienes murieron de hambre antes de recibir comida", async (t) => {
+  const now = Date.now();
+  const { ask, edit } = await prepare(t, 4, [
+    ["INSERT INTO alianza(a,b,since) VALUES ('persona-0','persona-1',1)", []],
+    [
+      "UPDATE march SET kind='refuerzo',troops='[50,0,0,0,0]',x=128,y=25,depart=?,arrive=?,trip=? WHERE id=1",
+      [
+        now - 4 * hour,
+        now + hour,
+        JSON.stringify({
+          food: 0,
+          offered: true,
+          gift: "persona-1",
+          route: [122, 22, 0, 122, 22, 9000, 128, 25, 10_000],
+        }),
+      ],
+    ],
+  ]);
+  await ask({ ...send, escolta: undefined });
+  await wait(1300);
+  const met = await ask();
+  const column = met.marches.find((m) => m.id === 1);
+  assert.equal(column.troops[0], 40);
+  assert.ok(column.viveres.food > 0);
+  assert.ok(!met.reports.some((r) => r.que === "hambre"));
+  await edit(["UPDATE march SET arrive=? WHERE id=1", [Date.now() - 1]]);
+  const home = await ask();
+  const hunger = home.reports.filter((r) => r.que === "hambre");
+  assert.equal(hunger.length, 1);
+  assert.deepEqual(hunger[0].troops, [50, 0, 0]);
+  assert.deepEqual(hunger[0].left, [40, 0, 0]);
+});

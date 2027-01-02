@@ -907,6 +907,7 @@ export class Crossings {
       m.trip.pace *= 1 + added / (m.arrive - now);
     }
     m.trip.delays = spent + added;
+    m.trip.delayedAt = now;
     delay(m, now, added, halt);
   }
   private separate(target: March, original: { horses: number; mules: number }) {

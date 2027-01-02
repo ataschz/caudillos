@@ -1,3 +1,4 @@
+import { remainingRoute } from "../../reglas/alcance.js";
 import { FIRST_WARE, JERKY } from "../../reglas/generos.js";
 import { catchUp, column, roomFor, SUPPLY_CART } from "../../reglas/viveres.js";
 import { routeOf, whereabouts } from "./caminos.js";
@@ -16,18 +17,7 @@ function estimate(on, m, t, now) {
     estimates.set(m, saved);
   }
   if (saved.miss <= now) return;
-  const { x, y, passed } = whereabouts(m, now);
-  const fraction = (now - m.depart) / (m.arrive - m.depart);
-  const route = [
-    x,
-    y,
-    0,
-    ...routeOf(m)
-      .slice(passed)
-      .map((v, n) =>
-        n % 3 === 2 ? Math.round((v - 10000 * fraction) / (1 - fraction)) : v,
-      ),
-  ];
+  const route = remainingRoute(routeOf(m), whereabouts(m, now), m, now);
   const { rule } = on;
   const spot = catchUp(route, now, m.arrive, rule, t, ms, (a, b) => {
     const cell = a + "," + b;

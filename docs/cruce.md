@@ -33,7 +33,7 @@ La cantidad que ves antes de mandar es una estimación. Al encontrarse se descue
 
 Podés sumar escolta. Rigen los mismos tiempos, clima, peajes y asaltos que para las demás carretas. Si la columna cambió de camino, llegó antes o una pelea los demoró y no coinciden, te avisan y la carreta vuelve con lo que lleva. Si se encuentran, lo que sobra vuelve al pueblo con la escolta. Los viajes en marcha conservan la ruta y la hora.
 
-Al terminar, la comida queda en el pueblo, puesto o campamento propio. Lo que no entra en el puesto va al cofre. Si te pidieron la tropa prestada, el sobrante vuelve en carreta a tu pueblo. La que mandaste sin pedido vive de lo suyo y se vuelve con lo que sobra. Si no queda nadie vivo, la comida queda como botín. Si el cerco impide la vuelta, la carreta busca otro pueblo tuyo abierto. Si no queda ninguno, el sitiador se queda con la carga.
+Al terminar, la comida queda en el pueblo, puesto o campamento propio. El galpón recibe todo lo que trae el ejército de vuelta aunque pase el tope. Si alguien murió de hambre antes de la entrega, el parte lo cuenta al llegar. Lo que no entra en el puesto va al cofre. Si te pidieron la tropa prestada, el sobrante vuelve en carreta a tu pueblo. La que mandaste sin pedido vive de lo suyo y se vuelve con lo que sobra. Si no queda nadie vivo, la comida queda como botín. Si el cerco impide la vuelta, la carreta busca otro pueblo tuyo abierto. Si no queda ninguno, el sitiador se queda con la carga.
 
 ## Chasquis
 

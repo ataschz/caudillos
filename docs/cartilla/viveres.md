@@ -23,14 +23,16 @@ La carreta va por [camino](caminos). El pueblo y el lugar del encuentro pueden e
 
 Si la columna cambia de rumbo, llega antes o una pelea los demora y no coinciden, recibís un parte y la carreta vuelve con lo que lleva. Si se encuentran, la tropa carga lo que le cabe y el resto vuelve al pueblo con la escolta.
 
+Cuando un ejército vuelve a tu pueblo, guarda toda la comida que le queda, aunque supere el tope del galpón.
+
 Si la tropa termina en un puesto propio, ahí queda la comida. Si se queda de refuerzo donde la pidieron, el sobrante vuelve a tu pueblo en carreta. Si fue sin pedido, vive de su propia comida mientras se queda. Si el cerco impide la vuelta, la carreta busca otro pueblo tuyo abierto. Si no queda ninguno, el sitiador se queda con la carga.
 
 ## Números
 
-| Qué | Cuánto |
-| --- | --- |
-| Distancia máxima del pueblo o del encuentro al camino | {fijo 1} legua |
-| Con comida encima, sin mulas de carga | Hasta {regla(292) \| horas} |
-| Por cada mula de carga | {regla(295)} de alimento |
+| Qué                                                   | Cuánto                      |
+| ----------------------------------------------------- | --------------------------- |
+| Distancia máxima del pueblo o del encuentro al camino | {fijo 1} legua              |
+| Con comida encima, sin mulas de carga                 | Hasta {regla(292) \| horas} |
+| Por cada mula de carga                                | {regla(295)} de alimento    |
 
 Las mulas que tiran de cañones no cargan víveres.

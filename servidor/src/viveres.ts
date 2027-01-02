@@ -17,7 +17,9 @@ import { appetite, leftover } from "./provisiones";
 
 export interface Supplies {
   changedRoad?: number;
+  delayedAt?: number;
   follow?: { id: number; dried: boolean };
+  starved?: number[];
   surplus?: boolean;
 }
 
@@ -25,6 +27,9 @@ export function supplyTrip(
   kind: March["kind"],
   load: Supplies
 ): Supplies | undefined {
+  if (kind === "vuelta" && load.starved) {
+    return { starved: load.starved };
+  }
   if (kind === "abasto" && load.follow) {
     return { follow: load.follow };
   }
@@ -148,12 +153,19 @@ function missed(m: March | undefined, cart: March, now: number) {
     return "Cambió el camino.";
   }
   const p = position(m, now);
+  if (Math.round(p.x) === cart.x && Math.round(p.y) === cart.y) {
+    return;
+  }
+  if (cart.trip.delayedAt) {
+    return "Una pelea demoró a la carreta.";
+  }
+  if ((m.trip.delayedAt ?? 0) >= cart.depart) {
+    return "Una pelea demoró a la columna.";
+  }
   if (!access(rule, Math.round(p.x), Math.round(p.y))) {
     return "La columna se alejó del camino.";
   }
-  if (Math.round(p.x) !== cart.x || Math.round(p.y) !== cart.y) {
-    return "No coincidieron en el lugar del encuentro.";
-  }
+  return "No coincidieron en el lugar del encuentro.";
 }
 
 // Always send the cart home, even when nothing fits or the column is gone.
@@ -201,6 +213,15 @@ export function deliverFood(w: World, cart: March, now: number) {
   tell(
     `La columna recibió ${given} de ${dried ? "tasajo" : "alimento"}. ${given < load ? `Vuelven ${load - given} al pueblo.` : "La carreta vuelve vacía."}`
   );
+}
+
+// Only count deaths from hunger, even if a fight follows the delivery.
+export function recordHunger(m: March, fed: March) {
+  if (m.trip.offered && fed.troops.some((n, i) => n < m.troops[i])) {
+    fed.trip.starved = m.troops.map(
+      (n, i) => n - fed.troops[i] + (m.trip.starved?.[i] ?? 0)
+    );
+  }
 }
 
 // A full post keeps the excess in its chest for the next cart.
