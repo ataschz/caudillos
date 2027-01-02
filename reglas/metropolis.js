@@ -18,8 +18,10 @@ export const [
   RIDERS,
   RIFLES,
   GUNS,
-] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-/** What each of them does, with its amount as a percentage. */
+  MULE_FAIR,
+] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+/** What each of them does, with its amount as a percentage. The fair of Salta
+ * does two things, each with its own. */
 export const PERKS = [
   () => "",
   (/** @type {number} */ n) => `Cambiás en tu mercado con ${n} % más.`,
@@ -34,7 +36,36 @@ export const PERKS = [
   (/** @type {number} */ n) => `Los fusileros te cuestan ${n} % menos.`,
   (/** @type {number} */ n) =>
     `Los cañones y las mulas te cuestan ${n} % menos.`,
+  (/** @type {number} */ n, /** @type {number} */ more = 0) =>
+    `Comprás mulas ${n} % más baratas y te dan ${more} % más de oro por lo que vendés.`,
 ];
+
+/** How much some help of a city does for one thing.
+ * @param {Rule} rule
+ * @param {{ kind: number, part: number } | undefined} help
+ * @param {number} perk */
+export function helpWith(rule, help, perk) {
+  if (!help) return 0;
+  const { kind, part } = help;
+  if (kind !== MULE_FAIR) return kind === perk ? part : 0;
+  if (perk === MULES) return part;
+  return perk === SALES ? (part * rule(644, SALES)) / rule(644, kind) : 0;
+}
+/** The amounts of a help, as they are told: one, or two in Salta.
+ * @param {Rule} rule
+ * @param {number} kind
+ * @param {number} part */
+export const amounts = (rule, kind, part) =>
+  (kind === MULE_FAIR ? [MULES, SALES] : [kind]).map((perk) =>
+    Math.round(helpWith(rule, { kind, part }, perk) * 100),
+  );
+/** @param {Rule} rule
+ * @param {number} kind
+ * @param {number} part */
+export const helpText = (rule, kind, part) => {
+  const [n, more] = amounts(rule, kind, part);
+  return PERKS[kind](n, more);
+};
 
 /** What is going on in each of them, in the order of TIME in the rules: a title
  * and why it is so.
@@ -50,7 +81,7 @@ export const TIMES = [
   ["Los años de la lana", "Las estancias se llenan de ovejas, y la ciudad compra también alimento."],
   // Montevideo.
   ["Puerto abierto", "El otro puerto del Río de la Plata compra y vende de todo."],
-  ["Plaza realista sitiada", "La ciudad está cercada y casi no comercia por tierra."],
+  ["Plaza realista sitiada", "La ciudad está cercada: por tierra cambia poco y paga menos."],
   ["Años revueltos", "La ocupación portuguesa deja el puerto abierto, pero con la mitad del movimiento."],
   ["En manos del enemigo", "En la guerra con el Brasil el puerto está cerrado para este lado."],
   ["Capital de un país nuevo", "Son sus mejores años: el puerto está lleno de barcos."],
@@ -66,8 +97,8 @@ export const TIMES = [
   ["Años de guerra civil", "La pelea entre provincias frena los talleres."],
   ["Carretas y azúcar", "Los talleres vuelven a trabajar."],
   // Salta.
-  ["La guerra gaucha", "No hay feria. Toda la frontera anda a caballo y armada."],
-  ["La feria vuelve", "Hay mulas otra vez, aunque menos que antes de la guerra."],
+  ["La guerra gaucha", "No hay feria ni mulas para vender. Toda la frontera anda a caballo y armada."],
+  ["La feria vuelve", "Hay mulas otra vez, aunque menos que antes de la guerra, y se vende mejor."],
   // Mendoza.
   ["Vino para el Litoral", "Salen arrias con vino y aguardiente."],
   ["El Ejército de los Andes", "La maestranza hace cañones y junta mulas para cruzar la cordillera."],
@@ -90,14 +121,14 @@ export const TIMES = [
   ["Plata buena", "Bolivia es un país nuevo, y Potosí paga en plata buena."],
   ["Moneda feble", "Sigue comprando, pero su plata rinde menos."],
   // La Paz.
-  ["La guerra", "Casi siempre está cerrada. Algo de coca sale igual."],
+  ["La guerra", "La guerra frena los caminos: cambia poco y paga menos. Algo de coca sale igual."],
   ["Coca y comercio con el Perú", "La ciudad más grande del Alto Perú vende su coca."],
   ["La quina", "Sale cáscara de quina para todo el mundo, y los hospitales la usan."],
   // Cochabamba.
-  ["La guerra", "El granero del Alto Perú guarda para sí lo que tiene."],
+  ["La guerra", "El granero del Alto Perú guarda casi todo para sí: da poco por lo que le llevan."],
   ["El granero de Bolivia", "Vende alimento barato."],
   // Chuquisaca.
-  ["La guerra", "La universidad sigue, a media voz."],
+  ["La guerra", "Cambia poco y paga menos. La universidad sigue, a media voz."],
   ["Capital de Bolivia", "Gobierno y universidad: salen leyes y maestros."],
   // Santiago de Chile.
   ["En manos realistas", "Está cerrada para los de este lado de la cordillera."],
@@ -105,6 +136,7 @@ export const TIMES = [
   ["La plata de Chañarcillo", "Hay más plata que nunca, y se nota en lo que paga."],
   // Valparaíso.
   ["Puerto chico", "Entran pocos efectos de ultramar, pero nunca se cierra."],
+  ["El puerto crece", "Cada vez llegan más barcos con efectos de ultramar."],
   ["El gran puerto del Pacífico", "Entran efectos de ultramar todo el año, y paga bien lo que cruza."],
 ];
 
@@ -131,6 +163,10 @@ export function timeOf(rule, city, chapter) {
     row,
     sells: list(said(4)),
     share: said(3),
+    /** Nobody trades there, whatever it is. */
+    shut: rule(655, city, chapter) === 0,
+    /** Animals change hands, and there may be a fair. */
+    droves: rule(656, city, chapter) === 1,
     /** The plain goods that it takes for gold: 0 food and 4 hides. */
     plain: [0, 4].filter((_, n) => Math.floor(said(7) / 2 ** n) % 2),
   };
