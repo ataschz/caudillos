@@ -216,12 +216,19 @@ import { supplies } from "./viveres.js";
 import { crossroads } from "./cruce.js";
 import { encounters, strength } from "./encuentro.js";
 import { support } from "./apoyo.js";
-import { diplomacy } from "./pactos.js";
+import { diplomacy, idle as freeRiders } from "./pactos.js";
 import { sieges, unmet } from "./sitio.js";
 import { alone, auxiliaries, camped } from "./auxiliares.js";
 import { crowd, guests, sendBack, turnBack } from "./auxilio.js";
 import { agenda, isWork, running } from "./enmarcha.js";
-import { bonusAt, CHAPEL, giftOf, greatworks, levelAt } from "./mayores.js";
+import {
+  bonusAt,
+  CHAPEL,
+  giftOf,
+  greatworks,
+  levelAt,
+  ongoing as raising,
+} from "./mayores.js";
 import { envelope } from "./recado.js";
 import {
   CRAFT_PLACE,
@@ -6227,11 +6234,40 @@ export function realm({
       switchTo("charla");
       page.settings();
     },
+    /** The clock of the server. */
+    get now() {
+      return now();
+    },
+    /** When the revision began and until when a faction is a shield, null if it
+     * has not begun, or nothing while the world has not answered. */
+    get revision() {
+      return state ? (state.revision ?? null) : undefined;
+    },
     /** What the Cartilla says of whoever reads it: see situacion.js. */
     get standing() {
       const t = town();
       return t
-        ? situation({ leader: me(), many: state.towns.length > 1, town: t })
+        ? situation({
+            leader: me(),
+            many: state.towns.length > 1,
+            rule,
+            town: t,
+            world: {
+              city: cityName,
+              fame: (n) => state.comercio?.fama[n]?.[0] ?? rule(202),
+              free: freeRiders(state, t),
+              guarded: state.shield > now(),
+              moving: state.marches.length,
+              now: now(),
+              pacts: state.pactos && {
+                asked: state.pactos.recibidas.length,
+                have: state.pactos.vigentes.length,
+                most: state.pactos.tope,
+              },
+              posts: state.limits?.puesto,
+              raising: !!raising(state.towns),
+            },
+          })
         : null;
     },
     /** To the screen that a page of the Cartilla talks about. */

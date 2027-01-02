@@ -35,12 +35,13 @@ export function site({
     all: pages,
     places,
     rule,
+    stage: "no",
   }))
     files.set(`/${name.replace(".html", "")}`, html);
   const answer = (path) => {
     const now = clock(),
       open = places.filter((w) => w.since <= now),
-      on = { groups: GROUPS, pages, places: open, rule },
+      on = { groups: GROUPS, pages, places: open, rule, stage: stage() },
       day = (w) => dayIn({ ...w, long: rule(73) }, now),
       { pathname, searchParams } = new URL(path, HOME);
     if (pathname === "/api/dominios/cartilla") {

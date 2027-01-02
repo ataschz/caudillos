@@ -3,6 +3,7 @@
 // has begun there since it was written.
 import { search } from "../src/hojas.js";
 import { hits } from "../src/indice.js";
+import { isRead, known } from "../src/rige.js";
 
 const KEY = "caudillos-cartilla-mundo";
 /** How something is today in a world, or nothing if it is as it was written. */
@@ -19,12 +20,30 @@ function read() {
     { buscar, mas, mundos } = JSON.parse(root.dataset.cartillaDatos),
     open = mundos.filter((w) => w.since <= Date.now()),
     begins = leaf.innerHTML;
-  let world = open[0] ?? mundos[0];
+  let world = open[0] ?? mundos[0],
+    stage = ""; // as it was written, until the server says
   try {
     const kept = localStorage.getItem(KEY);
     world = open.find((w) => w.name === kept) ?? world;
   } catch {}
 
+  /** What counts and what does not, as of now. */
+  function settle() {
+    if (!stage) return;
+    for (const mark of ["rige", "hasta"])
+      for (const el of root.querySelectorAll(`[data-${mark}]`))
+        el.hidden = !isRead(stage, mark, el.dataset[mark]);
+  }
+  async function askStage() {
+    try {
+      const answer = await fetch("/api/dominios/cartilla?ver=rige"),
+        { estado } = await answer.json();
+      if (known(estado)) stage = estado;
+    } catch {
+      // It stays as it was written.
+    }
+    settle();
+  }
   /** The leaf as it is today in the world that they chose. */
   async function turn() {
     const now = world;
@@ -41,6 +60,7 @@ function read() {
       el.textContent = el.getAttribute(`data-x${world.pace}`);
     const name = leaf.querySelector("[data-mundo]");
     if (name) name.textContent = world.name;
+    settle();
     unfold();
   }
   /** An address may point to something that is folded. */
@@ -71,6 +91,7 @@ function read() {
       box.append(label);
     }
   }
+  askStage();
   turn();
   addEventListener("hashchange", unfold);
 
@@ -118,6 +139,7 @@ function read() {
       const all = await entries();
       if (box.value.trim() === asked)
         found.innerHTML = hits(search(all, asked));
+      settle();
     } catch {
       leaf.hidden = false;
       found.innerHTML =

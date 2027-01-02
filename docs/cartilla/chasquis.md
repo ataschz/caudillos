@@ -22,10 +22,11 @@ Las postas que se ven en el mapa son otra cosa: paradas de los caminos viejos.
 
 ### Cómo desviar un ejército en marcha
 
-1. Tocá tu ejército en el mapa y elegí el nuevo rumbo.
-2. Sale un chasqui a alcanzarlo. Si lo hacés volver antes, la orden se cancela. Si lo retienen, el ejército sigue por donde iba.
+1. Tocá tu ejército en el mapa y elegí el nuevo rumbo. {ir mapa}
+2. Sale un chasqui a alcanzarlo. Si lo hacés volver antes, la orden se cancela.
+3. {rige pelea} Si lo retienen, el ejército sigue por donde iba.
 
-### Cómo detener un chasqui
+### {rige pelea} Cómo detener un chasqui
 
 1. Marcá **Detener chasquis** en la posta de tu pueblo o en un [puesto](puestos) con guardia. {ir posta}
 2. Si agarran uno, leé el recado y elegí si lo dejás seguir o lo [retenés](cruce). Si lo retenés, perdés tu protección de bienvenida y el dueño pierde el chasqui para siempre.
@@ -43,13 +44,13 @@ Si el chasqui es tuyo, podés sospechar cuando pasa la hora de entrega y no hay 
 | Llega hasta         | {regla(59, 5)} leguas                                 |
 | {fijo 10} leguas    | {10 * regla(12, 6) \| segundos}                       |
 
-**La posta.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Hacen más rápidas las [carretas](envios), no los chasquis:
+{rige revision} **La posta.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Hacen más rápidas las [carretas](envios), no los chasquis:
 
 ::: niveles 1 5
 
-| Nivel               | Las carretas tardan menos      |
-| ------------------- | ------------------------------ |
-| {regla(725, 2) + n} | {regla(724, posta, n, 0) \| %} |
+| {rige revision} Nivel | Las carretas tardan menos      |
+| --------------------- | ------------------------------ |
+| {regla(725, 2) + n}   | {regla(724, posta, n, 0) \| %} |
 
 :::
 

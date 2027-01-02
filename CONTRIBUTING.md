@@ -104,6 +104,7 @@ Subí tu rama a un [fork](https://github.com/ataschz/caudillos/fork) y abrí un 
 - **Qué cambia**, en pocas palabras. Si una obra crece, una tabla con lo que aparece en cada nivel ayuda mucho.
 - **Capturas de antes y después**, con el mismo pueblo y el mismo zoom. Si se mueve, un video corto.
 - **Qué probaste y qué no.** Por ejemplo, si no lo viste en un teléfono o con gráficos livianos. Decirlo no resta: nos dice qué mirar.
+- **Su página de la Cartilla**, si sumás o cambiás una mecánica: qué es, cómo se hace y los números. Cómo se escribe está en [docs/cartilla/LEEME.md](docs/cartilla/LEEME.md). Sin esa página, el cambio no está terminado.
 - **Cuánto pesa** lo que sumaste.
 - **De dónde sale lo que no hiciste vos.** Tiene que ser de uso libre, como CC0.
 

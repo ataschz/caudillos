@@ -23,7 +23,7 @@ A nadie se le muere la tropa por esto.
 ### Cómo aprovechar una feria
 
 1. Guardá lo que quieras cambiar cuando salga el aviso.
-2. Mandalo a esa ciudad mientras dura.
+2. Mandalo a esa ciudad mientras dura. {ir mapa}
 
 ## Números
 
