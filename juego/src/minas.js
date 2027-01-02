@@ -47,7 +47,7 @@ export function mines({ fmt, now, pace, rule, safe }) {
       if (!level)
         return `<p>Empieza al 100 % y baja hasta el ${percent(floor)} en ${span(left)} de trabajo. Cada nivel sube el piso y frena la caída.</p>`;
       const idle = paused(t, n);
-      return `<div class="step"><span>Rendimiento${idle ? " en descanso" : ""}<small>${idle ? "0" : fmt(Math.round(gives(level) * share))} por hora</small></span><b>${percent(share)}</b></div>
+      return `<div class="step"><span>Rendimiento${idle ? " en descanso" : ""}<small>${idle ? "0" : fmt(Math.round(gives(level) * share * pace()))} por hora</small></span><b>${percent(share)}</b></div>
    <progress class="yield" aria-label="Rendimiento" max="1" value="${share}"></progress>
    <p>Piso del ${percent(floor)}. ${idle ? (recovery ? "Vuelve al 100 % en " + span(recovery) + "." : "Ya se recuperó.") : left ? "Llega al piso en " + span(left) + " de trabajo." : "Sigue produciendo en el piso."}</p>
    <button class="quiet" data-pit="${n}">${idle ? "Volver a trabajar" : "Dejar descansar"}</button>
@@ -57,7 +57,7 @@ export function mines({ fmt, now, pace, rule, safe }) {
       if (!mineral(kind) || !t.levels[n]) return "";
       const level = t.levels[n] + 1;
       const { share, floor, left } = at(t, n, level, days);
-      return `<p>Al terminar la mejora, ${percent(share)} de rendimiento (${fmt(Math.round(gives(level) * share))} por hora en actividad). Piso del ${percent(floor)}${left ? " en " + span(left) + " de trabajo" : " desde el inicio"}.</p>`;
+      return `<p>Al terminar la mejora, ${percent(share)} de rendimiento (${fmt(Math.round(gives(level) * share * pace()))} por hora en actividad). Piso del ${percent(floor)}${left ? " en " + span(left) + " de trabajo" : " desde el inicio"}.</p>`;
     },
     prospect(x, y) {
       return `<p>Las minas y canteras de nivel 1 llegan al piso del 20 % en unos ${span(rule()(397, x, y, -1) / pace())} de trabajo. En la sierra tardan el doble que en la pampa.</p>`;

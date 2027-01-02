@@ -22,11 +22,11 @@ Las vetas **se acaban** y aparece otra en otro lado. Montes, hacienda y campos s
 
 ## Números
 
-| Tamaño  | Gente           | Da por hora, con todos                                           | Madera para los ranchos | Comandancia                                |
-| ------- | --------------- | ---------------------------------------------------------------- | ----------------------- | ------------------------------------------ |
-| Chico   | {regla(392, 0)} | {regla(394, 0, 0, 99)} de oro o {regla(394, 2, 0, 99)} de madera | {regla(396, 0)}         | De {regla(396, 0, 1)} a {regla(396, 0, 2)} |
-| Mediano | {regla(392, 1)} | {regla(394, 0, 1, 99)} de oro o {regla(394, 2, 1, 99)} de madera | {regla(396, 1)}         | De {regla(396, 1, 1)} a {regla(396, 1, 2)} |
-| Grande  | {regla(392, 2)} | {regla(394, 0, 2, 99)} de oro o {regla(394, 2, 2, 99)} de madera | {regla(396, 2)}         | Desde {regla(396, 2, 1)}                   |
+| Tamaño  | Gente           | Da por hora, con todos                                                                   | Madera para los ranchos | Comandancia                                |
+| ------- | --------------- | ---------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------ |
+| Chico   | {regla(392, 0)} | {regla(394, 0, 0, 99) \| por hora} de oro o {regla(394, 2, 0, 99) \| por hora} de madera | {regla(396, 0)}         | De {regla(396, 0, 1)} a {regla(396, 0, 2)} |
+| Mediano | {regla(392, 1)} | {regla(394, 0, 1, 99) \| por hora} de oro o {regla(394, 2, 1, 99) \| por hora} de madera | {regla(396, 1)}         | De {regla(396, 1, 1)} a {regla(396, 1, 2)} |
+| Grande  | {regla(392, 2)} | {regla(394, 0, 2, 99) \| por hora} de oro o {regla(394, 2, 2, 99) \| por hora} de madera | {regla(396, 2)}         | Desde {regla(396, 2, 1)}                   |
 
 | Qué                           | Cuánto                                                                                                            |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |

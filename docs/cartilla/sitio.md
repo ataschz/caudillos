@@ -49,11 +49,11 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 | Por cada soldado de adentro         | {regla(565, 2)}               |
 | Un cañón cuenta por                 | {regla(550, 1)}               |
 
-| Qué cambia           | Con el cerco abierto                                      | Con el cerco cerrado                 |
-| -------------------- | --------------------------------------------------------- | ------------------------------------ |
-| El campo             | Rinde menos, según cuánto esté rodeado                    | No entra nada                        |
-| Carretas y refuerzos | Pasan                                                     | No pasan, o pelean para entrar       |
-| La lealtad, por hora | Baja hasta {regla(565, 4)}, y se frena en {regla(565, 5)} | Baja {regla(565, 3)}, hasta {fijo 0} |
+| Qué cambia           | Con el cerco abierto                                                       | Con el cerco cerrado                                  |
+| -------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------- |
+| El campo             | Rinde menos, según cuánto esté rodeado                                     | No entra nada                                         |
+| Carretas y refuerzos | Pasan                                                                      | No pasan, o pelean para entrar                        |
+| La lealtad, por hora | Baja hasta {regla(565, 4) \| por hora fija}, y se frena en {regla(565, 5)} | Baja {regla(565, 3) \| por hora fija}, hasta {fijo 0} |
 
 | Cuánto aguanta, como mínimo | Con lealtad {fijo 30}                          | Con {fijo 60}                                  | Con {fijo 100}                                  |
 | --------------------------- | ---------------------------------------------- | ---------------------------------------------- | ----------------------------------------------- |
@@ -63,7 +63,7 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 | ----------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Sin comida, la lealtad cae                      | {regla(565, 8)} veces más rápido                                                        |
 | Con tropa prestada adentro, cae                 | {1 - regla(565, 6) \| %} más lento                                                      |
-| Con menos de {regla(550, 21)} de lealtad se van | {regla(558, 0) \| %} de los soldados por hora                                           |
+| Con menos de {regla(550, 21)} de lealtad se van | {regla(558, 0) \| % por hora fija} de los soldados por hora                             |
 | Si pierden contra un asalto                     | −{regla(550, 14)} de lealtad                                                            |
 | Si vencen a los que sitian                      | +{regla(550, 13)} de lealtad                                                            |
 | La zanja, contra {regla(550, 2)} cañones o más  | Pierde {fijo 1} nivel cada {regla(550, 3) \| horas fijos}                               |
@@ -73,7 +73,7 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Juntan del campo              | {regla(565, 9) \| parte} del alimento que pierde el pueblo                                              |
 | Se cansan                     | {regla(565, 10) \| %} menos de fuerza cada {regla(565, 11) \| horas fijos}, hasta {regla(565, 12) \| %} |
-| Sin comida se van             | {regla(559) \| %} por hora                                                                              |
+| Sin comida se van             | {regla(559) \| % por hora fija} por hora                                                                |
 | Un trato dura                 | Hasta {regla(550, 5) \| dias fijos}                                                                     |
 | Entre una oferta y otra       | {regla(550, 4) \| horas fijos}                                                                          |
 | Otro ejército espera un pacto | Hasta {regla(550, 6) \| horas fijos}                                                                    |

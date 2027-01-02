@@ -25,12 +25,12 @@ Se toman igual que un pueblo: con un [sitio](sitio). Las capitales de región no
 
 ## Números
 
-| La ciudad vale               | La defienden                                                                       |
-| ---------------------------- | ---------------------------------------------------------------------------------- |
-| {regla(28, 3)} punto por día | {regla(25, 3, lancero)} lanceros y {regla(25, 3, fusilero)} fusileros              |
-| {regla(28, 2)}               | {regla(25, 2, lancero)}, {regla(25, 2, fusilero)} y {regla(25, 2, jinete)} jinetes |
-| {regla(28, 36)}              | {regla(25, 36, lancero)}, {regla(25, 36, fusilero)} y {regla(25, 36, jinete)}      |
-| {regla(28, 24)}              | {regla(25, 24, lancero)}, {regla(25, 24, fusilero)} y {regla(25, 24, jinete)}      |
+| Puntos por día             | La defienden                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| {regla(28, 3) \| por día}  | {regla(25, 3, lancero)} lanceros y {regla(25, 3, fusilero)} fusileros              |
+| {regla(28, 2) \| por día}  | {regla(25, 2, lancero)}, {regla(25, 2, fusilero)} y {regla(25, 2, jinete)} jinetes |
+| {regla(28, 36) \| por día} | {regla(25, 36, lancero)}, {regla(25, 36, fusilero)} y {regla(25, 36, jinete)}      |
+| {regla(28, 24) \| por día} | {regla(25, 24, lancero)}, {regla(25, 24, fusilero)} y {regla(25, 24, jinete)}      |
 
 | Qué                                                     | Cuánto                                                                                                       |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
