@@ -253,13 +253,18 @@ async function drenched(t) {
 
 async function clouds(t) {
   const { ask, leave, rule } = await settle(t, "");
-  const began = Date.now();
+  let began = Date.now();
   let storm;
   while (!storm) {
     const { map } = await ask({ op: "estado", mapa: true });
     ({ storm } = map);
     // Nobody is told that one is coming.
     assert.equal(JSON.stringify(map).includes("nublado"), false);
+    // No storm falls where there is a drought, or one is coming: the wait begins
+    // again when it ends.
+    if (map.dry.length || map.drying.length) {
+      began = Date.now();
+    }
     assert.ok(Date.now() - began < (rule(483, 1) + rule(483, 2) + 9) * HOUR);
     await sleep(150);
   }
