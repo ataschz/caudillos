@@ -451,12 +451,13 @@ const NEWS = {
       [500, 511],
       [520, 524],
       [530, 537],
+      [600, 615],
       [630, 657],
       [720, 724],
       [728, 729],
     ],
     words:
-      /metr[óo]polis?|(?<!\p{L})(?:pactos?|tributos?|lealtad|obras? mayor(?:es)?|g[ée]neros?|efectos de ultramar|tasajo|oficio de la tierra)(?!\p{L})/iu,
+      /metr[óo]polis?|(?<!\p{L})(?:pactos?|tributos?|lealtad|obras? mayor(?:es)?|g[ée]neros?|efectos de ultramar|tasajo|oficio de la tierra|rezagados?|pasos? de (?:r[íi]o|la cordillera))(?!\p{L})|\]\((?:caminos|pasos)[)#]/iu,
   },
   pelea: {
     rules: [

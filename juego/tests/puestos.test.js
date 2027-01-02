@@ -265,6 +265,7 @@ function board({
       known: () => known,
       me: () => ({ faction: 1 }),
       name: (x, y) => `${x}:${y}`,
+      revised: () => true,
       rule,
       spare: () => [20, 0, 0],
       state: {

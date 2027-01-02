@@ -3,6 +3,7 @@ titulo: Caminos y pasos
 grupo: mapa
 resumen: Los ríos grandes se cruzan por un paso y salir del camino cuesta. Vos elegís por dónde van.
 buscar: ruta, río, vado, puente, canoas, cordillera, rezagados, cruzar, peaje, pasar por, tarda en llegar, tarda mucho, ejército lento, marcha, velocidad
+rige: revision
 ---
 
 ## Qué es

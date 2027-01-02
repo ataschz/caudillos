@@ -174,10 +174,9 @@ test("Las páginas que esperan son las que tienen que esperar", () => {
     assert.ok(waits("revision").includes(id), id);
   for (const id of ["obras-mayores", "obras-mayores-tabla", "metropolis-hoy"])
     assert.ok(waits("revision").includes(id), id);
+  for (const id of ["caminos", "pasos"])
+    assert.ok(waits("revision").includes(id), id);
   assert.ok(waits("pelea").includes("cruce"));
-  // Roads and passes do not ask for the date: they count as soon as they are
-  // published, and so does their page.
-  for (const id of ["caminos", "pasos"]) assert.equal(at(id).rige, undefined);
 });
 test("El sitio se escribe con lo de hoy, y trae lo demás escondido", () => {
   const template = readFileSync(

@@ -2,17 +2,19 @@
 titulo: Los negocios
 grupo: pueblo
 orden: 50
-resumen: Dejan oro solos. Son más que los lugares que hay, así que se elige.
+resumen: Dejan oro solos. Ninguno se repite, y cada uno conviene en un pueblo distinto.
 buscar: pulpería, fonda, tahona, saladero, curtiembre, platería, almacén, comercio, oro, tienda
 ---
 
 ## Qué es
 
-Van entre las casas. Dan trabajo a pocos vecinos y dejan oro solos, según quién compre: tu gente, los que pasan por el camino o lo que sobra de la cosecha. No se repiten, así que siempre quedan algunos afuera.
+Van entre las casas. Dan trabajo a pocos vecinos y dejan oro solos, según quién compre: tu gente, los que pasan por el camino o lo que sobra de la cosecha. No se repiten.
+
+{hasta revision} Los lugares no alcanzan para todos: siempre quedan algunos afuera.
 
 El saladero y la curtiembre compran **lo que sobra de la cosecha de esa hora**. Nunca tocan lo que tenés guardado.
 
-{rige revision} En las tierras de ganado, el saladero es el [oficio de la tierra](generos): tiene su propio lugar y no ocupa uno de negocio. Ahí también puede **guardar tasajo** en vez de vender la carne, y entonces no deja oro.
+{rige revision} En las tierras de ganado, el saladero es el [oficio de la tierra](generos): tiene su propio lugar y no ocupa uno de negocio. Como ninguno se repite, ahí entran hasta {codigo(reglas/negocios, PITCHES) + regla(724, mercado, 5, 0) - 1} negocios con las [obras mayores](obras-mayores) del mercado. Ahí también puede **guardar tasajo** en vez de vender la carne, y entonces no deja oro.
 
 ## Cómo hago
 

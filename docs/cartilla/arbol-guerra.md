@@ -28,7 +28,7 @@ Una pelea se gana antes de salir: sabiendo qué tiene el otro, con la tropa que 
   - [Elegir la tropa](arbol-tropas): cada una le gana a otra
     - [Mejorarla](herreria) en la herrería
   - [Comida y mulas](provisiones) para el viaje
-  - [Elegir el camino](caminos): por dónde cruzan los ríos
+  - {rige revision} [Elegir el camino](caminos): por dónde cruzan los ríos
 - Salir a pelear
   - [Atacar un pueblo](atacar): te llevás recursos
     - Con [cañones](canones) si tiene [zanja](zanja)
@@ -39,7 +39,7 @@ Una pelea se gana antes de salir: sabiendo qué tiene el otro, con la tropa que 
     - Asalto: entrás a pelear, y si ganás baja de golpe
     - Capitulación: paga o da un tributo, y te vas
   - {rige pelea} Las [metrópolis](metropolis) no se sitian
-  - [Quedarte con un paso](pasos): decidís quién cruza
+  - {rige revision} [Quedarte con un paso](pasos): decidís quién cruza
   - [Voltear un puesto](puestos) de otro
   - {rige pelea} [Salir al cruce](cruce) de quien viaja
     - Pelear, hostigar o detener un chasqui
