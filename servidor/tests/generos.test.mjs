@@ -411,8 +411,8 @@ describe("How it travels", { concurrency: 2 }, () => {
         row(2, 1, [x, y - 4], none),
         row(3, 1, [x, y + 4], none),
       ],
-      // Ten days at that pace.
-      { bindings: { DOMINIOS_PRISA: "200" }, days: 0.05, factions: [2, 3] }
+      // Ten days at that pace, where the cart takes long enough to be caught.
+      { bindings: { DOMINIOS_PRISA: "100" }, days: 0.1, factions: [2, 3] }
     );
     const sent = bale(IMPORTS, 200);
     await edit(stock(2, sent), stock(1, noWares()), stock(3, noWares()));
