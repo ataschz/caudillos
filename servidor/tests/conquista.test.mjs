@@ -3,11 +3,13 @@ import test from "node:test";
 import {
   besiege,
   FEED,
+  loose,
   march,
   nearly,
   open,
   PLACES,
   RICH,
+  rule,
   told,
   town,
 } from "./cerco.mjs";
@@ -164,4 +166,53 @@ test("The team sees the towns that go from hand to hand", async (t) => {
     [1, 3]
   );
   assert.ok(swap.towns.every((h) => swap.between.includes(h.winner)));
+});
+
+test("It sees them too when a town was nobody's in between, or there are three", async (t) => {
+  const { edit, peek } = await open(t, { rows: [town(1, 0, [0, 0, 0, 0])] });
+  const gives = (id, loser, winner, at) => [
+    "INSERT INTO traspaso (town,name,loser,winner,at) VALUES (?1,'Pueblo '||?1,?2,?3,?4)",
+    [id, loser, winner, at].map((v, k) =>
+      k === 1 || k === 2 ? v && `persona-${v - 1}` : v
+    ),
+  ];
+  const swaps = async () =>
+    (await peek("traspasos")).data.swaps.map((s) => [
+      s.between.length,
+      s.towns.map((h) => h.at),
+    ]);
+  // The second one lets a town go, and the first one picks it up and loses it.
+  await edit(gives(1, 2, null, 1), gives(1, null, 1, 2), gives(1, 1, 2, 3));
+  assert.deepEqual(await swaps(), [[2, [2, 3]]]);
+  // Each of them gives something to the next one.
+  await edit(
+    "DELETE FROM traspaso",
+    gives(1, 1, 2, 4),
+    gives(2, 2, 3, 5),
+    gives(3, 3, 1, 6)
+  );
+  assert.deepEqual(await swaps(), [[3, [4, 5, 6]]]);
+});
+
+test("Whoever rules a free town leaves soldiers for the people it has", async (t) => {
+  const { ask, edit, peek, until } = await open(t, {
+    rows: [
+      town(1, 0, [300, 20, 0, 0], RICH),
+      town(2, null, [0, 0, 0, 0], RICH),
+    ],
+  });
+  await edit(loose(2), "UPDATE town SET people=200 WHERE id=2");
+  const needs = rule(560, 200);
+  const enter = (men) => march(2, [men, 0, 0], { sitio: { hace: "tomar" } });
+  await ask(0, enter(needs - 1), `al menos ${needs} soldados`);
+  await ask(0, enter(needs + 10));
+  const mine = await until(0, (s) => s.towns.length === 2, 30);
+  const taken = mine.towns.find((x) => x.id === 2);
+  assert.equal(taken.troops[0], needs);
+  const { tables } = (await peek("respaldo")).data;
+  const { people } = tables.town.find((x) => x.id === 2);
+  // Those who did not want to stay had already left.
+  assert.ok(people > 190, `${people}`);
+  assert.equal(told(mine, "tomado").free, true);
+  await until(0, (s) => s.towns[0].troops[0] === 300 - needs, 30);
 });

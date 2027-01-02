@@ -158,6 +158,25 @@ export async function open(
   };
   return { ask, camp, edit, peek: (...a) => world.ask(...a), until };
 }
+/** Nobody rules a town any more, as when it rose and nobody went in. */
+export const loose = (id) => {
+  const [x, y] = PLACES[id - 1];
+  const state = {
+    closed: false,
+    cover: 0,
+    forage: 0,
+    force: 0,
+    need: 0,
+    place: { host: null, x, y },
+    told: [],
+    worn: 0,
+  };
+  const until = Date.now() + 9e8;
+  return [
+    "INSERT INTO sitio (town,stage,since,until,due,state) VALUES (?1,'libre',?2,?3,?3,?4)",
+    [id, Date.now(), until, JSON.stringify(state)],
+  ];
+};
 export const march = (id, troops, more = {}) => ({
   kind: "ataque",
   op: "marchar",
