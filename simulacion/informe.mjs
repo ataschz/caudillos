@@ -335,6 +335,121 @@ function second(name, seeds) {
     ),
   );
 }
+/** One column for each way of making many towns cost more: see frenos.mjs. */
+function hoard() {
+  const week = (r, key) => {
+    const all = r.seeds.flatMap((s) =>
+      s.dias.slice(-7).flatMap((d) => d.guerra?.[key] ?? []),
+    );
+    const n = sum(all.map((d) => d.n));
+    return n ? { all, n, of: (k) => sum(all.map((d) => d[k])) / n } : undefined;
+  };
+  const per = (key, k) => (r) => {
+    const g = week(r, key);
+    if (!g) return "–";
+    return k === "produce"
+      ? show(sum(g.all.map((d) => d.cuentas.produce ?? 0)) / g.n)
+      : show(g.of(k));
+  };
+  const loyal = (key) => (r) => {
+    const l = (week(r, key)?.all ?? [])
+      .flatMap((d) => d.leales)
+      .filter((v) => v >= 0);
+    const under = (n) => (100 * l.filter((v) => v < n).length) / l.length;
+    return l.length
+      ? `${show(mean(l))} · ${show(under(60))} % · ${show(under(30))} %`
+      : "–";
+  };
+  const extras = (r) =>
+    r.seeds.flatMap((s) => s.dias.at(-1).guerra?.extras ?? []);
+  const lost = (how) => (r) =>
+    show(extras(r).filter((e) => e.como === how).length / r.seeds.length);
+  const top = (day) => (r) =>
+    show(
+      mean(r.seeds.map((s) => s.dias[day - 1]?.pueblos.mayores.pueblos ?? NaN)),
+    );
+  const out = (kinds) => (r) =>
+    show(
+      mean(
+        r.seeds.map(
+          (s) =>
+            s.parte *
+            (s.dias.at(-1).sitios?.afuera ?? []).filter(
+              (o) => o.activo && kinds.includes(o.clase),
+            ).length,
+        ),
+      ),
+    );
+  const sides = [
+    ["un pueblo", "uno"],
+    ["justo dos y los cuida", "justo dos, los cuida"],
+    ["justo dos y no los cuida", "justo dos, no los cuida"],
+    ["tres o más y los cuida", "tres o más, los cuida"],
+    ["tres o más y no los cuida", "tres o más, no los cuida"],
+  ];
+  const groups = ["medio", "fuerte"].flatMap((kind) =>
+    sides.map(([what, side]) => [`${KINDS[kind]}, ${what}`, `${kind}|${side}`]),
+  );
+  section(
+    "Tener muchos pueblos",
+    "Lo que no dice el día es de la última semana, por caudillo. Quién deja guarnición en los otros pueblos se sortea.",
+    table(
+      columns,
+      [
+        ["Freno", (r) => r.seeds[0].freno ?? "–"],
+        ...[10, 17, 24].map((d) => [
+          `Pueblos de los diez que más tomaron, día ${d}`,
+          top(d),
+        ]),
+        [
+          "El que más tiene, al final",
+          (r) =>
+            show(
+              Math.max(
+                ...r.seeds.map((s) => s.dias.at(-1).pueblos.mayor.pueblos),
+              ),
+            ),
+        ],
+        [
+          "Pueblos de más que hubo",
+          (r) => show(extras(r).length / r.seeds.length),
+        ],
+        ["Los toma otro en un sitio", lost("se lo toman")],
+        ["Los libera un sitio y nadie entra", lost("lo libera un sitio")],
+        ["Se sublevan solos", lost("se subleva solo")],
+        ["Los dejan", lost("lo deja")],
+        ...groups.flatMap(([what, key]) => [
+          [`Produce por día: ${what}`, per(key, "produce")],
+          [`Puntos: ${what}`, per(key, "puntos")],
+        ]),
+        ...groups
+          .filter(([, key]) => !key.endsWith("uno"))
+          .flatMap(([what, key]) => [
+            [`Soldados afuera del primero: ${what}`, per(key, "guardia")],
+            [`Lealtad ahí, bajo 60 y bajo 30: ${what}`, loyal(key)],
+          ]),
+        ["Sin pueblo y seguían jugando: casi no juega", out(["casual"])],
+        [
+          "Sin pueblo y seguían jugando: el resto",
+          out(["liviano", "medio", "fuerte"]),
+        ],
+        [
+          "Tratos que levantan un sitio",
+          (r) =>
+            show(
+              mean(
+                r.seeds.map(
+                  (s) => s.parte * (s.dias.at(-1).sitios?.tratos ?? 0),
+                ),
+              ),
+            ),
+        ],
+      ].map(([what, of]) => [what, ...runs.map(of)]),
+    ),
+  );
+}
+if (runs.some((r) => r.seeds[0].freno)) hoard();
+
 /** What those who besiege spend, next to others who play as much. */
 function war(name, seeds) {
   // Only since towns may be besieged.

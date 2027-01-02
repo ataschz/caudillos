@@ -75,7 +75,11 @@ async function hold(p, s) {
   if (s.cerrado && s.lealtad < 50 && memo.yields)
     for (const c of foes) {
       if (c.oferta && !c.oferta.mia)
-        await p.order("cerco", { camp: c.id, que: "aceptar" });
+        await p.order("cerco", {
+          camp: c.id,
+          oferta: c.oferta.id,
+          que: "aceptar",
+        });
       else if (!c.oferta && !(c.puede > clock.now))
         await p.order("cerco", {
           camp: c.id,

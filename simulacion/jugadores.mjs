@@ -458,7 +458,11 @@ export class Player {
 
   /** Soldiers of a town who could leave, without those who stay to guard it. */
   spare(t, keep = 0.3) {
-    return t.troops.slice(0, 3).map((n) => Math.floor(n * (1 - keep)));
+    const men = t.troops.slice(0, 3);
+    // Some leave a garrison in their other towns: conductas/cuida.mjs.
+    const stay = this.memo.keeps?.[t.id] ?? 0;
+    const part = Math.min(1 - keep, Math.max(0, 1 - stay / (sum(men) || 1)));
+    return men.map((n) => Math.floor(n * part));
   }
   power(troops) {
     return troops[0] + troops[1] * 1.1 + troops[2] * 1.7;
