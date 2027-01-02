@@ -17,8 +17,10 @@ export interface Shared {
 export interface Signed {
   a: string;
   b: string;
+  /** Or else there is only a tribute. */
+  pact: boolean;
   since: number;
-  tribute?: { payer: string; share: number; took: number };
+  tribute?: { payer: string; share: number; since: number; took: number };
 }
 interface Group {
   kind: string;
@@ -44,8 +46,9 @@ export function together(rows: Shared[], pacts: Signed[]) {
     kind,
     pacts: pacts
       .filter(({ a, b }) => names.has(a) && names.has(b))
-      .map(({ a, b, since, tribute }) => ({
+      .map(({ a, b, pact, since, tribute }) => ({
         between: [names.get(a), names.get(b)],
+        pact,
         since,
         tribute: tribute && { ...tribute, payer: names.get(tribute.payer) },
       })),
