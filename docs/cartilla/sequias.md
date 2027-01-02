@@ -1,0 +1,66 @@
+---
+titulo: La sequía
+grupo: mapa
+orden: 90
+resumen: Deja de llover en una provincia entera. Se ve venir, y con pozos salvás casi toda la cosecha.
+buscar: pozos, seca, lluvia, clima, cosecha, chacra, hambre
+---
+
+## Qué es
+
+Cada tanto deja de llover en una provincia entera. Mientras dura, tus chacras rinden menos y tus vaquerías dan menos carne. También crece menos pasto para los animales.
+
+Les toca a todos los pueblos de la provincia por igual, y no depende de cuántos sean. Es más común en verano y en las tierras secas. Cuando termina, la provincia descansa varios días.
+
+Se anuncia antes de empezar. Te llega un parte, aparece una tarjeta en tu pueblo y la provincia se marca en el mapa.
+
+## Cómo hago
+
+### Cómo prepararme para una sequía
+
+1. Abrí el panel del pueblo cuando te llegue el aviso. {ir pueblo}
+2. Juntá la madera y la piedra que piden los pozos.
+3. Tocá «Cavar pozos». Sirven desde que empieza hasta que vuelve a llover.
+4. Si tenés otro pueblo en esa provincia, cavá también ahí: los pozos son de cada pueblo.
+
+### Cómo pasar una sequía si no llegué a cavar
+
+1. Cavá igual: los pozos sirven desde ese momento.
+2. Mirá cuánto alimento gastás por hora y cuánto te queda.
+3. Si no te alcanza, traé alimento de otro pueblo o cambialo en el mercado. {ir mercado}
+
+## Números
+
+| Qué                                        | Cuánto                       |
+| ------------------------------------------ | ---------------------------- |
+| Cuánto dura                                | {regla(520, 0) \| horas}     |
+| Con cuánto se avisa                        | {regla(520, 1) \| horas}     |
+| Lo que rinde la chacra                     | {regla(37, 0) \| %}          |
+| Lo que rinde con pozos                     | {regla(37, 1) \| %}          |
+| Descanso de la provincia, como mínimo      | {regla(520, 2) / 24 \| dias} |
+| Provincias con sequía a la vez, como mucho | {regla(521, 0)}              |
+| Por provincia en una temporada, como mucho | {regla(521, 1)}              |
+
+Los pozos cuestan más cuanto más alta es tu chacra:
+
+::: niveles 1 10
+
+| Chacra | Madera                 | Piedra                 |
+| ------ | ---------------------- | ---------------------- |
+| {n}    | {regla(38, n, madera)} | {regla(38, n, piedra)} |
+
+:::
+
+::: tuyo
+En tu pueblo, hoy: {regla(38, nivel(chacra), madera)} de madera y {regla(38, nivel(chacra), piedra)} de piedra.
+:::
+
+La ciudad de la provincia también la sufre: la hambruna es {regla(165, 1, 1) / regla(165, 1, 0)} veces más probable.
+
+## Palabras
+
+- **Pozos:** los cavás para sacar agua cuando no llueve. Cuando vuelve la lluvia se pierden, y en la próxima hay que cavar de nuevo.
+
+## De dónde sale
+
+Entre 1827 y 1832 hubo una sequía enorme en Buenos Aires y Santa Fe, el «gran seco». Darwin escribió lo que le contaron: se secaron los arroyos y murió muchísimo ganado. Cuánto dura, cuántas caen y cuánto salvan los pozos lo decidió el juego.

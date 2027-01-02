@@ -88,18 +88,19 @@ Desde que el ejército llega hay dos horas para entrar. Si te vas en el medio, l
 
 ### Eventos
 
-Más o menos una vez por día pasa algo en uno de tus pueblos. Podés ocuparte vos o dejar que se resuelva solo.
+Cada 21 a 43 horas pasa algo en uno de tus pueblos. Podés ocuparte vos o dejar que se resuelva solo.
 
-| Evento              | Qué pasa                                                                          | Qué podés hacer                                                            |
-| ------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| **Malón**           | Sale de una toldería y cruza el mapa. Avisa ocho horas antes, como mínimo         | Parlamentar con raciones y plata, dirigir la defensa o dejarla al teniente |
-| **Bandoleros**      | Lo mismo, donde no hay naciones en guerra con vos                                 | Lo mismo                                                                   |
-| **Contrabandistas** | Se quedan doce horas y ofrecen lo que te falta a mejor precio que el mercado      | Aceptar el trato, mandar tropa a decomisar la carga o dejarlos seguir      |
-| **Sequía**          | Toda la provincia cosecha la mitad durante un día. Se ve en el mapa y en el campo | Cavar pozos: la chacra pasa a rendir el 85 %                               |
+| Evento              | Qué pasa                                                                     | Qué podés hacer                                                            |
+| ------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **Malón**           | Sale de una toldería y cruza el mapa. Avisa ocho horas antes, como mínimo    | Parlamentar con raciones y plata, dirigir la defensa o dejarla al teniente |
+| **Bandoleros**      | Lo mismo, donde no hay naciones en guerra con vos                            | Lo mismo                                                                   |
+| **Contrabandistas** | Se quedan doce horas y ofrecen lo que te falta a mejor precio que el mercado | Aceptar el trato, mandar tropa a decomisar la carga o dejarlos seguir      |
 
 Si el malón gana se lleva lo que el galpón no esconde, nunca el pueblo. Si lo rechazás, deja animales y plata. Los primeros tres días solo aparecen contrabandistas, y a quien no entra por diez días no le pasa nada.
 
 ![Un malón camino al pueblo](docs/malon.jpg)
+
+**La sequía** no es de nadie: cae sobre una provincia entera, 4 o 5 veces por temporada, y dura dos días en los que las chacras rinden la mitad. Se anuncia un día antes, en el pueblo y en el mapa, y los pozos que caves desde el aviso la suben al 85 %. La cuenta está en [docs/sequias.md](docs/sequias.md).
 
 ### Lo que pasa en las ciudades
 

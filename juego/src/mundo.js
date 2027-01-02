@@ -871,7 +871,7 @@ export function realm({
       ...offers().map((o) => o.until),
       ...(state.convoys ?? []).map((c) => c.at),
       ...(state.incoming ?? []).map((m) => m.arrive),
-      ...state.towns.flatMap((t) => (t.dry ? [t.dry] : [])),
+      ...state.towns.flatMap((t) => [t.dry, t.drying?.from].filter(Boolean)),
       ...(storm() ? [storm().until] : []),
       ...(state.eleccion ? [state.eleccion.until] : []),
     ].filter((t) => t > now() - 5000);
@@ -3000,7 +3000,7 @@ export function realm({
     if (parish.at(x, y)) return parish.place([x, y]);
     const deal = state.deals.find((d) => d.x === x && d.y === y);
     if (deal)
-      return `${head("carreta", NOBODY, "Contrabandistas", where(x, y), "", "sucesos")}
+      return `${head("carreta", NOBODY, "Contrabandistas", where(x, y), "", "contrabandistas")}
         ${road(x, y)}
         <p>${deal.town === town().id ? "Te ofrecen un trato desde el pueblo. " : ""}También podés mandar tropa y decomisar la carga: son ${fmt(rule(17, deal.level))} de cada recurso.</p>
         <h3>La cuidan</h3>${party([2, 3, 4].map((k) => rule(16, deal.level, k)))}${army(x, y, "ataque")}`;
@@ -3455,7 +3455,7 @@ export function realm({
     for (const d of state.deals) add(() => bargain(d));
     for (const o of proposals(offers(), state.towns)) add(() => proposed(o));
     add(() => assembly.hearing(t));
-    if (t.dry) add(() => drought(t));
+    if (t.dry || t.drying) add(() => drought(t));
     if (t.storm) add(() => tempest(t));
     for (const o of state.towns) {
       add(() => turmoil.alarm(o));
@@ -3670,7 +3670,7 @@ export function realm({
     if (!t) return "";
     const [give, given, ask, asked] = d.terms,
       space = cap(t) - has(t, give);
-    return `<section class="alarm event">${tile("carreta", NOBODY)}<div><h3>Contrabandistas cerca de ${safe(t.name)}${bookLink("sucesos")}</h3>
+    return `<section class="alarm event">${tile("carreta", NOBODY)}<div><h3>Contrabandistas cerca de ${safe(t.name)}${bookLink("contrabandistas")}</h3>
       <small>Se van en ${clockTag(d.until)}</small>
       <div class="swapped"><div><small>Te dan</small>${loot(only(give, given))}</div><div><small>Les das</small>${priceTag(t, only(ask, asked))}</div></div>
       ${space < given ? `<small>En tu galpón entran solo ${fmt(Math.max(0, space))}.</small>` : ""}
@@ -3687,9 +3687,25 @@ export function realm({
       <button class="go" data-barter="${t.id}">Ir al mercado</button></div></section>`;
   }
   function drought(t) {
-    const price = each((r) => rule(38, t.levels[1], r));
-    return `<section class="alarm event dry">${icon(Sun, 18)}<div><h3>Sequía en ${provinces[land(t.x, t.y)]}${bookLink("sucesos")}</h3>
-      <small>${t.wells ? "Los pozos salvan casi toda la cosecha." : "Las chacras rinden la mitad."} Vuelve a llover en ${clockTag(t.dry)}</small>
+    const price = each((r) => rule(38, t.levels[1], r)),
+      where = provinces[land(t.x, t.y)];
+    const [title, about, when] = t.dry
+      ? [
+          `Sequía en ${where}`,
+          t.wells
+            ? "Los pozos salvan casi toda la cosecha."
+            : "Las chacras rinden la mitad.",
+          `Vuelve a llover en ${clockTag(t.dry)}`,
+        ]
+      : [
+          `Se viene una sequía en ${where}`,
+          t.wells
+            ? "Tus pozos ya están listos para toda la sequía."
+            : "Las chacras van a rendir la mitad. Si cavás pozos ahora, sirven para toda la sequía.",
+          `Empieza en ${clockTag(t.drying.from)} y dura ${plural(rule(520, 0) / pace(), "hora", "horas")}.`,
+        ];
+    return `<section class="alarm event dry">${icon(Sun, 18)}<div><h3>${title}${bookLink("sequias")}</h3>
+      <small>${about} ${when}</small>
       ${t.wells ? "" : `<div class="offer">${priceTag(t, price)}<button class="go" data-do="wells">Cavar pozos</button></div>`}</div></section>`;
   }
   const tempest = (t) =>
@@ -4902,6 +4918,7 @@ export function realm({
       ),
       deals: state.deals,
       dry: country.dry,
+      drying: country.drying,
       storm: storm(),
       rain: showers(
         rule,

@@ -6,7 +6,7 @@ Explica cada mecánica: qué es, cómo se hace y con qué números. Está en el 
 
 | Parte             | Qué es                                                                                                                                       |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Páginas           | 58, en 12 grupos, una por archivo en `docs/cartilla`                                                                                         |
+| Páginas           | 59, en 12 grupos, una por archivo en `docs/cartilla`                                                                                         |
 | Árboles           | Obras, tropas y gente. En la compu se dibujan hacia la derecha, y en el teléfono son una lista con sangría                                   |
 | Cómo hago…        | 91 recetas con pasos. Dentro del juego, un botón lleva a la pantalla donde se hace                                                           |
 | Palabras          | El glosario, que se arma solo con las de cada página                                                                                         |

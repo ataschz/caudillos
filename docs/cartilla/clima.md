@@ -10,7 +10,7 @@ buscar: lluvia, tormenta, temporal, barro, tiempo, sudestada
 
 Llueve por provincias, según la zona y la época del año, igual para todos. La lluvia común no cambia nada.
 
-Cada tanto cae un **temporal**: dura horas, embarra los caminos y hace crecer los ríos. Quien sale tarda más. El campo, en cambio, da más alimento.
+Cada tanto cae un **temporal**: dura horas, embarra los caminos y hace crecer los ríos. Quien sale tarda más. El campo, en cambio, da más alimento. Nunca cae donde hay una [sequía](sequias), ni donde está anunciada.
 
 ## Cómo hago
 
