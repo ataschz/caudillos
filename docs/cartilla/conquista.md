@@ -1,9 +1,9 @@
 ---
-titulo: Quedarse con un pueblo
+titulo: La conquista
 grupo: guerra
 orden: 50
-resumen: Qué pasa cuando un pueblo se subleva, qué gana quien entra y qué pasa si perdés el último.
-buscar: conquistar, tomar, perder un pueblo, sublevación, sublevarse, pueblo libre, quedar afuera, obsequio, guarnición, ruinas, empezar de nuevo
+resumen: Qué pasa cuando un pueblo se subleva, quién se lo queda y cómo seguís si te quedaste sin ninguno.
+buscar: conquistar, sublevación, sublevarse, pueblo libre, obsequio, guarnición, ruinas, último pueblo
 rige: pelea
 ---
 
@@ -11,7 +11,7 @@ rige: pelea
 
 Un pueblo sin lealtad en un [sitio](sitio) **se subleva**: por {regla(550, 7) | horas fijos} no le obedece a nadie. Es la última oportunidad de su dueño para vencer a los de afuera. Si no puede, entra el que sitia, siempre que tenga el **obsequio** y la **guarnición**. Si le falta algo, queda como **pueblo libre**.
 
-Cualquiera puede perder cualquier pueblo, también el último.
+A cualquiera le puede pasar, también con su último pueblo.
 
 ## Cómo hago
 
@@ -32,7 +32,7 @@ Cualquiera puede perder cualquier pueblo, también el último.
 1. En el mapa está en gris y dice **sin dueño**. {ir mapa}
 2. Elegí **Atacar** y **Quedarse con el pueblo**. Sus vecinos lo defienden.
 
-### Cómo volver a empezar si perdí el último
+### Cómo volver a empezar si me quedé sin ninguno
 
 1. Entrá con la misma cuenta. Tener solo una ciudad histórica no alcanza para seguir.
 2. Elegí facción y fundá. Arrancás de cero, lejos de quien te lo sacó y con la protección de [los primeros días](empezar).
@@ -50,7 +50,7 @@ Cualquiera puede perder cualquier pueblo, también el último.
 | Si sitiaron varios, se arreglan | En {regla(550, 8) \| horas fijos}, o queda libre                                                  |
 | Un pueblo libre queda en ruinas | A los {regla(550, 9) \| dias fijos}                                                               |
 
-**Te quedan** los edificios, los negocios, las afueras y lo que haya en el galpón, también los [géneros](generos). **Se pierden** las obras a medio hacer, las mejoras de la herrería, los heridos y la capilla.
+**Te quedan** los edificios, los negocios, las afueras y lo que haya en el galpón, también los [géneros](generos). **No te quedan** las obras a medio hacer, las mejoras de la herrería, los heridos y la capilla.
 
 Rinde como un pueblo de más, igual que uno [fundado](fundar). Quedarte con uno no pide comandancia.
 
