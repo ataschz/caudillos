@@ -87,7 +87,7 @@ const TOGETHER: f64 = 0.15
 const LEAGUE: f64 = 1.02
 /// And what those who have not been touched yet add: the reserve that comes in
 /// at the end.
-const UNTOUCHED: f64 = 1.03
+const UNTOUCHED: f64 = 1.02
 /// How much longer veterans of the line last, but not against the arm that beats
 /// theirs: as with the clothing of the smithy, the triangle stays as it is. And
 /// what a fresh horse adds to the first blow of whoever rides.
@@ -262,7 +262,7 @@ fn horse_land(x: f64, y: f64) -> f64 {
 const WHOLESALE: f64 = 0.86
 /// The Interior feeds its lancers for less. Now that they ride it is not for half
 /// as much, or nobody could stand before them.
-const PASTURED: f64 = 90.0
+const PASTURED: f64 = 100.0
 /// What one costs in a place, of each good, next to an open port and with cloth in
 /// the store. What is added for being far from it is the `surcharge` of
 /// generos.blood, and nothing of that is here. Whoever has no place is -1.

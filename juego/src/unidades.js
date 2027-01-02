@@ -255,12 +255,19 @@ export const DOCTRINES = [
   },
 ];
 const part = (n) => `${Math.round(n * 100)} %`;
-/** What a faction gives, in words. Two of them hit much harder before there were
- * units, and `before` is what was said of them. */
-export const edgeOf = (faction, rule, before) =>
-  begun && faction < 2
+/** What a faction gives, in words, with `before` as what was said of it until
+ * there were units. Two of them hit much harder then, and the Interior fed its
+ * lancers for less. */
+export const edgeOf = (faction, rule, before) => {
+  if (faction === 4) {
+    const food = (who) =>
+      begun ? rule(673, 2, 0, who, -1, -1) : rule(8, 2, 0, who);
+    return before.replace(/cuestan \d+/, `cuestan ${food(-1) - food(faction)}`);
+  }
+  return begun && faction < 2
     ? `${["Caballería", "Fusileros"][faction]} con un ${part(rule(686, 9) - 1)} más de ataque.`
     : before;
+};
 
 /** The panels. `on` gives what the board already knows. */
 export function units(on) {

@@ -52,6 +52,10 @@ const battles = (t, n) =>
     .map((r) => JSON.parse(r.data))
     .filter((d) => d.sent);
 
+/** The circle has been closed for as long as it takes. With a loyalty this low
+ * some desert every hour, and how many hours go by until a town rises depends on
+ * how busy the machine is. */
+const RIPE = "UPDATE sitio SET state=json_set(state,'$.shut',999)";
 /** What goes to besiege, and what stays at home. */
 const SENT = host([60, 50, 10], {
   20: 40,
@@ -94,6 +98,11 @@ test("A whole siege: camp, circle, assault, fall and a new garrison", async (t) 
 
   // The assault. Nobody who fought is missing from what both are told.
   const [{ id }] = (await ask(0)).cercos[0].camps;
+  // Hunger took some while we looked: the garrison is whole again.
+  await edit(nearly(2, 95), [
+    "UPDATE town SET troops=? WHERE id=2",
+    [JSON.stringify(HELD)],
+  ]);
   await ask(0, { camp: id, op: "cerco", que: "asaltar" });
   await until(0, (s) => s.reports.some((r) => r.won !== undefined));
   now = await tables(peek);
@@ -111,11 +120,7 @@ test("A whole siege: camp, circle, assault, fall and a new garrison", async (t) 
     plus(groups(STAY), lost),
     "home and its beds"
   );
-  // On a busy machine some desert between the order and the assault.
-  const foe = groups(battle.foe);
-  atMost(foe, groups(HELD), "nobody else defended");
-  assert.ok(total(foe) > total(groups(HELD)) / 3, JSON.stringify(foe));
-  assert.ok(total(foe.slice(3)) > total(foe) / 2, "the units defended too");
+  assert.deepEqual(groups(battle.foe), groups(HELD), "all of them defended");
   atMost(plus(inTown(now, 2), inBed(now, 2)), groups(HELD), "inside");
 
   const camped = campOf(now, 0);
@@ -125,7 +130,8 @@ test("A whole siege: camp, circle, assault, fall and a new garrison", async (t) 
     ["UPDATE town SET troops=? WHERE id=2", [JSON.stringify(HELD)]],
     ["UPDATE town SET troops=? WHERE id=1", [JSON.stringify(STAY)]],
     "DELETE FROM herido",
-    nearly(2, 1)
+    nearly(2, 1),
+    RIPE
   );
   await until(
     0,
@@ -142,7 +148,7 @@ test("A whole siege: camp, circle, assault, fall and a new garrison", async (t) 
   arrived(plus(stay, back), camped, "nobody was lost on the way in or back");
   const out = inTown(now, 3).map((n, k) => n - (k ? 0 : 10));
   atMost(out, groups(HELD), "some deserted");
-  assert.ok(total(out) > 15, JSON.stringify(out));
+  assert.ok(total(out) > 30, JSON.stringify(out));
   for (const unit of [BLANDENGUE, GAUCHO, MONTONERO]) {
     assert.ok(out[3 + unit - 20] > 0, `${unit} went with the others`);
   }
@@ -252,13 +258,12 @@ test("The thrown out wait outside, and try to get back in", async (t) => {
   });
   await ask(0, { ...besiege(2, []), ...order(SENT) });
   await until(0, (s) => s.cercos[0]?.cerrado, 120);
-  await edit("UPDATE campamento SET food=1000000", nearly(2, 1));
+  await edit("UPDATE campamento SET food=1000000", nearly(2, 1), RIPE);
   await until(1, (s) => s.cercos[0]?.etapa === "alzado", 160);
   let now = await tables(peek);
   const out = campOf(now, 1);
   atMost(out, groups(HELD), "outside");
-  // How many desert is luck.
-  assert.ok(total(out.slice(3)) > 10, JSON.stringify(out));
+  assert.ok(total(out.slice(3)) > 20, JSON.stringify(out));
   // Hunger left few of those who besiege.
   await edit([
     "UPDATE campamento SET troops=? WHERE owner='persona-0'",
