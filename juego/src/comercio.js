@@ -20,6 +20,8 @@ const TAXES = [0, 5, 10, 15, 20];
 /** Terms of a house, in the order of the rules. */
 const [FILL, NOTICE, BACK] = [1, 2, 3];
 const WHY = {
+  cerrada:
+    "La ciudad está cerrada en estos años. Las carretas esperan a que abra.",
   carretas: "La última vez faltaron carretas libres para traer todo.",
   demora: "Las anteriores todavía están en viaje. Salen en la próxima vuelta.",
   destino: "El pueblo que la recibía ya no es tuyo. Elegí otro.",
@@ -56,6 +58,9 @@ export function commerce(on) {
   const least = () => on.rule(171);
   /** The great cities have a change of their own, which goes with the times. */
   const great = (city) => !!on.great?.(city);
+  /** Shut by the war: nothing gets in or out of it for now. */
+  const isShut = (city) => !!on.isShut?.(city);
+  const SHUT = "Está cerrada en estos años: no comercia.";
   /** What is given for each one of a good. */
   const rateOf = (city, value = known(city).value) =>
     great(city)
@@ -115,6 +120,7 @@ export function commerce(on) {
   }
   function unsold(city) {
     const { amount, give, t } = barter(city);
+    if (isShut(city)) return SHUT;
     if (shopless(t)) return shopless(t);
     if (give === undefined) return "Elegí qué das.";
     if (!Number.isInteger(amount) || amount < least())
@@ -131,6 +137,8 @@ export function commerce(on) {
   }
   function stall(city) {
     if (on.over()) return "<p>La temporada terminó: ya no se comercia.</p>";
+    if (isShut(city))
+      return `<p>${SHUT} Con una ayuda en una crisis igual sumás reputación.</p>`;
     const fair = on.state.ciudades?.find((e) => e.city === city);
     if (fair?.kind === FAIR && fair.stage === 1)
       return "<p>Hay feria: cambiá ahí, que pagan mejor. También suma reputación.</p>";
@@ -170,6 +178,7 @@ export function commerce(on) {
 
   /** The kinds that change hands in a city, and whether it sells them. */
   function drovers(city) {
+    if (on.hasDroves?.(city) === false) return { kinds: [], sells: false };
     const sold = on.rule(333, city);
     if (sold) return { kinds: [sold], sells: true };
     return { kinds: on.rule(334, city) ? [HORSE, MULE] : [], sells: false };
@@ -184,8 +193,10 @@ export function commerce(on) {
     const { sells } = drovers(city),
       gold = on.rule(sells ? 335 : 336, kind, known(city).value),
       t = on.town();
-    // Whoever lives by the fair gets the mules for less.
-    return sells && kind === MULE && t && on.cheapMules
+    // Whoever lives close to a great city may sell for more.
+    if (!sells) return gold * (1 + ((t && on.extra?.(t)) || 0));
+    // And whoever lives by the fair gets the mules for less.
+    return kind === MULE && t && on.cheapMules
       ? Math.ceil(gold * (1 - on.cheapMules(t)))
       : gold;
   };
@@ -196,7 +207,7 @@ export function commerce(on) {
       kind = kinds.includes(chosen) ? chosen : kinds.at(-1);
     return {
       count: heads ?? 1,
-      gold: each(city, kind) * (heads ?? 1),
+      gold: Math.floor(each(city, kind) * (heads ?? 1) + 1e-6),
       kind,
       kinds,
       sells,
@@ -246,7 +257,7 @@ export function commerce(on) {
   function corral(city) {
     const { kinds, sells } = drovers(city);
     if (!(kinds.length && on.town())) return "";
-    const price = kinds.map((k) => fmt(each(city, k))).join(" y ");
+    const price = kinds.map((k) => fmt(Math.floor(each(city, k)))).join(" y ");
     return fold(
       "arreo",
       beast(kinds.at(-1)).tile,
@@ -263,10 +274,12 @@ export function commerce(on) {
 
   const price = (n) =>
     Array.from({ length: GOODS }, (_, r) => on.rule(213, n, r));
+  /** Those that were paid for. One given by a great city counts for nothing. */
+  const bought = () => houses().filter((h) => !h.gift).length;
   /** Why they cannot open one there, or nothing. */
   function unopened() {
     const t = on.town(),
-      n = houses().length + 1;
+      n = bought() + 1;
     if (n > on.rule(218))
       return `Podés tener hasta ${on.rule(218)} casas, y ya las tenés.`;
     if (n > mine().limite)
@@ -285,9 +298,10 @@ export function commerce(on) {
     if (rung < TRUSTED)
       return `${what}<p>Para abrir una tienen que tenerte confianza: hacen falta ${on.rule(204, TRUSTED)} puntos de reputación y tenés ${points(value)}.</p>`;
     if (on.over()) return what;
+    if (isShut(city)) return `${what}<p>${SHUT}</p>`;
     const stop = unopened(),
       t = on.town(),
-      n = Math.min(houses().length + 1, on.rule(218));
+      n = Math.min(bought() + 1, on.rule(218));
     return `${what}${on.priceTag(t, price(n))}
       <p class="why">${stop}</p><button class="go" data-comercio="abrircasa" data-city="${city}" ${stop ? "disabled" : ""}>Abrir una casa <small>${hours(on.rule(216, 0))}</small></button>
       <p class="why">No ocupa lugar en tu pueblo.${great(city) ? "" : ` Quien gobierne la ciudad le puede cobrar hasta un ${on.rule(216, 4)} %, o cerrarla con aviso. Si atacás la ciudad, la perdés.`}</p>`;
@@ -304,6 +318,7 @@ export function commerce(on) {
     const h = houseIn(city),
       t = on.town();
     if (!h) return "Esa casa ya no está.";
+    if (isShut(city)) return SHUT;
     if (shopless(t)) return shopless(t);
     if (on.draft.every) return "";
     if (waiting(h) < least())
@@ -327,6 +342,8 @@ export function commerce(on) {
     const plan = h.every
       ? `<div class="line pledge"><span>${from ? `Van desde ${safe(from.name)} cada` : "Cada"} ${h.every} horas<small>${h.next ? `Salen en ${clockTag(h.next)}` : ""}</small>${h.why ? `<small class="why">${WHY[h.why]}</small>` : ""}</span><button class="quiet" data-comercio="parar" data-city="${h.city}">Cancelar</button></div>`
       : "";
+    if (isShut(h.city))
+      return `${plan}<p>${SHUT} Tu casa sigue juntando, y lo guardado te espera.</p>`;
     return `${plan}<form data-form="acopiar" class="army"><h3>${h.every ? "Cambiar el envío" : "Traerlo"} a ${safe(t.name)}</h3>
       <div class="again"><span>Cuándo</span><select name="every" aria-label="Cuándo van las carretas">${EVERY.map(
         (n) =>
@@ -397,6 +414,12 @@ export function commerce(on) {
       ${casas.length ? `<p class="why">Si cerrás una, le avisan ${hours(on.rule(216, NOTICE))} antes. A quien la abrió le vuelven lo guardado y ${on.rule(216, BACK) === 0.5 ? "la mitad" : "una parte"} de lo que costó, y no sale de tu galpón.</p>` : "<p>Todavía nadie abrió una acá.</p>"}`;
   }
 
+  /** What it buys and sells, in a line. */
+  const offers = (city) =>
+    isShut(city)
+      ? "Cerrada en estos años"
+      : `Vende ${asGood(city)}. Compra ${lacks(city)}`;
+
   /** For the page of a city. */
   function card(city) {
     if (!mine()) return "";
@@ -405,7 +428,7 @@ export function commerce(on) {
       return `<section class="traffic">${fold("gobierno", Warehouse, "Casas de comercio", rules.casas.length ? `${on.plural(rules.casas.length, "casa", "casas")} de otros caudillos` : "Ninguna todavía", on.over() ? "" : `${rules.tax} %`, () => office(rules))}</section>`;
     const { rung, value } = known(city),
       h = houseIn(city);
-    return `<section class="traffic">${fold("trato", Handshake, `Reputación: ${RUNGS[rung].toLowerCase()}`, `Vende ${asGood(city)}. Compra ${lacks(city)}`, points(value), () => standing(city))}${fold(
+    return `<section class="traffic">${fold("trato", Handshake, `Reputación: ${RUNGS[rung].toLowerCase()}`, offers(city), points(value), () => standing(city))}${fold(
       "casa",
       Warehouse,
       h ? "Tu casa de comercio" : "Casa de comercio",
@@ -413,7 +436,9 @@ export function commerce(on) {
         ? brief(h)
         : rung < TRUSTED
           ? `Desde ${on.rule(204, TRUSTED)} de reputación`
-          : "Podés abrir una",
+          : isShut(city)
+            ? "Cerrada en estos años"
+            : "Podés abrir una",
       "",
       () => (h ? house(h) : offer(city)),
     )}${corral(city)}</section>`;
@@ -438,18 +463,18 @@ export function commerce(on) {
     })
       .sort((a, b) => a.far - b.far)
       .slice(0, 3);
-    const what = (city) => `Vende ${asGood(city)}. Compra ${lacks(city)}`;
     const herds = TYPICAL.flatMap((it, city) => {
       const { kinds, sells } = it && !ruled.has(city) ? drovers(city) : {};
       return kinds?.length
         ? line(
             city,
             `${sells ? "Vende" : "Compra"} ${dealt(city)}`,
-            kinds.map((k) => fmt(each(city, k))).join(" y "),
+            kinds.map((k) => fmt(Math.floor(each(city, k)))).join(" y "),
           )
         : [];
     });
-    const most = on.rule(218);
+    const most = on.rule(218),
+      paid = bought();
     return `<h3>Tus casas de comercio</h3>${casas
       .map((h) =>
         line(
@@ -460,9 +485,9 @@ export function commerce(on) {
       )
       .join(
         "",
-      )}<p>${casas.length >= most ? "Ya tenés todas las que se puede." : limite > casas.length ? `Podés abrir ${on.plural(limite - casas.length, "casa", "casas")} donde te tengan confianza.` : `Para ${casas.length ? "otra" : "abrir una"} necesitás un mercado de nivel ${on.rule(217, casas.length + 1)}.`}</p>
-      ${friends.length ? `<h3>Donde te conocen</h3>${friends.map(({ city, rung, value }) => line(city, `${RUNGS[rung]}. ${what(city)}`, points(value))).join("")}` : ""}
-      <h3>${friends.length ? "Otras cerca de" : "Ciudades cerca de"} ${safe(t.name)}</h3>${near.map(({ city }) => line(city, what(city))).join("")}
+      )}<p>${paid >= most ? "Ya tenés todas las que se puede." : limite > paid ? `Podés abrir ${on.plural(limite - paid, "casa", "casas")} donde te tengan confianza.` : `Para ${paid ? "otra" : "abrir una"} necesitás un mercado de nivel ${on.rule(217, paid + 1)}.`}${paid < casas.length ? " La que te quedó en una metrópoli no cuenta." : ""}</p>
+      ${friends.length ? `<h3>Donde te conocen</h3>${friends.map(({ city, rung, value }) => line(city, `${RUNGS[rung]}. ${offers(city)}`, points(value))).join("")}` : ""}
+      <h3>${friends.length ? "Otras cerca de" : "Ciudades cerca de"} ${safe(t.name)}</h3>${near.map(({ city }) => line(city, offers(city))).join("")}
       ${herds.length ? `<h3 data-herds>Caballos y mulas, en oro</h3>${herds.join("")}` : ""}
       <p class="why">Tocá una ciudad para mandarle carretas. Cuanto más te conocen, mejor te pagan.</p>`;
   }

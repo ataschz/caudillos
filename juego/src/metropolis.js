@@ -5,9 +5,10 @@
 import { Landmark, Ship } from "lucide";
 import { JERKY, WARES } from "../../reglas/generos.js";
 import {
+  amounts,
   GREAT,
+  helpText,
   isMetropolis,
-  PERKS,
   timeOf,
   TIMES,
 } from "../../reglas/metropolis.js";
@@ -36,10 +37,13 @@ export function metropolises(on) {
   const time = (city) => timeOf(on.rule, city, world().chapter);
   const spot = (city) => [on.rule(22, city, 0), on.rule(22, city, 1)];
   const fame = (city) => on.state.comercio?.fama[city]?.[0] ?? on.rule(202);
-  const percent = (part) => fmt(Math.round(part * 100));
   /** Up to two decimals, as people write prices. */
   const coin = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
   const extra = (t) => on.extra(t);
+  /** Whether the war has it shut, and whether it has a fair of animals. Any
+   * other city is always open. */
+  const isShut = (city) => great(city) && time(city).shut;
+  const hasDroves = (city) => !great(city) || time(city).droves;
 
   /** Gold that a city gives for a ware, or asks for it. */
   const pays = (city, ware, t) =>
@@ -109,7 +113,7 @@ export function metropolises(on) {
   /** What stops that from leaving, or nothing. */
   function check(city) {
     const it = great(city) && chosen(city);
-    if (!it) return "Hoy no hay nada para comerciar.";
+    if (!it || isShut(city)) return "Hoy no hay nada para comerciar.";
     const { count, costs, good, kind, pay, t, ware } = it;
     if (!t.levels[SHOP])
       return `${on.safe(t.name)} no tiene mercado ni carretas.`;
@@ -149,6 +153,8 @@ export function metropolises(on) {
   }
   function stall(city) {
     if (on.over()) return "<p>La temporada terminó: ya no se comercia.</p>";
+    if (isShut(city))
+      return "<p>Está cerrada: no compra, no vende ni deja abrir casas de comercio. Si alguna vez vuelve a abrir, lo vas a ver acá.</p>";
     const it = chosen(city);
     if (!it) return "<p>En estos años no compra ni vende géneros.</p>";
     const { all, costs, count, gets, kind, pay, t, ways } = it,
@@ -199,6 +205,7 @@ export function metropolises(on) {
         ),
       ),
     ];
+    if (isShut(city)) return "";
     return `${sold.length ? `<h3>Vende</h3>${sold.join("")}` : ""}${bought.length ? `<h3>Compra</h3>${bought.join("")}` : ""}`;
   }
   /** What a town has for being near it. */
@@ -208,8 +215,14 @@ export function metropolises(on) {
     if (!perk) return "";
     const help = t?.region?.help;
     if (help?.city === city && help.kind)
-      return `<p><b>${on.safe(t.name)} está cerca.</b> ${PERKS[help.kind](percent(help.part))}${help.part < help.most - 0.005 ? ` Con la mejor reputación, ${percent(help.most)} %.` : ""}</p>`;
-    return `<p>A los pueblos de cerca los ayuda. Al que está al lado y tiene la mejor reputación: ${lower(PERKS[perk](percent(on.rule(644, perk) * share)))} A ${fmt(on.rule(652))} leguas ya no llega.</p>`;
+      return `<p><b>${on.safe(t.name)} está cerca.</b> ${helpText(on.rule, help.kind, help.part)}${
+        help.part < help.most - 0.005
+          ? ` Con la mejor reputación, ${amounts(on.rule, help.kind, help.most)
+              .map((n) => `${n} %`)
+              .join(" y ")}.`
+          : ""
+      }</p>`;
+    return `<p>A los pueblos de cerca los ayuda. Al que está al lado y tiene la mejor reputación: ${lower(helpText(on.rule, perk, on.rule(644, perk) * share))} A ${fmt(on.rule(652))} leguas en línea recta ya no llega.</p>`;
   }
   const lower = (text) => text[0].toLowerCase() + text.slice(1);
   /** Whom it favours, as everybody can see. */
@@ -220,7 +233,7 @@ export function metropolises(on) {
         .filter(({ n }) => n > 0)
         .sort((a, b) => b.n - a.n)
         .slice(0, 3);
-    return `<div class="step"><span>Su favor<small>Suma las ${on.rule(651)} mejores reputaciones de cada facción. Los puntos de la ciudad se reparten entre esos caudillos.</small></span><b>${faction < 0 ? "De nadie" : on.side(faction)}</b></div>
+    return `<div class="step"><span>Su favor<small>Suma las ${on.rule(651)} mejores reputaciones de cada facción, desde ${on.rule(657)} y sin contar a quien tiene protección de bienvenida. Los puntos de la ciudad se reparten entre esos caudillos.</small></span><b>${faction < 0 ? "De nadie" : on.side(faction)}</b></div>
       ${best.length > 1 ? `<p>${best.map(({ f, n }) => `${on.side(f)}, ${fmt(n)}`).join(". ")}.</p>` : ""}`;
   }
   /** For the page of a city. */
@@ -247,7 +260,7 @@ export function metropolises(on) {
   function buyers(t, ware) {
     const all = world()
       ? closest(t, (city) => {
-          const n = pays(city, ware, t);
+          const n = !isShut(city) && pays(city, ware, t);
           return n && ["La compra por oro", coin(n)];
         })
       : [];
@@ -263,7 +276,8 @@ export function metropolises(on) {
     return `<h3>${icon(Ship, 18)}Metrópolis cerca de ${on.safe(t.name)}</h3>${closest(
       t,
       (city) => {
-        const { buys, sells } = time(city);
+        const { buys, sells, shut } = time(city);
+        if (shut) return ["Cerrada en estos años", ""];
         return [`Vende ${list(sells)}. Compra ${list(buys)}`, ""];
       },
     )
@@ -293,7 +307,7 @@ export function metropolises(on) {
     if (r.kind === "comercio" && r.stage === "cambio")
       return `<p>Cuando llegaron ya no compraban ni vendían eso. La carga vuelve entera.</p>${on.loot(r.loot)}`;
     if (r.kind !== "metropoli") return "";
-    return `<p>Desde hoy las catorce ciudades más grandes se ganan con comercio y no con tropa. Te quedaste con la mejor reputación y con una casa de comercio ahí.</p>
+    return `<p>Desde hoy las catorce ciudades más grandes se ganan con comercio y no con tropa. Te quedaste con la mejor reputación y con una casa de comercio ahí, que no cuenta para el límite de casas.</p>
       <p>Todo lo que tenías se mudó a ${on.safe(r.place ?? "")}.</p>${on.moved(r)}`;
   }
 
@@ -310,7 +324,9 @@ export function metropolises(on) {
     check,
     detail,
     great,
+    hasDroves,
     headline,
+    isShut,
     load,
     order,
     rate,

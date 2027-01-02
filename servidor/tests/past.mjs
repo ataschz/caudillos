@@ -15,8 +15,9 @@ const SCHEMA = [
 const HOLE = `export class Mundo {
   constructor(ctx) { this.sql = ctx.storage.sql; }
   async fetch(request) {
-    for (const [query, values] of await request.json()) this.sql.exec(query, ...values);
-    return new Response("ok");
+    const found = [];
+    for (const [query, values] of await request.json()) found.push(this.sql.exec(query, ...values).toArray());
+    return Response.json(found);
   }
 }
 export default { fetch: () => new Response() };`;
@@ -111,7 +112,8 @@ export async function past(t, { factions = [], rows, warned = false, world }) {
     folder = target;
   };
   const seats = factions.map((faction, n) => seat(n, faction));
-  // Straight to the disk of the world, while nobody is awake.
+  // Straight to the disk of the world, while nobody is awake. It gives back what
+  // each of the queries found.
   const write = async (queries) => {
     const mf = new Miniflare({
       compatibilityDate: "2025-09-02",
@@ -123,14 +125,16 @@ export async function past(t, { factions = [], rows, warned = false, world }) {
       script: HOLE,
     });
     const all = await mf.getDurableObjectNamespace("DOMINIOS_MUNDO");
-    const { ok } = await all
+    const answer = await all
       .get(all.idFromName(world))
       .fetch("https://mundo/", {
         body: JSON.stringify(queries),
         method: "POST",
       });
+    const found = answer.ok && (await answer.json());
     await mf.dispose();
-    assert.ok(ok);
+    assert.ok(found);
+    return found;
   };
   await write([
     ...SCHEMA.map((q) => [q, []]),
