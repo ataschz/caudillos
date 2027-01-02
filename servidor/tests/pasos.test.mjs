@@ -207,6 +207,52 @@ test("Whoever comes later takes it by fighting, and stays", async (t) => {
   assert.deepEqual(state.posts, []);
 });
 
+test("A closed pass never stops newcomers nor empty carts", async (t) => {
+  const { ask, edit, wait } = await open(t, ford);
+  await ask(1, hold(ford.pass, 3, [10, 0, 0]));
+  await wait(1, (s) => s.posts.length);
+  /** Whoever was on the way finds it closed, as they are from now on. */
+  const meet = (loot, shield) => [
+    [
+      "UPDATE post SET rules=?",
+      [
+        JSON.stringify({
+          faction: 3,
+          friends: [0, 0],
+          named: {},
+          rest: [-1, -1],
+          since: 0,
+        }),
+      ],
+    ],
+    ["UPDATE player SET shield=? WHERE id='persona-0'", [shield]],
+    [
+      "UPDATE march SET loot=?, arrive=?+arrive-depart, depart=?",
+      [JSON.stringify(loot), Date.now() + 3000, Date.now() + 3000],
+    ],
+  ];
+  const arrived = async (loot, shield) => {
+    await edit([
+      "UPDATE post SET rules=json_set(rules,'$.rest',json('[0,0]'))",
+      [],
+    ]);
+    await ask(0, send());
+    await edit(...meet(loot, shield));
+    return wait(0, still);
+  };
+  const sent = [1000, 0, 0, 400, 0];
+  let state = await arrived(sent, Date.now() + 3_600_000);
+  assert.ok(!told("cerrado")(state), "newcomers");
+  state = await arrived([0, 0, 0, 0, 0], 0);
+  assert.ok(!told("cerrado")(state), "empty carts");
+  // And the same carts with a load do not get through.
+  await arrived(sent, 0);
+  const [{ passed }] = (await ask(1, { op: "estado" })).posts.map(
+    ({ pasaron }) => ({ passed: pasaron.map(({ why }) => why) })
+  );
+  assert.ok(passed.includes("nuevo") && passed.includes("vacia"), passed);
+});
+
 test("When they run out of food they leave, and the pass is free", async (t) => {
   const { ask, edit, wait } = await open(t, ford);
   await ask(1, hold(ford.pass, 3, [10, 0, 0]));

@@ -73,3 +73,13 @@ Para cambiarle el camino a una marcha: `this.recount(march, now)` antes, guardar
 | `gate`, `sidestep`              | Alguien llega a un puesto que no lo deja pasar.                                                                                                                  |
 | `undone(trip)`                  | El mismo viaje sin la ruta elegida, para la vuelta.                                                                                                              |
 | `alliesOf(id)`, en `aliados.ts` | Con quién tiene pacto. Hoy no devuelve a nadie: la completa la pieza de pactos.                                                                                  |
+
+## Quién tiene un paso
+
+El detalle está en [pasos.md](pasos.md).
+
+- `servidor/src/pasos.ts`: `isPass`, `isPublic` (no se puede cerrar), `isBeside` (un pueblo pegado) y `GUARD`, la clase 4 de `post`.
+- `this.holder(x, y)`, en `mundo.ts`: quién tiene un paso, o nadie. Cuenta puestos y guardias a 2 celdas o menos, con gente adentro.
+- `this.dues(post, rules, id, facción)`: lo que le pide a alguien, `[carretas, ejércitos]`, con -1 si no lo deja pasar.
+- `rule(614, x, y)`: el suelo de la batalla por un paso. Quien ataca un paso de río lleva la marca 640: preguntá por el bit, `/640%2 == 1`.
+- `rule(611, x, y)`: 1 si desde ahí se alcanza un paso de metrópolis.
