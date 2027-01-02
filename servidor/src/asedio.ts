@@ -1267,7 +1267,7 @@ export class Asedio {
     town.troops = army([0, 0, 0], town.troops[4]);
     if (!(soldiers(troops) + hero)) {
       if (isHome && refuge) {
-        m["storeHero"]({ ...chief, home: refuge.id });
+        m["storeHero"]({ ...chief, home: refuge.id }, now);
       }
       return;
     }
@@ -1279,7 +1279,7 @@ export class Asedio {
       m["allies"].ride(chief.id);
     }
     if (isHome) {
-      m["storeHero"]({ ...chief, home: hero ? 0 : (refuge?.id ?? 0) });
+      m["storeHero"]({ ...chief, home: hero ? 0 : (refuge?.id ?? 0) }, now);
     }
     const { x, y } = town;
     if (refuge) {

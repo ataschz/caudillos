@@ -294,7 +294,7 @@ export class Assaults {
     );
     m["store"](town);
     if (hero) {
-      m["storeHero"]({ ...player, home: 0 });
+      m["storeHero"]({ ...player, home: 0 }, now);
     }
     if (party) {
       m["renown"].leave(player.id);
@@ -638,7 +638,7 @@ export class Assaults {
     const { m } = this;
     const bed = m["homeFor"](chief, origin)?.id ?? 0;
     const healed = now + m["wound"](bed, now);
-    m["storeHero"]({ ...chief, healed, home: bed });
+    m["storeHero"]({ ...chief, healed, home: bed }, now);
   }
 
   /** What whoever attacked those outside does once it is over. */

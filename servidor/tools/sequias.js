@@ -62,7 +62,7 @@ for (let n = 0; n < COLS * rule(23, 1); n++) {
 }
 
 /** A season as it goes now. Each drought is [province, from, until], in hours,
- * and each storm a province. */
+ * and each storm [province, from]. */
 export function after(lands, { haste = 1 } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(
@@ -127,7 +127,7 @@ export function after(lands, { haste = 1 } = {}) {
       const land =
         kind === "nublado" && storms.land(day(now), (p) => sky.spoken(p));
       if (land) {
-        wet.push(land);
+        wet.push([land, day(now) * 24]);
         put("temporal", land, now, now + storms.lasts());
       } else {
         put("nublado", 0, now, now + storms.gap());
@@ -208,7 +208,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         percent(Math.max(...part)),
         `${mean(many).toFixed(1).replace(".", ",")} (${Math.min(...many)} a ${Math.max(...many)})`,
         percent(mean(many.map((n) => Number(n >= 4 && n <= 5)))),
-        mean(all.map(({ wet }) => wet.filter((w) => w === p).length))
+        mean(all.map(({ wet }) => wet.filter(([w]) => w === p).length))
           .toFixed(1)
           .replace(".", ","),
       ].join(" | ")} |`

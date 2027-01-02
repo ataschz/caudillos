@@ -65,6 +65,28 @@ test("A besieged caudillo and whoever is outside come to terms", async (t) => {
   await ask(0, besiege(2, [100, 0, 0]), "Tenés un acuerdo");
 });
 
+test("Words do not look after a town, and what is spent in it does", async (t) => {
+  const { ask, camp, peek } = await open(t, {
+    rows: [
+      town(1, 0, [200, 20, 0, 0], LUMBER),
+      town(2, 1, [30, 0, 0, 0], RICH),
+    ],
+  });
+  const tended = async () => {
+    const { tables } = (await peek("respaldo")).data;
+    return JSON.parse(tables.town.find((x) => x.id === 2).mood).tended;
+  };
+  const siege = await camp(0, besiege(2, [150, 0, 0]));
+  const [{ id }] = siege.camps;
+  const before = await tended();
+  await ask(1, { op: "cerco", que: "consigna", sally: true, town: 2 });
+  await ask(0, offer(id, 0, 5, [0, 300, 0, 0, 0]));
+  assert.equal(await tended(), before);
+  await ask(1, { camp: id, op: "cerco", que: "aceptar" });
+  const after = await tended();
+  assert.ok(after > (before ?? 0), `${before} ${after}`);
+});
+
 test("An army cannot be told to camp where it makes no sense", async (t) => {
   const { ask } = await open(t, {
     rows: [

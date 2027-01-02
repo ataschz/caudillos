@@ -26,6 +26,8 @@ import {
 export const YIELDED = "capitulacion";
 const FOOD = 0;
 const LOADS = 5;
+/** What is done from a town, and not from a camp or with words. */
+const SPENT = new Set<unknown>(["pedir", "salir", "vianda"]);
 const nothing = (): Goods => [0, 0, 0, 0, 0];
 const natural = (n: unknown, max: number): n is number =>
   Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
@@ -41,7 +43,20 @@ export class Parley {
 
   // Orders -----------------------------------------------------------------------
 
+  /** It tells in which of their towns something was done, or 0. */
   order(player: Player, order: Record<string, unknown>, now: number) {
+    const camp = this.siege.book.camp(order.camp);
+    this.obey(player, order, now);
+    if (SPENT.has(order.que)) {
+      return Number(order.town);
+    }
+    // Whoever gives in pays from the town that was besieged.
+    const town =
+      order.que === "aceptar" ? this.m["town"](camp?.town ?? 0) : undefined;
+    return town?.owner === player.id ? town.id : 0;
+  }
+
+  private obey(player: Player, order: Record<string, unknown>, now: number) {
     switch (order.que) {
       case "consigna":
         return this.instruct(this.townOf(player, order), order);

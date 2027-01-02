@@ -264,7 +264,7 @@ export class Conquest {
     const { m } = this;
     m["note"](city ? "conquista" : "sitio:toma", now);
     if (heir.home === 0 && !this.siege.isOut(heir.id)) {
-      m["storeHero"]({ ...heir, home: id });
+      m["storeHero"]({ ...heir, home: id }, now);
     }
     if (!city) {
       this.siege.book.admit(heir.id);
@@ -329,7 +329,7 @@ export class Conquest {
     const { healed, home } = m["player"](chief.id) ?? chief;
     if (home === id) {
       const back = m["player"](chief.id) ?? chief;
-      m["storeHero"]({ ...back, healed, home: refuge?.id ?? 0 });
+      m["storeHero"]({ ...back, healed, home: refuge?.id ?? 0 }, now);
     }
   }
 
@@ -518,7 +518,7 @@ export class Conquest {
     m["sql"].exec("DELETE FROM happening WHERE owner=?", id);
     m["sql"].exec("DELETE FROM convoy WHERE owner=?", id);
     m["convoy"] = undefined;
-    m["storeHero"]({ ...chief, healed: 0, home: 0, shield: 0 });
+    m["storeHero"]({ ...chief, healed: 0, home: 0, shield: 0 }, now);
     book.forget(id);
     book.banish(id, foe, lost.x, lost.y, now);
     m["refresh"]();

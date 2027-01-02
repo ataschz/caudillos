@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";
+import { STALLS } from "../../reglas/negocios.js";
 import { past, rules } from "./past.mjs";
 import "./workers.mjs";
 
@@ -15,10 +16,13 @@ const {
   freed,
   lasting,
   reasons,
+  serious,
   shaken,
   slotsOf,
+  steady,
   vicesOf,
 } = await import("../src/lealtad.ts");
+const { Renown } = await import("../src/respeto.ts");
 const HOUR = 3_600_000;
 const rule = await rules();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -36,6 +40,16 @@ for (let y = 60; cells.length < 6; y += 4) {
     }
   }
 }
+/** Outlaws whom nobody beats alone. */
+const camp = cells
+  .flatMap(([cx, cy]) =>
+    Array.from({ length: 1600 }, (_, n) => [
+      cx - 20 + (n % 40),
+      cy - 20 + Math.floor(n / 40),
+    ])
+  )
+  .find(([x, y]) => rule(15, x, y) >= 3);
+const MINE = 3;
 const LEVELS = [5, 3, 2, 2, 1, 6, 4, 6, 0, 5];
 const row = (id, owner, more = {}) => [
   "town",
@@ -122,6 +136,52 @@ describe("On its own", () => {
     for (const op of ["nombrar", "milicia", "quitarobra", undefined]) {
       assert.ok(!cares(op), op);
     }
+  });
+  test("What changes by itself is found to the millisecond", () => {
+    const look =
+      (...turns) =>
+      (when) =>
+        `${turns.filter((turn) => turn <= when).length}`;
+    assert.equal(steady(100, 9e9, look()), 9e9);
+    assert.equal(steady(100, 9e9, look(5e8)), 5e8 - 1);
+    // The first of them, and then the next one.
+    const both = look(777, 5e8);
+    assert.equal(steady(100, 9e9, both), 776);
+    assert.equal(steady(777, 9e9, both), 5e8 - 1);
+    assert.equal(steady(5e8, 9e9, both), 9e9);
+    assert.equal(steady(100, 100, both), 100);
+    assert.equal(steady(776, 777, both), 776);
+  });
+  test("The home of somebody knows before they are respected more or less", () => {
+    const now = Date.now();
+    const seen = [];
+    const renown = new Renown({
+      famed: (owner, at) => seen.push([owner, at, renown.value(owner, at)]),
+      haste: 1,
+      rows: () => [],
+      write: () => undefined,
+    });
+    renown.earn("persona-0", "raid", now);
+    const high = renown.value("persona-0", now);
+    renown.lose("persona-0", "boys", now + 1);
+    renown.bandit("persona-0", now + 2);
+    assert.ok(high > 0 && renown.value("persona-0", now + 1) < high);
+    assert.deepEqual(
+      seen.map(([owner, at]) => [owner, at]),
+      [
+        ["persona-0", now],
+        ["persona-0", now + 1],
+        ["persona-0", now + 2],
+      ]
+    );
+    assert.equal(seen[0][2], 0);
+    near(seen[1][2], high, 0.001);
+  });
+  test("Only a serious attack makes a defence worth telling", () => {
+    const [least, each] = [rule(509, 7), rule(509, 8)];
+    assert.ok(serious(least, 1) && serious(least, least * each));
+    assert.ok(!serious(least - 1, 1));
+    assert.ok(!serious(least, least * each + 1));
   });
   test("A siege counts from when it began, however it changes", () => {
     const now = Date.now();
@@ -225,8 +285,57 @@ describe("In the world", { concurrency: 3 }, () => {
     near(besieged.loyalty.value, 60 - 8 * rule(509, 6), 1.5);
   });
 
+  test("A chapel does not count for the hours before it", async (t) => {
+    const { edit, look } = await open(t, [row(1, 0), row(2, 1)]);
+    const done = Date.now() - HOUR;
+    await edit(mood(80, 40), mood(80, 40, {}, 2), [
+      "INSERT OR REPLACE INTO chapel VALUES (1,'persona-0',1,0,?)",
+      [done],
+    ]);
+    const [blessed] = (await look()).towns;
+    const [plain] = (await look(1)).towns;
+    assert.equal(worth(blessed, CAUSE.chapel), 5);
+    assert.equal(blessed.loyalty.aim, plain.loyalty.aim + 5);
+    // An hour since, or two if the clock has just struck.
+    const more = blessed.loyalty.value - plain.loyalty.value;
+    assert.ok(more >= 1 && more <= 2, `${more}`);
+  });
+
+  test("Nor does a caudillo who has just come home wounded", async (t) => {
+    const { edit, look } = await open(t, [row(1, 0), row(2, 0)]);
+    const [x, y] = camp;
+    const now = Date.now();
+    const quiet = { tended: now };
+    await edit(
+      "UPDATE player SET home=0, shield=0",
+      // As much as it goes up without them, for a day.
+      mood(85, 20, quiet),
+      mood(75, 20, quiet, 2),
+      [
+        "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (7,'persona-0','ataque',99,?,?,?,?,'[0,0,0,0]',1,'[0,0,0,0,0]','',0,0,?,?)",
+        [x, y, x, y + 6, now - 9000, now],
+      ]
+    );
+    let state = await look();
+    for (const end = Date.now() + 25_000; !state.hero.home; ) {
+      assert.ok(Date.now() < end, "Nobody came back");
+      await sleep(60);
+      state = await look();
+    }
+    assert.equal(state.hero.home, 1);
+    const [town] = state.towns;
+    assert.ok(worth(town, CAUSE.leader) >= 5);
+    near(town.loyalty.value, 85);
+    assert.ok(town.loyalty.aim >= 90, `${town.loyalty.aim}`);
+  });
+
   test("Without an order for a day it goes down, and any order is enough", async (t) => {
+    const [shop] = STALLS;
     const { ask, edit, look } = await open(t, [row(1, 0)]);
+    await edit(
+      `UPDATE town SET levels=json_set(levels,'$[${shop}]',1,'$[32]',1), shops=json_set(shops,'$[0]',1)`
+    );
+    const [{ herd }] = (await look()).towns;
     const ago = (hours) => [
       "UPDATE town SET mood=json_set(mood,'$.tended',?)",
       [Date.now() - hours * HOUR],
@@ -239,6 +348,21 @@ describe("In the world", { concurrency: 3 }, () => {
     // Another name is not a way of looking after it.
     await ask({ name: "Otro", op: "nombrar", town: 1 });
     assert.equal(await forgotten(), -6);
+    // Nor is an order about something else, whatever town the page says.
+    await ask({ aliados: true, op: "visitas", town: 1 });
+    await ask({ abierta: false, op: "tranquera", town: 1 });
+    assert.equal(await forgotten(), -6);
+    // Nor one that leaves everything as it was.
+    const same = [
+      { count: 0, good: 0, op: "conchabar" },
+      { op: "pausarmina", paused: false, what: MINE },
+      { op: "criar", plan: herd.plan },
+      { op: "negocio", que: "abrir", what: shop },
+    ];
+    for (const order of same) {
+      await ask({ ...order, town: 1 });
+      assert.equal(await forgotten(), -6, order.op);
+    }
     await ask({ count: 1, good: 0, op: "conchabar", town: 1 });
     assert.equal(await forgotten(), 0);
     await edit(ago(9000));
@@ -292,8 +416,8 @@ describe("In the world", { concurrency: 3 }, () => {
   });
 
   test("A defence that is won, a plunder, and who comes out", async (t) => {
-    const fight = async (value, troops) => {
-      const { edit, look } = await open(t, [row(1, 0)]);
+    const fight = async (value, troops, who = "~p1.0", sent = [20, 0, 40]) => {
+      const { edit, look } = await open(t, [row(1, 0), row(2, 1)]);
       const [x, y] = cells[0];
       const now = Date.now();
       await edit(
@@ -305,8 +429,8 @@ describe("In the world", { concurrency: 3 }, () => {
         ],
         "INSERT OR REPLACE INTO lanza (town,many,home) VALUES (1,20,0)",
         [
-          "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (7,'~p1.0','ataque',0,?,?,?,?,'[20,0,40,0]',0,'[0,0,0,0,0]','',0,0,?,?)",
-          [x, y, x, y + 6, now - 9000, now],
+          "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (7,?,'ataque',2,?,?,?,?,?,0,'[0,0,0,0,0]','',0,0,?,?)",
+          [who, x, y, x, y + 6, JSON.stringify([...sent, 0]), now - 9000, now],
         ]
       );
       for (const end = Date.now() + 25_000; Date.now() < end; ) {
@@ -319,10 +443,19 @@ describe("In the world", { concurrency: 3 }, () => {
       }
       return assert.fail("Nobody fought");
     };
-    const [lost, won] = await Promise.all([
+    const strong = [300, 0, 0, 0];
+    const [lost, won, teased, held] = await Promise.all([
       fight(30, [0, 0, 0, 0]),
-      fight(70, [300, 0, 0, 0]),
+      fight(70, strong),
+      fight(70, strong, "persona-1", [1, 0, 0]),
+      fight(70, strong, "persona-1", [60, 0, 0]),
     ]);
+    // A friend who sends somebody with a lance every day is not a defence.
+    assert.equal(teased.report.won, true);
+    assert.equal(worth(teased.town, CAUSE.won), 0);
+    assert.equal(held.report.won, true);
+    assert.ok(serious(60, held.town.people), `${held.town.people}`);
+    assert.equal(worth(held.town, CAUSE.won), 5);
     assert.equal(worth(lost.town, CAUSE.sacked), -10);
     assert.equal(worth(lost.town, CAUSE.won), 0);
     near(lost.town.loyalty.slots[4], rule(507), 0.1);
