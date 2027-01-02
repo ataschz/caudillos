@@ -153,6 +153,25 @@ export const roundTrip = (route: Route): Route => {
   ];
 };
 
+/** What is left of a route after staying for a while where they are. `stays` is
+ * how much of the time from now on, from 0 to 1, they stay. */
+export function resting(march: Moving, now: number, stays: number): Route {
+  const { passed, x, y } = whereabouts(march, now);
+  const lasts = Math.max(1, march.arrive - march.depart);
+  const gone = Math.min(WHOLE - 1, ((now - march.depart) / lasts) * WHOLE);
+  const later = (share: number) =>
+    Math.round(
+      WHOLE *
+        (stays + (1 - stays) * Math.max(0, (share - gone) / (WHOLE - gone)))
+    );
+  const rest = routeOf(march).slice(passed);
+  return [
+    ...[x, y, 0],
+    ...[x, y, later(0)],
+    ...rest.map((v, n) => (n % 3 === 2 ? later(v) : v)),
+  ];
+}
+
 /** The way of somebody who changes their mind halfway: what they had walked and
  * then the rest, with the shares of the time counted again. */
 export function onwards(
@@ -184,7 +203,7 @@ export function onwards(
 
 /** Every step of a route from one cell to the next, with the share of the time
  * at which they take it and how much of it that is. */
-function* paces(route: Route) {
+export function* paces(route: Route) {
   for (let n = 3; n < route.length; n += 3) {
     const [ax, ay, a, bx, by, b] = route.slice(n - 3, n + 3);
     const many = Math.max(
@@ -233,6 +252,10 @@ export function crossings(route: Route): Crossing[] {
 export function wild(route: Route) {
   let out = 0;
   for (const { from, lasts, to } of paces(route)) {
+    // Whoever waits at a gate does not get lost.
+    if (from[0] === to[0] && from[1] === to[1]) {
+      continue;
+    }
     out += (lasts * (2 - rule(58, ...from) - rule(58, ...to))) / 2;
   }
   return out / WHOLE;

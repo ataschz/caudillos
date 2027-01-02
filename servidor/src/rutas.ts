@@ -41,6 +41,10 @@ export const isLandmark = (x: number, y: number) =>
     (_, n) => rule(22, n + 1, 0) === x && rule(22, n + 1, 1) === y
   );
 
+/** What is still to be done of the way that was chosen. */
+export const isChosen = ({ mode, shut, via }: Way = {}) =>
+  Boolean(mode || shut || via);
+
 const readVia = (value: unknown) =>
   (Array.isArray(value) ? value : []).filter(
     (spot): spot is Spot =>
@@ -63,5 +67,5 @@ export function readWay({ paso, ruta }: Record<string, unknown>): Choice {
     shut: shut === "otra" ? undefined : shut,
     via: via.length ? via : undefined,
   };
-  return Object.values(way).some(Boolean) ? { pass, way } : { pass };
+  return isChosen(way) ? { pass, way } : { pass };
 }

@@ -160,13 +160,12 @@ test("Cada parada del camino dice qué es y lo que pide un puesto", () => {
   for (const stop of stops) {
     const [x, y, , name] = stop;
     // What is promised can be done there, and nobody camps on it.
-    assert.equal(rule(58, x, y), 1, name);
+    const paved = rule(58, x, y) === 1;
+    assert(paved || rule(600, x, y) > 0, name);
     assert.equal(rule(15, x, y), 0, name);
     const html = camp.stop(stop);
-    assert.match(
-      words(html),
-      /^ ?Es una? .+ de los caminos viejos\. Acá podés/,
-    );
+    assert.match(words(html), /^ ?Es una? .+\./);
+    assert.equal(/Acá podés levantar un puesto/.test(words(html)), paved);
     const text = answer(html, "¿Para qué sirve este lugar?");
     assert.match(text, /a 2 leguas o menos.*nivel 4.*de 8 a 45 soldados/);
     assert.match(text, /500 de madera, 100 de oro y 350 de piedra/);
@@ -174,7 +173,9 @@ test("Cada parada del camino dice qué es y lo que pide un puesto", () => {
   assert.equal(rule(55, PUESTO, 4), 45);
   const [posta, ford] = [0, 1].map((k) => stops.find((s) => s[2] === k));
   assert.match(camp.stop(posta), /Es una posta/);
-  assert.match(camp.stop(ford), /Es un cruce de río/);
+  assert.match(camp.stop(ford), /Es un vado.*se cruzan solo por/);
+  const bare = stops.find((s) => !rule(600, s[0], s[1]));
+  assert.doesNotMatch(camp.stop(bare), /solo por/);
 });
 
 test("El respeto se explica arriba, y no se confunde con la reputación", () => {
