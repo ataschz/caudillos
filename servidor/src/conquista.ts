@@ -11,6 +11,7 @@ import {
   type Camp,
   DECAY,
   EXILE,
+  keepers,
   MOVING,
   number,
   PRESENT,
@@ -46,8 +47,7 @@ export class Conquest {
   }
 
   /** Soldiers that whoever goes in has to leave in it. */
-  keepers = (town: Town) =>
-    rule(560, Math.floor(town.people * this.remain(town)));
+  keepers = (town: Town) => keepers(town.people * this.remain(town));
 
   /** The part of its people who stay when it changes hands. Those of a town that
    * nobody rules left when it was let go. */
@@ -309,7 +309,15 @@ export class Conquest {
   ) {
     const { m } = this;
     const que = heir ? "perdido" : "suelto";
-    this.siege.tell(chief.id, now, que, town, heir && { user: heir.user });
+    // Nobody was outside: it went away by itself.
+    const alone = !(heir || foe || town.city) || undefined;
+    this.siege.tell(
+      chief.id,
+      now,
+      que,
+      town,
+      heir ? { user: heir.user } : { alone }
+    );
     const isLast = !(town.city || m["townsOf"](chief.id).some((t) => !t.city));
     this.siege.ring(
       chief.id,

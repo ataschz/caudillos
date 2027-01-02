@@ -97,9 +97,9 @@ const CHEWERS: u64 = 182
 const SALTS: u64 = 183
 const DRESSED: u64 = 184
 const EXCUSED: u64 = 185
-/// What it writes: how much more or less of each in an hour, how many vices are
-/// not missing, the part of the army without clothes, what that costs, and the
-/// dried meat that is made and eaten.
+/// What it writes, up to 198, where lealtad.blood goes on: how much more or less
+/// of each in an hour, how many vices are not missing, the part of the army
+/// without clothes, what that costs, and the dried meat that is made and eaten.
 const FLOW: u64 = 186
 const SUPPLIED: u64 = 193
 const NAKED: u64 = 194
@@ -107,7 +107,7 @@ const DISGRACE: u64 = 195
 const CURED: u64 = 196
 const CHEWED: u64 = 197
 
-fn crop(a: [f64], g: u64) -> f64 { if a[CROP_OF] == g.to_f64() { a[CROP]*a[STAFF]*zeal(a) } else { 0.0 } }
+fn crop(a: [f64], g: u64) -> f64 { if a[CROP_OF] == g.to_f64() { a[CROP]*a[STAFF]*effort(a) } else { 0.0 } }
 fn soldiers_dressed(a: [f64]) -> f64 { a[GUARD]+a[GUARD+1]+a[GUARD+2]+a[DRESSED] }
 /// Gold that the army asks for besides, because there is no cloth for it.
 fn clothe(mut a: [f64], troops: f64) -> f64 {

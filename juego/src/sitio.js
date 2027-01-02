@@ -882,6 +882,7 @@ export function sieges(on) {
     devuelta: (p, r) =>
       `Tu tropa dejó el campamento de ${safe(r.user)} en ${p}`,
     deshecho: (p) => `Tu campamento en ${p} se deshizo`,
+    descontento: (p) => `${p} se puede sublevar`,
     desviados: (p, r) =>
       r.loot
         ? `Tus carretas no pudieron entrar a ${p} y van a ${safe(r.to)}`
@@ -975,6 +976,8 @@ export function sieges(on) {
     devuelta: () =>
       "El sitio terminó para ellos, o ya no hay un pacto entre ustedes. Vuelven a casa.",
     deshecho: () => "Quedaban muy pocos. Vuelven a casa.",
+    descontento: (r) =>
+      `Tiene menos de ${fmt(r.least)} de lealtad y le falta guarnición. Si sigue así ${fmt(r.hours)} horas, se subleva ${on.when(r.until)} y lo perdés. Lo frenás con ${people(r.needs)} de tu tropa adentro o si llega a ${fmt(r.least)} de lealtad.`,
     desviados: (r) =>
       r.loot
         ? "El cerco estaba cerrado. Llevan toda la carga:"
@@ -1046,7 +1049,8 @@ export function sieges(on) {
           ? "Son varios. Uno cede el pueblo o pelean."
           : `Entrás ${on.when(r.until)} si tenés ${people(r.keepers)} acampados y este obsequio:`,
     sumados: () => "Ya acampan con los demás.",
-    suelto: () => "Lo defienden sus vecinos. Cualquiera puede ir a tomarlo.",
+    suelto: (r) =>
+      `${r.alone ? "Pasó demasiadas horas con poca lealtad y sin guarnición, y se sublevó. " : ""}Lo defienden sus vecinos. Cualquiera puede ir a tomarlo.`,
     tomado: ({ free }) =>
       `Te quedaste con sus edificios y su galpón. ${free ? "" : `Se fue el ${percent(1 - n(18))} de la gente. `}Dejá siempre guarnición o va a perder lealtad.`,
     vianda: (r) => `Son ${fmt(r.food)} de alimento de ${safe(r.user)}.`,

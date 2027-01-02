@@ -51,6 +51,8 @@ export const [
   STANDS,
 ] = Array.from({ length: 26 }, (_, n) => n);
 export const number = (which: number) => rule(550, which);
+/** Soldiers that keep a town of so many neighbours. */
+export const keepers = (people: number) => rule(560, Math.floor(people));
 
 /** A town that is besieged, one that rose against its caudillo, and one that
  * nobody rules. */

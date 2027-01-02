@@ -9,14 +9,14 @@ rige: revision
 
 ## Qué es
 
-Cada pueblo tuyo arranca en {regla(504, 0)} de [lealtad](lealtad). Todo lo que está en el árbol suma o resta al mismo tiempo, y el pueblo va de a poco hacia el resultado.
+Cada pueblo tuyo arranca en {regla(504, 0)} de [lealtad](lealtad). Lo que está en el árbol suma o resta, y el pueblo va de a poco hacia el resultado.
 
 ## Cómo hago
 
 ### Cómo saber qué le falta a mi pueblo
 
 1. Abrí el panel del pueblo y tocá la lealtad. {ir pueblo}
-2. Mirá lo que resta y arreglá primero lo más grande.
+2. Arreglá primero lo que más resta.
 3. Después buscá en el árbol qué te falta sumar.
 
 ## Números
@@ -48,6 +48,8 @@ Cada pueblo tuyo arranca en {regla(504, 0)} de [lealtad](lealtad). Todo lo que e
   - Baja hora por hora, y en {fijo 0} el pueblo se subleva
 - Lo que ganás
   - Con {fijo 100}, las [obras](campo) y los [negocios](negocios) rinden {regla(501, 100) - 1 | %} más. Con {fijo 0}, {1 - regla(501, 0) | %} menos
+  - Si no es tu capital, rinde según su lealtad, salvo alimento y negocios
+  - {rige pelea} Y sin guarnición se subleva, con menos de {regla(509, 1)}
   - Con menos de {regla(509, 1)}, llega menos [gente](gente)
   - Con menos de {regla(509, 0)}, salen menos [vecinos con lanza](vecinos)
 

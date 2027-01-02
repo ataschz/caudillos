@@ -14,8 +14,9 @@ const GROUPS = 10;
 /** Slots of a settlement where its people, its herd, its firewood and its shops
  * begin. */
 const [FOLK, HEAD, FIRE, STREET] = [64, 96, 120, 128];
-/** And how loyal it is, where that goes and why. See lealtad.blood. */
-const [LOYAL, AIM, REASONS, CAUSES] = [144, 156, 157, 15];
+/** And how loyal it is, where that goes and why, and what is only of a town that
+ * is not the first. See lealtad.blood. */
+const [LOYAL, AIM, REASONS, CAUSES, SPARE] = [144, 156, 157, 15, 198];
 const LADS = 5;
 const MEN = 7;
 /** Villagers of each group, and after them the part of a person that each one is
@@ -76,6 +77,8 @@ export interface Household extends Dependents, Land {
   patience: number;
   people: number;
   room: number;
+  /** That it is not the first town of its caudillo, as lealtad.ts tells it. */
+  spare?: number[];
   stock: Five;
   /** The shops, as reglas/negocios.js tells them. */
   street: number[];
@@ -211,6 +214,8 @@ export function dwell(h: Household) {
     ...(h.mood ?? []),
     ...new Array(KEPT - 144 - (h.mood?.length ?? 0)).fill(0),
     ...h.wares,
+    ...new Array(SPARE - KEPT - h.wares.length).fill(0),
+    ...(h.spare ?? []),
   ]);
   return {
     gives: a.slice(0, 5) as Five,
@@ -224,6 +229,7 @@ export function dwell(h: Household) {
     loyal: {
       aim: a[AIM],
       reasons: a.slice(REASONS, REASONS + CAUSES),
+      unrest: a[SPARE + 1],
       value: a[LOYAL],
     },
     mouths: a[25],

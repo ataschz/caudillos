@@ -568,10 +568,10 @@ test("Antes de conchabar dice cuánta gente sobra", () => {
 });
 test("Lo que dice cada obra ya descuenta los peones que faltan", () => {
   // With everybody at work, a level gives all it can.
-  assert.equal(reaped(sums, town()), 1);
+  assert.equal(reaped(sums, town(), 0), 1);
   // Twelve who can work for the 24 that are needed.
   const few = town({ folk: [10, 10, 0, 0, 0, 0, 12, 0, 3, 2] }),
-    left = reaped(sums, few);
+    left = reaped(sums, few, 0);
   assert.ok(left < 0.7 && left > 0.25, String(left));
   // The panel of the good and that of the work say the same.
   sums(few).gross.forEach((n, r) => near(n, few.gives[r] * left));
@@ -582,9 +582,9 @@ test("Lo que dice cada obra ya descuenta los peones que faltan", () => {
   );
   // One more level asks for three more peons, who are not there either.
   const next = few.levels.with(1, few.levels[1] + 1);
-  near(reaped(sums, few, next), 0.25 + (0.75 * 12) / 27);
+  near(reaped(sums, few, 0, next), 0.25 + (0.75 * 12) / 27);
   // Hired hands are told apart, and change nothing of it.
-  near(reaped(sums, { ...few, hands: [4, 0, 0, 0, 0] }), left);
+  near(reaped(sums, { ...few, hands: [4, 0, 0, 0, 0] }, 0), left);
 });
 /** The town as the rules leave it after so many hours, one after the other. */
 function* later(t) {

@@ -11,26 +11,33 @@ rige: revision
 
 Cada pueblo tuyo tiene una lealtad de {fijo 0} a {fijo 100}. Arriba de {regla(509, 0)}, sus obras y negocios rinden más. Abajo, rinden menos y sale menos gente a defenderlo.
 
+En los que no son tu capital, todo menos el alimento y los negocios rinde según su lealtad: con {regla(509, 0)}, el {regla(511, regla(509, 0)) | %}.
+
 Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al pueblo.
 
 {hasta pelea} Nadie pierde un pueblo por esto.
 
-{rige pelea} Un pueblo solo se pierde si lo [sitian](sitio): con más lealtad aguanta más.
+{rige pelea} Tu [capital](capital) solo se pierde si la [sitian](sitio). Tus otros pueblos, además, se sublevan solos si pasan {regla(509, 9) | horas fijos} con menos de {regla(509, 1)} de lealtad y sin su guarnición.
 
 ## Cómo hago
 
 ### Cómo subir la lealtad de un pueblo
 
-1. Abrí el panel del pueblo y buscá **Lealtad**. {ir pueblo}
+1. En el panel del pueblo buscá **Lealtad**. {ir pueblo}
 2. Tocá **¿Por qué está así y qué cambia?** Cada causa está con su signo.
-3. Arreglá primero lo que resta más. Casi siempre es la comida o los sueldos.
-4. Conseguí tabaco, aguardiente o yerba. Si faltan no resta, pero si hay suma.
+3. Arreglá lo que resta más: casi siempre, la comida o los sueldos.
+4. Conseguí tabaco, aguardiente o yerba.
 5. Dejá tropa propia en el pueblo: alcanza con un soldado cada {regla(509, 3)} vecinos.
 
 ### Cómo evitar que baje por descuido
 
-1. Atendés un pueblo cuando hacés algo en él: una obra, tropa, un envío o un asunto del [Cabildo](cabildo). Hacelo antes de que pasen {regla(509, 2) | horas fijos}. {ir pueblo}
-2. Si tenés varios pueblos, hacelo en cada uno. Entrar a mirar no alcanza, y una orden que deja todo igual tampoco.
+1. Hacé algo en él antes de que pasen {regla(509, 2) | horas fijos}: una obra, tropa, un envío o un asunto del [Cabildo](cabildo). {ir pueblo}
+2. Hacelo en cada pueblo. Entrar a mirar no alcanza, y una orden que deja todo igual tampoco.
+
+### {rige pelea} Cómo evitar que se subleve
+
+1. Dejale su guarnición: un soldado tuyo cada {codigo(reglas/sitio, KEEPERS)} vecinos, nunca menos de {codigo(reglas/sitio, FEWEST)}. O subile la lealtad a {regla(509, 1)}. {ir pueblo}
+2. Te llega un aviso cuando empieza la cuenta.
 
 ### Cómo saber la lealtad de un pueblo ajeno
 
@@ -64,9 +71,9 @@ Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al p
 | Con {fijo 0}, rinde                                        | {1 - regla(501, 0) \| %} menos                                                |
 | Con menos de {regla(509, 1)}, llega                        | {regla(503, 0) \| parte} de la gente                                          |
 
-Un ataque es serio si trae por lo menos {regla(509, 7)} soldados y uno cada {regla(509, 8)} vecinos del pueblo.
+Un ataque es serio si trae al menos {regla(509, 7)} soldados y uno cada {regla(509, 8)} vecinos del pueblo.
 
-Por debajo de {regla(509, 0)}, los vecinos que salen con lanza bajan en la misma proporción que la lealtad.
+Con menos de {regla(509, 0)}, los vecinos que salen con lanza bajan igual que la lealtad.
 
 ::: tuyo
 {mi_lealtad}
@@ -76,7 +83,6 @@ Por debajo de {regla(509, 0)}, los vecinos que salen con lanza bajan en la misma
 ## Palabras
 
 - **Lealtad:** cuánto quiere un pueblo a su caudillo.
-- **Atender:** hacer algo en un pueblo.
 
 ## De dónde sale
 

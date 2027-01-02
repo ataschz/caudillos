@@ -57,7 +57,11 @@ export interface Mood {
   siege?: Siege;
   /** When somebody last gave an order in it. */
   tended?: number;
+  /** Since when nobody keeps it, being one more town of somebody. */
+  unrest?: number;
   value?: number;
+  /** Which of those times its caudillo was told about. */
+  warned?: number;
   /** Until then a defence that was won is talked about. */
   won?: number;
 }
@@ -66,6 +70,10 @@ export interface Loyalty {
   aim: number;
   causes: Cause[];
   slots: number[];
+  /** What the rules read of it as one more town, if it is. */
+  spare?: number[];
+  /** Until when it puts up with nobody keeping it. */
+  until?: number;
   value: number;
 }
 
@@ -138,6 +146,33 @@ export function slotsOf(
     siege?.bottom ?? 0,
     siege ? least(siege, at, pace) : 0,
   ];
+}
+/** And from slot 198 on, in a town that is not the first of its caudillo: that
+ * it is so, and the real hours that it has been without anybody to keep it.
+ * While something holds it those hours do not count. */
+export const spareSlots = (
+  { unrest }: Mood,
+  isHeld: boolean,
+  at: number,
+  pace: Pace
+) => {
+  const hours = unrest === undefined ? -1 : realHours(unrest, at, pace);
+  return [1, isHeld ? -2 : hours];
+};
+/** Since when nobody keeps it, out of those hours at some moment. What is known
+ * already stays the same to the millisecond, and nothing counts before `from`. */
+export function unrestOf(
+  { unrest }: Mood,
+  hours: number,
+  { at, from, pace }: { at: number; from: number; pace: Pace }
+) {
+  if (hours < 0) {
+    return;
+  }
+  const since = Math.max(from, Math.round(at - (hours * HOUR) / pace.rush));
+  const isSame =
+    unrest !== undefined && Math.abs(unrest - since) < HOUR / pace.haste / 2;
+  return isSame ? unrest : since;
 }
 /** All the causes that weigh something now, the heaviest first. */
 export const reasons = (ofLive: number[], causes: Cause[]): Cause[] =>

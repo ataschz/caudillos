@@ -1853,11 +1853,9 @@ export class Asedio {
     }
   }
 
-  /** Nothing holds its people any more. Whoever ruled it has a day to beat those
-   * outside. */
-  private rise(town: Town, now: number) {
-    const { book, m } = this;
-    const chief = m["player"](town.owner);
+  /** Nobody stays in a town to defend it, nor waits at its gates. */
+  private scatter(town: Town, now: number) {
+    const { m } = this;
     for (const guest of m["lent"].in(town.id)) {
       m["dislodge"](guest, "pueblo", now);
     }
@@ -1868,6 +1866,25 @@ export class Asedio {
         m["standEasy"](battle, now);
       }
     }
+  }
+
+  /** A town that nobody kept goes free, with nobody outside to take it. Whoever
+   * was in it goes to another town of their caudillo. */
+  letGo(town: Town, now: number) {
+    const chief = this.m["player"](town.owner);
+    this.scatter(town, now);
+    if (chief && this.elsewhere(chief, town)) {
+      this.throwOut(chief, town, now);
+    }
+    this.conquest.free(town, "", now);
+  }
+
+  /** Nothing holds its people any more. Whoever ruled it has a day to beat those
+   * outside. */
+  private rise(town: Town, now: number) {
+    const { book, m } = this;
+    const chief = m["player"](town.owner);
+    this.scatter(town, now);
     const until = now + this.hours(number(RISEN));
     const camps = this.leaders(town.id);
     if (chief) {

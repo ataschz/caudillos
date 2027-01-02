@@ -8,6 +8,7 @@ import { greatAt, raisedAt } from "../../reglas/mayores.js";
 import { GREAT, helpText } from "../../reglas/metropolis.js";
 import { counters } from "../../reglas/negocios.js";
 import { safe } from "./game.js";
+import { zeal } from "./lealtad.js";
 
 /** The works as the pages call them, with their number. */
 export const WORKS = {
@@ -64,12 +65,21 @@ const TOP = 10,
   RIDER = 4;
 
 /** What its people think of them, and what it does to their work. */
-function loyal(rule, { loyalty }) {
+function loyal(rule, town) {
+  const { loyalty } = town;
   if (!loyalty) return "";
   const { aim, value } = loyalty,
-    more = Math.round((rule(501, value) - 1) * 100),
     gap = Math.round(aim) - Math.round(value);
-  return `La lealtad está en ${say(value)} y ${gap ? `${gap > 0 ? "sube" : "baja"} hasta ${say(aim)}` : "se mantiene"}. Las obras y los negocios rinden ${more ? `un ${say(Math.abs(more))} % ${more > 0 ? "más" : "menos"}` : "lo normal"}.`;
+  const part = (good) => {
+    const n = Math.round((zeal(rule, town, good) - 1) * 100);
+    return n
+      ? `un ${say(Math.abs(n))} % ${n > 0 ? "más" : "menos"}`
+      : "lo normal";
+  };
+  const gives = loyalty.spare
+    ? `Como no es tu capital, de madera, oro, piedra, cueros y géneros rinde ${part(1)}. De alimento y en los negocios, ${part(0)}.${loyalty.until ? " Además le falta guarnición y se puede sublevar: en su panel dice cuándo y cómo frenarlo." : ""}`
+    : `Las obras y los negocios rinden ${part(0)}.`;
+  return `La lealtad está en ${say(value)} y ${gap ? `${gap > 0 ? "sube" : "baja"} hasta ${say(aim)}` : "se mantiene"}. ${gives}`;
 }
 /** What the land makes, what there is of everything and what arms cost. */
 function wares(rule, town, { city, now }) {
