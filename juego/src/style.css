@@ -4677,6 +4677,13 @@ button.line b {
 :is(#talk, #board) .aid.over {
   opacity: 0.65;
 }
+#board .aid {
+  margin-left: 0;
+}
+#board .aid > .tile {
+  flex: none;
+  width: 32px;
+}
 :is(#talk, #board) .aid > div {
   flex: 1 1 170px;
   min-width: 0;
@@ -5392,14 +5399,14 @@ button.line b {
   user-select: text;
   -webkit-user-select: text;
 }
-#talk form button {
+:is(#talk form, #board .plea) button {
   padding: 0 18px;
   background: var(--hueso);
   color: var(--tinta);
   border-radius: 3px;
   font-weight: 700;
 }
-#talk form button:hover {
+:is(#talk form, #board .plea) button:hover {
   background: #fff;
 }
 
