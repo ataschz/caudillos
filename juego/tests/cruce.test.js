@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { crossroads } from "../src/cruce.js";
+
+const state = {};
+const subject = crossroads({
+  state: () => state,
+  country: () => ({
+    armies: [[3, 1, 1, 1, 0, 1, 1, "Alguien", null, 999, "carreta"]],
+  }),
+  draft: () => ({ envio_0: 2 }),
+  spare: () => [2, 0, 0],
+  town: () => ({ name: "Puesto" }),
+  troops: () => "",
+  clock: () => "un rato",
+  rule: () => 2,
+});
+test("Solo aparece para lo que se ve y al abrir el cruce", () => {
+  assert.equal(subject.challenge("3"), "");
+  state.cruce = {
+    places: [1, -3],
+    letters: [{ id: 7, user: "<b>", message: "<script>", x: 1, y: 2 }],
+  };
+  assert.equal(subject.challenge("9"), "");
+  assert.match(subject.challenge("3"), /Pelear.*Hostigar/s);
+  assert.match(subject.challenge("3"), /bandidaje/);
+  assert.match(subject.guard(-3), /checked/);
+  assert.doesNotMatch(subject.letters(), /<script>|<b>/);
+  assert.match(subject.letters(), /Dejarlo seguir.*Retenerlo/s);
+  assert.deepEqual(subject.action({ retener: "7" }), {
+    op: "chasquidetenido",
+    march: 7,
+    retener: true,
+  });
+  assert.deepEqual(subject.chosen("envio"), { escolta: [2, 0, 0] });
+  assert.deepEqual(subject.chosen("oferta"), {});
+  assert.match(subject.escort({}, "envio"), /Lanceros/);
+  assert.doesNotMatch(subject.escort({}, "envio"), /Fusileros/);
+  assert.match(subject.answer({ id: 12, kind: "refuerzo" }), /Que vuelvan/);
+  assert.equal(subject.answer({ id: 13, kind: "venta" }), "");
+});

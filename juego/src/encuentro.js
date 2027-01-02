@@ -88,9 +88,11 @@ export function encounters(on) {
           : "Tu tropa";
   /** Riders whom nobody counted may be an army or only a chasqui. */
   const stranger = ({ cart, size, user }) =>
-    isRaid(user)
-      ? capital(raid(user))
-      : `${cart ? "Carretas" : size > 0 ? "Ejército" : "Jinetes"} de ${safe(user)}`;
+    user === "Chasqui" && on.state.cruce
+      ? "Chasqui"
+      : isRaid(user)
+        ? capital(raid(user))
+        : `${cart ? "Carretas" : size > 0 ? "Ejército" : "Jinetes"} de ${safe(user)}`;
 
   /** What they are called, without markup of its own. */
   function name(key) {
@@ -152,7 +154,7 @@ export function encounters(on) {
   return {
     card(key) {
       const spot = on.walkers().find((w) => w.key === key);
-      return `${about(key, spot)}${spot ? crossing(spot.x, spot.y, key) : ""}`;
+      return `${about(key, spot)}${on.cross?.challenge(key) ?? ""}${spot ? crossing(spot.x, spot.y, key) : ""}`;
     },
     crossing,
   };

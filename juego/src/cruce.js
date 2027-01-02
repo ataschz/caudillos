@@ -1,0 +1,85 @@
+import { safe } from "./game.js";
+
+export function crossroads(on) {
+  const enabled = () => on.state().cruce;
+  const escort = (t, key) => {
+    if (!enabled()) return "";
+    const spare = on.spare(t);
+    const rows = ["Lanceros", "Fusileros", "Jinetes"]
+      .map((kind, i) => {
+        const field = key + "_" + i;
+        return spare[i]
+          ? `<label><span>${kind}</span><input type="number" inputmode="numeric" name="${field}" min="0" max="${spare[i]}" value="${Math.min(spare[i], Number(on.draft()[field]) || 0)}"><small>de ${spare[i]}</small></label>`
+          : "";
+      })
+      .join("");
+    return rows
+      ? `<details class="escolta"><summary>Sumar escolta</summary><p>Comen del galpón al salir y vuelven con lo que sobra. Sin escolta, los carreteros entregan la carga sin pelear.</p>${key === "oferta" ? "<p>Guardá esa tropa en el pueblo hasta que acepten el trato.</p>" : ""}${rows}</details>`
+      : "";
+  };
+  const chosen = (key) => {
+    const escolta = [0, 1, 2].map(
+      (i) => Number(on.draft()[key + "_" + i]) || 0,
+    );
+    return enabled() && escolta.some(Boolean) ? { escolta } : {};
+  };
+  function challenge(key) {
+    const row = on.country().armies?.find((a) => String(a[0]) === key);
+    if (!enabled() || !row?.[10]) return "";
+    const t = on.town();
+    const cart = row[10] === "carreta";
+    return `<form class="army" data-form="cruce" data-march="${row[0]}"><h3>Salir al cruce desde ${safe(t.name)}</h3>
+      <p>Si no llegan a tiempo, se quedan en casa. Al salir perdés la protección de bienvenida.</p>
+      ${cart ? `<p class="why">Es bandidaje. Perdés ${on.rule(588)} de respeto y ${on.rule(589)} de reputación con la ciudad. Si hay escolta, pelea.</p>` : ""}
+      ${on.troops(t)}
+      <p>Si peleás y ganás, te llevás el botín.</p>
+      <button class="go" value="pelear">Pelear</button>
+      <p>Solo a caballo. Sacan víveres y animales. Si los persiguen, pelean.</p>
+      <button class="quiet" value="hostigar">Hostigar</button></form>`;
+  }
+  function guard(key) {
+    const data = enabled();
+    if (!data) return "";
+    const active = data.places.includes(key);
+    return `<div class="guardia-cruce"><label><input type="checkbox" data-guardia="${key}" ${active ? "checked" : ""}><span>Detener chasquis</span></label>
+    <p>Hasta ${on.rule(580)} leguas. Si agarran uno, leés el mensaje en tu pueblo.</p></div>`;
+  }
+  function letters() {
+    return (
+      enabled()
+        ?.letters.map(
+          (
+            m,
+          ) => `<section class="guardia-cruce"><h3>Chasqui de ${safe(m.user ?? "otro caudillo")}</h3>
+    <p>Va a ${safe(m.to ?? "")} (${m.x}, ${m.y}). ${safe(m.message)}</p>
+    <p>Si no decidís en ${on.clock(m.until)}, sigue solo. Retenerlo te saca la protección de bienvenida.</p>
+    <button class="go" data-leer="${m.id}">Dejarlo seguir</button>
+    <button class="quiet" data-retener="${m.id}">Retenerlo</button></section>`,
+        )
+        .join("") ?? ""
+    );
+  }
+  function action(d) {
+    if (d.leer || d.retener)
+      return {
+        op: "chasquidetenido",
+        march: Number(d.leer || d.retener),
+        retener: !!d.retener,
+      };
+    if (d.alcruzarse)
+      return {
+        op: "alcruzarse",
+        march: Number(d.alcruzarse),
+        volver: d.volver === "1",
+      };
+  }
+  function answer(m) {
+    if (
+      !enabled() ||
+      ["chasqui", "comercio", "venta", "abasto", "vuelta"].includes(m.kind)
+    )
+      return "";
+    return `<div class="guardia-cruce"><p>Si les salen al cruce, ${m.volver ? "vuelven" : "pelean"}.</p><button class="quiet" data-alcruzarse="${m.id}" data-volver="${m.volver ? "0" : "1"}">${m.volver ? "Que peleen" : "Que vuelvan"}</button></div>`;
+  }
+  return { escort, chosen, guard, action, letters, answer, challenge };
+}

@@ -1,4 +1,10 @@
-import { type Moving, onwards, type Route, routeOf, whereabouts } from "./camino";
+import {
+  type Moving,
+  onwards,
+  type Route,
+  routeOf,
+  whereabouts,
+} from "./camino";
 import type { March, Player } from "./mundo";
 import { hostile } from "./pactos";
 import { type Dates, isOpen } from "./revision";
@@ -7,7 +13,13 @@ hostile("cruce", "No se salen al cruce");
 
 export interface Borders {
   barred: (foe: Player, player: Player, now: number) => string;
-  confront: (player: Player, foe: Player, city: boolean, now: number, act: string) => void;
+  confront: (
+    player: Player,
+    foe: Player,
+    city: boolean,
+    now: number,
+    act: string
+  ) => void;
   pact: (a: string, b: string) => boolean;
   peace: (now: number) => boolean;
 }
@@ -15,8 +27,9 @@ export interface Borders {
 export function borders(env: Dates, world: Borders) {
   return {
     open: (now: number) => isOpen(env, now) && !world.peace(now),
-    forbidden: (a: Player,b: Player,now:number) => !!world.barred(b,a,now),
-    challenge: (a:Player,b:Player,now:number) => world.confront(a,b,false,now,"cruce"),
+    forbidden: (a: Player, b: Player, now: number) => !!world.barred(b, a, now),
+    challenge: (a: Player, b: Player, now: number) =>
+      world.confront(a, b, false, now, "cruce"),
     pact: world.pact,
   };
 }
@@ -24,24 +37,40 @@ export function borders(env: Dates, world: Borders) {
 export const position = whereabouts;
 export const road = routeOf;
 export function remaining(march: Moving, now: number): Route {
-  const { x, y, passed } = position(march,now);
-  const fraction = (now-march.depart)/Math.max(1,march.arrive-march.depart);
-  return [x,y,0,...road(march).slice(passed).map((v,n) =>
-    n%3 === 2 ? Math.round((v-10000*fraction)/(1-fraction)) : v)];
+  const { x, y, passed } = position(march, now);
+  const fraction =
+    (now - march.depart) / Math.max(1, march.arrive - march.depart);
+  return [
+    x,
+    y,
+    0,
+    ...road(march)
+      .slice(passed)
+      .map((v, n) =>
+        n % 3 === 2 ? Math.round((v - 10_000 * fraction) / (1 - fraction)) : v
+      ),
+  ];
 }
 
-export function delay(march: March, now: number, added: number, halt=false) {
-  const route=remaining(march, now);
-  const lasts=march.arrive-now+added;
-  if(halt){
-    for(let i=2;i<route.length;i+=3) route[i]=Math.round((added*10000+route[i]*(lasts-added))/lasts);
-    route.unshift(route[0],route[1],0);
+export function delay(march: March, now: number, added: number, halt = false) {
+  const route = remaining(march, now);
+  const lasts = march.arrive - now + added;
+  if (halt) {
+    for (let i = 2; i < route.length; i += 3) {
+      route[i] = Math.round(
+        (added * 10_000 + route[i] * (lasts - added)) / lasts
+      );
+    }
+    route.unshift(route[0], route[1], 0);
   }
-  const next=onwards(march,now,route,lasts);
-  march.arrive=next.arrive;
-  march.trip.route=next.route;
-  if(march.trip.told) march.trip.told=Math.round(next.recast(march.trip.told));
+  const next = onwards(march, now, route, lasts);
+  march.arrive = next.arrive;
+  march.trip.route = next.route;
+  if (march.trip.told) {
+    march.trip.told = Math.round(next.recast(march.trip.told));
+  }
 }
 
 // The goods branch adds this optional load to marches.
-export const wares = (trip: March["trip"]) => (trip as {wares?:number[]}).wares;
+export const wares = (trip: March["trip"]) =>
+  (trip as { wares?: number[] }).wares;

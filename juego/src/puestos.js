@@ -501,6 +501,7 @@ export function outposts(on) {
         : "<p>Todavía no pasó nadie que pague.</p>"
     }
       <h3>Los últimos que pasaron</h3>${passers(p.pasaron, on)}
+      ${on.cross?.guard(-p.id) ?? ""}
       <form data-form="reglas" class="army rules"><h3>Quién pasa</h3>
         <table><thead><tr><th></th><th>Carretas</th><th>Ejércitos</th></tr></thead><tbody>
         ${row("Tu facción", "faccion", faccion)}${row("Los demás", "resto", resto)}
@@ -559,6 +560,7 @@ export function outposts(on) {
       <form data-form="abastecer" class="army"><h3>Mandar víveres desde ${safe(t.name)}</h3>
         <label>${tile("alimento")}<span>Alimento</span><input type="number" name="food" min="1" max="${most}" value="${draft.food}"><small>${lasts && `para ${lasts}`}</small></label>
         <label class="check"><input type="checkbox" name="refill" ${(draft.refill ?? p.refill > 0) ? "checked" : ""}><span>Mandar lo mismo cada vez que les quede para medio día</span></label>
+        ${on.cross?.escort(t, "abasto") ?? ""}
         <p class="why" data-check="abastecer">${stop}</p>
         <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${span(on.travel([0], p.x, p.y))}</small></button></form>
       ${p.refill ? '<button class="quiet" data-pack="stop">No mandar más solo</button>' : ""}
@@ -644,6 +646,7 @@ export function outposts(on) {
     if (form === "abastecer")
       return {
         op: "abastecer",
+        ...on.cross?.chosen("abasto"),
         town: t.id,
         post: post.id,
         food: draft.food,

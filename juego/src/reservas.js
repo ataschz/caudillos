@@ -17,6 +17,7 @@ const ERRANDS = [
   "fundar",
   "mangrullo",
   "persecucion",
+  "cruce",
   "puesto",
   "refuerzo",
   "veta",

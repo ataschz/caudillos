@@ -190,6 +190,7 @@ import { homebound, isCart, recallable, stores } from "./reservas.js";
 import { faceOf, marks, sorted, wayOf } from "./rumbo.js";
 import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
+import { crossroads } from "./cruce.js";
 import { encounters, strength } from "./encuentro.js";
 import { support } from "./apoyo.js";
 import { alone, auxiliaries, camped } from "./auxiliares.js";
@@ -954,7 +955,19 @@ export function realm({
     side: (faction) => civs[faction]?.[0] ?? "sin facción",
     tile,
   });
+  const cross = crossroads({
+    state: () => state,
+    country: () => country,
+    draft: () => draft,
+    town,
+    spare: (t) => fame.spare(t),
+    clock: clockTag,
+    rule: (...args) => rule(...args),
+    troops: (t) =>
+      muster(t) + cavalry.row(t, going(t), true) + guns.hitch(t) + commander(t),
+  });
   const camp = outposts({
+    cross,
     glances: sly,
     get rule() {
       return rule;
@@ -1338,6 +1351,7 @@ export function realm({
     tile: (name) => tile(name),
   });
   const meetings = encounters({
+    cross,
     get country() {
       return country;
     },
@@ -2339,7 +2353,7 @@ export function realm({
       ${(kind === FOOD || kind === HIDES) && t.dry ? `<p>Hay sequía: ${kind ? "la carne" : ""} rinde ${t.wells ? "un poco menos, gracias a los pozos" : "la mitad"}.</p>` : ""}
       ${n === SHOP && level ? market(t) : ""}
       ${n === POSTA && level ? camp.stable(t) + reason(MAIL, t) : ""}
-      ${n === POSTA ? sly.guests() : ""}
+      ${n === POSTA ? cross.guard(t.id) + sly.guests() : ""}
       ${n === STABLE ? ranch.window(t) : ""}
       ${n === FORGE && level ? forge.panel(t) + craft.panel(t) : ""}
       ${n === HOSPITAL && level ? care.panel(t) : ""}
@@ -2610,7 +2624,7 @@ export function realm({
       )
       .join(
         "",
-      )}<div class="again"><span>Cuándo</span><select name="every" aria-label="Cuándo mandar">${EVERY.map(
+      )}${every ? "" : cross.escort(t, "envio")}<div class="again"><span>Cuándo</span><select name="every" aria-label="Cuándo mandar">${EVERY.map(
       (n) =>
         `<option value="${n}" ${n === every ? "selected" : ""}>${n === DAILY ? "Cada día" : n ? rhythm(n) : "Ahora, una vez"}</option>`,
     ).join(
@@ -2677,6 +2691,7 @@ export function realm({
       <div class="swapped"><div><small>Recibís</small>${loot(only(o.give, o.given))}</div><div><small>Das</small>${priceTag(t, only(o.ask, o.asked))}</div></div>
       <small>${isBeast(o.give) ? "Tardan" : "Las carretas tardan"} ${span(drive(o))}. Vence en ${clockTag(o.until)}</small>
       ${stop || note ? `<p class="why">${stop || note}</p>` : ""}
+      ${cross.escort(t, "trato" + o.id)}
       <button class="go" data-accept="${o.id}" ${stop ? "disabled" : ""}>Aceptar</button>
       ${o.x === null ? "<small>Todavía no sabés dónde queda. Van con sus baqueanos.</small>" : `<button class="quiet" data-go="${o.x},${o.y}">Ver en el mapa</button>`}</div>`;
   }
@@ -2747,6 +2762,7 @@ export function realm({
     return `<form data-form="ofrecer" class="swap haggle"><h3>Proponer un trato</h3>
       <span>Das</span><input name="ogiven" type="number" min="1" value="${given}" aria-label="Cuánto das"><select name="ogive" aria-label="Qué das">${dealt(give)}</select>
       <span>Pedís</span><input name="oasked" type="number" min="1" value="${asked}" aria-label="Cuánto pedís"><select name="oask" aria-label="Qué pedís">${dealt(ask)}</select>
+      ${cross.escort(t, "oferta")}
       <span>A</span><select name="oto" class="wide" aria-label="A quién"><option value="0">Cualquiera que esté cerca</option><option value="${KIN}" ${kin ? "selected" : ""}>Solo tu facción</option>${group("De tu facción", friends)}${group("De otras facciones", others)}</select>
       ${kin && !friends.length ? "<p>Por ahora no conocés a nadie de tu facción a mano. Podés ofrecer igual.</p>" : ""}
       <p>${herd ? `Un caballo cuenta como ${rule(331, HORSE)} y una mula como ${rule(331, MULE)}. Van caminando.` : `Con caballos o mulas podés tratar con pueblos ${rule(332) === 3 ? "tres" : fmt(rule(332))} veces más lejos.`}</p>
@@ -3136,6 +3152,7 @@ export function realm({
       ${rule(15, x, y) && !rule(14, x, y) ? "" : guns.hitch(t)}
       ${commander(t)}${rides ? mounted.along(t, own, attack) : ""}
       ${kinds.length ? camp.passage(false) : ""}
+      ${state.cruce ? `<label class="check"><input type="checkbox" name="volver" ${draft.volver ? "checked" : ""}><span>Volver si les salen al cruce</span></label>` : ""}
       ${attack ? stance("play", usual.play(draft)) + grove(x, y) : ""}
       ${attack && state.shield > now() && !rule(15, x, y) ? '<p class="why">Si atacás a otra persona se termina tu protección de recién llegado.</p>' : ""}
       ${to ? burden(to, t) : ""}
@@ -3447,6 +3464,7 @@ export function realm({
     const t = town(),
       out = [];
     const add = (task) => out.push(attempt(task));
+    add(() => cross.letters());
     add(election.card);
     add(truce.card);
     for (const d of state.deals) add(() => bargain(d));
@@ -3532,6 +3550,7 @@ export function realm({
             ? "Animales vendidos a "
             : "Mercadería vendida a ") + m.to,
       vuelta: `${sum(m.troops) + m.hero ? "Tropa" : m.gente ? "Gente" : "Carretas"} de vuelta a ${m.to}`,
+      cruce: m.alcruce === "hostigar" ? "A hostigar" : "A pelear en el camino",
       persecucion: "Persecución",
     }[m.kind];
     // Where they left from, for whoever has more than one place, and who goes.
@@ -3541,7 +3560,7 @@ export function realm({
           ? `Desde ${safe(m.from)}`
           : "",
       who = SOLDIERS.includes(m.kind) ? crew(m) : "";
-    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}${starving(m)}</span>${clockTag(m.arrive)}</div>${!bare && recallable(m, state.towns) ? marchOrders(m, what) : ""}</div>`;
+    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}${starving(m)}</span>${clockTag(m.arrive)}</div>${!bare && recallable(m, state.towns) ? marchOrders(m, what) : ""}${bare ? "" : cross.answer(m)}</div>`;
   };
   /** Those who will die of hunger before they get there. */
   const starving = ({ llegan, troops }) =>
@@ -3911,6 +3930,22 @@ export function realm({
   }
   board.oninput = (e) => {
     const { name, value, checked, dataset } = e.target;
+    if (dataset.guardia) {
+      const key = Number(dataset.guardia);
+      return send(
+        {
+          op: "vigilar",
+          detener: checked,
+          ...(key > 0 ? { town: key } : { post: -key }),
+        },
+        () =>
+          notice(
+            checked
+              ? "La guardia va a detener chasquis."
+              : "La guardia los deja pasar.",
+          ),
+      );
+    }
     if (dataset.stance) {
       send({
         op: "postura",
@@ -3950,7 +3985,9 @@ export function realm({
     else if (name === "mira" || name === "cuantos") {
       draft[name] = value;
       return show();
-    } else if (/^(hero|partida|auxiliares|demas|mail|refill)$/.test(name))
+    } else if (
+      /^(hero|partida|auxiliares|demas|mail|refill|volver)$/.test(name)
+    )
       draft[name] = checked;
     else if (name === "junto") {
       draft.junto = checked;
@@ -4074,6 +4111,7 @@ export function realm({
       return send(
         {
           op: every ? "programar" : "enviar",
+          ...(!every && cross.chosen("envio")),
           ...(every && { every }),
           ...(daily && { first: nextTime(draft.clock, now()) }),
           town: t.id,
@@ -4135,6 +4173,7 @@ export function realm({
       return send(
         {
           op: "ofrecer",
+          ...cross.chosen("oferta"),
           town: t.id,
           ...terms(t),
           ...(draft.oto ? { to: draft.oto } : {}),
@@ -4149,6 +4188,27 @@ export function realm({
       return send(camp.order(kind, [x, y]), () =>
         notice("La guardia ya sabe a quién dejar pasar."),
       );
+    if (kind === "cruce") {
+      const { troops, guns, hero, mounts, partida } = going(t);
+      return send(
+        {
+          op: "cruce",
+          town: t.id,
+          march: Number(e.target.dataset.march),
+          orden: e.submitter?.value,
+          troops,
+          canones: guns,
+          hero,
+          caballos: mounts,
+          partida,
+        },
+        () => {
+          draft = nothing();
+          look(null);
+          notice("La tropa salió al cruce.");
+        },
+      );
+    }
     if (kind === "perseguir")
       return send(
         {
@@ -4241,6 +4301,7 @@ export function realm({
     send(
       {
         op: "marchar",
+        volver: !!draft.volver,
         town: t.id,
         kind,
         x,
@@ -4298,6 +4359,8 @@ export function realm({
     if (!b) return;
     const { dataset: d } = b,
       t = town();
+    const action = cross.action(d);
+    if (action) return send(action, () => notice("Orden recibida."));
     if (b.classList.contains("back")) look(null);
     else if (d.elect) election.open();
     else if (d.peek) {
@@ -4672,8 +4735,14 @@ export function realm({
     } else if (d.accept) {
       // The other deals stay in sight, even if none of them is for you.
       draft.counter = "tratos";
-      send({ op: "aceptar", town: t.id, offer: Number(d.accept) }, () =>
-        notice("Trato hecho. Ya salieron para allá."),
+      send(
+        {
+          op: "aceptar",
+          town: t.id,
+          offer: Number(d.accept),
+          ...cross.chosen("trato" + d.accept),
+        },
+        () => notice("Trato hecho. Ya salieron para allá."),
       );
     } else if (d.suspend)
       send({ op: "suspender", convoy: Number(d.suspend) }, () =>

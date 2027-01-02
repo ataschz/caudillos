@@ -25,7 +25,6 @@ import {
 } from "../../reglas/negocios.js";
 import type { Report } from "../../reglas/partes.js";
 import { HOMELANDS, joins } from "../../reglas/tierras.js";
-import { alliesOf } from "./aliados";
 import { type Plea, readTroops, SOLDIERS, SUPPORT, Support } from "./apoyo";
 import { amongKin, cradleOf, openTo } from "./arraigo";
 import { VOLUNTEERING, Volunteers } from "./arrimo";
@@ -96,6 +95,9 @@ import {
   TOLD,
 } from "./ciudades";
 import { Commerce, TRADING, type Errand as Trading } from "./comercio";
+import { Crossings, type Orders } from "./cruce";
+import { WATCH } from "./cruce-chasquis";
+import { borders as limitsOf, position } from "./cruce-enganches";
 import type { Bindings } from "./cuentas";
 import {
   both,
@@ -437,7 +439,7 @@ const UNSEEN = 45_000;
 
 type Goods = [number, number, number, number, number];
 /** Whoever leaves to fight, or may have to on the way. */
-const ARMED = new Set<string>(["ataque", "persecucion", "refuerzo"]);
+const ARMED = new Set<string>(["ataque", "persecucion", "refuerzo", "cruce"]);
 /** Errands that keep the carts of a market busy. */
 const HAULS = new Set<string>([
   "abasto",
@@ -468,7 +470,7 @@ export interface Pass {
   key: string;
   until: number;
 }
-interface Player {
+export interface Player {
   healed: number;
   home: number;
   id: string;
@@ -476,7 +478,7 @@ interface Player {
   shield: number;
   user: string;
 }
-interface Town {
+export interface Town {
   at: number;
   /** Until then nobody comes to live here: it sent its boys to the war. */
   barred: number;
@@ -516,6 +518,7 @@ type Errand =
   | "abasto"
   | "ataque"
   | "chasqui"
+  | "cruce"
   | "comercio"
   | "fundar"
   | "mangrullo"
@@ -531,7 +534,8 @@ interface Bid {
   x: number;
   y: number;
 }
-interface March {
+type TravelLoad = Load & Orders;
+export interface March {
   arrive: number;
   depart: number;
   foeplay: number;
@@ -546,7 +550,7 @@ interface March {
   owner: string;
   play: number;
   /** The way it follows. Those who left before the roads have none. */
-  trip: Load & {
+  trip: TravelLoad & {
     /** The trouble of a city that this load is meant for. */
     aid?: number;
     /** Horses without a rider that go with it, and mules that carry its food, or
@@ -1110,6 +1114,7 @@ ${ALLIED}
 ${GLANCES}
 ${CHOICE}
 ${PACTS}
+${WATCH}
 ${TRIBUTE}
 DROP TABLE IF EXISTS mudanza;
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
@@ -1323,6 +1328,7 @@ export class Mundo {
   private readonly support: Support<Town>;
   private readonly glances: Glances;
   private readonly choices: Choices;
+  private readonly crossing: Crossings;
   private readonly embassy: Embassy<Town>;
 
   constructor(ctx: DurableObjectState, env: Bindings) {
@@ -1370,6 +1376,7 @@ export class Mundo {
     this.support = this.friends();
     this.choices = new Choices(host, this.rush);
     this.embassy = this.envoys(host);
+    this.crossing = this.crossroads(host);
     ctx.storage.transactionSync(() => this.modernize());
     recall(this.sql, dayOf(Date.now()));
     this.seed();
@@ -1450,6 +1457,7 @@ export class Mundo {
     this.peoples.drop();
     this.choices.drop();
     this.embassy.drop();
+    this.crossing.guards.drop();
     this.gates = undefined;
     this.start = undefined;
     this.news.clear();
@@ -2118,6 +2126,7 @@ export class Mundo {
       ally: this.allies.due(),
       choice: this.choices.due(),
       city: this.fortunes.due(),
+      crossing: this.crossing.due(),
       guest: this.lent.due(),
       house: this.commerce.due(),
       pact: this.embassy.pacts.due(),
@@ -2176,6 +2185,8 @@ export class Mundo {
       this.hunger(Number(id), t);
     } else if (kind === "gate") {
       this.gate(Number(id), t);
+    } else if (kind === "crossing") {
+      this.crossing.act(Number(id), t);
     } else if (kind === "word") {
       this.turn(Number(id), t);
     } else if (kind === "happening") {
@@ -3270,6 +3281,12 @@ export class Mundo {
       case "partida":
         this.lead(player, order, now);
         break;
+      case "cruce":
+      case "vigilar":
+      case "chasquidetenido":
+      case "alcruzarse":
+        this.crossing.order(player, order, mine, now);
+        break;
       case "perseguir":
         this.pursue(player, mine(), order, now);
         break;
@@ -4086,9 +4103,12 @@ export class Mundo {
       // The word gets around, and nobody wants to live there.
       town.barred = now + Math.round((shunned() * HOUR) / this.haste);
     }
+    const rifles = what === 3 ? this.crossing.useRifles(player.id, count) : 0;
     this.pay(
       town,
-      goods((r) => rule(8, what, r, faction) * count)
+      goods(
+        (r) => rule(8, what, r, faction) * (count - (r === GOLD ? rifles : 0))
+      )
     );
     if (order.leva !== undefined) {
       this.church.levied(player.id, now);
@@ -4504,9 +4524,10 @@ export class Mundo {
     const { aid, fair, trade } =
       (march.kind === "abasto" ? march.trip : undefined) ?? {};
     // Soldiers fight with what their smithy had made when they set out.
-    const kit = ARMED.has(march.kind)
-      ? (march.trip?.kit ?? this.crafts.kit(march.origin))
-      : undefined;
+    const kit =
+      ARMED.has(march.kind) || sum(march.troops)
+        ? (march.trip?.kit ?? this.crafts.kit(march.origin))
+        : undefined;
     // Whoever goes after somebody already counted the times they live in.
     const pace = prey
       ? plain
@@ -4544,6 +4565,10 @@ export class Mundo {
         aid,
         // They get there halfway, and the other half is to come back.
         aim: halfway(back?.aim, now + lasts / 2),
+        cut: march.kind === "cruce" ? march.trip?.cut : undefined,
+        flee: march.trip?.flee,
+        rifles: march.trip?.rifles,
+        spoils: march.trip?.spoils,
         allied: allied || undefined,
         auto,
         bid: back?.bid,
@@ -4578,6 +4603,7 @@ export class Mundo {
     );
     this.track(id);
     this.alert(id);
+    this.onRoad(id, now);
     if (this.isLogged(march)) {
       this.log.begin(
         march.owner,
@@ -4586,6 +4612,22 @@ export class Mundo {
       );
     }
     return id;
+  }
+
+  private onRoad(id: number, now: number) {
+    const sent = this.marches().get(id);
+    if (
+      sent?.kind === "chasqui" &&
+      (sent.x !== sent.fx || sent.y !== sent.fy)
+    ) {
+      this.crossing.guards.plan(sent, now);
+    }
+    if (sent && TRADE.has(sent.kind) && sum(sent.troops)) {
+      const town = this.town(sent.origin);
+      if (town?.owner === sent.owner) {
+        this.crossing.provision(town, sent);
+      }
+    }
   }
 
   /** The chasquis of each run have their own list, and nobody reads what those
@@ -4632,6 +4674,136 @@ export class Mundo {
       x,
       y,
     };
+  }
+
+  private columnEyes(id: string, now: number, eyes = this.eyes(id)) {
+    if (!isRevised(this.env, now)) {
+      return eyes;
+    }
+    return [
+      ...eyes,
+      ...this.marchesOf(id)
+        .filter(
+          (m) =>
+            m.kind === "chasqui" &&
+            !m.trip.intercepted &&
+            m.depart <= now &&
+            now < m.arrive
+        )
+        .map((m): Eye => {
+          const { x, y } = position(m, now);
+          return [x, y, rule(53, 3)];
+        }),
+    ];
+  }
+
+  private crossroads(host: Host) {
+    return new Crossings({
+      ...host,
+      ...limitsOf(this.env, {
+        barred: this.barred.bind(this),
+        confront: this.confront.bind(this),
+        pact: (a, b) => this.embassy.pacts.have(a, b),
+        peace: (t) => this.reign.over(t),
+      }),
+      refuse,
+      player: (id) => this.player(id),
+      marches: () => this.marches(),
+      eyes: (id, t) => this.columnEyes(id, t),
+      place: (id) => {
+        if (id > 0) {
+          return this.town(id);
+        }
+        const post = this.posts().get(-id);
+        return post?.kind === OUTPOST && sum(post.troops) ? post : undefined;
+      },
+      save: (m) => {
+        this.sql.exec(
+          "UPDATE march SET trip=?,arrive=?,loot=?,troops=?,hero=? WHERE id=?",
+          JSON.stringify(m.trip),
+          m.arrive,
+          JSON.stringify(m.loot),
+          JSON.stringify(m.troops),
+          m.hero,
+          m.id
+        );
+        this.track(m.id);
+      },
+      report: (id, t, text) => this.report(id, t, { kind: "cruce", text }),
+      shield: (player, now) => {
+        if (player.shield > now) {
+          this.storeHero({ ...player, shield: now });
+        }
+      },
+      message: () => undefined,
+      revoke: (m) => {
+        if (m.trip.carta) {
+          this.embassy.lost(m.owner, m.trip.carta);
+        }
+        if (m.trip.bid) {
+          this.revoke(m, m.trip.bid);
+        }
+        m.trip.carta = undefined;
+        m.trip.aim = undefined;
+        m.trip.bid = undefined;
+      },
+      spare: this.spare.bind(this),
+      muster: this.muster.bind(this),
+      saddle: this.saddled.bind(this),
+      pace: (a, t, army, hero, mounts, now) =>
+        this.pace(a, army, hero, mounts) * this.weather(MARCHES, t.x, t.y, now),
+      mud: (army, hero, mounts, way) =>
+        this.storms.mud(treads(army, { hero, mounts }), way),
+      voyage: this.voyage.bind(this),
+      send: this.depart.bind(this),
+      leave: (a, t, hero, party, now) => {
+        this.store(t);
+        if (hero || a.shield > now) {
+          this.storeHero({
+            ...a,
+            home: hero ? 0 : a.home,
+            shield: Math.min(now, a.shield),
+          });
+        }
+        if (party) {
+          this.renown.leave(a.id);
+        }
+      },
+      saveTown: (t) => this.store(t),
+      home: (a, m, t) => this.goHome(a, m, m.troops, m.loot, t),
+      back: (a, m, t) => {
+        this.untrack(m.id, t);
+        const next = this.giveUp(a, m, t);
+        this.unload(a.id, m.id, t, next);
+      },
+      prepare: (m, t) => {
+        this.tend(m.origin, t);
+        this.recount(m, t);
+        const ready = this.unpack(m, t);
+        ready.trip.fedAt = t;
+        return ready;
+      },
+      bandit: (id, x, y, t) => {
+        this.renown.bandit(id, t);
+        this.commerce.bandit(id, x, y, t);
+      },
+      ally: (id, n) => this.allies.ready(id, n),
+      fallen: (a, m, f, won, t) => this.carry(a, m, f, won, t)?.n ?? 0,
+      farewell: (m, n, t) => {
+        const rest = this.bidFarewell(
+          m.owner,
+          [m.trip.allied ?? 0, n],
+          !(sum(m.troops) || m.hero),
+          t
+        );
+        m.trip.allied = rest && !rest.away ? rest.left : undefined;
+      },
+      wounded: (a, m, t) => {
+        const home = this.homeFor(a, m.origin)?.id ?? 0;
+        this.storeHero({ ...a, home, healed: t + this.wound(home, t) });
+      },
+      cut: (m, left) => this.renown.cut(m.owner, m.troops, left),
+    });
   }
 
   // Roads and fog -------------------------------------------------------------
@@ -4862,7 +5034,7 @@ export class Mundo {
    * if there is one and it is something new, and otherwise when the column
    * arrives somewhere. */
   private recount(march: March, now: number) {
-    if (!this.player(march.owner)) {
+    if (march.trip.intercepted || !this.player(march.owner)) {
       return;
     }
     const lasts = Math.max(1, march.arrive - march.depart);
@@ -5123,9 +5295,10 @@ export class Mundo {
       cells.add(cellOf(what[1], what[2]));
     }
     const lookouts = this.eyes(id, towns, true);
+    const soldiersEyes = this.columnEyes(id, now, eyes);
     return {
       armies: [...this.marches().values()].flatMap((m) =>
-        this.column(m, id, eyes, lookouts, now)
+        this.column(m, id, soldiersEyes, lookouts, now)
       ),
       camps: this.camping(eyes, mind, now),
       // Towns with a chapel, as far as somebody has seen.
@@ -5231,14 +5404,20 @@ export class Mundo {
     lookouts: Eye[],
     now: number
   ) {
-    if (march.owner === id || march.arrive <= now) {
+    if (
+      march.owner === id ||
+      march.arrive <= now ||
+      march.depart > now ||
+      march.trip.intercepted
+    ) {
       return [];
     }
     const { next, until, x, y } = whereabouts(march, now);
     if (!sees(eyes, x, y)) {
       return [];
     }
-    const owner = this.player(march.owner);
+    const anonymous = march.kind === "chasqui" && isRevised(this.env, now);
+    const owner = anonymous ? undefined : this.player(march.owner);
     const lasts = Math.max(1, until - now);
     const round = (n: number, digits: number) => Number(n.toFixed(digits));
     return [
@@ -5251,7 +5430,9 @@ export class Mundo {
         round(((next[1] - y) / lasts) * 60_000, 4),
         owner?.leader.faction ?? -1,
         Number(onWheels(march)),
-        owner?.user ?? (march.name || alias(march.owner)),
+        anonymous
+          ? "Chasqui"
+          : (owner?.user ?? (march.name || alias(march.owner))),
         // Only from a mangrullo can they be counted, if there are soldiers.
         sees(lookouts, x, y) && march.kind !== "chasqui"
           ? marchers(march) +
@@ -5259,6 +5440,9 @@ export class Mundo {
             headcount(march.trip.crew ?? [])
           : null,
         Math.round(until),
+        ...(owner && march.kind !== "chasqui" && isRevised(this.env, now)
+          ? [TRADE.has(march.kind) ? "carreta" : "columna"]
+          : []),
       ],
     ];
   }
@@ -6807,6 +6991,9 @@ export class Mundo {
 
   /** A chasqui is called back, or stops doing his run. */
   private whistle(march: March, now: number) {
+    if (march.trip.intercepted) {
+      return refuse("No llegó la orden de volver.");
+    }
     const { arrive, depart, fx, fy, owner, trip, x, y } = march;
     // Whoever has an order may find the army still at the gates.
     if (x === fx && y === fy && !trip.bid) {
@@ -7201,7 +7388,8 @@ export class Mundo {
     town: Town,
     post: Post,
     food: number,
-    now: number
+    now: number,
+    escort?: unknown
   ) {
     this.pay(town, only(0, food));
     this.depart(
@@ -7215,7 +7403,7 @@ export class Mundo {
         origin: town.id,
         owner: player.id,
         play: 0,
-        troops: army([]),
+        troops: this.crossing.escort(town, escort, now),
         x: post.x,
         y: post.y,
       },
@@ -7249,7 +7437,7 @@ export class Mundo {
         refuse("Elegí cuánto mandar.");
       }
       this.haul(town, food);
-      this.supply(player, town, post, food, now);
+      this.supply(player, town, post, food, now, order.escolta);
     }
   }
 
@@ -7818,7 +8006,7 @@ export class Mundo {
 
   /** Places that somebody knows of people who are neither theirs nor allies. */
   private strangers(owner: string, now: number): Spot[] {
-    const friends = alliesOf(owner);
+    const friends = new Set(this.embassy.pacts.of(owner).map((p) => p.who));
     const towns = this.townsOf(owner);
     const { knows } = this.gazetteer(this.player(owner), towns, now);
     return this.atlas(now).towns.flatMap(({ owner: whose, place }) => {
@@ -8254,6 +8442,7 @@ export class Mundo {
         play: Number(order.play === true),
         trip: {
           ...load,
+          flee: order.volver === true || undefined,
           ...choice,
           allied,
           mounts,
@@ -8359,7 +8548,8 @@ export class Mundo {
     if (!each) {
       return troops;
     }
-    const walked = (Math.max(0, now - depart) * this.haste) / HOUR;
+    const walked =
+      (Math.max(0, now - (trip.fedAt ?? depart)) * this.haste) / HOUR;
     return starved(troops, walked - (trip.food ?? 0) / each) as Army;
   }
 
@@ -8744,7 +8934,7 @@ export class Mundo {
     this.haul(town, sum(load));
     this.lendOut(town, animals);
     const trip = { ...animals, ...readWay(order) };
-    this.ship(player, town, target, load, trip, now);
+    this.ship(player, town, target, load, trip, now, order.escolta);
     if (priceOf(animals)) {
       this.note("animales:enviados", now);
     }
@@ -8766,7 +8956,8 @@ export class Mundo {
     target: Town,
     loot: Goods,
     trip: March["trip"],
-    now: number
+    now: number,
+    escort?: unknown
   ) {
     this.pay(town, loot);
     this.depart(
@@ -8781,7 +8972,7 @@ export class Mundo {
         owner: player.id,
         play: 0,
         trip,
-        troops: army([]),
+        troops: this.crossing.escort(town, escort, now),
         x: target.x,
         y: target.y,
       },
@@ -9088,6 +9279,7 @@ export class Mundo {
   }
 
   private take(offer: Happening) {
+    this.sql.exec("DELETE FROM escolta WHERE offer=?", offer.id);
     this.sql.exec("DELETE FROM happening WHERE id=?", offer.id);
     this.stalls = undefined;
   }
@@ -9171,6 +9363,13 @@ export class Mundo {
       x: town.x,
       y: town.y,
     });
+    const escort = this.crossing.escort(town, order.escolta, now);
+    if (sum(escort)) {
+      this.sql.exec(
+        "INSERT INTO escolta VALUES(last_insert_rowid(),?)",
+        JSON.stringify(escort.slice(0, 3))
+      );
+    }
     this.stalls = undefined;
     this.note("oferta", now);
     if (target?.owner) {
@@ -9242,9 +9441,30 @@ export class Mundo {
     }
     const [give, given, ask, asked] = offer.terms;
     this.hand(town, ask, asked);
+    const escort = this.rows<{ troops: Troops }>(
+      "SELECT troops FROM escolta WHERE offer=?",
+      offer.id
+    )[0];
+    if (escort) {
+      this.settle(from, now);
+    }
     this.take(offer);
-    this.sell(seller, from, town, loadOf(give, given), now);
-    this.sell(player, town, from, loadOf(ask, asked), now);
+    this.sell(
+      seller,
+      from,
+      town,
+      loadOf(give, given),
+      now,
+      this.crossing.escort(from, escort?.troops, now)
+    );
+    this.sell(
+      player,
+      town,
+      from,
+      loadOf(ask, asked),
+      now,
+      this.crossing.escort(town, order.escolta, now)
+    );
     if (isBeast(give) || isBeast(ask)) {
       const far = Math.hypot(from.x - town.x, from.y - town.y) > REMOTE;
       this.note(far ? "trato:animales:lejos" : "trato:animales", now);
@@ -9467,6 +9687,13 @@ export class Mundo {
         troops,
       });
     for (const march of this.marchesOf(owner)) {
+      if (
+        march.trip.cut &&
+        this.marches().get(march.trip.cut.id)?.owner === foe
+      ) {
+        this.about(player, march, now);
+        continue;
+      }
       if (march.kind !== "ataque") {
         continue;
       }
@@ -9498,7 +9725,8 @@ export class Mundo {
     from: { id: number; x: number; y: number },
     to: { x: number; y: number },
     { loot, trip }: { loot: Goods; trip: Drove },
-    now: number
+    now: number,
+    troops = army([])
   ) {
     this.depart(
       {
@@ -9512,7 +9740,7 @@ export class Mundo {
         owner: seller.id,
         play: 0,
         trip,
-        troops: army([]),
+        troops,
         x: to.x,
         y: to.y,
       },
@@ -9662,17 +9890,37 @@ export class Mundo {
 
   // Marches -------------------------------------------------------------------
 
+  private lostMessenger(march: March, now: number) {
+    const { id } = march;
+    if (march.trip.intercepted) {
+      this.untrack(id);
+      const mind = this.mind(march.owner, now);
+      mind.news = mind.news.filter((n) => n.with !== id);
+      this.keepInMind(march.owner, mind);
+      this.report(march.owner, now, {
+        kind: "cruce",
+        text: "Tu chasqui no volvió. El mensaje no llegó.",
+      });
+      return true;
+    }
+    return false;
+  }
+
   private arrive(id: number) {
     const [found] = this.rows<March>("SELECT * FROM march WHERE id=?", id);
     const now = found.arrive;
     const march = this.unpack(found, now);
     this.tend(march.origin, now);
     this.recount(march, now);
+    if (this.lostMessenger(march, now)) {
+      return;
+    }
     const tale = this.findings(march, now);
     this.unload(march.owner, id, now);
     this.untrack(id);
     const player = this.player(march.owner);
     const target = this.townAt(march.x, march.y);
+    this.crossing.unhitch(march, now);
     if (march.kind === "venta") {
       this.deliver(march, target, now);
       return;
@@ -9692,6 +9940,8 @@ export class Mundo {
       this.unloadAt(player, march, now);
     } else if (march.kind === "chasqui") {
       this.dismount(player, march, tale, now);
+    } else if (march.kind === "cruce") {
+      this.crossing.meet(player, march, now);
     } else if (march.kind === "persecucion") {
       this.intercept(player, march, now);
     } else if (POST_KINDS.includes(march.kind)) {
@@ -9825,6 +10075,7 @@ export class Mundo {
   }
 
   private receive(player: Player, march: March, town: Town, now: number) {
+    this.crossing.storeRifles(player.id, march.trip.rifles);
     this.settle(town, now);
     town.troops = add(town.troops, march.troops);
     if (march.trip.party) {
@@ -9928,7 +10179,9 @@ export class Mundo {
     from: {
       hero: number;
       origin: number;
-      trip?: Drove & Load & { crew?: Folk; offered?: boolean; party?: boolean };
+      trip?: Drove &
+        Load &
+        Orders & { crew?: Folk; offered?: boolean; party?: boolean };
       x: number;
       y: number;
     },
@@ -9975,6 +10228,8 @@ export class Mundo {
           mules,
           offered: isOffered,
           party,
+          rifles: from.trip?.rifles,
+          spoils: from.trip?.spoils,
         },
         troops,
         x: own.x,
@@ -12675,6 +12930,7 @@ export class Mundo {
     this.allies.forget(id);
     this.choices.forget(id);
     this.embassy.forget(id);
+    this.crossing.guards.forget(id);
     this.sql.exec("DELETE FROM happening WHERE owner=?", id);
     this.sql.exec("DELETE FROM convoy WHERE owner=?", id);
     this.convoy = undefined;
@@ -13455,6 +13711,9 @@ export class Mundo {
       .sort(soon)
       .map(({ foeplay: _, owner: __, trip, ...m }) => ({
         ...m,
+        volver: trip.flee,
+        escolta: trip.guard,
+        alcruce: this.crossing.label(trip),
         ayuda: trip.plea && !isLent({ ...m, trip }) ? true : undefined,
         prestada: isLent({ ...m, trip }) || undefined,
         sinpedir: trip.offered,
@@ -13623,6 +13882,7 @@ export class Mundo {
     }));
     return {
       alarms,
+      cruce: this.crossing.view(player, now),
       auxiliares: player && this.allies.view(id, (town) => this.fighting(town)),
       auxilio: player && this.quarters(id, towns, now),
       apoyo:
