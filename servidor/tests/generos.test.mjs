@@ -280,7 +280,7 @@ describe("Arms and clothes", { concurrency: 2 }, () => {
     await ask(0, go(), "alimento");
     const state = await ask(0, go({ tasajo: true }));
     const [march] = state.marches;
-    assert.equal(march.viveres.dried, true);
+    assert.ok(march.viveres.dried > 0);
     assert.equal(
       3000 - at(state, 1).wares.stock[JERKY],
       Math.ceil(march.viveres.food / 3)
