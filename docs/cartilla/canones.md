@@ -35,7 +35,7 @@ Un cañón de campaña con la gente que lo sirve. Abre defensas: llega más lejo
 
 No se pueden llevar contra un pueblo con la comandancia en menos de {codigo(reglas/artilleria, WORTHY)}, ni a un puesto, ni a perseguir un malón.
 
-**El parque.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones.
+**El parque.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla).
 
 ::: niveles 1 5
 
