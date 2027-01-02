@@ -76,20 +76,22 @@ Siempre pasan, aunque esté cerrado:
 
 Lo que pide cada puesto de la ruta se anota cuando la tropa o las carretas salen (`agreed`). **Si el dueño lo endurece después, vale lo anotado. Si lo afloja, vale lo nuevo.** Si en el camino toman otra ruta, se anotan los puestos que se suman. Un puesto que se levantó después de la salida no tiene trato anotado: pide lo que diga.
 
+**Un cruce ya hecho no se cobra nunca después.** A quien la guardia ya dejó pasar no se le pide nada más en ese viaje, aunque cambien las reglas, termine un pacto o vuelva una cuenta suspendida. Quien cruzó mientras la guardia estaba peleando tampoco paga cuando vuelve.
+
 ### Cuánto puede dejarle una cuenta a otra
 
 Un peaje también pasa recursos de una cuenta a otra. Por eso cuenta dentro del tope de ayuda que ya existía: 6 horas de lo que producen los pueblos del que cobra, y 1.500 como mínimo, cada 24 horas.
 
 - Se cuenta entre **las dos cuentas**: lo que una le dejó a la otra en peajes más lo que le mandó de ayuda. Así un dueño con mucho tránsito sigue cobrándoles a todos los demás, y cobrar no le saca lugar para pedir ayuda.
-- El último peaje cobra solo lo que entra. Pasado el tope, **ese pagador cruza gratis** hasta que pasen las 24 horas. En la lista del puesto dice «hoy ya te dejó todo lo que puede en un día».
+- El último peaje cobra justo lo que entra, hasta la última bolsa. Pasado el tope, **ese pagador cruza gratis** hasta que pasen las 24 horas. En la lista del puesto dice «hoy ya te dejó todo lo que puede en un día».
 - Tampoco puede mandarle más ayuda que lo que falta para ese tope.
-- El equipo lo lee en el panel, en «Peajes que llegan al tope»: quién, a quién, cuánto y qué días, durante 30 días. Una vez por día para cada dos personas. Nadie se sanciona solo.
+- El equipo lo lee en el panel, en «Peajes que llegan al tope»: quién, a quién, cuánto y qué días, durante 30 días. Se anota apenas se llega al tope, aunque no se cruce más, una vez por día para cada dos personas. Lo de más de 30 días se borra. Nadie se sanciona solo.
 
 Está en `servidor/src/cobros.ts`.
 
 ### Cuentas suspendidas y cambios de facción
 
-- **Mientras una cuenta está suspendida, sus guardias no cierran ni cobran.** Cuando vuelve, sus reglas siguen como las dejó.
+- **Mientras una cuenta está suspendida, sus guardias no cierran ni cobran.** Cuando vuelve, sus reglas siguen como las dejó. Vale lo que pasaba en el momento de cruzar, aunque el servidor lo mire después.
 - **Quien cambia de facción** abre el paso a la nueva. Antes, el puesto seguía tratando como propia a la facción de cuando se guardaron las reglas.
 
 **Los pasos de las metrópolis nunca se cierran.** Son los que están a 10 celdas o menos de una de 14 ciudades. Tampoco puede cerrar un puesto que los alcance desde al lado. Sí se puede cobrar. Uno que ya estaba cerrado ahí pasa a cobrar el máximo.
@@ -107,19 +109,22 @@ Nada de esto existe hasta `DOMINIOS_REVISION`. Se publica antes y el juego sigue
 - Mandar una guardia se rechaza, y un puesto va solo sobre un camino.
 - Un puesto cerrado al lado de una metrópolis sigue cerrado, y las carretas vacías lo rodean como cualquiera.
 - Un temporal cuenta los 14 vados viejos.
-- Las carretas que vuelven pagan, no hay trato de salida ni tope de peajes, y la fonda no cuenta los pasos.
+- Las carretas que vuelven y las cargas sin pueblo pagan, no hay trato de salida ni tope de peajes, y la fonda no cuenta los pasos.
+- El panel de un puesto dice lo de siempre: se puede cerrar también al lado de una metrópolis, uno ajeno solo se ataca, y no habla de topes, de pasos ni de quién lo cerró.
+- Dos ataques que esperan frente al mismo campamento se llevan cada uno el botín entero.
 
 El parte que cuenta por dónde van los envíos sale una sola vez, cuando empieza la revisión.
 
 - Los 8 campamentos de bandoleros que están sobre un paso siguen ahí, se puede fundar o empezar encima de uno, y los malones y los contrabandistas salen de donde salían.
 - El mapa muestra las 71 paradas de siempre, con sus nombres.
 
-Celda por celda, los campamentos, los lugares para fundar, las vetas y los escondites dan lo mismo que con las reglas de `main`. Solo cambia una cosa desde que se publica: las cargas sin pueblo ya no se pierden. Y se empiezan a guardar dos datos que nadie ve: quién mandó cada ayuda y qué carretas están volviendo.
+Celda por celda, los campamentos, los lugares para fundar, las vetas y los escondites dan lo mismo que con las reglas de `main`. Solo se empiezan a guardar tres datos que nadie ve: quién mandó cada ayuda, qué carretas están volviendo y cuándo salió quien se abre paso peleando.
 
 ### Lo que ya está sobre un paso ese día
 
 - **Un campamento de bandoleros** no está más: no se lo puede atacar de nuevo, y el paso se puede tomar. Las vetas del lugar no cambian.
-- **Quien ya había salido a atacarlo** lo encuentra, pelea y se lleva su botín. Una batalla que empezó o que espera sigue hasta el final. Si en el medio llegó una guardia, no se pelea con ella: la tropa vuelve entera con el parte de que no había nadie. Cambiar de ruta después de la fecha cuenta como salir de nuevo.
+- **Quien ya había salido a atacarlo** lo encuentra, pelea y se lleva su botín. Una batalla que empezó o que espera sigue hasta el final. Si en el medio llegó una guardia, no se pelea con ella, estén o no los bandoleros: la tropa vuelve entera con el parte de que no había nadie. Tomar otro camino o abrirse paso no cambia nada. Mandarla a otro lado después de la fecha, sí.
+- **Un campamento se saquea una sola vez**, también en el resto del mapa. Desde la fecha se pelea de a una batalla por campamento, y cuando alguien gana, los demás que esperaban vuelven enteros.
 - **Un pueblo** se queda, también si las familias salieron antes y llegan después. Mientras esté, nadie puede tomar ese paso, así que se cruza gratis.
 - **Un puesto** se queda con su gente y sus víveres, y desde ese día tiene el paso.
 - **Un malón en marcha** sigue: su lugar de salida no importa más. Los próximos salen de otro lado.

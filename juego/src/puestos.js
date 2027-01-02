@@ -86,7 +86,7 @@ export function passers(list, { loot, tile }) {
 const TITLES = ["", "Mangrullos", "Puestos"];
 /** How many of a kind there are and how many there may be, before reaching the
  * most, with what that depends on. Those on their way also count. */
-export function tally({ rule, kind, limits, marches = [] }) {
+export function tally({ rule, kind, limits, marches = [], isRevised = true }) {
   const like = ranked(kind),
     [have, most] = limits?.[CALLED[like]] ?? [];
   if (most === undefined) return "";
@@ -95,7 +95,7 @@ export function tally({ rule, kind, limits, marches = [] }) {
   const away = marches.filter(
     (m) => ranked(CALLED.indexOf(m.kind)) === like,
   ).length;
-  return `<div class="step"><span>${TITLES[like]}<small>${like === PUESTO ? "Los pasos que cuida tu tropa cuentan como un puesto. " : ""}Cada pueblo suma uno por cada ${step} niveles de su comandancia.${away ? ` ${away === 1 ? "Cuenta el que va" : `Cuentan los ${away} que van`} en camino.` : ""}</small></span><b>Tenés ${have} de ${most}</b></div>`;
+  return `<div class="step"><span>${TITLES[like]}<small>${isRevised && like === PUESTO ? "Los pasos que cuida tu tropa cuentan como un puesto. " : ""}Cada pueblo suma uno por cada ${step} niveles de su comandancia.${away ? ` ${away === 1 ? "Cuenta el que va" : `Cuentan los ${away} que van`} en camino.` : ""}</small></span><b>Tenés ${have} de ${most}</b></div>`;
 }
 /** What stops a garrison from leaving, or nothing. */
 export function objection({
@@ -307,7 +307,7 @@ export function outposts(on) {
         !m.ruta?.por?.some(([a, b]) => a === x && b === y) &&
         m.arrive > on.now(),
     );
-    if (!all.length || !riders()) return "";
+    if (!(on.revised() && all.length && riders())) return "";
     return `<section class="scout"><h3>Que pasen por acá</h3>${all
       .map(
         (m) =>
@@ -592,7 +592,7 @@ export function outposts(on) {
             ? `Para a quien pase por el camino, a ${rule(57)} leguas de acá. Vos decidís a quién cobrarle, a quién dejar pasar y a quién no.`
             : `Desde arriba se ve todo lo que pasa a ${rule(53, kind)} leguas a la redonda.`
       } Quedan de guardia de ${least} a ${room} soldados, y comen.</p>
-      ${close ? "" : tally({ rule, kind, limits: on.state.limits, marches: on.state.marches })}
+      ${close ? "" : tally({ rule, kind, limits: on.state.limits, marches: on.state.marches, isRevised: on.revised() })}
       ${ruin ? "" : on.warning(x, y)}${ruin ? "" : `<label><span>Nombre</span><input name="name" type="text" minlength="2" maxlength="24" required placeholder="${guard ? "Guardia del Paso" : kind === PUESTO ? "Puesto de la Cruz" : "Mangrullo del Sauce"}" value="${safe(draft.name ?? "")}"></label>`}
       ${on.muster(t)}
       ${close ? "" : `<label>${tile("alimento")}<span>Víveres</span><input type="number" name="food" min="0" max="${rule(55, kind, 3)}" value="${draft.food}"><small>${wait && `para ${wait}`}</small></label>`}
@@ -607,8 +607,10 @@ export function outposts(on) {
   function till(p, t) {
     const { draft, rule } = on;
     draft.rules ??= structuredClone(p.rules);
-    // Nobody may close the passes of the great cities.
-    const open = rule(611, p.x, p.y) > 0;
+    // Nobody may close the passes of the great cities. Until the revision any
+    // outpost could, and nothing else was told of them.
+    const isRevised = on.revised(),
+      open = isRevised && rule(611, p.x, p.y) > 0;
     const pick = (key, value, trade) =>
       `<select data-rule="${key}" aria-label="${trade ? "Carretas" : "Ejércitos"}">${(trade
         ? [0, 5, 10, 15, 20, CLOSED]
@@ -623,7 +625,7 @@ export function outposts(on) {
     const row = (name, key, fee, drop = "") =>
       `<tr><th>${name}${drop}</th><td>${pick(`${key}.0`, fee[0], true)}</td><td>${pick(`${key}.1`, fee[1], false)}</td></tr>`;
     const { aliados, faccion, resto, salvo } = draft.rules;
-    return `<h3>En el cofre</h3>${
+    return `<h3>${isRevised ? "En el cofre" : "Lo cobrado"}</h3>${
       p.chest.some((n) => n >= 1) || p.fusiles
         ? `${on.loot(p.chest.map(Math.floor))}${p.fusiles ? `<p>Fusiles recuperados: ${p.fusiles}</p>` : ""}<button class="go" data-pack="collect">Llevarlo a ${safe(t.name)}</button>`
         : "<p>Todavía no pasó nadie que pague.</p>"
@@ -638,9 +640,9 @@ export function outposts(on) {
         <div class="named"><input name="guest" type="text" maxlength="24" placeholder="Trato aparte con…" value="${safe(draft.guest ?? "")}" aria-label="Nombre de otra persona"><button type="button" class="quiet" data-deals="add">Agregar</button></div>
         ${on.state.pactos ? "<p>Con quien tengas un pacto pasa gratis, salvo que elijas otra cosa o le pongas un trato aparte.</p>" : ""}
         <p>Las carretas dejan parte de la carga. Los ejércitos pagan en oro por cada soldado.</p>
-        <p>Nunca pagan los chasquis, quienes vuelven a su casa, las carretas vacías, los malones y bandoleros, quien recién llega al juego ni quien ya pagó dos peajes en el viaje. En un día, cada uno te deja como mucho lo mismo que podés pedir de ayuda. Pasado eso, cruza gratis.</p>
+        <p>Nunca pagan los chasquis, quienes vuelven a su casa, las carretas vacías, los malones y bandoleros, quien recién llega al juego ni quien ya pagó dos peajes en el viaje.${isRevised ? " En un día, cada uno te deja como mucho lo mismo que podés pedir de ayuda. Pasado eso, cruza gratis." : ""}</p>
         ${open ? "<p>Es paso de una metrópolis: se puede cobrar, pero no cerrar.</p>" : ""}
-        <p>Se cobra a ${on.rule(57)} leguas o menos. Tu guardia ve hasta ${on.rule(53, p.kind)}: a quien da un rodeo lo ves pasar cerca, pero no paga.</p>
+        <p>Se cobra a ${on.rule(57)} leguas o menos. Tu guardia ve hasta ${on.rule(53, p.kind)}: a quien ${isRevised ? "da un rodeo" : "rodea el puesto"} lo ves pasar cerca, pero no paga.</p>
         <button class="go">Guardar</button></form>`;
   }
   /** One of the rules changed: "resto.0" or "salvo.2.pago.1". */
@@ -734,11 +736,11 @@ export function outposts(on) {
       name,
       `${kind === GUARDIA ? "Una" : "Un"} ${CALLED[kind]} de ${safe(user)}, ${on.side(faction)}. ${on.where(x, y)}`,
     )}
-      ${at ? stale(at) : `<p>Hay soldados de guardia. ${stopping(kind) ? "Paran a quien pase por acá." : "Ven a todo el que pasa cerca."}</p>`}
-      ${shut ? `<p class="why">${safe(user)} cerró ${on.rule(600, x, y) ? "este paso" : "el camino"}.</p>` : ""}
+      ${at ? stale(at) : `<p>Hay soldados de guardia. ${stopping(kind) ? `Paran a quien pase por ${on.revised() ? "acá" : "el camino"}.` : "Ven a todo el que pasa cerca."}</p>`}
+      ${shut && on.revised() ? `<p class="why">${safe(user)} cerró ${on.rule(600, x, y) ? "este paso" : "el camino"}.</p>` : ""}
       ${fee ? `<div class="step"><span>Tus carretas</span><b>${toll(fee[0], true)}</b></div><div class="step"><span>Tus ejércitos</span><b>${toll(fee[1], false)}</b></div>` : ""}
       ${on.gate(user, faction, () =>
-        on.rule(600, x, y) && stopping(kind)
+        on.revised() && on.rule(600, x, y) && stopping(kind)
           ? seize(x, y)
           : on.road(x, y) + on.army(x, y, "ataque"),
       )}

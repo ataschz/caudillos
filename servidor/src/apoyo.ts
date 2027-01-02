@@ -310,10 +310,12 @@ export class Support<T extends Place> {
       );
     }
     this.host.write(
-      "DELETE FROM apoyo WHERE rowid=(SELECT rowid FROM apoyo WHERE owner=? AND at=? AND n=? LIMIT 1)",
+      // What was sent before the givers were written down has none.
+      "DELETE FROM apoyo WHERE rowid=(SELECT rowid FROM apoyo WHERE owner=? AND at=? AND n=? AND (giver=? OR giver IS NULL) ORDER BY giver IS NULL LIMIT 1)",
       to,
       at,
-      n
+      n,
+      from
     );
   }
 

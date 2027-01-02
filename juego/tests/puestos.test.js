@@ -225,6 +225,7 @@ function board({
   marches = [],
   riders = 0,
   escort,
+  isRevised = true,
 } = {}) {
   const engine = new WebAssembly.Module(
       readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
@@ -265,7 +266,7 @@ function board({
       known: () => known,
       me: () => ({ faction: 1 }),
       name: (x, y) => `${x}:${y}`,
-      revised: () => true,
+      revised: () => isRevised,
       rule,
       spare: () => [20, 0, 0],
       state: {
@@ -391,6 +392,33 @@ test("Un paso ajeno dice quién lo cerró y se le puede sacar", () => {
   const close = board({ at: [x - 1, y] }).camp.raise(GUARDIA, x, y);
   assert.match(close, /comen del galpón/);
   assert.doesNotMatch(close, /name="food"|Cada pueblo suma uno/);
+});
+test("Hasta la fecha los puestos se ven como siempre", () => {
+  // The Paso de la Patria: there is an outpost since before, and a great city.
+  const at = [128, 118],
+    old = { isRevised: false },
+    { rule } = board(),
+    [x, y] = at;
+  assert.ok(rule(600, x, y) && rule(611, x, y) && rule(58, x, y));
+  const mine = board(old).camp.mine(held(at, PUESTO));
+  assert.match(mine, /No pasan/);
+  assert.match(mine, /<h3>Lo cobrado<.*a quien rodea el puesto lo ves/s);
+  assert.doesNotMatch(mine, /metrópolis|En un día|Con pacto|En el cofre/);
+  const foe = { kind: PUESTO, x, y, faction: 2, name: "El Vado", user: "Ana" },
+    shut = { ...foe, fee: [-1, -1], shut: 1 },
+    html = board({ ...old, known: [shut] }).camp.theirs(shut);
+  assert.match(html, /Paran a quien pase por el camino\..*\[pelea\]/s);
+  assert.doesNotMatch(html, /cerró|Quedarse con el paso|<guardia>|<ataque>/);
+  const raise = board(old).camp.raise(PUESTO, x, y);
+  assert.match(raise, /Cada pueblo suma uno/);
+  assert.doesNotMatch(raise, /Los pasos que cuida/);
+  const march = {
+    ...{ id: 9, kind: "comercio", x: 30, y: 10, arrive: NOW + 9e6 },
+    route: [10, 10, 0, 30, 10, 10_000],
+  };
+  const going = { marches: [march], riders: 1 };
+  assert.equal(board({ ...old, ...going }).camp.detour(x, y), "");
+  assert.notEqual(board(going).camp.detour(x, y), "");
 });
 test("El panel muestra de cero y solo manda la escolta que queda en el pueblo", () => {
   const spot = passOf(board().rule, false),

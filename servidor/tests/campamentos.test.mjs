@@ -122,3 +122,95 @@ test("A battle that waits for its chief goes on after that day", async (t) => {
   state = await wait(0, told("batalla"));
   assert.equal(only(state, "vacio").length, 0);
 });
+
+/** Two towns send soldiers, and both wait for their chief before the camp. */
+async function twice(t) {
+  const world = await open(t, place, { env: TOMORROW });
+  const { ask, edit, wait } = world;
+  for (const from of [1, 2]) {
+    await ask(0, { ...attack, play: true, town: from });
+    await wait(0, (s) => s.battles.length === from);
+    await edit("UPDATE battle SET until=until+600000");
+  }
+  return world;
+}
+/** Nobody came to lead them, and time is up. */
+const decide = () => ["UPDATE battle SET until=?", [Date.now()]];
+const taken = (state) =>
+  only(state, "batalla")
+    .map(({ loot }) => loot[0])
+    .sort((a, b) => a - b);
+
+test("Two attacks on the same outlaws take what they had once", async (t) => {
+  const load = rule(17, 1);
+  await t.test("and both of them until the revision", async (u) => {
+    const { edit, wait } = await twice(u);
+    await edit(decide());
+    const state = await wait(0, (s) => only(s, "batalla").length === 2);
+    assert.deepEqual(taken(state), [load, load]);
+  });
+  await t.test("when they wait for the other one", async (u) => {
+    const { ask, begin, wait } = await twice(u);
+    await begin(decide());
+    await wait(0, told("vacio"));
+    const state = await wait(0, still);
+    assert.deepEqual(taken(state), [load]);
+    assert.deepEqual([state.battles.length, state.towns.length], [0, 2]);
+    // Those who found nobody lost nobody.
+    const whole = (await ask(0, { op: "estado" })).towns.filter(
+      ({ troops }) => troops.slice(0, 3).join() === "60,40,20"
+    );
+    assert.ok(whole.length > 0);
+  });
+  await t.test("when both were already fighting", async (u) => {
+    const { begin, wait } = await twice(u);
+    const foe = [2, 3, 4].map((k) => rule(16, 1, k));
+    await begin([
+      "UPDATE battle SET since=?1, until=?1, foe=?2",
+      [Date.now(), JSON.stringify(foe)],
+    ]);
+    const state = await wait(0, (s) => only(s, "batalla").length === 2);
+    assert.deepEqual(taken(state), [0, load]);
+  });
+});
+
+test("A guard is not fought by those who went against the outlaws", async (t) => {
+  const { ask, begin, edit, wait } = await open(t, place, { env: TOMORROW });
+  const ARRIVE = "UPDATE march SET arrive=arrive-600000 WHERE kind='ataque'";
+  await ask(0, attack);
+  await ask(0, { ...attack, town: 2 });
+  await begin(SLOW);
+  // The first ones beat the outlaws, and somebody takes the pass.
+  await edit(`${ARRIVE} AND origin=1`);
+  await wait(0, told("batalla"));
+  await ask(1, hold(CAMP, 3, [10, 0, 0]));
+  const before = (await wait(1, (s) => s.posts.length)).posts[0];
+  await edit(`${ARRIVE} AND origin=2`);
+  await wait(0, told("vacio"));
+  const state = await wait(0, still);
+  assert.equal(only(state, "batalla").length, 1);
+  assert.deepEqual(state.towns[1].troops.slice(0, 3), [60, 40, 20]);
+  const [post] = (await ask(1, { op: "estado" })).posts;
+  assert.deepEqual(post.troops.slice(0, 3), [10, 0, 0]);
+  assert.ok(before.food - post.food < 300, `${before.food} ${post.food}`);
+
+  // Whoever is sent there from now on does go against it.
+  await ask(0, { ...attack, town: 2 });
+  const fight = await wait(0, (s) => only(s, "batalla").length === 2);
+  assert.ok(fight.reports.some((r) => r.place === "Guardia 3"));
+});
+
+test("Where they were sent counts from when they were told", async (t) => {
+  const { ask, begin, edit, wait } = await open(t, place, { env: TOMORROW });
+  await ask(0, attack);
+  await begin(SLOW);
+  await ask(1, hold(CAMP, 3, [10, 0, 0]));
+  await wait(1, (s) => s.posts.length);
+  // As if a chasqui had told them today to go against the guard.
+  await edit([
+    "UPDATE march SET arrive=arrive-600000, trip=json_set(trip,'$.since',?) WHERE kind='ataque'",
+    [Date.now()],
+  ]);
+  const state = await wait(0, told("batalla"));
+  assert.equal(only(state, "vacio").length, 0);
+});

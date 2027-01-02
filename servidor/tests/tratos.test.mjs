@@ -23,6 +23,7 @@ import { revised, seat } from "./past.mjs";
 // nobody collects while they are suspended. See docs/pasos.md.
 
 const { signOf } = await import("../src/pasos.ts");
+const { trimmed } = await import("../src/cobros.ts");
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 /** The rules change while somebody is already on the way. */
 const change = (rest, more = {}) => [
@@ -112,10 +113,11 @@ test("Nobody leaves another at their passes more than what fits in a day", async
   };
   let state = await go();
   const [{ tolls }] = only(state, "peaje");
-  const left = sum(tolls[0].loot);
-  assert.ok(left <= 100 && left > 90, `${left}`);
-  assert.deepEqual((await raw("traspasos")).data.tolls, []);
-  await edit(["UPDATE cobrado SET at=?, n=n+10", [Date.now()]]);
+  // The last one takes all that still fits, and the team reads it right away.
+  assert.equal(sum(tolls[0].loot), 100);
+  const [first] = (await raw("traspasos")).data.tolls;
+  assert.deepEqual([first.payer, first.days.length], ["Persona0", 1]);
+  assert.equal(first.days[0].n, most);
   state = await go();
   assert.equal(only(state, "peaje").length, 1);
   assert.deepEqual(only(state, "comercio")[0].loot, [1000, 0, 0, 400, 0]);
@@ -147,6 +149,149 @@ test("Nobody leaves another at their passes more than what fits in a day", async
     seat: { ...seat(0, 2), ...friend },
   });
   assert.equal(given.status, 200, JSON.stringify(given.data).slice(0, 200));
+});
+
+test("The last toll leaves nothing that could still be charged", () => {
+  for (const load of [
+    [200, 0, 0, 80, 0],
+    [67, 67, 67, 0, 1],
+    [1, 1, 1, 1, 1],
+    [40, 300, 7, 11, 90],
+  ]) {
+    for (const left of [0, 1, 2, 4, 57, 100]) {
+      const cut = trimmed(load, left);
+      assert.equal(sum(cut), Math.min(left, sum(load)));
+      assert.ok(cut.every((n, i) => n >= 0 && n <= load[i]));
+    }
+  }
+});
+
+test("The team reads a month, and nothing older stays", async (t) => {
+  const { edit, raw } = await open(t, ford);
+  const DAY = 86_400_000;
+  const line = (days, n) => [
+    "INSERT INTO cobrado_tope (payer,owner,at,n) VALUES ('persona-0','persona-1',?,?)",
+    [Date.now() - days * DAY, n],
+  ];
+  await edit(line(31, 1500), line(29, 1600));
+  const { tolls } = (await raw("traspasos")).data;
+  assert.deepEqual(
+    tolls.map(({ days }) => days.map(({ n }) => n)),
+    [[1600]]
+  );
+});
+
+test("Whoever takes back their help gives no room to another", async (t) => {
+  const world = await open(t, ford, { more: [town(4, 2, ford.beside)] });
+  const { ask, edit, raw, wait } = world;
+  await block(world, [20, 4]);
+  const { most } = (await ask(1, { op: "estado" })).apoyo;
+  await edit(
+    "UPDATE town SET res='[100,100,100,100,100]' WHERE id=3",
+    // All that fits in a day but what they are about to send.
+    [
+      "INSERT INTO cobrado (payer,owner,at,n) VALUES ('persona-0','persona-1',?,?)",
+      [Date.now(), most - 500],
+    ]
+  );
+  await ask(1, { n: 1000, op: "pedir", town: 3, what: 1 });
+  const [{ id }] = (await ask(1, { op: "estado" })).apoyo.open;
+  const friend = { caudillo: seat(0, 3).caudillo };
+  for (const [n, from] of [
+    [0, 1],
+    [2, 4],
+  ]) {
+    const given = await raw("orden", {
+      order: { n: 500, op: "apoyar", pedido: id, town: from },
+      seat: { ...seat(n, 3), ...friend },
+    });
+    assert.equal(given.status, 200, JSON.stringify(given.data).slice(0, 200));
+  }
+  // The very same moment, and nobody gets there for a while.
+  const now = Date.now();
+  await edit(
+    [
+      "UPDATE march SET depart=?, arrive=? WHERE trip LIKE '%\"gift\"%'",
+      [now, now + 600_000],
+    ],
+    ["UPDATE apoyo SET at=?", [now]]
+  );
+  const out = (await ask(2, { op: "estado" })).marches.find((m) => m.ayuda);
+  await ask(2, { march: out.id, op: "volver" });
+  await ask(0, send());
+  const state = await wait(0, told("comercio"));
+  assert.ok(!told("peaje")(state), "they had already given all of it");
+  const [post] = (await ask(1, { op: "estado" })).posts;
+  assert.equal(post.pasaron[0].why, "tope");
+});
+
+/** Carts on their way, about to go by the pass in some seconds. */
+const soon = (ago, left) => () => [
+  "UPDATE march SET depart=?, arrive=? WHERE kind='comercio'",
+  [Date.now() - ago, Date.now() + left],
+];
+const whole = [1000, 0, 0, 400, 0];
+
+test("Nobody pays later for a pass that they have already crossed", async (t) => {
+  await t.test("when the owner is back", async (u) => {
+    const world = await open(u, ford);
+    const { ask, edit, raw, wait } = world;
+    await block(world, [20, 4]);
+    await raw("apartados", { apartados: [{ id: "persona-1", until: LATER }] });
+    await ask(0, send());
+    await edit(soon(1000, 15_000)());
+    await wait(1, (s) => s.posts[0].pasaron.length);
+    await raw("apartados", { apartados: [] });
+    assert.equal((await ask(0, { op: "estado" })).marches.length, 1);
+    // Nor when the world wakes up again.
+    await edit();
+    const state = await wait(0, still);
+    assert.ok(!told("peaje")(state));
+    assert.deepEqual(only(state, "comercio")[0].loot, whole);
+  });
+  await t.test("when it ended while the world slept", async (u) => {
+    const world = await open(u, ford);
+    const { ask, edit, wait } = world;
+    await block(world, [20, 4]);
+    await ask(0, send());
+    await edit(soon(20_000, 2000)(), [
+      "INSERT INTO apartado (owner,until) VALUES ('persona-1',?)",
+      [Date.now() - 50],
+    ]);
+    const state = await wait(0, still);
+    assert.ok(!told("peaje")(state));
+    assert.deepEqual(only(state, "comercio")[0].loot, whole);
+  });
+  await t.test("when the guard was out fighting", async (u) => {
+    const world = await open(u, ford);
+    const { ask, edit, wait } = world;
+    const post = await block(world, [20, 4]);
+    await ask(0, {
+      ...reinforce({ kind: "ataque", play: true }),
+      troops: [1, 0, 0],
+      x: ford.pass[0],
+      y: ford.pass[1],
+    });
+    await wait(0, (s) => s.battles.length);
+    await ask(0, send());
+    await edit(
+      soon(9000, 9000)(),
+      [
+        "UPDATE battle SET since=?, until=?, foe='[10,0,0]'",
+        [Date.now() - 10_000, Date.now() + 5000],
+      ],
+      ["UPDATE post SET troops='[0,0,0]' WHERE id=?", [post]]
+    );
+    assert.equal((await ask(0, { op: "estado" })).marches.length, 1);
+    await wait(1, told("batalla"));
+    const state = await wait(0, still);
+    assert.equal((await ask(1, { op: "estado" })).posts.length, 1);
+    assert.ok(!told("peaje")(state));
+    assert.deepEqual(only(state, "comercio")[0].loot, whole);
+    // Who comes afterwards does.
+    await ask(0, send());
+    await wait(0, told("peaje"));
+  });
 });
 
 test("Nobody collects while they are suspended", async (t) => {

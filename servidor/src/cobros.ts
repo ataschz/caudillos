@@ -24,12 +24,24 @@ interface Host {
   write: (query: string, ...values: SqlStorageValue[]) => void;
 }
 
-/** As much of a load as fits in what is left. */
+/** As much of a load as fits in what is left, to the last sack: the ones that
+ * the rounding leaves out go to whatever lost the most with it. */
 export const trimmed = <T extends number[]>(load: T, left: number): T => {
   const all = load.reduce((a, b) => a + b, 0);
-  return all > left
-    ? (load.map((v) => Math.floor((v * left) / all)) as T)
-    : load;
+  if (all <= left) {
+    return load;
+  }
+  const parts = load.map((v) => (v * left) / all);
+  const cut = parts.map(Math.floor);
+  const spare = Math.floor(left) - cut.reduce((a, b) => a + b, 0);
+  const last = parts
+    .map((v, i) => [v - cut[i], i])
+    .sort(([a], [b]) => b - a)
+    .slice(0, spare);
+  for (const [, i] of last) {
+    cut[i] += 1;
+  }
+  return cut as T;
 };
 
 export class Dues {
@@ -63,6 +75,7 @@ export class Dues {
   take(payer: string, owner: string, n: number, now: number) {
     const { write } = this.host;
     write("DELETE FROM cobrado WHERE at<=?", this.day(now));
+    write("DELETE FROM cobrado_tope WHERE at<=?", now - KEPT);
     write(
       "INSERT INTO cobrado (payer,owner,at,n) VALUES (?,?,?,?)",
       payer,
@@ -70,13 +83,15 @@ export class Dues {
       now,
       n
     );
+    if (!this.left(payer, owner, now)) {
+      this.tell(payer, owner, now);
+    }
   }
 
-  /** Somebody goes by for free because of the limit. The team reads it once a
-   * day for each two people. */
-  exempt(payer: string, owner: string, now: number) {
+  /** Somebody got to the limit, or goes by for free because of it. The team
+   * reads it once a day for each two people. */
+  tell(payer: string, owner: string, now: number) {
     const { rows, write } = this.host;
-    write("DELETE FROM cobrado_tope WHERE at<=?", now - KEPT);
     const isTold = rows(
       "SELECT 1 FROM cobrado_tope WHERE payer=? AND owner=? AND at>?",
       payer,
@@ -94,9 +109,11 @@ export class Dues {
     }
   }
 
-  /** Who got to the limit in the last month, by name, for the team to look at. */
-  view() {
-    const { nameOf, rows } = this.host;
+  /** Who got to the limit in the last month, by name, for the team to look at.
+   * Nothing older is kept. */
+  view(now: number) {
+    const { nameOf, rows, write } = this.host;
+    write("DELETE FROM cobrado_tope WHERE at<=?", now - KEPT);
     const all = new Map<
       string,
       { days: { at: number; n: number }[]; owner: string; payer: string }
