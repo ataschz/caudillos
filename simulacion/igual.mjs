@@ -489,14 +489,11 @@ function listen(game, x, y) {
     // The number of a row is only its name.
     if (/\.id$/.test(k)) continue;
     if (!p) {
-      const parents = [k.replace(/(\[\]|\.[^.[]+)$/, "")];
-      // An empty list that got something is not a new field.
-      const isNew = !parents.some((up) => x.seen[up]);
-      if (!q[3] && isNew)
-        put(form, "Campos nuevos en la respuesta, vacíos", k, hour);
-      else if (isNew)
-        put(form, "Campos nuevos en la respuesta, con algo", k, hour);
-      else put(game, "La página recibe otra cosa", k, hour);
+      // New is what the code of before never said, and not a list that was empty.
+      if (known.has(k)) put(game, "La página recibe otra cosa", k, hour);
+      else if (q[3])
+        put(game, "La página recibe un dato nuevo que ya tiene algo", k, hour);
+      else put(form, "Campos nuevos en la respuesta, vacíos", k, hour);
     } else if (!q) put(game, "La página recibe otra cosa", k, hour);
     else if (
       p[2] !== q[2] ||
@@ -511,6 +508,9 @@ function listen(game, x, y) {
   }
 }
 const [one, two] = [answers("todo"), answers("tramos")];
+const known = new Set(
+  [...one[0].told, ...two[0].told].flatMap(({ seen }) => Object.keys(seen)),
+);
 answered(whole, one);
 answered(parts, two);
 const sent = one[0].told.length;
