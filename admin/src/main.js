@@ -9,6 +9,7 @@ import { playersPage, rankingTable, sheetPage } from "./jugadores.js";
 import { funnelPage, growthPage, healthPage, originsPage } from "./metricas.js";
 import { worldPage } from "./mundo.js";
 import { notesPage } from "./recados.js";
+import { suspectsPage } from "./sospechas.js";
 
 // For whoever runs the game. The page itself holds nothing private: every
 // number comes from the server, which only answers to the staff.
@@ -20,6 +21,7 @@ const PARTS = [
   ["now", "Ahora", ""],
   ["reports", "", "Denuncias"],
   ["notes", "Mensajes", ""],
+  ["suspects", "Juego limpio", ""],
   ["growth", "Cómo viene", ""],
   ["funnel", "Nuevos", ""],
   ["players", "Jugadores", ""],
@@ -83,9 +85,13 @@ async function open() {
   const part = (id) => page.querySelector("#" + id),
     status = page.querySelector("[role=status]"),
     foot = page.querySelector("footer"),
-    [again, copy, reports, notes] = ["again", "copy", "reports", "notes"].map(
-      part,
-    ),
+    [again, copy, reports, notes, suspects] = [
+      "again",
+      "copy",
+      "reports",
+      "notes",
+      "suspects",
+    ].map(part),
     view = { span: 7, sort: "days", up: false, q: "", all: false, who: "" };
   let quick, slow, people, more;
   const call = (action, body) =>
@@ -138,11 +144,20 @@ async function open() {
       ),
     );
   }
+  async function doubts() {
+    // What somebody is writing about a case is not thrown away.
+    if (suspects.querySelector(":focus")?.value) return;
+    draw(
+      suspects,
+      suspectsPage(await ask("sospechas", { name: session.user })),
+    );
+  }
   async function count(fresh = false) {
     clearTimeout(slow);
     again.disabled = true;
     complaints();
     letters().catch((err) => (status.textContent = err.message));
+    doubts().catch((err) => (status.textContent = err.message));
     try {
       const m = await call("metricas", { fresh });
       for (const [id, write] of [
@@ -266,6 +281,25 @@ async function open() {
     b.disabled = true;
     try {
       await letters([Number(b.dataset.read)]);
+    } catch (err) {
+      status.textContent = err.message;
+      b.disabled = false;
+    }
+  };
+  suspects.onclick = async (e) => {
+    const b = e.target.closest("[data-verdict]");
+    if (!b) return;
+    const one = b.closest("[data-suspect]");
+    b.disabled = true;
+    try {
+      const data = await ask("fallar", {
+        name: session.user,
+        who: one.dataset.suspect,
+        act: b.dataset.verdict,
+        nota: one.querySelector("[data-note]").value,
+      });
+      draw(suspects, suspectsPage(data));
+      status.textContent = "Listo.";
     } catch (err) {
       status.textContent = err.message;
       b.disabled = false;

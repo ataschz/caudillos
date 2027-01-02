@@ -148,9 +148,16 @@ export function observe(
   ctx.waitUntil(tell(env, id, "orden", sight).catch(() => undefined));
 }
 
+/** Whether anything is being noted at all. */
+export const watching = (env: Bindings) => rulesOf(env) !== null;
+
+/** What was seen of an account does not count any more. */
+export const startOver = (env: Bindings, id: string) =>
+  tell(env, id, "olvidar", {});
+
 /** Whoever deletes their account takes this along too. */
 export const forgetWatched = (env: Bindings, id: string) =>
-  tell(env, id, "olvidar", {}).catch(() => undefined);
+  startOver(env, id).catch(() => undefined);
 
 // Accounts that share a device or a network ----------------------------------
 
@@ -230,6 +237,7 @@ export async function forgetOld(db: D1Database, now = Date.now()) {
         "DELETE FROM vigia_prueba WHERE last<?1 OR (last<?2 AND user_id NOT IN (SELECT user_id FROM vigia_caso))"
       )
       .bind(now - KEPT, now - LOOSE),
+    db.prepare("DELETE FROM vigia_fallo WHERE at<?").bind(now - KEPT),
     db.prepare("DELETE FROM vigia_exenta WHERE until<?").bind(now),
   ]);
 }
@@ -439,12 +447,13 @@ export class Vigia {
         )
     );
     if (state) {
-      // A case never goes back alone: closing it is for a person.
+      // A case never goes back alone: closing it is for a person. One that was
+      // closed as a mistake opens again only with new proofs.
       writes.push(
         db
           .prepare(
             `INSERT INTO vigia_caso (user_id,score,state,rules,opened,last) VALUES (?1,?2,?3,?4,?5,?5)
-             ON CONFLICT(user_id) DO UPDATE SET score=?2,rules=?4,last=?5,state=CASE WHEN state='observacion' THEN ?3 ELSE state END`
+             ON CONFLICT(user_id) DO UPDATE SET score=?2,rules=?4,last=?5,state=CASE WHEN state IN ('observacion','descartado') THEN ?3 ELSE state END`
           )
           .bind(user, score, state, version, now)
       );
