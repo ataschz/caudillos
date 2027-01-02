@@ -28,6 +28,7 @@ const DAY = 24 * HOUR;
 const GOLD = 2;
 const HIDES = 4;
 const [BUENOS_AIRES, SALTA, SANTA_FE, MENDOZA] = [1, 8, 2, 12];
+const SANTIAGO = 7;
 const CHAPTERS = 35;
 /** Years and dashes, which the game does not show. */
 const SURPRISE = /\d|—/;
@@ -399,5 +400,28 @@ describe("In the world", { concurrency: 2 }, () => {
     const { at: when, hurt } = other.reports.find((r) => r.kind === "batalla");
     assert.ok(hurt.n > 0);
     near(hurt.until - when, rule(267, 5) * 1000 * (1 - sooner.part), 5000);
+  });
+
+  test("More people come to live by a mission, whoever lives there", async (t) => {
+    const missions = Array.from({ length: rule(140) }, (_, n) =>
+      [0, 1].map((k) => rule(141, n + 1, k))
+    );
+    const calls = rule(654, 1);
+    const alone = around(SANTIAGO, 40).find(([x, y]) =>
+      missions.every(([a, b]) => Math.hypot(a - x, b - y) > calls + 4)
+    );
+    // San Carlos, which is still open.
+    const [x, y] = missions[0];
+    const { ask, edit } = await open(t, [
+      row(1, 0, [x, y - 6]),
+      row(2, 1, alone),
+    ]);
+    await edit(
+      `UPDATE town SET at=${Date.now() - HOUR}, people=100, folk='[]', troops='[0,0,0,0]'`
+    );
+    const [close, far] = await Promise.all([ask(0), ask(1)]);
+    const [by, other] = [at(close, 1), at(far, 2)];
+    near(by.draw[0] - other.draw[0], rule(654), 1e-9);
+    assert.ok(by.people > other.people, `${by.people}, ${other.people}`);
   });
 });
