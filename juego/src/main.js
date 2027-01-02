@@ -2090,7 +2090,7 @@ const manual = handbook({
       practica: () => configure(),
       // Where the world lets them choose it is next to founding, and where it
       // does not, it is the one of their leader.
-      faccion: () => (realm.choosing ? realm.go("mapa") : edit()),
+      faccion: () => (realm.picksSide ? realm.go("mapa") : edit()),
       fundar: () => realm.go("mapa"),
     }[where];
     if (open) open();

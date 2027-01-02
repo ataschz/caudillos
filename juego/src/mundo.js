@@ -4326,7 +4326,7 @@ export function realm({
       ? `${(days * 24) / pace()} horas`
       : plural(days / pace(), "día", "días");
   /** The faction for this world, until the first town. */
-  const choosing = () => elective(accounts.realm) || !!state?.fuera;
+  const picksSide = () => elective(accounts.realm) || !!state?.fuera;
   const banners = () =>
     `<div class="banners" role="group" aria-label="Facción en este mundo">${[
       2, 3, 4, 0, 1,
@@ -4393,7 +4393,7 @@ export function realm({
       <p>Tu caudillo trae seis lanceros y dos fusileros. ${beside() || amongKin() ? "Ponele nombre a tu pueblo." : "Elegí dónde plantarte: tocá en el mapa una de las provincias claras."}</p>
       ${age()?.reign === OVER && state.era.next ? `<p class="why"><b>La temporada terminó.</b> ${nextSeason(state.era.next)}</p>` : ""}
       ${friend()}
-      ${choosing() ? banners() : ""}
+      ${picksSide() ? banners() : ""}
       ${beside() ? "" : soil()}
       ${kinship()}
       <form data-form="fundacion"><label${beside() || amongKin() ? " hidden" : ""}>Provincia<select name="province">${[
@@ -6284,8 +6284,8 @@ export function realm({
       return !!state?.towns.length;
     },
     /** The faction is chosen when founding. */
-    get choosing() {
-      return choosing();
+    get picksSide() {
+      return picksSide();
     },
     /** The keys that move the camera, while the map is on screen. */
     sail(way, dt) {
