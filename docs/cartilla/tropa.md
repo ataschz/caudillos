@@ -10,7 +10,7 @@ buscar: lancero, fusilero, jinete, entrenar, reclutar, cuartel, licenciar, espec
 
 Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Hay {fijo tres}: **lanceros**, **fusileros** y **jinetes**. Cada uno le gana a otro: está en el [árbol de tropas](arbol-tropas).
 
-Cada recluta se lleva un [tejido](generos), y los fusiles vienen de lejos: sin tejidos o lejos de un puerto cuestan algo más de oro.
+Cada recluta se lleva un [tejido](generos), y los fusiles vienen de lejos: sin tejidos, cada uno suma {regla(635, 0) | parte} de todo su precio, en oro. Un lancero pasa de {regla(8, lancero, 2)} a {regla(8, lancero, 2) + regla(635, 0) * (regla(8, lancero, 0) + regla(8, lancero, 1) + regla(8, lancero, 2) + regla(8, lancero, 3) + regla(8, lancero, 4))} de oro, y si tu puerto está bloqueado, a {regla(8, lancero, 2) + regla(635, 1) * (regla(8, lancero, 0) + regla(8, lancero, 1) + regla(8, lancero, 2) + regla(8, lancero, 3) + regla(8, lancero, 4))}. Los fusileros, además, cuestan más lejos de un puerto.
 
 ## Cómo hago
 
@@ -39,7 +39,7 @@ Cada recluta se lleva un [tejido](generos), y los fusiles vienen de lejos: sin t
 | Fusilero | {precio(fusilero)}             | {pide cuartel regla(10, fusilero)} | {regla(9, fusilero, 1) \| segundos} |
 | Jinete   | {precio(jinete)}, y un caballo | {pide cuartel regla(10, jinete)}   | {regla(9, jinete, 1) \| segundos}   |
 
-Los precios son sin el oro de más por ropa o por armas: el cuartel te dice cuánto es en tu pueblo, y [Los géneros](generos) cómo pagar menos.
+Los precios son sin el oro de más por ropa o por armas: el cuartel te dice cuánto es en tu pueblo antes de reclutar. En [Los géneros](generos) está lo que suma cada uno y cómo pagar menos.
 
 Cada nivel del cuartel acorta la espera un {(1 - regla(9, lancero, 6) / regla(9, lancero, 1)) / 5 | %}.
 

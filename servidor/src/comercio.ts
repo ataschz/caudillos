@@ -830,7 +830,11 @@ export class Commerce<T extends Market> {
       chapter !== undefined &&
       isMetropolis(rule, city) &&
       timeOf(rule, city, chapter).plain.includes(Number(give));
-    if (!(whole(give, GOODS - 1) && (gold || rule(201, city, give)))) {
+    // Whoever asks for gold does not want anything else instead.
+    const isWanted =
+      whole(give, GOODS - 1) &&
+      (order.oro === true ? gold : rule(201, city, give) > 0);
+    if (!isWanted) {
       return this.world.refuse(`${this.name(city)} no compra eso.`);
     }
     if (!whole(amount, 1e6) || amount < rule(171)) {

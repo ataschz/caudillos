@@ -39,8 +39,7 @@ Si ofrecés una escolta, guardá los soldados y su comida en el pueblo. Si falta
 | -------------------------------------------- | ------------------------------------------------------------------- |
 | Ofertas a la vez                             | {codigo(servidor/mundo, OFFERS)}                                    |
 | Lo más que podés pedir                       | {regla(50) \| veces} de lo que das                                  |
-| Si hay vicios de por medio                   | {regla(639, 7) \| veces}                                            |
-| Para ese tope, un vicio cuenta como          | {regla(633, yerba)}                                                 |
+| Para ese tope, un vicio cuenta como          | {regla(639, 7)}                                                     |
 | Un tejido, un tasajo y un efecto de ultramar | {regla(633, tejidos)}, {regla(633, tasajo)} y {regla(633, efectos)} |
 | Vence a las                                  | {codigo(servidor/mundo, OPEN) \| ms}                                |
 | Llega, con el mercado en nivel {fijo 3}      | {regla(49, 3, 0)} leguas, y {regla(49, 3, 1)} a tu facción          |

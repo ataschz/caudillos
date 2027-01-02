@@ -142,7 +142,7 @@ test("Two caudillos deal in mules, farther than with goods", async (t) => {
   await ask(0, offer(1, { given: 11, asked: 1500 }), "falta");
   await ask(0, offer(1, { given: 1.5 }), "Elegí qué");
   await ask(0, offer(1, { ask: MULE }), "Elegí qué");
-  await ask(0, offer(1, { give: 14 }), "Elegí qué");
+  await ask(0, offer(1, { give: 7 }), "Elegí qué");
   // The same person is too far for wood.
   await ask(0, offer(1, { give: 1, given: 600, to: 2 }), "lejos");
 

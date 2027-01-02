@@ -22,9 +22,10 @@ const PERK: [f64; 12] = [0.0,0.08,0.2,0.25,0.25,0.5,0.15,0.25,0.25,0.25,0.25,0.2
 
 /// Each row: 0 the city, 1 the chapter that begins it, 2 what it gives and 3 how
 /// much of it, 4 and 5 the wares that it sells and buys, each one a bit, 6 how
-/// much of them it has, which is nothing only while the city is shut, 7 the goods that it takes for gold, 1 food and 2 hides, 8
-/// what it adds to the change of plain goods, 9 what a hide is worth for what
-/// comes from overseas and 10 the part of their price that it asks for its wares.
+/// much of them it has, which is nothing only while the city is shut, 7 the goods
+/// that it takes for gold, 1 food and 2 hides, 8 what it adds to the change of
+/// plain goods, 9 what a hide is worth for what comes from overseas and 10 the
+/// part of their price that it asks for its wares.
 const TIMES: u64 = 53
 const TIME_WIDTH: u64 = 11
 const TIME: [f64; 583] = [

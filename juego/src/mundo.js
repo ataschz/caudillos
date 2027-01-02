@@ -1430,7 +1430,7 @@ export function realm({
     safe,
     span,
     tile: (name) => tile(name),
-    wounded: (r) => care.detail(r),
+    wounded: (r) => care.detail(r) + region.detail(r),
   });
   const guns = artillery(bench);
   /** What a place is called, also a shop that is not open yet. */

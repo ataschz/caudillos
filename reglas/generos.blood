@@ -272,6 +272,17 @@ test "Dried meat keeps everybody alive, at a third of the weight" {
     live(mut a)
     assert a[KEPT+JERKY] == 0.0 && a[GONE+3] > 0.0
 }
+test "Only the harvest is dried, never food that was bought" {
+    let poor = high_street(200.0,4,5.0)
+    let rich = high_street(200.0,4,5.0)
+    poor[SALTS] = 1.0
+    rich[SALTS] = 1.0
+    poor[STOCK] = 0.0
+    rich[STOCK] = 20000.0
+    live(mut poor)
+    live(mut rich)
+    assert poor[CURED] > 0.0 && rich[CURED] == poor[CURED]
+}
 test "A salting house keeps the meat or sells it, never both" {
     let a = high_street(200.0,4,5.0)
     let b = high_street(200.0,4,5.0)
