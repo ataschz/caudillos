@@ -4,6 +4,7 @@ grupo: guerra
 orden: 40
 resumen: Rodear un pueblo hasta que se rinda o se subleve, y cómo resistir cuando el rodeado sos vos.
 buscar: sitio, asedio, cerco, sitiar, campamento, capitular, rendición, rendirse, asalto, refuerzos, socorro, romper el cerco
+rige: pelea
 ---
 
 ## Qué es

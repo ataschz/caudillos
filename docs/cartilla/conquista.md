@@ -4,6 +4,7 @@ grupo: guerra
 orden: 50
 resumen: Qué pasa cuando un pueblo se subleva, qué gana quien entra y qué pasa si perdés el último.
 buscar: conquistar, tomar, perder un pueblo, sublevación, sublevarse, pueblo libre, quedar afuera, obsequio, guarnición, ruinas, empezar de nuevo
+rige: pelea
 ---
 
 ## Qué es
