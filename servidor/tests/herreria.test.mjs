@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { LOTS, PLACES } from "../../reglas/lugares.js";
-import { past, rules } from "./past.mjs";
+import { past, rules, settled } from "./past.mjs";
 
 // The smithy on the compiled worker: lances for the neighbours, who come out
 // when somebody attacks their town, and what becomes of them.
@@ -73,13 +73,15 @@ const rack = (many, home = 0) => [
   "INSERT OR REPLACE INTO lanza (town,many,home) VALUES (1,?,?)",
   [many, home],
 ];
-/** Everybody by age, with sixty men, and nobody owed. */
+/** Everybody by age, with sixty men, and nobody owed. Nobody comes
+ * or is born while this lasts. */
 const FOLK = [10, 10, 5, 5, 5, 5, 50, 60, 3, 2];
 const peopled = () =>
   change(
-    "folk=?,people=?",
+    "folk=?,people=?,at=?",
     JSON.stringify([...FOLK, ...FOLK.map(() => 0)]),
-    sum(FOLK)
+    sum(FOLK),
+    settled()
   );
 const forge = (level) =>
   change(`levels=json_set(levels,'$[${FORGE}]',?)`, level);

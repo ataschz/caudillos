@@ -4,7 +4,7 @@ import test from "node:test";
 import { ledger } from "../../juego/src/poblacion.js";
 import { OUTER, PLACES } from "../../reglas/lugares.js";
 import { PUB, STALLS } from "../../reglas/negocios.js";
-import { past, revised, rules, zeal } from "./past.mjs";
+import { past, revised, rules, sameHour, settled, zeal } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const PLENTY = [9000, 9000, 9000, 9000, 9000];
@@ -138,7 +138,10 @@ test("Whoever was here before fills with people and loses nothing", async (t) =>
   assert.equal(taken.people, taken.room - 5);
 
   // It happens only once.
-  await edit(settle(usual(33)), "UPDATE town SET calm=5 WHERE id=1");
+  await edit(
+    settle(usual(33)),
+    `UPDATE town SET calm=5, at=${settled()} WHERE id=1`
+  );
   const [again] = (await look()).towns;
   assert.deepEqual([again.people, again.calm], [33, 5]);
 });
@@ -312,12 +315,14 @@ test("People come sooner to whoever has a good name", async (t) => {
     `${away} WHERE id=1`,
     ["INSERT OR REPLACE INTO chapel VALUES (1,?,1,0,1)", ["persona-0"]],
   ];
-  await edit(...blessed);
-  const [chapel] = (await look()).towns;
+  const [chapel, without] = await sameHour(async () => {
+    await edit(...blessed);
+    const [before] = (await look()).towns;
+    await edit(...blessed);
+    const order = { op: "iglesia", que: "quitar", town: 1 };
+    return [before, (await ask(order)).towns[0]];
+  });
   assert.ok(chapel.draw[1] > 0 && chapel.people > loved.people);
-  await edit(...blessed);
-  const [without] = (await ask({ op: "iglesia", que: "quitar", town: 1 }))
-    .towns;
   assert.equal(without.draw[1], 0);
   assert.ok(without.draw[0] < chapel.draw[0]);
   assert.equal(without.people, chapel.people);

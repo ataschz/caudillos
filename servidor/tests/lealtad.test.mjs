@@ -88,8 +88,9 @@ async function open(t, rows, haste = 1, more = revised(2)) {
     return data;
   };
   const look = (n) => ask({ op: "estado" }, n);
+  const attempt = (order, n = 0) => now.play(n, order);
   const dump = async () => read((await now.ask("respaldo")).data.tables);
-  return { ask, dump, edit, first: await look(), look };
+  return { ask, attempt, dump, edit, first: await look(), look };
 }
 /** The rows of each table of a backup, with the names of their columns. */
 const read = (tables) =>
@@ -392,6 +393,66 @@ describe("In the world", { concurrency: 3 }, () => {
     near(town.loyalty.slots[6], 0, 0.1);
     near(town.res[1], res[1], 0.1 * town.rates[1]);
     assert.ok(town.rates[1] > town.gives[1]);
+  });
+
+  test("The old cities wait until they can be besieged, and sieges too", async (t) => {
+    const on = (at) => ({ DOMINIOS_REVISION: new Date(at).toISOString() });
+    const env = {};
+    const world = await open(t, [row(1, 0), row(2, 1)], 1, env);
+    const city = Array.from({ length: 36 }, (_, n) => n + 1).find(
+      (k) => !rule(640, k)
+    );
+    // What was written of it before then does not count.
+    const old = JSON.stringify({ sacked: 9e15, seized: true, value: 3 });
+    const owned = [
+      "UPDATE town SET owner='persona-0',at=?,mood=?,res='[500,500,500,500,500]',troops='[9,0,0,0]' WHERE city=?",
+      [Date.now() - 10 * HOUR, old, city],
+    ];
+    const see = async () => {
+      const { towns } = await world.look();
+      return towns.find((town) => town.city === city);
+    };
+    const refuses = async () => {
+      const [x, y] = cells[1];
+      const order = {
+        kind: "ataque",
+        op: "marchar",
+        sitio: { hace: "sitiar" },
+        town: 1,
+        troops: [20, 0, 0],
+        viveres: 6,
+        x,
+        y,
+      };
+      const { data, status } = await world.attempt(order);
+      assert.equal(status, 409);
+      assert.ok(data.error.includes("Todavía no se puede sitiar"), data.error);
+    };
+    await world.edit(owned);
+    assert.equal((await see()).loyalty, undefined);
+    await refuses();
+
+    // The revision begins, and everybody has some days to get ready.
+    Object.assign(env, on(Date.now() - 20 * HOUR));
+    await world.edit(owned);
+    assert.equal((await see()).loyalty, undefined);
+    assert.ok((await world.look()).towns[0].loyalty);
+    await refuses();
+
+    // And then those days are over, four hours ago.
+    Object.assign(env, on(Date.now() - (rule(530) + 4) * HOUR));
+    await world.edit(owned);
+    const { gives, loyalty, res } = await see();
+    assert.equal(loyalty.slots[1], rule(504, 1));
+    assert.equal(loyalty.value, loyalty.aim, "No jump");
+    for (const cause of [CAUSE.sacked, CAUSE.seized]) {
+      assert.equal(worth({ loyalty }, cause), 0);
+    }
+    near(res[1] - 500, gives[1] * (6 + 4 * rule(501, loyalty.value)), 2);
+    const { world_migration: done } = await world.dump();
+    for (const day of [500, 501]) {
+      assert.equal(done.filter(({ version }) => version === day).length, 1);
+    }
   });
 
   test("It moves a point an hour, and the town gives as much", async (t) => {

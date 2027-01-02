@@ -14,7 +14,7 @@ En la columna `town.mood`, un texto JSON que `mundo.ts` ya trae abierto en `town
 | `seized`                | Si fue tomado: con menos de un soldado cada 6 vecinos, pierde 20.                                           |
 | `siege`                 | El sitio: `{began, from, grip, bottom}`.                                                                    |
 
-Antes de la fecha de `DOMINIOS_REVISION` la columna queda en `{}` y nada se escribe ahí: quien cambie `mood` desde otra pieza tiene que preguntar antes por `this.reformed(now)`.
+Antes de la fecha de `DOMINIOS_REVISION` la columna queda en `{}` y nada se escribe ahí: quien cambie `mood` desde otra pieza tiene que preguntar antes por `this.loyalSince(town, now)`, que dice desde cuándo cuenta la lealtad de ese pueblo o ciudad, o `undefined` si todavía no.
 
 No hay relojes ni alarmas: la lealtad se calcula hora por hora dentro de `live`, junto con la producción, cuando alguien pone el pueblo al día.
 
@@ -22,7 +22,7 @@ No hay relojes ni alarmas: la lealtad se calcula hora por hora dentro de `live`,
 
 ```ts
 this.settle(town, now); // pone el pueblo al día y lo guarda
-const { value } = town.mood; // undefined en las ciudades históricas, y en todos antes de la revisión
+const { value } = town.mood; // undefined mientras su lealtad no cuenta: ver loyalSince
 ```
 
 Sin guardar: `this.grow({ ...town }, now).loyalty`, que da `{ value, aim, causes, slots }`. `aim` es a dónde va y `causes` son pares `[causa, puntos]`. El navegador recibe lo mismo en `town.loyalty`, solo del pueblo propio.
@@ -84,4 +84,4 @@ Y después del cambio, `this.holdings.clear()`: el servidor recuerda qué pueblo
 
 ## Las ciudades históricas
 
-Cuentan desde que se abren los sitios, salvo las 14 metrópolis: lo decide `isFickle(town)` en `mundo.ts`. Su base de 80 sale de `seatOf(town.city)`. Cómo se toman está en [sitio.md](sitio.md).
+Cuentan desde que se abren los sitios, salvo las 14 metrópolis: lo decide `loyalSince(town, now)` en `mundo.ts`. Lo de antes no cuenta: ese día arrancan en el valor que les toca. Su base de 80 sale de `seatOf(town.city)`. Cómo se toman está en [sitio.md](sitio.md).

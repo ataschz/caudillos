@@ -1401,6 +1401,8 @@ const RELEASE = 630;
 /** And that the towns began to care for whom they work, and the sky to be
  * looked at. */
 const HEART = 500;
+/** And that the old cities began to, because they can be besieged. */
+const PRIDE = 501;
 /** What was made of the arms of those who fell, in goods from overseas. */
 interface Arms {
   mended: number;
@@ -1748,7 +1750,7 @@ export class Mundo {
     this.convoy = undefined;
     this.stalls = undefined;
     this.released = false;
-    this.hearty = undefined;
+    this.dawned.clear();
     this.early = false;
   }
 
@@ -2081,37 +2083,51 @@ export class Mundo {
     this.showWays(Date.now());
   }
 
-  /** Whether the towns care for whom they work, once that was looked at. */
-  private hearty: boolean | undefined;
-  /** Until the day of the revision nobody did, and droughts came with the luck of
-   * somebody. What each town gave until then is put away as it was, whenever it
-   * is looked at: see grow. Here everything that was foretold for it is counted
-   * again, and the sky is looked at for the first time. It happens a single
-   * time. */
-  private takeHeart(now: number) {
-    const isOn = this.reformed(now) !== undefined;
-    if (this.legacyMines || this.hearty === isOn) {
-      return;
+  /** Which of the days of the revision had come, once that was looked at. */
+  private readonly dawned = new Map<number, boolean>();
+  /** Whether one of those days has just come, which happens a single time. */
+  private dawns(day: number, isOn: boolean) {
+    if (this.dawned.get(day) === isOn) {
+      return false;
     }
-    this.hearty = isOn;
+    this.dawned.set(day, isOn);
     const isDone =
-      this.rows("SELECT 1 FROM world_migration WHERE version=?", HEART).length >
+      this.rows("SELECT 1 FROM world_migration WHERE version=?", day).length >
       0;
     if (isDone && !isOn) {
       // The day was put off, so it is still to come.
-      this.sql.exec("DELETE FROM world_migration WHERE version=?", HEART);
+      this.sql.exec("DELETE FROM world_migration WHERE version=?", day);
     }
     if (isDone || !isOn) {
+      return false;
+    }
+    this.sql.exec("INSERT INTO world_migration (version) VALUES (?)", day);
+    return true;
+  }
+  /** Until the day of the revision no town cared for whom it worked, and droughts
+   * came with the luck of somebody. What each town gave until then is put away as
+   * it was, whenever it is looked at: see grow. Here everything that was foretold
+   * for it is counted again, and the sky is looked at for the first time. The old
+   * cities begin to care once they can be besieged. */
+  private takeHeart(now: number) {
+    if (this.legacyMines) {
       return;
     }
-    this.sql.exec("INSERT INTO world_migration (version) VALUES (?)", HEART);
-    for (const { id } of this.rows<{ id: number }>(
-      "SELECT id FROM town WHERE owner IS NOT NULL AND city=0"
-    )) {
-      this.tend(id, now);
+    const tend = (which: string) => {
+      for (const { id } of this.rows<{ id: number }>(
+        `SELECT id FROM town WHERE owner IS NOT NULL AND ${which}`
+      )) {
+        this.tend(id, now);
+      }
+    };
+    if (this.dawns(HEART, this.reformed(now) !== undefined)) {
+      tend("city=0");
+      if (this.droughts.idle()) {
+        this.clear(Math.max(now, this.began), 0);
+      }
     }
-    if (this.droughts.idle()) {
-      this.clear(Math.max(now, this.began), 0);
+    if (this.dawns(PRIDE, this.isOpen(now))) {
+      tend("city>0");
     }
   }
 
@@ -3004,10 +3020,16 @@ export class Mundo {
    * Empty it when one of them is lost. */
   private readonly holdings = new Map<string, number[]>();
 
-  /** Whether the loyalty of a town counts. In the old cities it only does once
-   * they can be besieged, and never in the capitals of the regions. */
-  private isFickle({ city }: Town) {
-    return !city || (this.isOpen(Date.now()) && !isMetropolis(rule, city));
+  /** Since when the loyalty of a town counts, or nothing until then: from the
+   * day of the revision, in the old cities only once they can be besieged, and
+   * never in the capitals of the regions. */
+  private loyalSince({ city }: Town, now: number) {
+    if (!city) {
+      return this.reformed(now);
+    }
+    return this.isOpen(now) && !isMetropolis(rule, city)
+      ? opensAt(this.env, now)
+      : undefined;
   }
 
   /** What the rules need to know about the loyalty of a town, if it counts. */
@@ -3018,9 +3040,8 @@ export class Mundo {
   /** Somebody gave an order, maybe in a town of theirs, and looked after it if
    * that counts. */
   private lookAfter(id: number, counts: boolean, now: number) {
-    const isOn = id && counts && this.reformed(now) !== undefined;
-    const town = isOn ? this.town(id) : undefined;
-    if (town && this.isFickle(town)) {
+    const town = id && counts ? this.town(id) : undefined;
+    if (town && this.loyalSince(town, now) !== undefined) {
       // Until now it was forgotten for as long as it was.
       this.settle(town, now);
       town.mood = { ...town.mood, tended: now };
@@ -3032,12 +3053,9 @@ export class Mundo {
    * because there was nothing to pay them with. */
   private grow(town: Town, at: number): Growth {
     const player = this.player(town.owner);
-    // Loyalty counts from the day of the revision, and not for the hours before.
-    // In the old cities, once they can be besieged.
-    const began = town.city ? undefined : this.reformed(at);
-    const isLoyal = town.city
-      ? this.isFickle(town)
-      : began !== undefined && town.at >= began;
+    // Loyalty does not count for the hours before it begins.
+    const began = this.loyalSince(town, at);
+    const isLoyal = began !== undefined && town.at >= began;
     // Split where the slope changes, even when nobody visited.
     const end = player
       ? Math.min(
@@ -3082,7 +3100,7 @@ export class Mundo {
     const causes = isLoyal ? this.causes(town, player, draw, at) : undefined;
     if (causes) {
       town.mood = { ...town.mood, tended: town.mood.tended ?? town.at };
-    } else if (!town.city) {
+    } else {
       // Nothing from before is remembered.
       town.mood = {};
     }
@@ -13093,9 +13111,9 @@ export class Mundo {
     // Nobody is proud of sending a friend with a lance back home.
     const came = sum(troops.slice(0, 3)) + allied;
     const counts =
-      this.reformed(now) !== undefined &&
+      this.loyalSince(town, now) !== undefined &&
       (won || outsider(owner) || serious(came, town.people));
-    if (town.owner && this.isFickle(town) && counts) {
+    if (town.owner && counts) {
       town.mood = attacked(town.mood, won, now, this.tempo);
     }
     if (beaten) {
