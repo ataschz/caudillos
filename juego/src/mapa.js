@@ -187,6 +187,7 @@ export class Chart {
     this.deals = [];
     this.rich = [];
     this.dry = new Set();
+    this.drying = new Set(); // where a drought was announced
     this.showers = new Showers(this.cols, this.rows, this.land);
     this.cleared = new Set();
     this.posts = [];
@@ -388,6 +389,7 @@ export class Chart {
     lands = [],
     deals = [],
     dry = [],
+    drying = [],
     rain = [],
     posts = [],
     veins = [],
@@ -402,6 +404,7 @@ export class Chart {
   }) {
     this.deals = deals;
     this.dry = new Set(dry.map(([p]) => p));
+    this.drying = new Set(drying.map(([p]) => p));
     this.storm = storm?.province;
     this.wetten(rain);
     this.towns = towns;
@@ -425,7 +428,7 @@ export class Chart {
     const rulers = [];
     for (const t of towns) if (t.city) rulers[t.city] = t.faction;
     // The ground keeps the colours: it only hears of them when they change.
-    const news = [rulers, province, [...this.dry]].join("/");
+    const news = [rulers, province, [...this.dry], [...this.drying]].join("/");
     if (news !== this.news) {
       this.rulers = rulers;
       this.stain();
@@ -442,10 +445,10 @@ export class Chart {
     this.land.forEach((p, i) => {
       const f = p && p < 27 ? (rulers[p] ?? -1) : -1;
       const chosen = province && p === province;
-      // Dry land shows in stripes, over the colour of whoever rules it.
-      const stripe =
-        this.dry.has(p) &&
-        ((i % this.cols) + Math.floor(i / this.cols)) % 6 < 3;
+      // Dry land shows in stripes, over the colour of whoever rules it. They are
+      // thin where it is about to be.
+      const wide = this.dry.has(p) ? 3 : this.drying.has(p) ? 1 : 0;
+      const stripe = ((i % this.cols) + Math.floor(i / this.cols)) % 6 < wide;
       if (f < 0 && !chosen && !stripe) return;
       const css = chosen ? "#ece4d2" : stripe ? "#e0a13c" : livery[f].css;
       for (let k = 0; k < 3; k++)
@@ -649,11 +652,15 @@ export class Chart {
     shrines(this, s);
     if (this.preview) this.way(this.preview, s);
     this.columns(s);
-    for (const p of [...this.dry, ...(this.storm ? [this.storm] : [])]) {
+    for (const p of [
+      ...this.dry,
+      ...this.drying,
+      ...(this.storm ? [this.storm] : []),
+    ]) {
       const wet = p === this.storm,
         [x, y] = this.screen(...this.centres[p]);
       this.labels.push({
-        text: wet ? "Temporal" : "Sequía",
+        text: wet ? "Temporal" : this.dry.has(p) ? "Sequía" : "Se viene sequía",
         x,
         below: y + s * 2.4,
         above: y - s * 2.4 - 18,

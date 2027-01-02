@@ -4,15 +4,15 @@ Qué es cada uno y cuánto vale está en `generos.md`. Las cuentas están en `re
 
 ## La clave de cada uno
 
-| Número | Nombre en el código | Género | En un trato del mercado |
-| --- | --- | --- | --- |
-| 0 | `TOBACCO` | Tabaco | 7 |
-| 1 | `LIQUOR` | Aguardiente y vino | 8 |
-| 2 | `YERBA` | Yerba | 9 |
-| 3 | `COCA` | Coca | 10 |
-| 4 | `CLOTH` | Tejidos | 11 |
-| 5 | `JERKY` | Tasajo | 12 |
-| 6 | `IMPORTS` | Efectos de ultramar | 13 |
+| Número | Nombre en el código | Género              | En un trato del mercado |
+| ------ | ------------------- | ------------------- | ----------------------- |
+| 0      | `TOBACCO`           | Tabaco              | 7                       |
+| 1      | `LIQUOR`            | Aguardiente y vino  | 8                       |
+| 2      | `YERBA`             | Yerba               | 9                       |
+| 3      | `COCA`              | Coca                | 10                      |
+| 4      | `CLOTH`             | Tejidos             | 11                      |
+| 5      | `JERKY`             | Tasajo              | 12                      |
+| 6      | `IMPORTS`           | Efectos de ultramar | 13                      |
 
 En un trato, 0 a 4 son los recursos de siempre, 5 el caballo, 6 la mula y desde 7 (`FIRST_WARE`) los géneros.
 
@@ -20,12 +20,12 @@ En un trato, 0 a 4 son los recursos de siempre, 5 el caballo, 6 la mula y desde 
 
 En la columna `town.wares`, un texto JSON que `mundo.ts` ya trae abierto (tipo `Wares`):
 
-| Campo | Qué es |
-| --- | --- |
+| Campo   | Qué es                                                                             |
+| ------- | ---------------------------------------------------------------------------------- |
 | `stock` | Siete cantidades, en el orden de la tabla. Pueden tener fracción, como `town.res`. |
-| `free` | Hasta cuándo no le piden ropa ni efectos: la primera semana. 0 si no corre. |
-| `shut` | 1 si el oficio de la tierra está cerrado. |
-| `dry` | 1 si el saladero guarda tasajo en vez de vender. |
+| `free`  | Hasta cuándo no le piden ropa ni efectos: la primera semana. 0 si no corre.        |
+| `shut`  | 1 si el oficio de la tierra está cerrado.                                          |
+| `dry`   | 1 si el saladero guarda tasajo en vez de vender.                                   |
 
 El nivel del oficio de la tierra va con los demás, en `town.levels[CRAFT_PLACE]` (lugar 34, obra 22).
 
@@ -48,21 +48,21 @@ Todo sale de `servidor/src/generos.ts`. Los precios se escriben con `bill`:
 const price = bill({ imports: 40, cloth: 20 });
 ```
 
-| Función | Qué hace |
-| --- | --- |
-| `wareOf(town, IMPORTS)` | Cuántos enteros hay de uno. |
-| `holds(town, price)` | Si alcanza. |
-| `charge(town, price)` | Los saca y no devuelve nada. Si falta algo, no saca nada y devuelve el texto de lo que falta, igual que `lendHerd`. Después hay que guardar el pueblo. |
-| `credit(town, load)` | Los pone, aunque pase del tope del galpón: para devolver o para lo que ya se pagó. |
-| `stowWares(town, load)` | Los pone hasta el tope del galpón. Lo que no entra se pierde. |
-| `vicesOf(town)` | Cuántos vicios distintos no le faltan, de 0 a 3. Pura y barata: no lee la base. |
-| `larder(town)` | La comida que tiene, contando el tasajo por lo que rinde. |
+| Función                 | Qué hace                                                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `wareOf(town, IMPORTS)` | Cuántos enteros hay de uno.                                                                                                                            |
+| `holds(town, price)`    | Si alcanza.                                                                                                                                            |
+| `charge(town, price)`   | Los saca y no devuelve nada. Si falta algo, no saca nada y devuelve el texto de lo que falta, igual que `lendHerd`. Después hay que guardar el pueblo. |
+| `credit(town, load)`    | Los pone, aunque pase del tope del galpón: para devolver o para lo que ya se pagó.                                                                     |
+| `stowWares(town, load)` | Los pone hasta el tope del galpón. Lo que no entra se pierde.                                                                                          |
+| `vicesOf(town)`         | Cuántos vicios distintos no le faltan, de 0 a 3. Pura y barata: no lee la base.                                                                        |
+| `larder(town)`          | La comida que tiene, contando el tasajo por lo que rinde.                                                                                              |
 
 Cobrar desde `mundo.ts`, con el texto para el jugador y guardando:
 
 ```ts
 this.settle(town, now);
-this.spend(town, price);           // se niega si falta algo; guarda el pueblo
+this.spend(town, price); // se niega si falta algo; guarda el pueblo
 ```
 
 Siempre se cobra **después** de todo lo que se pueda negar, como con `this.pay`.
@@ -72,7 +72,11 @@ Siempre se cobra **después** de todo lo que se pueda negar, como con `this.pay`
 `this.armoury(town, now)` dice cómo está ese pueblo hoy, y `outfitting` lo que le cuesta equipar a alguien:
 
 ```ts
-const kit = outfitting(town, { cloth: n, gold, imports: n }, this.armoury(town, now));
+const kit = outfitting(
+  town,
+  { cloth: n, gold, imports: n },
+  this.armoury(town, now),
+);
 // { wares, gold }: lo que sale del depósito y el oro de más por lo que falta
 ```
 
@@ -82,7 +86,7 @@ La pieza de unidades dice cuánta ropa y cuántos efectos lleva cada una. La mil
 
 ## Para la lealtad
 
-`vicesOf(town)` tiene la misma forma que la de `lealtad.ts`: recibe el pueblo y devuelve de 0 a 3. Al unir, se borra la que devuelve 0 y se importa esta en `causes()`.
+La causa 11 de la lealtad ya los cuenta, 5 puntos por cada uno y hasta 15, dentro de `live`: lee `SUPPLIED`, que se calcula hora por hora. Así, si un vicio se acaba de noche, deja de contar a esa hora, mire quien mire. `vicesOf(town)` queda para quien quiera el dato de un pueblo ya puesto al día.
 
 ## Para el sitio
 

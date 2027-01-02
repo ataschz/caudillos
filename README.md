@@ -15,6 +15,7 @@ Llegás con seis lanceros y dos fusileros, elegís una provincia de la tierra de
 - **Gente.** Cada pueblo y cada ciudad guarda su gente por edad y sexo, con proporciones sacadas de los padrones y censos de la época. Llegan de a poco mientras haya lugar y comida. Nacen más chicos cuantas más mujeres haya, y llega más gente si tenés buen nombre en las ciudades, buen trato con la Iglesia y los pueblos originarios, una capilla, alimento de sobra y tropa que cuide el pueblo. Las casas, la comandancia y las obras del campo dan lugar. Trabajan las mujeres y los hombres de 14 a 49 años: cada obra toma sola los peones que necesita, tres por nivel y dos en las afueras, y si faltan, todo rinde menos. A los que sobran los podés **conchabar**, que es tomarlos por un sueldo mayor para que una obra rinda hasta la mitad más. Los niños y los mayores no trabajan, pero comen. Las fuentes y los números están en [docs/poblacion.md](docs/poblacion.md). Los pueblos grandes gastan un poco de leña por hora, más en invierno ([docs/lena.md](docs/lena.md)).
 - **Sueldos y hambre.** Peones, conchabados y soldados cobran en oro, y la gente deja una parte en compras e impuestos. Sin oro, primero paran los conchabados, después los peones trabajan a media fuerza y la tropa se va yendo. Sin alimento, además, la gente muere de a poco. El juego avisa cuántas horas quedan. Al tocar la gente, el oro o el alimento, arriba, se ve qué entra y en qué se gasta.
 - **Tropa.** Los soldados salen de los hombres de 18 a 49 años: el que reclutás deja de trabajar, y si reclutás de más faltan brazos en el campo. En el cuartel los podés **licenciar** y vuelven al pueblo. Los que se pierden en la guerra dejan un hueco que tarda días en cerrarse. Cuando no queda ningún hombre, se puede llamar a los muchachos de 14 a 17, con un costo que se muestra antes de confirmar. A los menores de 14, nunca.
+- **Lealtad.** Cada pueblo tiene una lealtad de 0 a 100 que se mueve de a poco. La suben la comida, los sueldos al día, la capilla, la tropa que lo cuida y que el caudillo viva ahí. La bajan el hambre, los saqueos, la leva de muchachos, tener muchos pueblos y pasar más de un día sin darle una orden. Por encima de 60 todo rinde más; por debajo, menos, y salen menos vecinos a defenderlo. Las causas, los números y cómo se midió están en [docs/lealtad.md](docs/lealtad.md).
 - **Establo.** Cada pueblo tiene su tropilla de yeguas, caballos y mulas. Las yeguas crían, y vos elegís para qué son las crías. Cada jinete nuevo usa un caballo; si lo licenciás, el caballo vuelve, y el que gana una batalla se queda con la mitad de los caballos de los caídos. Los animales comen el pasto de tu tierra y, cuando no alcanza, alimento del galpón. Si falta, dejan de criar y se pierden de a poco. Las fuentes y los números están en [docs/establo.md](docs/establo.md).
 - **A caballo.** Cuando sale un ejército elegís cuántos caballos del pueblo lleva la gente de a pie. Si hay uno para cada uno, marchan al paso de los jinetes; si no, al de los que caminan. Los lanceros montados pelean a caballo, más flojos que un jinete, y los fusileros se bajan. En el cuartel, los lanceros pueden **especializarse** en fusileros o jinetes pagando la diferencia. Las fuentes y los números están en [docs/tropas.md](docs/tropas.md).
 - **Vecinos con lanza.** La herrería guarda lanzas. Cuando atacan el pueblo, los hombres que están en casa las toman y pelean al lado de la tropa. Siguen trabajando, no cobran ni marchan, y valen la mitad que un lancero. De los que caen, la mitad muere y la otra queda herida. Las fuentes y los números están en [docs/tropas.md](docs/tropas.md).
@@ -87,18 +88,19 @@ Desde que el ejército llega hay dos horas para entrar. Si te vas en el medio, l
 
 ### Eventos
 
-Más o menos una vez por día pasa algo en uno de tus pueblos. Podés ocuparte vos o dejar que se resuelva solo.
+Cada 21 a 43 horas pasa algo en uno de tus pueblos. Podés ocuparte vos o dejar que se resuelva solo.
 
-| Evento              | Qué pasa                                                                          | Qué podés hacer                                                            |
-| ------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| **Malón**           | Sale de una toldería y cruza el mapa. Avisa ocho horas antes, como mínimo         | Parlamentar con raciones y plata, dirigir la defensa o dejarla al teniente |
-| **Bandoleros**      | Lo mismo, donde no hay naciones en guerra con vos                                 | Lo mismo                                                                   |
-| **Contrabandistas** | Se quedan doce horas y ofrecen lo que te falta a mejor precio que el mercado      | Aceptar el trato, mandar tropa a decomisar la carga o dejarlos seguir      |
-| **Sequía**          | Toda la provincia cosecha la mitad durante un día. Se ve en el mapa y en el campo | Cavar pozos: la chacra pasa a rendir el 85 %                               |
+| Evento              | Qué pasa                                                                     | Qué podés hacer                                                            |
+| ------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **Malón**           | Sale de una toldería y cruza el mapa. Avisa ocho horas antes, como mínimo    | Parlamentar con raciones y plata, dirigir la defensa o dejarla al teniente |
+| **Bandoleros**      | Lo mismo, donde no hay naciones en guerra con vos                            | Lo mismo                                                                   |
+| **Contrabandistas** | Se quedan doce horas y ofrecen lo que te falta a mejor precio que el mercado | Aceptar el trato, mandar tropa a decomisar la carga o dejarlos seguir      |
 
 Si el malón gana se lleva lo que el galpón no esconde, nunca el pueblo. Si lo rechazás, deja animales y plata. Los primeros tres días solo aparecen contrabandistas, y a quien no entra por diez días no le pasa nada.
 
 ![Un malón camino al pueblo](docs/malon.jpg)
+
+**La sequía** no es de nadie: cae sobre una provincia entera, 4 o 5 veces por temporada, y dura dos días en los que las chacras rinden la mitad. Se anuncia un día antes, en el pueblo y en el mapa, y los pozos que caves desde el aviso la suben al 85 %. La cuenta está en [docs/sequias.md](docs/sequias.md).
 
 ### Lo que pasa en las ciudades
 
@@ -429,12 +431,12 @@ El propietario y los administradores pueden escribir `@todos` o `@all` en Mundo,
 
 El repositorio tiene cuatro partes, con una sola instalación:
 
-| Carpeta              | Qué hay                                                                                               |
-| -------------------- | ----------------------------------------------------------------------------------------------------- |
-| [reglas](reglas)     | Todas las reglas, en Blood. Compilan a `reglas/engine.wasm`, que usan igual el juego y el servidor.   |
-| [juego](juego)       | Lo que descargan los jugadores: interfaz, dibujo, sonido y arte.                                      |
-| [admin](admin)       | Aplicación independiente de panel.caudillos.xyz para administración y moderación. |
-| [servidor](servidor) | Cuentas, mundo, batallas, charla y métricas en Cloudflare Workers, con D1 y Durable Objects.          |
+| Carpeta              | Qué hay                                                                                             |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| [reglas](reglas)     | Todas las reglas, en Blood. Compilan a `reglas/engine.wasm`, que usan igual el juego y el servidor. |
+| [juego](juego)       | Lo que descargan los jugadores: interfaz, dibujo, sonido y arte.                                    |
+| [admin](admin)       | Aplicación independiente de panel.caudillos.xyz para administración y moderación.                   |
+| [servidor](servidor) | Cuentas, mundo, batallas, charla y métricas en Cloudflare Workers, con D1 y Durable Objects.        |
 
 Se ha probado con [Bun 1.3](https://bun.sh), Node.js 22 y [Blood 0.0.23](https://github.com/anomalyco/blood). El módulo WebAssembly está en el repositorio, así que solo necesitás Blood para modificar las reglas.
 

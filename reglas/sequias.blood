@@ -1,0 +1,75 @@
+/// Droughts. They fall on a whole province and the sky sends them, not the luck
+/// of whoever plays there: a province with many towns has no more of them than
+/// one with a few. The server keeps when the last one ended, and looks at the sky
+/// every few hours. What it reads here is the climate and the time of the year of
+/// lluvia.blood. Why these numbers is told in docs/sequias.md.
+namespace dominios
+
+/// Hours: 0 how long one lasts, 1 since when it can be seen coming, 2 the least
+/// that a province rests, 3 the least between two looks at the sky, 4 what luck
+/// adds to that and 5 how rested is one that never had any.
+const DRY_HOURS: [f64; 6] = [48.0,24.0,192.0,4.0,4.0,336.0]
+/// 0 how many provinces at once, 1 how many in a season in the same one.
+const DRY_LIMITS: [f64; 2] = [3.0,5.0]
+/// How many fall on each province in a season, more or less.
+const DRY_USUAL: f64 = 4.6
+/// How much likelier they are in summer, autumn, winter and spring.
+const DRY_SEASONS: [f64; 4] = [1.2,1.0,0.8,1.0]
+/// Those that the sky still owes. More than this is forgotten.
+const DRY_OWED: f64 = 2.0
+/// What the rain of a climate takes from its odds.
+const DRY_RAIN: f64 = 2.0
+
+/// How many the sky owes after some hours with so many peopled provinces.
+fn dry_owed(before: f64, lands: f64, day: f64, hours: f64) -> f64 {
+    if !(lands > 0.0 && hours > 0.0 && day >= 0.0) { return before }
+    std.num.min(DRY_OWED,before+DRY_USUAL*lands*DRY_SEASONS[quarter(day).to_u64()]*hours/(SEASON*24.0))
+}
+/// The odds of a province against the others: how dry it is at that time of the
+/// year, and how long ago it had the last one, in days. Nothing while it rests,
+/// or if it already had those of the season.
+fn arid(p: f64, day: f64, days: f64, had: f64) -> f64 {
+    if !(p >= 1.0 && p <= PROVINCES.to_f64() && day >= 0.0) || had >= DRY_LIMITS[1] { return 0.0 }
+    let least = DRY_HOURS[2]/24.0
+    if days < least { return 0.0 }
+    let thirst = 1.0+days-least
+    (1.0-DRY_RAIN*showery(p,quarter(day)))*thirst*thirst*thirst
+}
+
+fn droughts(op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
+    if op == 520 { return if a >= 0.0 && a < 6.0 { DRY_HOURS[a.to_u64()] } else { 0.0 } }
+    if op == 521 { return if a >= 0.0 && a < 2.0 { DRY_LIMITS[a.to_u64()] } else { 0.0 } }
+    if op == 522 { return dry_owed(a,b,c,d) }
+    if op == 523 { return arid(a,b,c,d) }
+    0.0
+}
+
+test "A province never spends more than a part of the season under a drought" {
+    // Neither by its rest nor by how many it may have.
+    assert DRY_LIMITS[1]*DRY_HOURS[0]/(SEASON*24.0) < 0.15
+    assert DRY_USUAL < DRY_LIMITS[1]
+    for p in 1..PROVINCES+1 {
+        assert arid(p.to_f64(),10.0,7.9,0.0) == 0.0
+        assert arid(p.to_f64(),10.0,8.0,0.0) > 0.0
+        assert arid(p.to_f64(),10.0,30.0,DRY_LIMITS[1]) == 0.0
+    }
+    assert arid(0.0,10.0,30.0,0.0) == 0.0 && arid(30.0,10.0,30.0,0.0) == 0.0
+}
+test "The dry west has better odds than the littoral, and so does the summer" {
+    for n in 0..90u64 {
+        let day = n.to_f64()
+        assert arid(12.0,day,20.0,1.0) > arid(4.0,day,20.0,1.0)
+        // Whoever waited longer comes first in the end.
+        assert arid(4.0,day,40.0,1.0) > arid(12.0,day,15.0,1.0)
+    }
+    assert DRY_SEASONS[0] > DRY_SEASONS[1] && DRY_SEASONS[0] > DRY_SEASONS[3] && DRY_SEASONS[2] < DRY_SEASONS[1] && DRY_SEASONS[2] < DRY_SEASONS[3]
+}
+test "More peopled provinces have more droughts among them, and each one the same" {
+    let one = dry_owed(0.0,1.0,10.0,6.0)
+    assert one > 0.0 && std.f64.abs(dry_owed(0.0,20.0,10.0,6.0)-20.0*one) < 0.000001
+    assert dry_owed(1.9,23.0,10.0,24.0) == DRY_OWED && dry_owed(-0.5,0.0,10.0,6.0) == -0.5
+    // The time of the year only says when.
+    let all: f64 = 0.0
+    for n in 0..2160u64 { all += dry_owed(0.0,1.0,n.to_f64()/24.0,1.0) }
+    assert all > DRY_USUAL*0.97 && all < DRY_USUAL*1.03
+}

@@ -105,7 +105,7 @@ const DISGRACE: u64 = 195
 const CURED: u64 = 196
 const CHEWED: u64 = 197
 
-fn crop(a: [f64], g: u64) -> f64 { if a[CROP_OF] == g.to_f64() { a[CROP]*a[STAFF] } else { 0.0 } }
+fn crop(a: [f64], g: u64) -> f64 { if a[CROP_OF] == g.to_f64() { a[CROP]*a[STAFF]*zeal(a) } else { 0.0 } }
 fn soldiers_dressed(a: [f64]) -> f64 { a[GUARD]+a[GUARD+1]+a[GUARD+2]+a[DRESSED] }
 /// Gold that the army asks for besides, because there is no cloth for it.
 fn clothe(mut a: [f64], troops: f64) -> f64 {

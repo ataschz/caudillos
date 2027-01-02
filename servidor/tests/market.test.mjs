@@ -111,7 +111,7 @@ test("Two caudillos trade", async (t) => {
   await ask(1, offer(4), "nivel 3");
   for (const wrong of [
     { give: 4 },
-    { give: 7 },
+    { give: 14 },
     { ask: -1 },
     { given: 0 },
     { given: 1.5 },

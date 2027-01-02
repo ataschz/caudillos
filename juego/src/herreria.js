@@ -16,14 +16,16 @@ export function rack(rule, t) {
   const { lances, out } = t.forge,
     room = rule(250, t.levels[FORGE]),
     coming = total(t.jobs.filter((j) => j.kind === "lanza").map((j) => j.qty)),
-    ready = out
+    able = out
       ? rule(
           253,
           lances,
           recruitable(rule, t, LANCER),
           total(t.troops.slice(0, 3)),
         )
-      : 0;
+      : 0,
+    // Not all of them would risk their lives for a caudillo they do not want.
+    ready = t.loyalty ? rule(502, able, t.loyalty.value) : able;
   return { coming, free: Math.max(0, room - lances - coming), ready, room };
 }
 /** How it went for the neighbours, for whoever reads about a battle. */
@@ -71,8 +73,8 @@ export function smithy(on) {
       : !lances
         ? "Todavía no hay lanzas para repartir."
         : ready
-          ? `Si te atacan ahora, ${ready === 1 ? "sale un vecino" : `salen ${ready} vecinos`}.${ready < lances ? " Hay más lanzas que manos libres." : ""}`
-          : "Si te atacan ahora no sale nadie: faltan hombres en el pueblo o ya hay soldados de sobra.";
+          ? `Si te atacan ahora, ${ready === 1 ? "sale un vecino" : `salen ${ready} vecinos`}.${on.shy?.(t) || (ready < lances ? " Hay más lanzas que manos libres." : "")}`
+          : `Si te atacan ahora no sale nadie: ${on.shy?.(t) ? "el pueblo te quiere poco." : "faltan hombres en el pueblo o ya hay soldados de sobra."}`;
     const order = t.jobs.filter((j) => j.kind === "lanza").at(-1);
     return `<section class="rack"><h3>Lanzas para los vecinos</h3>
       <p>Tener lanzas no le saca gente al pueblo: siguen trabajando y no cobran. Cuando atacan el pueblo, cada hombre toma una lanza y pelea al lado de tu tropa. Valen la mitad que un lancero, y no salen de campaña.</p>
