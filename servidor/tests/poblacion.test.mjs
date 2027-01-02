@@ -19,8 +19,9 @@ const usual = (people, soldiers = 0) =>
 const [LADS, MEN] = [5, 7];
 /** The same people, with some groups changed. */
 const but = (people, changes) => usual(people).map((n, g) => changes[g] ?? n);
+/** Puts some people in a town. Nobody else comes until `at` is changed too. */
 const settle = (folk, where = "id=1") =>
-  `UPDATE town SET people=${sum(folk)}, folk='${JSON.stringify(folk)}' WHERE ${where}`;
+  `UPDATE town SET people=${sum(folk)}, folk='${JSON.stringify(folk)}', at=${settled()} WHERE ${where}`;
 
 /** Free cells next to each other, so that they live under the same sky. */
 function* clearings() {
@@ -138,10 +139,7 @@ test("Whoever was here before fills with people and loses nothing", async (t) =>
   assert.equal(taken.people, taken.room - 5);
 
   // It happens only once.
-  await edit(
-    settle(usual(33)),
-    `UPDATE town SET calm=5, at=${settled()} WHERE id=1`
-  );
+  await edit(settle(usual(33)), "UPDATE town SET calm=5 WHERE id=1");
   const [again] = (await look()).towns;
   assert.deepEqual([again.people, again.calm], [33, 5]);
 });
@@ -511,7 +509,7 @@ test("It does not matter how many times somebody looks", async (t) => {
   );
   await edit(
     settle(usual(120, 150), "id<3"),
-    "UPDATE town SET calm=0, hands='[6,0,4,0,0]', res='[900,900,900,900,900]'"
+    `UPDATE town SET at=${Date.now()}, calm=0, hands='[6,0,4,0,0]', res='[900,900,900,900,900]'`
   );
   // Ten days: one of them is touched every so often and the other never.
   const touch = async () =>
