@@ -58,7 +58,7 @@ function supply(p, { id }, wares) {
 export default {
   id: "mayores",
   what: "Hace obras mayores, de a una, con géneros que trae de afuera",
-  ops: ["mayor", "oficio"],
+  ops: ["mayor"],
   chance: { liviano: 0.2, medio: 0.5, fuerte: 0.8 },
   async visit(p) {
     const great = (p.memo.great = {});

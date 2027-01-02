@@ -77,6 +77,33 @@ export function seed(n) {
   return next;
 }
 
+/** Dice that say the same to two versions of the code. With the others, a single
+ * one thrown more in one of them changes all that come after. Here each one
+ * depends on the hour, on the function that throws it and on how many it threw
+ * before at that moment. */
+/** Which functions threw them. */
+export const throwers = new Set();
+function still(n) {
+  let at = 0,
+    thrown = new Map();
+  return () => {
+    if (at !== clock.now) [at, thrown] = [clock.now, new Map()];
+    const from = /at (?:async )?([^\s(]+) \(file:\S*\/servidor\/src\//.exec(
+      new Error("de dónde").stack,
+    );
+    const who = from?.[1] ?? "";
+    throwers.add(who);
+    const times = (thrown.get(who) ?? 0) + 1;
+    thrown.set(who, times);
+    let h = 2166136261 ^ n;
+    for (const c of `${at}|${who}|${times}`)
+      h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+}
+
 /** What the world answers, without turning it into text and back: half a million
  * orders notice. Nobody here writes on what they are told. */
 globalThis.Response = class {
@@ -88,6 +115,10 @@ globalThis.crypto.randomUUID = () =>
   "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () =>
     Math.floor(Math.random() * 16).toString(16),
   );
+
+// The chance of the cities is drawn once, when a world begins.
+globalThis.crypto.getRandomValues = (list) =>
+  list.map(() => Math.floor(Math.random() * 2 ** (8 * list.BYTES_PER_ELEMENT)));
 
 const from = (file) => import(new URL(file, `file://${REPO}`));
 globalThis.__PAGE__ = "";
@@ -165,7 +196,7 @@ export function world({
   random = 1,
   start,
 } = {}) {
-  Math.random = seed(random);
+  Math.random = process.env.DADOS === "quietos" ? still(random) : seed(random);
   const db = new DatabaseSync(file),
     ready = new Map(),
     faults = new Faults(),
@@ -334,7 +365,8 @@ export function world({
   }
   const busy = new Map();
   let wakes = 0,
-    asked = 0;
+    asked = 0,
+    heard;
   const count = (what, ms) => {
     const b = busy.get(what) ?? { n: 0, ms: 0, most: 0 };
     b.n++;
@@ -344,6 +376,7 @@ export function world({
   };
   async function ask(action, body = {}) {
     asked++;
+    heard?.(action, body);
     const took = stopwatch();
     try {
       const answer = await mundo.fetch({
@@ -430,6 +463,10 @@ export function world({
       const seat = { id, user, caudillo };
       return (op, rest = {}) =>
         ask("orden", { order: { op, minas: true, ...rest }, seat });
+    },
+    /** Somebody writes down all that is asked: see igual.mjs. */
+    listen(then) {
+      heard = then;
     },
     get asked() {
       return asked;
