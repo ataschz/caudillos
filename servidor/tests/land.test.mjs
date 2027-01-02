@@ -118,7 +118,8 @@ test("A world from before the hides catches up once", async (t) => {
   assert.equal(status, 200, state.error);
   assert.deepEqual(state.towns[0].land, FIRST);
   assert.equal(state.towns[0].rates.length, 5);
-  assert.equal(state.towns[0].rates[4], rule(3, 4, 0, 2, 1, 0));
+  const [{ loyalty, rates }] = state.towns;
+  assert.equal(rates[4], rule(3, 4, 0, 2, 1, 0) * rule(501, loyalty.value));
   await second.close();
 });
 
@@ -199,8 +200,9 @@ test("Other towns get what the place gives, and work it", async (t) => {
   const yields = (r, ...levels) =>
     levels.reduce((n, level) => n + rule(3, r, level, 2, 1, 0), 0);
   // Their food goes by the hour, so it changes as they come.
-  assert.equal(harvest(rule, home), yields(0, 3) - rule(7, 5) * home.troops[3]);
-  assert.equal(home.rates[4], yields(4, 0));
+  assert.equal(harvest(rule, home, rule(7, 5) * home.troops[3]), yields(0, 3));
+  const zeal = ({ loyalty }) => rule(501, loyalty.value);
+  assert.equal(home.rates[4], yields(4, 0) * zeal(home));
   for (const what of [10, 14]) {
     await ask({ op: "construir", town: 1, what });
   }
@@ -209,7 +211,7 @@ test("Other towns get what the place gives, and work it", async (t) => {
   assert.equal(state.towns[0].levels[10], 1);
   assert.equal(state.towns[0].levels[14], 1);
   const hides = yields(4, 1);
-  assert.equal(state.towns[0].rates[4], hides);
+  assert.equal(state.towns[0].rates[4], hides * zeal(state.towns[0]));
   assert.equal(
     harvest(rule, state.towns[0]),
     yields(0, 3, 1) + Math.floor(hides * rule(48))
@@ -220,7 +222,7 @@ test("Other towns get what the place gives, and work it", async (t) => {
   }
   await ask({ op: "construir", town: 1, what: 15 });
   state = await wait((s) => !s.towns[0].jobs.length);
-  assert.equal(state.towns[0].rates[4], yields(4, 1, 1));
+  assert.equal(state.towns[0].rates[4], yields(4, 1, 1) * zeal(state.towns[0]));
   assert.equal(
     (await play(0, { op: "construir", town: 1, what: 99 })).status,
     409
