@@ -268,7 +268,11 @@ test("A pass that is closed leaves nobody out there", async (t) => {
   const { camped, edit, leave, pass, plead, supply, until } = await across(t);
   const camp = await camped();
   await supply(camp);
-  await edit(guard(pass, [-1, -1]));
+  // They would go by another pass, if they had not been told to come back.
+  await edit(guard(pass, [-1, -1]), [
+    "UPDATE march SET trip=json_set(trip,'$.way',json(?))",
+    [JSON.stringify({ shut: "volver" })],
+  ]);
   // Neither more soldiers nor carts get through, and they all come back.
   const all = await until(0, (s) => !s.marches.length, 120);
   const turned = all.reports.filter((r) => r.kind === "cerrado");
@@ -279,10 +283,12 @@ test("A pass that is closed leaves nobody out there", async (t) => {
   );
   assert.ok(!(told(all, "vianda") || told(all, "sumados")));
   assert.equal(all.cercos[0].camps[0].id, camp);
+  // The besieged hold on, however long it took until here.
+  await edit(nearly(2, 95));
   // Unless they were told to fight their way, and then they still know what for.
   await supply(camp, { paso: "fuerza" });
   await until(0, (s) => count(s, "batalla") && told(s, "sumados"), 120);
-  await edit(guard(pass, [-1, -1]));
+  await edit(guard(pass, [-1, -1]), nearly(2, 95));
   await plead();
   await until(0, (s) => !s.marches.length, 120);
   await leave(camp);
