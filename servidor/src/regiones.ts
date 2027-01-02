@@ -64,7 +64,7 @@ const seat = (city: number): Spot => [rule(22, city, 0), rule(22, city, 1)];
 
 export class Regions {
   private readonly land: Land;
-  private readonly ways = new Map<string, number>();
+  private readonly ways = new Map<string, { cells: number; city: number }[]>();
   private readonly arrivals = new Map<string, number>();
 
   constructor(land: Land) {
@@ -139,30 +139,32 @@ export class Regions {
           Math.round((unasked() * 24 * HOUR) / this.land.haste);
   }
 
-  private way({ x, y }: Place, city: number) {
-    const key = `${x},${y},${city}`;
-    let cost = this.ways.get(key);
-    if (cost === undefined) {
-      cost = this.land.haulage([x, y], seat(city));
+  /** The ports from the closest one, by the road that carts take, with what
+   * the way costs. To look for them takes a while, so each place does it once. */
+  private ports({ x, y }: Place) {
+    const key = `${x},${y}`;
+    let near = this.ways.get(key);
+    if (!near) {
+      near = PORTS.map((city) => ({
+        cells: this.land.haulage([x, y], seat(city)),
+        city,
+      })).sort((a, b) => a.cells - b.cells);
       if (this.ways.size > MANY) {
         this.ways.clear();
       }
-      this.ways.set(key, cost);
+      this.ways.set(key, near);
     }
-    return cost;
+    return near;
   }
 
   /** Which port a place uses today: the closest one, or while it is blocked, the
    * closest that is open. */
-  private port({ x, y }: Place, chapter: number) {
-    const near = PORTS.map((city) => {
-      const [a, b] = seat(city);
-      return { city, far: Math.hypot(a - x, b - y) };
-    }).sort((a, b) => a.far - b.far);
+  private port(place: Place, chapter: number) {
+    const near = this.ports(place);
     const open = near.find(({ city }) =>
       timeOf(rule, city, chapter).sells.includes(IMPORTS)
     );
-    return { blocked: open !== near[0], city: (open ?? near[0]).city };
+    return { ...(open ?? near[0]), blocked: open !== near[0] };
   }
 
   /** How a town gets arms and clothes today. */
@@ -171,8 +173,7 @@ export class Regions {
     if (chapter === undefined) {
       return;
     }
-    const { blocked, city: port } = this.port(town, chapter);
-    const cells = this.way(town, port);
+    const { blocked, cells, city: port } = this.port(town, chapter);
     return {
       blocked,
       cells,

@@ -49,7 +49,8 @@ Todo se cuenta dentro de `live`, hora por hora, junto con la comida y los sueldo
 
 ## Las armas y la ropa
 
-- Hasta 12 leguas de camino de un puerto abierto, los fusileros, los cañones y las mejoras de la herrería cuestan lo de siempre. De ahí sube parejo hasta el doble, a 85 leguas.
+- Hasta 25 leguas de un puerto abierto, los fusileros, los cañones y las mejoras de la herrería cuestan lo de siempre. De ahí sube parejo hasta el doble, a 95 leguas. Son las leguas que le cuesta el viaje a una carreta: por el camino cuenta menos, a campo abierto cuenta el triple, y los ríos grandes y la cordillera se cruzan por sus pasos.
+- El puerto de un pueblo es el que queda más cerca por ese camino. Cuyo y el noroeste miran a Valparaíso, así que un bloqueo de Buenos Aires no les pega.
 - Si el puerto más cercano está bloqueado, se mide hasta el que sigue abierto y se suma la mitad.
 - En vez de ese oro se pueden gastar efectos de ultramar: uno por fusilero, diez por cañón, y 5, 20 y 80 por cada nivel de una mejora. Se gastan solos, y únicamente donde el oro costaría más que lo que valen.
 - Cada recluta se lleva un tejido. Sin tejidos cuesta la mitad más, y el doble con el puerto bloqueado. La tropa sin ropa cobra la mitad más de sueldo, y pelea igual.
@@ -163,23 +164,23 @@ Con una copia del mundo del 2 de enero de 2027: 831 pueblos con dueño. Son tota
 
 | Provincia           | Pueblos | Recargo típico en armas |
 | ------------------- | ------- | ----------------------- |
-| Buenos Aires        | 333     | 8 %                     |
-| Córdoba             | 113     | 46 %                    |
-| Santa Fe            | 69      | 34 %                    |
-| Entre Ríos          | 56      | 17 %                    |
-| Mendoza             | 43      | 14 %                    |
-| Corrientes          | 35      | 56 %                    |
+| Buenos Aires        | 333     | 11 %                    |
+| Córdoba             | 113     | 37 %                    |
+| Santa Fe            | 69      | 23 %                    |
+| Entre Ríos          | 56      | 16 %                    |
+| Mendoza             | 43      | 3 %                     |
+| Corrientes          | 35      | 61 %                    |
 | Banda Oriental      | 33      | 0 %                     |
-| La Rioja            | 22      | 49 %                    |
-| San Luis            | 17      | 31 %                    |
-| Santiago del Estero | 16      | 75 %                    |
+| La Rioja            | 22      | 46 %                    |
+| San Luis            | 17      | 29 %                    |
+| Santiago del Estero | 16      | 66 %                    |
 | Salta               | 16      | 100 %                   |
-| San Juan            | 13      | 20 %                    |
-| Tucumán             | 12      | 83 %                    |
-| Paraguay            | 10      | 80 %                    |
-| Catamarca           | 7       | 64 %                    |
+| San Juan            | 13      | 17 %                    |
+| Tucumán             | 12      | 80 %                    |
+| Paraguay            | 10      | 83 %                    |
+| Catamarca           | 7       | 54 %                    |
 
-El Alto Perú queda en 100 %, y Chile, sin recargo. Un pueblo típico tiene 97 vecinos, que gastan 93 de cada vicio por día, y 8 soldados en casa, que gastan 1,6 tejidos.
+El Alto Perú queda en 100 %; Santiago de Chile, sin recargo, y Concepción, en 20 %. Lo que tarda buscar los tres puertos de un pueblo son un par de milésimas de segundo, una sola vez: queda guardado. Un pueblo típico tiene 97 vecinos, que gastan 93 de cada vicio por día, y 8 soldados en casa, que gastan 1,6 tejidos.
 
 En todas las provincias menos una hay un vecino que puede hacer algún vicio, o una metrópoli que lo vende a menos de 37 leguas. La excepción es Concepción, en el sur de Chile, con 5 pueblos.
 

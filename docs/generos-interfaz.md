@@ -95,7 +95,7 @@ La causa 11 de la lealtad ya los cuenta, 5 puntos por cada uno y hasta 15, dentr
 
 ## La distancia
 
-Hay un solo lugar: `haulage(desde, hasta)` en `mundo.ts`. Da leguas de camino. Hoy usa los caminos de las carretas que ya existían. Al unir caminos, tiene que devolver `travel(desde, hasta, { who, via, around }).cost`. Si un camino se arregla o se corta, hay que llamar a `this.regions.forgetWays()`.
+Hay un solo lugar: `haulage(desde, hasta)` en `mundo.ts`. Es `travel(desde, hasta, { who: WHEELS }).cost`, el camino de las carretas. `Regions` busca los tres puertos una sola vez por pueblo y se lo acuerda. Si un camino se arregla o se corta, hay que llamar a `this.regions.forgetWays()`.
 
 ## La fecha de arranque
 

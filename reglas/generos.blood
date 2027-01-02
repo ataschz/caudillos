@@ -59,9 +59,10 @@ const UNASKED: f64 = 7.0
 const WORTH: [f64; 7] = [2.0,2.0,2.0,2.0,20.0,5.0,40.0]
 
 /// Without what comes from overseas, arms cost more the farther from an open
-/// port: nothing by it, and twice as much from `REMOTE` cells of road on.
-const AT_HAND: f64 = 12.0
-const REMOTE: f64 = 85.0
+/// port: nothing by it, and twice as much from `REMOTE` cells on, by the road of
+/// the carts and as if all of it were open ground.
+const AT_HAND: f64 = 25.0
+const REMOTE: f64 = 95.0
 /// More while the port of the region is blocked.
 const CUT_OFF: f64 = 0.5
 fn surcharge(cost: f64, blocked: f64) -> f64 {
@@ -310,7 +311,7 @@ test "Looking often changes nothing of what is kept" {
 }
 test "Arms cost the same by a port, and twice as much far inland" {
     assert surcharge(0.0,0.0) == 0.0 && surcharge(AT_HAND,0.0) == 0.0 && surcharge(REMOTE,0.0) == 1.0 && surcharge(999.0,0.0) == 1.0
-    assert surcharge(40.0,0.0) > 0.3 && surcharge(40.0,0.0) < 0.5
+    assert std.f64.abs(surcharge(60.0,0.0)-0.5) < DUST && surcharge(33.0,0.0) < 0.15
     assert surcharge(0.0,1.0) == CUT_OFF && bareback(1.0) == 2.0*bareback(0.0)
     // What is saved never makes an army out of nothing.
     assert wares(638,TOP,0.0)+SEIZED_ARMS < 1.0
