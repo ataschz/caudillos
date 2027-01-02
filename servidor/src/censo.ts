@@ -1,7 +1,7 @@
 import type { SqlStorage } from "@cloudflare/workers-types";
 import { workAt } from "../../reglas/lugares.js";
 import { stallAt, tradeAt } from "../../reglas/negocios.js";
-import { ARMY, FIRST_UNIT } from "../../reglas/unidades.js";
+import { count, sum } from "./unidades";
 
 // What the world tells about itself to whoever runs the game. Everything here
 // reads; the few counters are written while the world does something else.
@@ -43,13 +43,6 @@ export interface Folk {
   towns: number;
   troops: number;
 }
-
-/** Units are already in their arms, and are not counted again. */
-const sum = (list: number[]) =>
-  (list.length === ARMY ? list.slice(0, FIRST_UNIT) : list).reduce(
-    (a, b) => a + b,
-    0
-  );
 
 /** Settlements from before there was any land have none. */
 const landOf = ({ land }: Ground): number[] =>
@@ -164,7 +157,7 @@ export function census(rows: Rows, since: string, out: string[], now: number) {
     if (!chief) {
       continue;
     }
-    chief.troops += sum(town.troops);
+    chief.troops += count(town.troops);
     if (town.city) {
       chief.cities++;
       continue;

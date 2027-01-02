@@ -28,7 +28,7 @@ import {
   Sieges,
   soldiers,
 } from "./sitio";
-import { add, fighters, hasInfantry, sifted } from "./unidades";
+import { add, fighters, sifted } from "./unidades";
 
 // Sieges, from when an army camps around a town until somebody goes in or
 // everybody leaves. A siege is looked at every time that something happens in it
@@ -1208,8 +1208,7 @@ export class Asedio {
     );
     const cover = rule(553, state.force, state.need);
     // Riders alone do not close the streets of an old city.
-    const onlyRiders =
-      town.city > 0 && !(guns || hasInfantry(troops, m["musters"](now)));
+    const onlyRiders = this.fights.onlyRiders(town, troops, now);
     const closed = cover >= 1 && !onlyRiders;
     state.cover = onlyRiders ? Math.min(0.9, cover) : cover;
     const isHungry = Boolean(town.owner) && town.res[FOOD] < 1;

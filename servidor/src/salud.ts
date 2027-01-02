@@ -1,6 +1,13 @@
 import { rule, type Troops } from "./motor";
 import type { Host } from "./pueblos";
-import { fighters, joined, regathering, split, sum, written } from "./unidades";
+import {
+  count,
+  fighters,
+  joined,
+  regathering,
+  split,
+  written,
+} from "./unidades";
 
 // Those who fell and did not die. They are in their town from that moment, since
 // nobody can attack them on the way: how long they take to get there is part of
@@ -123,7 +130,7 @@ export class Wards {
     const until =
       now + road + Math.round((regathering() * 3_600_000) / this.host.haste);
     this.admit(town, troops, 0, until, 1);
-    return { n: sum(troops), until };
+    return { n: count(troops), until };
   }
 
   /** Soldiers who fell. `road` is what it takes to bring them home. */
@@ -140,7 +147,7 @@ export class Wards {
     now: number
   ): Hurt | undefined {
     const { chapel, level, road, sooner, where } = care;
-    const n = rule(269, sum(fell), level, Number(chapel), where);
+    const n = rule(269, count(fell), level, Number(chapel), where);
     if (!n) {
       return;
     }
@@ -192,7 +199,7 @@ export class Wards {
     return this.of(town).map(({ done, folk, loose, troops }) => ({
       ...(folk && { folk }),
       ...(loose ? { loose: true as const } : {}),
-      n: folk + sum(troops),
+      n: folk + count(troops),
       until: done,
     }));
   }

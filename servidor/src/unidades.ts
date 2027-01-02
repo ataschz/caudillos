@@ -22,13 +22,10 @@ const armOf = (unit: number) => {
 };
 const loose = (unit: number) => rule(671, NAMED + unit) > 0;
 
-/** Adds up a list. Those of an army with units are already in their arms, and
- * are not added again. */
-export const sum = (list: number[]) =>
-  (list.length === ARMY ? list.slice(0, FIRST_UNIT) : list).reduce(
-    (a, b) => a + b,
-    0
-  );
+/** Adds up a list, whatever it is of. An army is not one: see `count`. */
+export const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+/** Everybody in an army. Those of its units are already in their arms. */
+export const count = (troops: number[]) => sum(troops.slice(0, FIRST_UNIT));
 /** How many of each unit there are, if there is any. */
 export const unitsOf = (troops: number[]): number[] | undefined =>
   troops.length === ARMY && troops.slice(FIRST_UNIT).some((n) => n > 0)
@@ -86,23 +83,16 @@ export function without(troops: number[], arm: number): number[] {
   men[arm] = 0;
   return tidy(men);
 }
-/** An army whose arms are now these, with the units it had. The common soldiers
- * are the first to go. */
-export const regroup = <T extends number[]>(now: T, before: number[]): T => {
-  const units = unitsOf(before);
-  return units
-    ? tidy([...places(FIRST_UNIT).map((n) => now[n] ?? 0), ...units] as T)
-    : now;
-};
 /** Soldiers as groups that do not share anybody: the common ones of each arm and
- * then each unit, if there is any. */
+ * then each unit. There is always a place for every one of them, so that two
+ * armies can be looked at together when only one has units. */
 export function split(troops: number[]): number[] {
-  const units = unitsOf(troops);
+  const units = unitsOf(troops) ?? ALL.map(() => 0);
   const common = troops.slice(0, ARMS);
-  for (const [unit, n] of (units ?? []).entries()) {
+  for (const [unit, n] of units.entries()) {
     common[armOf(unit)] -= n;
   }
-  return units ? [...common, ...units] : common;
+  return [...common, ...units];
 }
 /** And back. */
 export function joined(groups: number[]): [number, number, number] {
@@ -111,11 +101,10 @@ export function joined(groups: number[]): [number, number, number] {
   if (!units.some(Boolean)) {
     return men as [number, number, number];
   }
-  const all = [...units, ...ALL.slice(units.length).map(() => 0)];
-  for (const [unit, n] of all.entries()) {
+  for (const [unit, n] of units.entries()) {
     men[armOf(unit)] += n;
   }
-  return [...men, 0, 0, ...all] as unknown as [number, number, number];
+  return [...men, 0, 0, ...units] as unknown as [number, number, number];
 }
 /** The same army with other groups of soldiers. Its carts and its guns stay. */
 const remade = <T extends number[]>(troops: T, groups: number[]): T => {
@@ -182,6 +171,48 @@ export function onFootFirst(
   }
   return joined(going);
 }
+/** Who is left at home when so many of each arm are, after the others went home
+ * hungry or without their pay. First the common ones, then those of a unit, and
+ * the militia last: it lives there, and nobody owed it anything. Whoever brought
+ * his own horse goes after those who leave one behind, as in poblacion.blood. */
+export function regroup<T extends number[]>(now: T, before: number[]): T {
+  if (!unitsOf(before)) {
+    return now;
+  }
+  const here = split(before);
+  const rank = (g: number) => {
+    if (g < ARMS) {
+      return 0;
+    }
+    return loose(g - ARMS) ? 3 : 2 - rule(676, kindIn(g));
+  };
+  const order = [...here.keys()].sort((a, b) => rank(a) - rank(b));
+  for (const arm of places(ARMS)) {
+    let gone = before[arm] - now[arm];
+    for (const g of order.filter((n) => armIn(n) === arm)) {
+      const some = Math.min(gone, here[g]);
+      here[g] -= some;
+      gone -= some;
+    }
+  }
+  return remade(now, here);
+}
+/** Of each arm, how many are militia. */
+export const rough = (troops: number[]) =>
+  (unitsOf(troops) ?? []).reduce(
+    (all, n, unit) => {
+      all[armOf(unit)] += loose(unit) ? n : 0;
+      return all;
+    },
+    [0, 0, 0]
+  );
+/** Of the riders, how many came on a horse that is not of the herd. */
+export const owned = (troops: number[]) =>
+  (unitsOf(troops) ?? []).reduce(
+    (all, n, unit) =>
+      armOf(unit) === 2 ? all + n * (1 - rule(676, NAMED + unit)) : all,
+    0
+  );
 /** Whether there is somebody to hold a street: cavalry alone does not. The
  * infantry that goes on horseback gets off for it. */
 export const hasInfantry = (troops: number[], reformed: boolean) =>

@@ -17,9 +17,11 @@ import { readWay } from "./rutas";
 import { type Hurt, rescued } from "./salud";
 import {
   add,
+  count,
   creedOf,
   drawn,
   fighters,
+  firearms,
   herded,
   less,
   sum,
@@ -27,17 +29,12 @@ import {
 } from "./unidades";
 
 const HOUR = 3_600_000;
-/** The place of the militia with guns, among the units. */
-const MUSKETS = 1;
-/** What they hold is not worth a soldier of the line. */
-const rifled = (troops: number[]) =>
-  (troops[1] ?? 0) - (unitsOf(troops)?.[MUSKETS] ?? 0);
 const cart = (m: March) => ["venta", "comercio", "abasto"].includes(m.kind);
 const armed = (m: March) =>
   sum(m.troops.slice(0, 3)) + m.hero + m.troops[GUNS] + (m.trip.allied ?? 0);
 /** Since there are units, lancers ride too. */
 const riders = (m: March) =>
-  sum(fighters(m.troops)) -
+  count(fighters(m.troops)) -
   walkers(m.troops, m.trip.mounts) +
   (m.trip.allied ?? 0);
 /** A column can only chase when enough of it rides: a stray lancer does not. */
@@ -348,7 +345,7 @@ export class Crossings {
     ) {
       return this.w.refuse("Elegí tropa de esa guardia.");
     }
-    if (sum(list) >= sum(post.troops)) {
+    if (sum(list) >= count(post.troops)) {
       return this.w.refuse("Dejá al menos un soldado de guardia.");
     }
     const troops = drawn(post.troops, list, order.unidades);
@@ -361,10 +358,10 @@ export class Crossings {
     const p = this.w.station(m.trip.fromPost ?? 0, player.id, now);
     m.trip.fromPost = undefined;
     if (
-      !(p && sum(p.troops)) ||
+      !(p && count(p.troops)) ||
       m.x !== p.x ||
       m.y !== p.y ||
-      sum(p.troops) + sum(m.troops) > rule(55, p.kind, 1)
+      count(p.troops) + count(m.troops) > rule(55, p.kind, 1)
     ) {
       this.w.home(player, m, now);
       return;
@@ -569,7 +566,7 @@ export class Crossings {
   schedule(town: Town, run: string, choice: unknown, now: number) {
     const troops = this.escort(town, choice, now).slice(0, 3);
     const previous = this.plan(town.owner, run);
-    if (sum(troops)) {
+    if (count(troops)) {
       this.w.write(
         "INSERT OR REPLACE INTO guardia_fija (run,owner,troops) VALUES (?,?,?)",
         run,
@@ -664,7 +661,7 @@ export class Crossings {
       return;
     }
     const owner = this.w.player(m.owner);
-    if (owner && sum(m.troops)) {
+    if (owner && count(m.troops)) {
       this.w.home(
         owner,
         {
@@ -1058,7 +1055,7 @@ export class Crossings {
       } = this.w.fallen(player, { ...m, x: a.x, y: a.y }, losses, won, now);
       if (!won) {
         const share = rule(590);
-        const rifles = Math.floor((rifled(losses) - rifled(saved)) * share);
+        const rifles = Math.floor((firearms(losses) - firearms(saved)) * share);
         const carried = m.trip.rifles ?? 0;
         const recovered = Math.floor(carried * share);
         m.trip.rifles = carried - recovered || undefined;
@@ -1082,7 +1079,7 @@ export class Crossings {
       this.w.report(
         m.owner,
         now,
-        `Bajas en el cruce: ${sum(losses)}. Heridos que vuelven: ${hurt?.n ?? 0}.${loose ? ` Dispersos que se juntan otra vez: ${loose.n}.` : ""}`
+        `Bajas en el cruce: ${count(losses)}. Heridos que vuelven: ${hurt?.n ?? 0}.${loose ? ` Dispersos que se juntan otra vez: ${loose.n}.` : ""}`
       );
     };
     aftermath(

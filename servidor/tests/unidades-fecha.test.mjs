@@ -100,6 +100,18 @@ test("Without a date nothing is recruited, priced or paced as new", async (t) =>
   );
 });
 
+test("Sixteen marches are not an army: every horse that is out is counted", async (t) => {
+  const { edit, home, look, there } = await war(t, { days: 0 });
+  const now = Date.now();
+  await edit(
+    ...Array.from({ length: 5 + SORTS }, () => [
+      "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip) VALUES ('persona-0','ataque',1,?,?,?,?,'[1,0,0,0,0]',0,'[0,0,0,0,0]','',0,?,?,?)",
+      [...there, ...home, now, now + HOUR, '{"horses":1}'],
+    ])
+  );
+  assert.equal(here(await look()).horsesAway, 5 + SORTS);
+});
+
 test("A battle from before the day ends by its rules, and the next by the new ones", async (t) => {
   const { arrive, ask, attack, begin, edit, enter, look, peace, wait } =
     await war(t, { days: 0 });
@@ -155,12 +167,17 @@ test("Who sees a column from afar knows how many, and not who", async (t) => {
 });
 
 test("There is a way back: nobody is lost, and the code from before can read it", async (t) => {
-  const { arrive, attack, become, edit, look, raw, there } = await war(t);
+  const { arrive, attack, become, edit, enter, look, raw, there, wait } =
+    await war(t);
   const army = (all, list) => JSON.stringify([...all, 0, 0, ...some(list)]);
   await edit(
     [
       "UPDATE town SET troops=? WHERE id=1",
       [army([60, 30, 20], { [CAZADOR]: 25, [GAUCHO]: 20, [MILITIA]: 50 })],
+    ],
+    [
+      "UPDATE town SET troops=? WHERE id=2",
+      [army([20, 6, 4], { [MILITIA]: 15, [CAZADOR]: 6 })],
     ],
     [
       "INSERT INTO herido (town,troops,folk,done,loose) VALUES (1,?,0,?,1)",
@@ -174,7 +191,9 @@ test("There is a way back: nobody is lost, and the code from before can read it"
   await attack([10, 5, 5], {
     unidades: some({ [CAZADOR]: 5, [GAUCHO]: 5, [MILITIA]: 10 }),
   });
-  await arrive();
+  // It has begun, so who defends the place is already written.
+  const id = await arrive();
+  await enter(id);
   await attack([10, 0, 0], { unidades: some({ [MILITIA]: 10 }) });
   // Whoever is attacked calls their soldiers back, so these come now.
   await edit([
@@ -185,7 +204,7 @@ test("There is a way back: nobody is lost, and the code from before can read it"
   const ARMIES = ["town", "march", "battle", "post", "auxilio", "herido"];
   const count = (all) =>
     ARMIES.map((name) =>
-      all[name].map(({ troops }) => units.sum(JSON.parse(troops)))
+      all[name].map(({ troops }) => units.count(JSON.parse(troops)))
     );
   const before = await tables();
   const mixed = (all) =>
@@ -224,4 +243,35 @@ test("There is a way back: nobody is lost, and the code from before can read it"
     assert.equal(JSON.parse(trip).era, undefined);
   }
   assert.ok(there);
+  // The other code writes who defends, and who is in bed, with three places, and
+  // lays what it finds there in the plan of a battle, one thing after another.
+  const wide = (list) => list.map((text) => JSON.parse(text).length);
+  const [battle] = after.battle;
+  assert.deepEqual(wide([battle.foe, battle.troops]), [3, 5]);
+  assert.deepEqual(wide(after.herido.map((w) => w.troops)), [3]);
+  assert.deepEqual(wide(after.auxilio.map((w) => w.troops)), [3]);
+  const plan = await enter(id);
+  assert.equal(isMarked(plan), false);
+
+  // And that very code, if somebody has it built:
+  //   ANTES=<its folder>/servidor/dist node --test tests/unidades-fecha.test.mjs
+  if (!process.env.ANTES) {
+    return;
+  }
+  process.env.DIST = process.env.ANTES;
+  t.after(() => {
+    process.env.DIST = "dist";
+  });
+  await become({});
+  assert.deepEqual(await enter(id), plan);
+  await edit("UPDATE battle SET until=1");
+  const { reports } = await wait((s) =>
+    s.reports.some((r) => r.kind === "batalla")
+  );
+  const { foe, foeLeft, left, sent } = reports.find(
+    (r) => r.kind === "batalla"
+  );
+  assert.deepEqual([sent, foe], [[10, 5, 5], plan.slice(10, 13)]);
+  assert.ok(left.every((n, k) => n <= sent[k]));
+  assert.ok(foeLeft.length === 3 && foeLeft.every((n, k) => n <= foe[k]));
 });

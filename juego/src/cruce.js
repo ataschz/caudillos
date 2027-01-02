@@ -4,6 +4,7 @@ import { NAMED, UNITS } from "../../reglas/unidades.js";
 import {
   chosen as picked,
   groups,
+  heads,
   reserve,
   told,
   treadOf,
@@ -66,10 +67,7 @@ export function crossroads(on) {
     const t = on.town();
     const cart = row[10] === "carreta";
     const posts = (on.state().posts ?? []).filter(
-      (p) =>
-        [2, 4].includes(p.kind) &&
-        !p.busy &&
-        p.troops.reduce((a, b) => a + b, 0) > 1,
+      (p) => [2, 4].includes(p.kind) && !p.busy && heads(p.troops) > 1,
     );
     const other = posts
       .map((p) => {

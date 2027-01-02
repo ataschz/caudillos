@@ -83,6 +83,8 @@ export function rerouted(r, { name, span }) {
     return `<p>${why ?? `${safe(r.user)} no los dejó pasar`}. Fueron por otro camino, sin pasar por ${list(r.por.map(place))}.</p>`;
   if (r.kind === "cerrado" && why)
     return `<p>${why} a ${safe(r.user)}, y no había otro camino.</p>`;
+  if (r.kind === "demora" && r.cause !== undefined)
+    return `<p>${r.cause ? `${safe(r.cause)} ` : ""}Lo intenta de nuevo en la próxima vuelta. Si no querés esperar, cancelalo en el mercado.</p>`;
   if (r.kind === "demora")
     return `<p>Tarda más que las ${r.every} horas entre un envío y el otro. Cada uno va a salir recién cuando el anterior termine el viaje. Si querés, programalo más espaciado.</p>`;
   if (r.kind === "envios")

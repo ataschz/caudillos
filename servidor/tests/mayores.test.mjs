@@ -327,7 +327,7 @@ test("Who deletes the account, or loses a city, leaves no work behind", async (t
   const before = (await begin(STORE)).towns[0];
   // It is taken by somebody else: what was there stays, and the work is gone.
   await later(put({ grand: { [HOUSES]: 2 }, res: before.res }), [
-    "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (70,'persona-1','ataque',3,?,?,?,?,'[400,0,400,0,0]',0,'[0,0,0,0,0]','',0,0,?,?)",
+    "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (70,'persona-1','ataque',3,?,?,?,?,'[0,400,400,0,0]',0,'[0,0,0,0,0]','',0,0,?,?)",
     [...ONE, ...THREE, Date.now() - HOUR, Date.now()],
   ]);
   const report = await fought(ask);
@@ -540,7 +540,7 @@ const around = (a, b, text, slack = 0.01) =>
   assert.ok(Math.abs(a - b) < slack, `${text}: ${a} ${b}`);
 
 test("Those who leave a great town take less time on the road", async (t) => {
-  const troops = [20, 0, 20, 0, 4];
+  const troops = [20, 20, 20, 0, 4];
   const { ask, later } = await pair(
     t,
     { [PARK]: 1, [POSTA]: 5, [STABLE]: 5 },
@@ -568,9 +568,11 @@ test("Those who leave a great town take less time on the road", async (t) => {
     );
   const go = { kind: "refuerzo", op: "marchar" };
   await compare({ ...go, troops: [0, 0, 5] }, rule(724, 20, 5, 1), "Riders");
-  await compare({ ...go, troops: [5, 0, 0] }, 0, "On foot nothing changes");
+  // A lancer is mounted too, and a rifleman walks.
+  await compare({ ...go, troops: [5, 0, 0] }, rule(724, 20, 5, 1), "Lancers");
+  await compare({ ...go, troops: [0, 5, 0] }, 0, "On foot nothing changes");
   await compare(
-    { ...go, canones: 1, troops: [5, 0, 0] },
+    { ...go, canones: 1, troops: [0, 5, 0] },
     // With more of them, it is those on foot who hold the others back.
     rule(724, 14, 1, 1),
     "Guns"

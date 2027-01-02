@@ -134,6 +134,33 @@ test("Antes de la revisión ninguna página de siempre cuenta lo nuevo", () => {
   assert.match(text("atacar", "rige"), /Tampoco a los de tu facción/);
   assert.doesNotMatch(text("atacar", "abierta"), /Tampoco a los de tu facción/);
 });
+test("Un soldado cuesta lo que cobra el servidor ese día, antes y después", () => {
+  const PORTENOS = 0,
+    WOOD = 1,
+    mine = { level: () => 1, values: { faccion: PORTENOS } },
+    text = sheet("Un fusilero cuesta {precio(fusilero)}."),
+    wood = (stage) => /(\d+) de madera/.exec(read(text, { mine, stage }))?.[1],
+    [before, now] = [
+      rule(8, 3, WOOD, PORTENOS),
+      rule(673, 3, WOOD, PORTENOS, -1, -1),
+    ];
+  assert.notEqual(before, now);
+  assert.equal(wood("no"), String(before));
+  assert.equal(wood("rige"), String(now));
+  // A page that may be open that day has both, and shows one.
+  const page = compile("prueba", text),
+    html = reader({ both: true, mine, pages: [page], rule, stage: "no" }).body(
+      page,
+    );
+  for (const n of [before, now]) assert.ok(html.includes(`${n} de madera`));
+  assert.ok(
+    visible(html).includes(`${before} de madera`) &&
+      !visible(html).includes(`${now} de madera`),
+  );
+  // Nobody else pays anything else.
+  const others = reader({ both: true, pages: [page], rule, stage: "no" });
+  assert.equal(others.say("precio(fusilero)"), "80 de alimento y 70 de madera");
+});
 test("Una página nueva que explica algo de la revisión no pasa sin decirlo", () => {
   for (const says of [
     "Comprá yerba en una metrópoli.",

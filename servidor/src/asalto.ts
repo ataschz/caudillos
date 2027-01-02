@@ -62,6 +62,9 @@ interface Told {
   respect?: number;
 }
 
+const ONLY_RIDERS =
+  "Una ciudad no se asalta solo con caballería, y los lanceros van a caballo. Llevá infantería o cañones, y que no estén cansados.";
+
 export class Assaults {
   private readonly siege: Asedio;
   private readonly m: Mundo;
@@ -139,19 +142,14 @@ export class Assaults {
           : "Están por pelear entre los que sitian. Esperá a que termine."
       );
     }
-    if (
-      town.city &&
-      !(camp.troops[4] || hasInfantry(camp.troops, m["musters"](now)))
-    ) {
-      refuse(
-        "Una ciudad no se asalta solo con caballería, y los lanceros van a caballo. Llevá infantería o cañones."
-      );
-    }
     m["worthy"](camp.troops[4], town);
     m["settle"](town, now);
     const sent = fresh(camp.troops, this.tiredness(camp, now));
     if (!soldiers(sent)) {
       refuse("No queda nadie en condiciones de asaltar.");
+    }
+    if (this.onlyRiders(town, sent, now)) {
+      refuse(ONLY_RIDERS);
     }
     this.insert(
       {
@@ -206,8 +204,12 @@ export class Assaults {
     if (this.isOn(campo.town)) {
       m.refuse("Ya hay otra batalla en ese lugar. Esperá a que termine.");
     }
-    if (this.isIdle(battle)) {
-      m.refuse("Ya no queda a quién enfrentar ahí.");
+    if (this.isIdle(battle, now)) {
+      m.refuse(
+        this.isUnfit(battle, now)
+          ? ONLY_RIDERS
+          : "Ya no queda a quién enfrentar ahí."
+      );
     }
     const camp = campo.sent && this.siege.book.camp(campo.camp);
     if (!camp) {
@@ -593,8 +595,33 @@ export class Assaults {
     };
   }
 
+  /** An old city is not stormed by cavalry alone: see hasInfantry. It is asked of
+   * those who fight, and not of all who camp, since some are too tired. */
+  onlyRiders(town: Pick<Town, "city">, troops: number[], now: number) {
+    return (
+      town.city > 0 &&
+      !(troops[4] || hasInfantry(troops, this.m["musters"](now)))
+    );
+  }
+
+  /** Whether those who were going to storm a city cannot do it any more. */
+  private isUnfit({ trip: { campo } }: Battle, now: number) {
+    const camp = campo?.sent && this.siege.book.camp(campo.camp);
+    const town = campo && this.m["town"](campo.town);
+    if (!(camp && town && campo.hace === "asalto")) {
+      return false;
+    }
+    const going = within(this.able(camp, campo, now), campo.sent ?? []);
+    return this.onlyRiders(town, going, now);
+  }
+
   /** Nobody is left to fight against, or to do it, so there is no battle. */
-  isIdle({ owner, since, trip: { campo } }: Battle) {
+  isIdle(battle: Battle, now: number) {
+    const {
+      owner,
+      since,
+      trip: { campo },
+    } = battle;
     if (since || !campo) {
       return false;
     }
@@ -604,13 +631,18 @@ export class Assaults {
       return true;
     }
     return campo.hace === "asalto"
-      ? book.of(campo.town)?.stage !== "cerco"
+      ? book.of(campo.town)?.stage !== "cerco" || this.isUnfit(battle, now)
       : !this.facing(campo, owner).length;
   }
 
   passBy(battle: Battle, now: number) {
     const { sent, town } = battle.trip.campo as Campo;
+    const place = this.isUnfit(battle, now) && this.m["town"](town);
     this.m["sql"].exec("DELETE FROM battle WHERE id=?", battle.id);
+    if (place) {
+      this.siege.tell(battle.owner, now, "sininfantes", place);
+      this.siege.tell(place.owner, now, "sininfantes", place, { side: 1 });
+    }
     const player = this.m["player"](battle.owner);
     if (player && !sent) {
       const isFree = !this.siege

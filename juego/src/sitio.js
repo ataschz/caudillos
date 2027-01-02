@@ -806,6 +806,7 @@ export function sieges(on) {
     sefue: (p, r) => `${safe(r.user)} dejó el sitio de ${p}`,
     sinarreglo: (p) => `Nadie entró a ${p} y quedó libre`,
     sincerco: (p) => `Ya no había cerco en ${p}`,
+    sininfantes: (p) => `No hubo asalto a ${p}`,
     sitiado: (p, r) => `${safe(r.user)} sitia ${p}`,
     sublevado: (p) => `${p} se sublevó`,
     suelto: (p) => `Perdiste ${p}, que quedó sin dueño`,
@@ -889,6 +890,10 @@ export function sieges(on) {
     sefue: () => "Fijate si todavía alcanzan para cerrar el cerco.",
     sinarreglo: () => "Nadie cedió a tiempo. Vuelven a casa.",
     sincerco: () => "Tu tropa vuelve.",
+    sininfantes: (r) =>
+      r.side
+        ? "A quien te sitia le quedaba solo caballería en condiciones de pelear."
+        : "Quedaba solo caballería en condiciones de pelear, y una ciudad no se asalta así. Siguen en el campamento. Llevá más infantería o cañones.",
     sitiado: () => "Mirá en el sitio cuántos son, pedí ayuda o salí a pelear.",
     sublevado: (r) =>
       r.side

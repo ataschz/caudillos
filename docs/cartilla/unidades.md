@@ -14,7 +14,7 @@ El triángulo manda: el lancero le gana al jinete, el jinete al fusilero y el fu
 
 Hay {fijo dos} calidades de tropa:
 
-- **La línea** cobra sueldo, pelea formada y aguanta. El que cae no vuelve, salvo que lo cure el hospital.
+- **La línea** cobra sueldo, pelea formada y aguanta. El que cae no vuelve, salvo que lo cure el hospital o que pelee para el [Litoral](doctrinas).
 - **La milicia** cuesta poco y no cobra. Pelea suelta y pierde una batalla formal. Pero muchos de los que caen solo se dispersan, y a las horas se juntan de nuevo en su pueblo.
 
 Además, **cada tierra tiene su unidad**. La recluta cualquiera que tenga un pueblo ahí, sea de la facción que sea.

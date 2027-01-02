@@ -5,14 +5,18 @@ import {
   CORDOBA,
   GAUCHO,
   GRANADERO,
+  groups,
   HOUR,
   here,
+  host,
   MENDOZA,
   MILITIA,
+  men,
   near,
   open,
   rule,
   SALTA,
+  SORTS,
   some,
   sum,
   town,
@@ -351,7 +355,9 @@ test("A big party goes with its caudillo and leaves the units alone", async (t) 
 
 test("An army with units adds up, and keeps everybody", () => {
   const army = [10, 6, 4, 0, 0, ...some({ [CAZADOR]: 6, [MILITIA]: 3 })];
-  assert.equal(units.sum(army), 20);
+  assert.equal(units.count(army), 20);
+  // A list of anything else is never taken for an army, as long as it may be.
+  assert.equal(units.sum(new Array(5 + SORTS).fill(1)), 5 + SORTS);
   assert.deepEqual(units.split(army).slice(0, 3), [7, 0, 4]);
   assert.deepEqual(units.fighters(units.joined(units.split(army))), army);
   assert.equal(units.tidy([1, 2, 3, 0, 0, ...some({})]).length, 5);
@@ -378,6 +384,27 @@ test("An army with units adds up, and keeps everybody", () => {
   );
   assert.equal(units.scattered([8, 0, 0], 3), undefined);
   assert.deepEqual(units.scattered([0, 25, 0], 3), [0, 3, 0]);
+});
+
+test("A misfortune of a city turns nobody into somebody else", async () => {
+  const { EPIDEMIC, FAMINE, Fortunes, MUTINY } = await import(
+    "../src/ciudades.ts"
+  );
+  for (const kind of [FAMINE, EPIDEMIC, MUTINY]) {
+    const steady = (troops) =>
+      Fortunes.prototype.steady.call({ on: () => ({ kind }) }, 1, troops);
+    for (const many of [3, 6, 7, 11]) {
+      const before = host([0, 0, 0], { [CAZADOR]: many, [MILITIA + 1]: many });
+      const now = groups(steady(before));
+      const one = rule(163, kind, many);
+      assert.deepEqual(
+        now,
+        groups(host([0, 0, 0], { [CAZADOR]: one, [MILITIA + 1]: one }))
+      );
+      // Without units it is as it always was.
+      assert.deepEqual(steady([many, 0, many]), [one, 0, one]);
+    }
+  }
 });
 
 test("A part of an army has its share of each unit", () => {
@@ -469,4 +496,51 @@ test("Each unit leaves its share behind, and the party nobody", async () => {
     strays(few, 1, () => 0, [10, 0, 0]),
     undefined
   );
+});
+
+test("Whoever leaves for hunger takes his own horse, and only the line are veterans", async (t) => {
+  // Two towns with the same people and nothing to eat, an hour later.
+  const hungry = async (faction, troops) => {
+    const world = await open(t, {
+      factions: [faction, 4],
+      rows: [
+        town(1, 0, near(CORDOBA), troops, {
+          levels: [9, 0, 0, 0, 0, 9, 9, 9, 0, 9],
+        }),
+      ],
+    });
+    const at = (Math.floor(Date.now() / HOUR) - 1) * HOUR - 1000;
+    await world.edit([
+      "UPDATE town SET troops=?, res='[0,9000,9000,9000,9000]', at=?, calm=0, barred=0, riders=0, folk=?, people=40, herd=json_set(herd,'$.horses',0,'$.mares',0,'$.mules',0)",
+      [JSON.stringify(troops), at, JSON.stringify(men(40))],
+    ]);
+    await world.edit("UPDATE player SET shield=0");
+    const now = here(await world.look());
+    const gone = groups(troops).map((n, k) => n - groups(now.troops)[k]);
+    return { gone, left: sum(gone), horses: now.herd.horses };
+  };
+  const RIDERS = 2;
+  const ONES = MILITIA + RIDERS;
+  const own = await hungry(4, host([0, 0, 0], { [ONES]: 160 }));
+  assert.ok(own.left > 5, JSON.stringify(own));
+  assert.equal(own.horses, 0);
+  // A line rider leaves the one that he was lent.
+  const line = await hungry(4, host([0, 0, 160]));
+  assert.equal(line.left, own.left);
+  assert.equal(line.horses, line.left);
+  // Who owns none goes first, and the militia is still there.
+  const mixed = await hungry(
+    4,
+    host([0, 0, 2], { [GRANADERO]: 2, [ONES]: 156 })
+  );
+  assert.equal(mixed.horses, 4);
+  assert.deepEqual(
+    [mixed.gone[2], mixed.gone[3 + GRANADERO - MILITIA]],
+    [2, 2]
+  );
+  const veterans = units.VETERANS;
+  const rough = await hungry(veterans, host([0, 0, 0], { [ONES]: 160 }));
+  assert.equal(rough.left, own.left);
+  const old = await hungry(veterans, host([0, 0, 160]));
+  assert.ok(old.left < line.left * 0.7, `${old.left} ${line.left}`);
 });

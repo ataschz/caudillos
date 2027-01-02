@@ -3,7 +3,7 @@ import { type Moving, routeOf, wild } from "./camino";
 import { rule } from "./motor";
 import { rescued } from "./salud";
 import { drawn } from "./suerte";
-import { fighters, less, sum } from "./unidades";
+import { count, fighters, less } from "./unidades";
 
 // Those an army leaves behind when it goes off the road: some fall ill and are
 // taken to the hospital of their town, and the others get lost and go home on
@@ -37,11 +37,11 @@ export function strays(
 ): Strays | undefined {
   const men = less(fighters<number[]>(march.troops), party);
   // Nobody loses sight of himself.
-  if (sum(men) < 2) {
+  if (count(men) < 2) {
     return;
   }
   const hours = (astray(march, march.arrive) * haste) / HOUR;
-  const n = drawn(rule(604, sum(men), hours), luck);
+  const n = drawn(rule(604, count(men), hours), luck);
   if (!n) {
     return;
   }

@@ -11,7 +11,7 @@ import {
   told,
   town,
 } from "./cerco.mjs";
-import { rule, SORTS, some } from "./unidades.mjs";
+import { all, groups, host, plus, sum as total } from "./unidades.mjs";
 
 // A siege with the militia and the units of every land on both sides. Every
 // soldier is counted by what he is, before and after: nobody is lost, made up
@@ -20,37 +20,7 @@ import { rule, SORTS, some } from "./unidades.mjs";
 const [LANCERS, RIFLES, RIDERS] = [0, 1, 2];
 const [BLANDENGUE, MONTONERO, CORRENTINO, INFANTE] = [23, 24, 25, 26];
 const [CAZADOR, LLANERO, GRANADERO, GAUCHO] = [27, 28, 29, 30];
-const GROUPS = 3 + SORTS;
-const armOf = (unit) => rule(670, 20 + unit) - 2;
-const total = (list) => list.reduce((a, b) => a + b, 0);
-const none = () => new Array(GROUPS).fill(0);
 
-/** An army with so many common ones of each arm, and so many of each unit. */
-function host(common, units = {}) {
-  const list = some(units);
-  const men = [...common];
-  for (const [unit, n] of list.entries()) {
-    men[armOf(unit)] += n;
-  }
-  return [...men, 0, 0, ...list];
-}
-/** The same people as groups: the common ones of each arm, and each unit. */
-function groups(troops) {
-  const units = Array.from({ length: SORTS }, (_, n) => troops[5 + n] ?? 0);
-  const common = troops.slice(0, 3);
-  for (const [unit, n] of units.entries()) {
-    common[armOf(unit)] -= n;
-  }
-  assert.ok(
-    common.every((n) => n >= 0),
-    `more of a unit than of its arm: ${JSON.stringify(troops)}`
-  );
-  return [...common, ...units];
-}
-const all = (armies) =>
-  armies
-    .map((a) => groups(typeof a === "string" ? JSON.parse(a) : a))
-    .reduce((a, b) => a.map((n, k) => n + b[k]), none());
 /** What an order says to send them. */
 const order = (army) => ({ troops: army.slice(0, 3), unidades: army.slice(5) });
 const tables = async (peek) => (await peek("respaldo")).data.tables;
@@ -63,7 +33,6 @@ const onTheWay = (t, n) =>
   all(t.march.filter((m) => m.owner === `persona-${n}`).map((m) => m.troops));
 const inBed = (t, id) =>
   all(t.herido.filter((h) => h.town === id).map((h) => h.troops));
-const plus = (...lists) => lists.reduce((a, b) => a.map((n, k) => n + b[k]));
 const atMost = (now, before, why) =>
   assert.ok(
     now.every((n, k) => n <= before[k]),

@@ -118,3 +118,34 @@ export async function open(
   return { ask, become, begin, edit, hurry, look, raw, wait };
 }
 export const here = (state, id = 1) => state.towns.find((t) => t.id === id);
+
+const armOf = (unit) => rule(670, MILITIA + unit) - 2;
+/** An army with so many common ones of each arm, and so many of each unit. */
+export function host(common, units = {}) {
+  const list = some(units);
+  const men = [...common];
+  for (const [unit, n] of list.entries()) {
+    men[armOf(unit)] += n;
+  }
+  return [...men, 0, 0, ...list];
+}
+/** The same people as groups: the common ones of each arm, and each unit. */
+export function groups(troops) {
+  const units = Array.from({ length: SORTS }, (_, n) => troops[5 + n] ?? 0);
+  const common = troops.slice(0, 3);
+  for (const [unit, n] of units.entries()) {
+    common[armOf(unit)] -= n;
+  }
+  assert.ok(
+    common.every((n) => n >= 0),
+    `more of a unit than of its arm: ${JSON.stringify(troops)}`
+  );
+  return [...common, ...units];
+}
+/** Everybody in several armies, as those groups. */
+export const all = (armies) =>
+  armies
+    .map((a) => groups(typeof a === "string" ? JSON.parse(a) : a))
+    .reduce((a, b) => a.map((n, k) => n + b[k]), new Array(3 + SORTS).fill(0));
+export const plus = (...lists) =>
+  lists.reduce((a, b) => a.map((n, k) => n + b[k]));

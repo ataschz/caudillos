@@ -162,3 +162,24 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
   const home = await until(0, (s) => !s.marches.length, 30);
   assert.equal(home.towns[0].troops[0], 200);
 });
+
+test("One rifleman who gets tired does not take a thousand lancers into a city", async (t) => {
+  const { city, x, y } = beside();
+  const { ask, camp, edit, peek, until } = await open(t, {
+    rows: [town(1, 0, [1010, 20, 0, 0], { ...RICH, x, y })],
+  });
+  const goal = { x: city.x, y: city.y };
+  const { camps } = await camp(0, { ...besiege(2, [1000, 1, 0]), ...goal });
+  await until(0, (s) => s.cercos[0]?.cerrado, 5);
+  const storm = { camp: camps[0].id, op: "cerco", que: "asaltar" };
+  // He could go when it was announced, and by the time it begins it is over
+  // twelve hours that he camps there. Waking the world up takes some of them.
+  await edit(`UPDATE campamento SET food=1e6, since=${Date.now() + 1000}`);
+  await ask(0, storm);
+  const state = await until(0, (s) => told(s, "sininfantes"), 5);
+  assert.equal((await peek("respaldo")).data.tables.battle.length, 0);
+  assert.equal(state.reports.filter((r) => r.won !== undefined).length, 0);
+  assert.ok(state.cercos[0].camps[0].troops[0] > 900);
+  // And from then on it is not even announced.
+  await ask(0, storm, "solo con caballería");
+});

@@ -1023,7 +1023,103 @@ const units = (arms, all) => [
   0,
   ...Array.from({ length: 11 }, (_, n) => all[n] ?? 0),
 ];
-const [MUSKETS, INFANTES, CAZADORES, LLANEROS, GAUCHOS] = [1, 6, 7, 8, 10];
+const [
+  MUSKETS,
+  BLANDENGUES,
+  INFANTES,
+  CAZADORES,
+  LLANEROS,
+  GRANADEROS,
+  GAUCHOS,
+] = [1, 3, 6, 7, 8, 9, 10];
+const LOSSES =
+  /^Bajas en el cruce: (\d+)\. Heridos que vuelven: (\d+)\.(?: Dispersos que se juntan otra vez: (\d+)\.)?/;
+/** What somebody was told that they lost at a meeting, and got back. */
+const losses = (state) =>
+  state.reports.flatMap(({ text }) => {
+    const found = LOSSES.exec(text ?? "");
+    return found ? [found.slice(1).map((n) => Number(n ?? 0))] : [];
+  });
+
+test("Dos columnas que pelean juntas se reparten a todos los que quedan, con unidades o sin ellas", async (t) => {
+  const columns = [
+    [120, 80, 0, 0, 0],
+    units([90, 60, 70], { [CAZADORES]: 40, [GAUCHOS]: 30, [LLANEROS]: 25 }),
+  ];
+  const { ask, saved } = await open(
+    t,
+    [
+      ride(1, "ataque", { troops: columns[0] }),
+      ride(2, "ataque", { ...joining, troops: columns[1] }),
+      dispatch([150, 60, 60, 0, 0]),
+    ],
+    73,
+    [pair, duel()]
+  );
+  const told = [...losses(await ask(1)), ...losses(await ask(2))];
+  assert.equal(told.length, 2);
+  const tables = await saved();
+  const total = (list) => list.reduce((a, b) => a + b, 0);
+  const gone = columns.map((before, n) => {
+    const now = JSON.parse(tables.march.find((m) => m.id === n + 1).troops);
+    // The common ones of each arm and each unit lose their own.
+    for (const [place, was] of before.entries()) {
+      const left = now[place] ?? 0;
+      assert.ok(Number.isInteger(left) && left <= was, `${before} ${now}`);
+      // Nearly in proportion to how many of them went.
+      if (place > 4 && was) {
+        assert.ok(left > was / 3, `${before} ${now}`);
+      }
+    }
+    return total(before.slice(0, 3)) - total(now.slice(0, 3));
+  });
+  // Dead, hurt and scattered are those who are missing, and nobody else.
+  assert.deepEqual(
+    told.map(([n]) => n),
+    gone
+  );
+  assert.ok(gone.every((n) => n > 0));
+  const beds = total(
+    tables.herido
+      .filter((w) => w.town > 1)
+      .map((w) => total(JSON.parse(w.troops).slice(0, 3)))
+  );
+  assert.equal(total(told.map(([, hurt, loose]) => hurt + loose)), beds);
+});
+
+test("Quien gana el cruce junta los fusiles de todos los que llevaban uno", async (t) => {
+  const arms = {
+    [BLANDENGUES]: 2,
+    [CAZADORES]: 1,
+    [GRANADEROS]: 2,
+    [MUSKETS]: 1,
+  };
+  const found = {};
+  for (const [unit, arm] of Object.entries(arms)) {
+    const men = [0, 0, 0];
+    men[arm] = 20;
+    const { ask, saved } = await open(
+      t,
+      [
+        ride(1, "ataque", { troops: units(men, { [unit]: 20 }) }),
+        dispatch(horses(1500)),
+      ],
+      73,
+      [duel()]
+    );
+    const home = (await ask(0)).marches.find((m) => m.kind === "vuelta");
+    found[unit] = stored(await saved(), home.id).rifles ?? 0;
+  }
+  const line = found[CAZADORES];
+  assert.ok(line > 0);
+  // What the militia carries is old, and nobody wants it.
+  assert.deepEqual(found, {
+    [BLANDENGUES]: line,
+    [CAZADORES]: line,
+    [GRANADEROS]: line,
+    [MUSKETS]: 0,
+  });
+});
 
 test("En el cruce cada uno conserva sus unidades y la milicia dispersa se junta otra vez", async (t) => {
   const { ask, saved } = await open(

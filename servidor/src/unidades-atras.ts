@@ -14,18 +14,23 @@ const WORD = "unidades";
 const LISTS = new Set(
   "apart away back crowd foe foeLeft gone left party sent troops".split(" ")
 );
-/** Where armies are kept: whole lists, and others inside of something else. */
+/** Soldiers, and no carts nor guns. That code puts some of these lists one after
+ * another, as they are, so they must not be any longer. */
+const MEN = 3;
+const SHORT = new Set(["aids", "apart", "foe", "foeLeft"]);
+/** Where armies are kept, and how long that code writes each one: whole lists, and
+ * others inside of something else. */
 const ARMIES = [
-  ["town", "troops"],
-  ["march", "troops"],
-  ["post", "troops"],
-  ["auxilio", "troops"],
-  ["battle", "troops"],
-  ["battle", "foe"],
-  ["herido", "troops"],
-  ["escolta", "troops"],
-  ["campamento", "troops"],
-];
+  ["town", "troops", FIRST_UNIT],
+  ["march", "troops", FIRST_UNIT],
+  ["post", "troops", MEN],
+  ["auxilio", "troops", MEN],
+  ["battle", "troops", FIRST_UNIT],
+  ["battle", "foe", MEN],
+  ["herido", "troops", MEN],
+  ["escolta", "troops", MEN],
+  ["campamento", "troops", FIRST_UNIT],
+] as const;
 const INSIDE = [
   ["march", "trip"],
   ["battle", "trip"],
@@ -42,11 +47,11 @@ export const isAsked = (env: Way) =>
   env.DOMINIOS_VOLVER === WORD && !env.DOMINIOS_REVISION;
 
 /** The same without the units of any army that is inside. */
-function bare(value: unknown, key = ""): unknown {
+function bare(value: unknown, key = "", size = FIRST_UNIT): unknown {
   if (Array.isArray(value)) {
     return value.length === ARMY && LISTS.has(key)
-      ? value.slice(0, FIRST_UNIT)
-      : value.map((v) => bare(v));
+      ? value.slice(0, size)
+      : value.map((v) => bare(v, "", size));
   }
   if (!value || typeof value !== "object") {
     return value;
@@ -54,7 +59,7 @@ function bare(value: unknown, key = ""): unknown {
   return Object.fromEntries(
     Object.entries(value).flatMap(([k, v]) =>
       // A battle goes on with the only rules that the other code has.
-      k === "era" ? [] : [[k, bare(v, k)]]
+      k === "era" ? [] : [[k, bare(v, k, SHORT.has(k) ? MEN : size)]]
     )
   );
 }
@@ -70,12 +75,12 @@ export function plain(sql: SqlStorage) {
       changed[what] = (changed[what] ?? 0) + n;
     }
   };
-  for (const [table, column] of ARMIES) {
+  for (const [table, column, size] of ARMIES) {
     edit(
       table,
       `UPDATE ${table} SET ${column}=(SELECT json_group_array(value) FROM
-       (SELECT value FROM json_each(${table}.${column}) WHERE key<${FIRST_UNIT} ORDER BY key))
-       WHERE json_array_length(${column})>${FIRST_UNIT}`
+       (SELECT value FROM json_each(${table}.${column}) WHERE key<${size} ORDER BY key))
+       WHERE json_array_length(${column})=${ARMY}`
     );
   }
   for (const [table, column] of INSIDE) {

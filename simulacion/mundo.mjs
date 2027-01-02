@@ -290,16 +290,15 @@ export function world({
     // Writing to the disk each time takes as long as the order itself. So there
     // is a long transaction, and each order only marks where to go back to.
     transactionSync(work) {
-      if (depth) return work();
       if (!db.isTransaction) db.exec("BEGIN");
-      depth++;
-      db.exec("SAVEPOINT orden");
+      const name = `orden${depth++}`;
+      db.exec(`SAVEPOINT ${name}`);
       try {
         const result = work();
-        db.exec("RELEASE orden");
+        db.exec(`RELEASE ${name}`);
         return result;
       } catch (cause) {
-        db.exec("ROLLBACK TO orden; RELEASE orden");
+        db.exec(`ROLLBACK TO ${name}; RELEASE ${name}`);
         fresh.clear();
         throw cause;
       } finally {
