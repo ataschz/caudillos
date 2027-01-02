@@ -8,13 +8,13 @@ import {
   CLOTH,
   CRAFT_PLACE,
   CRAFT_WORK,
-  craftOf,
   FIRST_WARE,
   IMPORTS,
   JERKY,
   knownFor,
   LAST_KIND,
   noWares,
+  saltingAt,
   WARES,
   type Wares,
   wareIn,
@@ -42,6 +42,7 @@ import {
 import {
   counters,
   STORE as EMPORIUM,
+  SALTING,
   STALLS,
   stallAt,
   street,
@@ -2834,19 +2835,19 @@ export class Mundo {
   private draw({ id, owner, x, y }: Town, now: number): Draw {
     return owner
       ? [
-          rule(134, 0, this.church.faith(owner, now).value) +
-            this.calling(x, y, now),
+          rule(134, 0, this.church.faith(owner, now).value),
           rule(134, 1, Number(this.church.helps(id, now))),
           heard(2, this.peoples.opinions(owner, now)),
           heard(3, this.commerce.opinions(owner, now)),
+          this.calling(x, y, now),
         ]
-      : [0, 0, 0, 0];
+      : [0, 0, 0, 0, 0];
   }
 
-  /** What an open mission close by adds to it, whoever lives there. */
+  /** What a Guaraní town close by adds to it. */
   private calling(x: number, y: number, now: number) {
-    const isNear = ({ open, ...m }: Mission) =>
-      open && Math.hypot(m.x - x, m.y - y) <= rule(654, 1);
+    const isNear = ({ guarani, ...m }: Mission) =>
+      guarani && Math.hypot(m.x - x, m.y - y) <= rule(654, 1);
     return this.reformed(now) !== undefined && this.church.missions.some(isNear)
       ? rule(654)
       : 0;
@@ -3023,7 +3024,14 @@ export class Mundo {
       people: town.people,
       room: roomOf(town),
       stock: town.res,
-      street: street(town, rule(305, town.x, town.y), finery(rule, town)),
+      street: street(town, rule(305, town.x, town.y), finery(rule, town), {
+        level: saltingAt(rule, {
+          land: province(town.x, town.y),
+          level: town.levels[CRAFT_PLACE],
+          wares: town.wares,
+        }),
+        more: giftAt(rule, town, CRAFT_PLACE),
+      }),
       wares: this.craftOf(town, dependents.clad, at),
       works: town.levels,
     });
@@ -4601,7 +4609,7 @@ export class Mundo {
         level,
         price: costOf(town, what, level),
         seconds: rule(302, 0, level, town.levels[HOME], before) * slow,
-        trade: level === 1 ? this.opening(town, trade, isTaken, held) : 0,
+        trade: level === 1 ? this.opening(town, trade, isTaken, held, now) : 0,
         what,
       };
     }
@@ -4617,10 +4625,13 @@ export class Mundo {
       refuse("Para otro lugar de las afueras hay que subir la comandancia.");
     }
     if (what === CRAFT_PLACE) {
-      if (this.reformed(now) === undefined) {
+      const ware = knownFor(rule, province(town.x, town.y));
+      // A Saladero that came here from a shop goes on, whatever the date.
+      const isMoved = ware === JERKY && level > 1;
+      if (this.reformed(now) === undefined && !isMoved) {
         return outdated();
       }
-      if (craftOf(rule, province(town.x, town.y)) < 0) {
+      if (ware < 0) {
         refuse("En esta tierra no hay un oficio para trabajar.");
       }
     }
@@ -4633,10 +4644,18 @@ export class Mundo {
     town: Town,
     trade: unknown,
     isTaken: (place: number) => boolean,
-    held: Held | undefined
+    held: Held | undefined,
+    now: number
   ): number {
     if (!(natural(trade, TRADES.length - 1) && trade)) {
       return refuse("Elegí qué negocio poner.");
+    }
+    if (
+      trade === SALTING &&
+      knownFor(rule, province(town.x, town.y)) === JERKY &&
+      (this.reformed(now) !== undefined || isTaken(CRAFT_PLACE))
+    ) {
+      refuse("En esta tierra el saladero va en su propio lugar.");
     }
     const open = STALLS.filter(isTaken);
     if (
@@ -10298,7 +10317,7 @@ export class Mundo {
       going: (owner) =>
         this.marchesOf(owner).flatMap(({ kind, loot, trip }) =>
           kind === "abasto" && trip.trade?.ware !== undefined
-            ? [{ loot, trade: trip.trade, wares: trip.wares }]
+            ? [{ ...trip, loot, trade: trip.trade }]
             : []
         ),
       haul: (town, load) => this.haul(town, load),
@@ -14388,12 +14407,12 @@ export class Mundo {
   /** They go back with what they were given for some wares, or with some. */
   private sellWares(player: Player, march: March, trade: Trading, now: number) {
     const { loot, trip } = march;
-    const cargo = { loot, trade, wares: trip.wares };
-    const back = this.lonja.arrive(player.id, cargo, now);
-    const load = { ...trip, wares: back.wares };
+    const { horses, mules, wares } = trip;
+    const cargo = { horses, loot, mules, trade, wares };
+    const { loot: left, ...load } = this.lonja.arrive(player.id, cargo, now);
     this.turnBack(
       player,
-      { ...march, loot: back.loot as Goods, trip: load },
+      { ...march, loot: left as Goods, trip: { ...trip, ...load } },
       now
     );
   }
@@ -15094,6 +15113,9 @@ export class Mundo {
       return;
     }
     this.released = isDone;
+    if (!isDone) {
+      this.moveSaltings();
+    }
     const all = this.rows<Town>(
       `SELECT * FROM town WHERE city IN (${GREAT.join()}) ORDER BY id`
     );
@@ -15121,6 +15143,44 @@ export class Mundo {
       this.released = true;
     }
     this.score.drop();
+  }
+
+  /** On the plains the Saladero goes to the place of the craft of the land, just
+   * as it is, and leaves its own free for another shop. */
+  private moveSaltings() {
+    for (const town of this.rows<Town>(
+      `SELECT * FROM town WHERE shops LIKE '%${SALTING}%' ORDER BY id`
+    )) {
+      const stall = town.shops.findIndex((n) => Math.abs(n) === SALTING);
+      const place = STALLS[stall];
+      if (
+        stall < 0 ||
+        town.levels[CRAFT_PLACE] ||
+        knownFor(rule, province(town.x, town.y)) !== JERKY
+      ) {
+        continue;
+      }
+      const shut = town.shops[stall] < 0 ? 1 : undefined;
+      town.wares = { ...town.wares, shut };
+      town.shops[stall] = 0;
+      town.levels[CRAFT_PLACE] = town.levels[place];
+      town.levels[place] = 0;
+      if (town.grand[place]) {
+        town.grand[CRAFT_PLACE] = town.grand[place];
+        delete town.grand[place];
+      }
+      this.sql.exec(
+        "UPDATE job SET what=? WHERE town=? AND what=? AND kind IN ('obra','mayor')",
+        CRAFT_PLACE,
+        town.id,
+        place
+      );
+      const held = this.waiting.of(town.id);
+      if (held?.what === place) {
+        this.waiting.keep({ ...held, trade: 0, what: CRAFT_PLACE });
+      }
+      this.store(town);
+    }
   }
 
   /** Whoever was fighting over a great city goes home. */

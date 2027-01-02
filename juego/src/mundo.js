@@ -185,8 +185,8 @@ import {
   shops,
   STALLS,
   TRADES,
+  SALTING,
   stallAt,
-  salts,
   STORE as EMPORIUM,
   usable,
   working,
@@ -220,7 +220,9 @@ import {
   FIRST_WARE,
   helped,
   isWare,
+  lessFor,
   regional,
+  saltsApart,
   WARE_FACES,
   WARE_KINDS,
   WARE_NAMES,
@@ -233,8 +235,6 @@ import {
   CHANGE,
   GUNS as GUNNERS,
   MULES as MULETEERS,
-  RIDERS,
-  RIFLES,
   SALES,
   HEALING,
 } from "../../reglas/metropolis.js";
@@ -1760,6 +1760,7 @@ export function realm({
     pace,
     plural,
     safe,
+    salted: (t, place, level) => street.words(t, place, SALTING, level),
     span,
     tile,
   });
@@ -1932,6 +1933,7 @@ export function realm({
       crowd: people,
       herd: t.herd,
       shops: t.shops,
+      craft: curing(t),
       rain: village.rain,
       before,
       // What is only being looked at does not go up in front of anybody.
@@ -1949,10 +1951,13 @@ export function realm({
   /** How long it stays on screen if nobody touches it. */
   const GLIMPSE = 10_000;
   /** What a work would change in the picture, or null. */
+  /** The trade of the craft of the land, where it is a Saladero. */
+  const curing = (t) => (saltsApart(rule, t) ? SALTING : 0);
   const difference = (t, what) =>
     unlike(t, later(t, what).town, {
       map: rule(18, t.x, t.y),
       chapel: parish.state(t),
+      craft: curing(t),
     });
   /** The button to see it, only where there is something to see. */
   function glimpse(t, site, level, trade) {
@@ -2556,15 +2561,13 @@ export function realm({
     (rule(2, workOf(n, t.land), level, t.levels[HOME]) * times(BUILDING, t)) /
     pace();
   function building(n) {
-    if (STALLS.includes(n))
-      return (
-        street.panel(town(), n) +
-        (town().levels[n] && salts(town(), n) ? region.salting(town()) : "")
-      );
+    if (STALLS.includes(n)) return street.panel(town(), n);
     const t = town(),
       work = workOf(n, t.land),
       kind = kindOf(n, t.land),
-      [, face, text] = WORKS[work],
+      salting = n === CRAFT_PLACE && region.cured(t),
+      text = WORKS[work][2],
+      face = salting ? "saladero" : WORKS[work][1],
       name = titleOf(t, n),
       about = n === CRAFT_PLACE ? region.about(t) : text,
       level = t.levels[n],
@@ -2634,7 +2637,7 @@ export function realm({
       lacking = turn(rule, t, n) === "ya" ? short(t, price) : "";
       const takes = buildTime(t, n, next),
         soon = t.levels.map((_, site) => planned(t, site));
-      action = `<div class="step"><span>Nivel ${next}</span><b>${effect(next)}</b></div>
+      action = `<div class="step"><span>Nivel ${next}${salting ? `<small>${effect(next)}</small></span>` : `</span><b>${effect(next)}</b>`}</div>
         ${n === MOAT ? `<p>${worksNext(rule, next)}</p>` : ""}
         ${glimpse(t, n, next)}
         ${
@@ -2773,9 +2776,8 @@ export function realm({
       <p class="why" data-outfit="${k}">${outfitted(t, k, count)}</p>
       <p class="why" data-toll="${k}">${levying(t, k, count)}</p></section>`;
   }
-  /** What helps a town with each kind of soldier, if a great city is close. */
-  const HELPING = { 3: RIFLES, 3.5: GUNNERS, 4: RIDERS };
-  const discount = (t, k) => helped(rule, t, HELPING[k]);
+  /** What a great city takes off each kind of soldier, if it is close. */
+  const discount = (t, k) => lessFor(rule, t, k);
   const cheaper = (t, k, price) =>
     price.map((v) => Math.ceil(v * (1 - discount(t, k)) - 1e-6));
   /** What the rules ask for to dress and arm one of them. */
@@ -3124,6 +3126,7 @@ export function realm({
             )
             .join("")}</optgroup>`
         : "";
+    const farther = `podés tratar con pueblos ${rule(332) === 3 ? "tres" : fmt(rule(332))} veces más lejos`;
     return `<form data-form="ofrecer" class="swap haggle"><h3>Proponer un trato</h3>
       <span>Das</span><input name="ogiven" type="number" min="1" value="${given}" aria-label="Cuánto das"><select name="ogive" aria-label="Qué das">${dealt(give)}</select>
       <span>Pedís</span><input name="oasked" type="number" min="1" value="${asked}" aria-label="Cuánto pedís"><select name="oask" aria-label="Qué pedís">${dealt(ask)}</select>
@@ -3131,7 +3134,7 @@ export function realm({
       <span>A</span><select name="oto" class="wide" aria-label="A quién"><option value="0">Cualquiera que esté cerca</option><option value="${KIN}" ${kin ? "selected" : ""}>Solo tu facción</option>${group("De tu facción", friends)}${group("De otras facciones", others)}</select>
       ${kin && !friends.length ? "<p>Por ahora no conocés a nadie de tu facción a mano. Podés ofrecer igual.</p>" : ""}
       ${bales.length ? `<p>${bales.map((k) => `Uno de ${WARE_NAMES[wareIn(k)].toLowerCase()} cuenta como ${worth(k)}`).join(". ")}.</p>` : ""}
-      <p>${herd ? `Un caballo cuenta como ${rule(331, HORSE)} y una mula como ${rule(331, MULE)}. Van caminando.` : bales.length ? "Los géneros van en las carretas." : `Con caballos o mulas podés tratar con pueblos ${rule(332) === 3 ? "tres" : fmt(rule(332))} veces más lejos.`}</p>
+      <p>${herd ? `Un caballo cuenta como ${rule(331, HORSE)} y una mula como ${rule(331, MULE)}. Van caminando.` : bales.length ? `Los géneros van en las carretas, y ${farther}.` : `Con caballos${state.metropolis ? ", mulas o géneros" : " o mulas"} ${farther}.`}</p>
       <p class="why" data-check="ofrecer">${stop}</p>
       <button class="go" ${stop ? "disabled" : ""}>Proponer ${to ? `<small>${span(travel([0], to.x, to.y))} de carreta</small>` : ""}</button>
       <p>${to ? `${safe(to.name)} tiene que tener un mercado en nivel ${OPENS}. ` : kin ? `La ven solo los de tu facción con mercado en nivel ${OPENS}. ` : ""}${isBeast(give) ? "Los animales quedan apartados" : "Lo que das sale del galpón y queda en las carretas"} hasta ${long(2)}. Si nadie acepta, ${isBeast(give) ? "vuelven" : "vuelve"}.</p></form>`;
@@ -3328,6 +3331,7 @@ export function realm({
                 : "Sin caudillo que la gobierne. Para tomarla tenés que vencer a su guarnición. Podés mandar la tropa sin tu caudillo.";
       const info =
         (mine ? `<p>Tierra: ${describe(mine.land)}.</p>` : "") +
+        (mine?.region ? region.native(mine) : "") +
         (at < 0
           ? '<p class="seen">Nadie tuyo pasó cerca todavía. Mandá un chasqui para saber cómo está.</p>'
           : at && !mine
@@ -3373,7 +3377,7 @@ export function realm({
         distance(dealer, { x, y }) >
           reach(rule, dealer, faction === me().faction);
       const barter = dealer
-        ? `<button class="write" data-barter="${dealer.id}" data-to="${id}" ${herd ? "data-herd" : ""}>${herd ? "Comerciar caballos o mulas" : "Proponerle un trato"}</button>`
+        ? `<button class="write" data-barter="${dealer.id}" data-to="${id}" ${herd ? "data-herd" : ""}>${herd ? `Comerciar ${state.metropolis ? "animales o géneros" : "caballos o mulas"}` : "Proponerle un trato"}</button>`
         : "";
       if (mine)
         return `${top}${info}${id === town().id ? '<button class="go" data-tab="pueblo">Ver el pueblo</button>' : `<button class="go" data-visit="${id}">Ir a ${safe(title)}</button>${road(x, y)}${army(x, y, "refuerzo")}${carts(x, y)}`}`;
@@ -3481,6 +3485,7 @@ export function realm({
     const all = odds(rule, x, y);
     const known = renown(rule, x, y);
     return `<section class="odds"><h3>Qué puede dar esta tierra</h3>
+      ${state.metropolis ? region.native({ x, y }) : ""}
       ${known ? `<p>${known}</p>` : ""}
       ${rich < 0 ? "" : `<p>Es de las que dan casi todo de una sola cosa: ${KINDS[rich].many}.</p>`}
       <ul>${all
@@ -4084,7 +4089,9 @@ export function realm({
             ? `<button data-site="${nextPlace(kind, t.land, t.levels, afield(t).shut)}" title="${many[0].toUpperCase() + many.slice(1)}: ${up} de ${places}" aria-label="${many}, ${up} de ${places}">${tile(face)}<span><b>${up}</b>/${places}</span></button>`
             : "";
         },
-      ).join("")}</div></section>
+      ).join(
+        "",
+      )}</div>${part(() => (t.region ? region.native(t) : ""))}</section>
       ${part(() => fame.list())}
       ${state.shield > now() && !truce.tells() ? `<p class="why">Nadie puede atacar tus pueblos por ${clockTag(state.shield)}. Si atacás a otra persona, la protección termina.</p>` : ""}`;
   }

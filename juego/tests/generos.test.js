@@ -82,6 +82,7 @@ const board = (gold = 1e6) =>
     plural: (n, one, many) => `${n} ${n === 1 ? one : many}`,
     rule,
     safe: (text) => text.replaceAll("<", "&lt;"),
+    salted: (t, place, level) => `${level * 30} de oro por hora`,
     span: (s) => `${Math.round(s / 3600)} h`,
     tile: () => "",
   });
@@ -100,14 +101,29 @@ test("El oficio es el de la tierra, y donde no hay lo dice", () => {
 });
 
 test("El saladero elige entre vender y guardar tasajo solo en tierra de ganado", () => {
-  const { salting } = board();
+  const { about, craft, salting, works } = board();
   assert.equal(salting(town(CORRIENTES)), "");
-  const html = salting(
-    town(SANTA_FE, { some: { [JERKY]: 12 }, wares: { dry: 1 } }),
-  );
+  const plains = (wares) =>
+    town(SANTA_FE, { level: 2, some: { [JERKY]: 12 }, wares });
+  const html = works(plains({ dry: 1 }));
   assert.match(html, /data-ware="tasajo" aria-pressed="true"/);
-  assert.match(plain(html), /Tenés 12/);
-  sound(html);
+  assert.match(plain(html), /60 de oro por hora.*2 vecinos.*Tenés 12/);
+  assert.equal(craft(plains()), "Saladero");
+  assert.match(about(plains()), /no ocupa un lugar de negocio/);
+  const shut = works(plains({ shut: 1 }));
+  assert.match(plain(shut), /Está cerrado.*Volver a abrir/);
+  // Before there is one, there is nothing to choose.
+  assert.equal(works(town(SANTA_FE)), "");
+  sound(html + shut);
+});
+
+test("Antes de fundar y después se ve qué género da la tierra", () => {
+  const { native } = board(),
+    said = (city) => plain(native(beside(city)));
+  assert.match(said(CORRIENTES), /Lo da el tabacal.*Tabaco$/);
+  assert.match(said(SANTA_FE), /Lo hace el saladero.*Tasajo$/);
+  assert.match(said(LA_RIOJA), /no hay ninguno.*Ninguno$/);
+  sound(native(beside(CORRIENTES)) + native(beside(LA_RIOJA)));
 });
 
 test("Una orden gasta tejidos y efectos si los hay, y si no cobra de más", () => {

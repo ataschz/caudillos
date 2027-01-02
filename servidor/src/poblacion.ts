@@ -113,7 +113,7 @@ export const green = () => rule(129);
 
 /** What the name of a caudillo does for the pace at which people come: how the
  * Church, a chapel, the nations and the cities add to it, or take from it. */
-export type Draw = [number, number, number, number];
+export type Draw = [number, number, number, number, number];
 /** Of those who think well of somebody and those who do not, the best and the
  * worst are what people hear about. */
 export function heard(kind: 2 | 3, all: { base: number; value: number }[]) {

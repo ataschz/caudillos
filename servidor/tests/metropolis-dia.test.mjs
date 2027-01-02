@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";
-import { bale, CLOTH, IMPORTS, LIQUOR } from "../../reglas/generos.js";
+import {
+  bale,
+  CLOTH,
+  CRAFT_PLACE,
+  IMPORTS,
+  JERKY,
+  LIQUOR,
+} from "../../reglas/generos.js";
+import { PLACES } from "../../reglas/lugares.js";
 import { GREAT, timeOf } from "../../reglas/metropolis.js";
+import { STALLS } from "../../reglas/negocios.js";
 import {
   around,
   arrive,
@@ -274,6 +283,115 @@ describe("The day of the change", { concurrency: 2 }, () => {
     assert.equal(state.reports.filter((r) => r.kind === "metropoli").length, 1);
     // And the names count from the start.
     assert.equal(state.metropolis.favor[CORDOBA].faction, 3);
+  });
+});
+
+/** A town with the Saladero in a place for shops, as it was until that day. */
+const salted = (id, { open = true, shop = 4, ...levels }) => [
+  `UPDATE town SET at=${Date.now()}, shops=?, levels=? WHERE id=?`,
+  [
+    JSON.stringify([0, open ? shop : -shop, 0, 0]),
+    JSON.stringify(PLACES.map((_, n) => levels[n] ?? LEVELS[n] ?? 0)),
+    id,
+  ],
+];
+const LEVELS = [8, 9, 4, 4, 4, 10, 8, 8, 0, 10];
+const [FREE, STALL] = STALLS;
+
+describe("The Saladero of the plains", { concurrency: 2 }, () => {
+  test("Without a date it is a shop, as always", async (t) => {
+    const [home] = around(SANTA_FE, 1);
+    const { ask, edit } = await open(t, [row(1, 0, home)]);
+    await edit(salted(1, { [STALL]: 5 }));
+    const town = at(await ask(0), 1);
+    assert.deepEqual(town.shops, [0, 4, 0, 0]);
+    assert.deepEqual([town.levels[STALL], town.levels[CRAFT_PLACE]], [5, 0]);
+    await ask(
+      0,
+      { op: "construir", town: 1, what: CRAFT_PLACE },
+      "se actualizó"
+    );
+    await ask(0, { op: "oficio", que: "tasajo", town: 1 }, "se actualizó");
+    const other = { op: "construir", town: 1, trade: 4, what: FREE };
+    await ask(0, other, "ya está en el pueblo");
+    await ask(0, { op: "negocio", que: "dejar", town: 1, what: STALL });
+    await ask(0, other);
+  });
+
+  test("It goes to a place of its own as it was, and leaves the other", async (t) => {
+    const homes = around(SANTA_FE, 4);
+    const north = around(CORDOBA, 1)[0];
+    const { ask, edit, turn } = await open(t, [
+      row(1, 0, homes[0]),
+      row(2, 0, homes[1]),
+      row(3, 0, homes[2]),
+      row(4, 0, homes[3]),
+      row(5, 0, north),
+    ]);
+    await edit(
+      salted(1, { [STALL]: 5 }),
+      salted(2, { [STALL]: 3, open: false }),
+      salted(3, { shop: 0 }),
+      salted(4, { [STALL]: 2 }),
+      salted(5, { [STALL]: 5 })
+    );
+    // One is being opened, and another waits for its next level.
+    await ask(0, { op: "construir", town: 3, trade: 4, what: STALL });
+    for (const what of [1, 2]) {
+      await ask(0, { op: "construir", town: 4, what });
+    }
+    await ask(0, { espera: true, op: "construir", town: 4, what: STALL });
+    const before = await ask(0);
+    assert.equal(at(before, 4).espera.what, STALL);
+    await turn(0.01);
+    const after = await ask(0);
+    const places = (state, id) => {
+      const { levels, shops } = at(state, id);
+      return [shops[1], levels[STALL], levels[CRAFT_PLACE]];
+    };
+    assert.deepEqual(places(after, 1), [0, 0, 5]);
+    assert.deepEqual(places(after, 2), [0, 0, 3]);
+    assert.equal(at(after, 2).wares.shut, 1);
+    assert.deepEqual(places(after, 3), [0, 0, 0]);
+    assert.deepEqual(places(after, 4), [0, 0, 2]);
+    // Where they weave, it is one more shop.
+    assert.deepEqual(places(after, 5), [4, 5, 0]);
+    for (const id of [1, 2, 5]) {
+      const [was, is] = [at(before, id), at(after, id)];
+      for (const r of [0, GOLD]) {
+        near(is.rates[r], was.rates[r], 0.5);
+      }
+    }
+    assert.ok(at(after, 1).rates[GOLD] > at(after, 2).rates[GOLD] + 50);
+    assert.equal(at(after, 3).jobs[0].what, CRAFT_PLACE);
+    assert.equal(at(after, 4).espera.what, CRAFT_PLACE);
+    await edit(`UPDATE job SET start=1, done=${Date.now() - 1000}`);
+    const built = await ask(0);
+    assert.equal(at(built, 3).levels[CRAFT_PLACE], 1);
+    assert.equal(at(built, 4).jobs[0].what, CRAFT_PLACE);
+
+    // The place that it left takes another shop, and never a second Saladero.
+    const shop = (trade) => ({ op: "construir", town: 1, trade, what: STALL });
+    await ask(0, shop(4), "su propio lugar");
+    await ask(0, shop(5));
+    await ask(0, { op: "construir", town: 1, what: CRAFT_PLACE });
+    // It closes, opens and dries the meat where it is now.
+    await ask(0, { op: "oficio", que: "abrir", town: 2 });
+    const open2 = at(await ask(0, { op: "oficio", que: "tasajo", town: 2 }), 2);
+    assert.ok(open2.region.flow[JERKY] > 5, String(open2.region.flow[JERKY]));
+
+    // Put off it goes on as it is, and it does not move twice.
+    await turn();
+    const kept = await ask(0);
+    assert.deepEqual(places(kept, 2), [0, 0, 3]);
+    near(at(kept, 2).rates[0], open2.rates[0], 1);
+    await ask(
+      0,
+      { op: "construir", town: 2, trade: 4, what: STALL },
+      "su propio lugar"
+    );
+    await turn(0.01);
+    assert.deepEqual(places(await ask(0), 2), [0, 0, 3]);
   });
 });
 
