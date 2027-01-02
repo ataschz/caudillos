@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PLACES } from "../../reglas/lugares.js";
+import { noWares } from "../../reglas/generos.js";
 import { CRAFT } from "../src/plano.js";
 import { rulebook } from "../src/game.js";
 import { pieces, SITES, stage } from "../src/plano.js";
@@ -115,6 +116,50 @@ test("Los lugares se abren con el mercado, y se avisa cuál sigue", () => {
   const great = (n) => pitches(rule, town({}, { town: { grand: { 9: n } } }));
   assert.deepEqual([great(1).open.length, great(1).next], [5, 13]);
   assert.deepEqual([great(5).open.length, great(5).next], [7, 0]);
+});
+test("En tierra de ganado el saladero no ocupa un lugar de negocio", () => {
+  // Beside Santa Fe, from the day when wares count.
+  const plains = { region: {}, x: rule(22, 2, 0) + 2, y: rule(22, 2, 1) },
+    here = (open, level, more = {}) => {
+      const t = town(open, { town: { ...plains, ...more } });
+      t.levels[CRAFT] = level;
+      return t;
+    };
+  const list = (t) => panels({}).panel(t, STALLS[0]);
+  assert.ok(!list(here({}, 0)).includes(`data-trade="${SALTING}"`));
+  assert.ok(
+    list(here({}, 0, { region: undefined })).includes(
+      `data-trade="${SALTING}"`,
+    ),
+  );
+  // Six trades for seven places.
+  const great = pitches(rule, here({}, 0, { grand: { 9: 5 } }));
+  assert.deepEqual([great.open.length, great.shut, great.next], [6, [], 0]);
+  assert.deepEqual([great.total, pitches(rule, here({}, 0)).total], [6, 4]);
+  // So the last place of a great mercado is left over, and says why.
+  const every = [1, 2, 3, 5, 6, 7].map((trade) => [trade, 1]),
+    whole = here({ ...every }, 1, { grand: { 9: 5 } }),
+    { next, open, shut: later, taken } = pitches(rule, whole);
+  assert.deepEqual([taken.length, open, later, next], [6, [], [], 0]);
+  const spare = panels({}).panel(whole, STALLS[6]);
+  assert.ok(spare.includes("Ya tenés tus 6 negocios."), spare);
+  assert.ok(!spare.includes("data-trade"));
+  // It leaves what the shop did, with the same people.
+  const { traffic } = here({}, 0),
+    shop = sums(town({ 0: [SALTING, 4] }, { town: { traffic } })),
+    own = sums(here({}, 4, { traffic }));
+  assert.equal(own.clerks, shop.clerks);
+  assert.ok(Math.abs(own.net[GOLD] - shop.net[GOLD]) < 1e-9);
+  assert.ok(own.shops[0] > 0 && own.shops[0] === shop.shops[0]);
+  // And it is never out of the way, as the places of a great mercado are.
+  const harvest = { gives: [9000, 500, 300, 300, 400], traffic },
+    far = sums(town({ 5: [SALTING, 4] }, { town: harvest })),
+    near = sums(town({ 0: [SALTING, 4] }, { town: harvest })),
+    there = sums(here({}, 4, harvest));
+  assert.ok(far.shops[0] <= 4 * rule(728) && there.shops[0] > far.shops[0]);
+  assert.equal(there.shops[0], near.shops[0]);
+  const shut = sums(here({}, 4, { wares: { shut: 1, stock: noWares() } }));
+  assert.deepEqual([shut.clerks, shut.shops[0]], [0, 0]);
 });
 test("Lo que promete cada negocio es lo que después deja", () => {
   for (const trade of TRADES.keys()) {

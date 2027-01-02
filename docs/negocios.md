@@ -27,6 +27,8 @@ Qué cuatro negocios poner, de siete. No se repiten, así que siempre quedan tre
 | Platería   | Del lujo                        | Con más de 250 vecinos y la comandancia en 5 |
 | Almacén    | Del comercio                    | Para cambiar mejor y hacer tratos más lejos  |
 
+En las tierras de ganado el saladero no ocupa un lugar de negocio: va en el del oficio de la tierra, con los mismos números. Ahí quedan seis para elegir. Ver [generos.md](generos.md).
+
 ## Los números
 
 Son decisiones de juego, por hora y por nivel.

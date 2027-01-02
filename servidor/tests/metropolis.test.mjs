@@ -15,6 +15,7 @@ import {
   GREAT,
   isMetropolis,
   PERKS,
+  RIFLES,
   TIMES,
   timeOf,
 } from "../../reglas/metropolis.js";
@@ -365,6 +366,34 @@ describe("In the world", { concurrency: 2 }, () => {
     assert.equal(at(before, 1).wares.stock[CLOTH], 0);
   });
 
+  test("The factory of Tucumán makes every firearm cheaper, and nothing else", async (t) => {
+    const TUCUMAN = 7;
+    const { ask, edit, jump } = await open(t, [
+      row(1, 0, around(TUCUMAN, 1)[0], { troops: [60, 0, 0, 0] }),
+    ]);
+    const chapter = 7;
+    await edit(jump(rule(72, chapter) + 0.1), fame(0, TUCUMAN, 100), [
+      "UPDATE town SET levels=json_set(levels,'$[19]',3)",
+      [],
+    ]);
+    const state = await ask(0);
+    // In the first week nobody asks for anything else.
+    const { help } = at(state, 1).region;
+    assert.deepEqual([help.city, help.kind], [TUCUMAN, RIFLES]);
+    near(help.part, rule(644, RIFLES), 0.001);
+    const spent = async (order) => {
+      const before = at(await ask(0), 1).res[GOLD];
+      const after = at(await ask(0, { town: 1, ...order }), 1).res[GOLD];
+      return before - after;
+    };
+    const costs = (kind, less) =>
+      Math.ceil(rule(8, kind, GOLD, 2) * (1 - less) - 1e-6);
+    const train = (what) => spent({ count: 1, op: "entrenar", what });
+    near(await train(3), costs(3, help.part), 1);
+    near(await train(2), costs(2, 0), 1);
+    near(await spent({ count: 1, op: "piezas" }), costs(3.5, help.part), 1);
+  });
+
   test("One hurries the council and the smith, and another its wounded", async (t) => {
     const [hurried, healed] = [5, 16];
     const [x, y] = around(healed, 1)[0];
@@ -402,7 +431,7 @@ describe("In the world", { concurrency: 2 }, () => {
     near(hurt.until - when, rule(267, 5) * 1000 * (1 - sooner.part), 5000);
   });
 
-  test("More people come to live by a mission, whoever lives there", async (t) => {
+  test("More people come to live by a Guaraní town, and by no other mission", async (t) => {
     const missions = Array.from({ length: rule(140) }, (_, n) =>
       [0, 1].map((k) => rule(141, n + 1, k))
     );
@@ -410,18 +439,32 @@ describe("In the world", { concurrency: 2 }, () => {
     const alone = around(SANTIAGO, 40).find(([x, y]) =>
       missions.every(([a, b]) => Math.hypot(a - x, b - y) > calls + 4)
     );
-    // San Carlos, which is still open.
-    const [x, y] = missions[0];
+    // San Carlos is open too, but its neighbours are not Guaraní.
+    const [[x, y], itati] = [missions[0], missions[5]];
+    assert.deepEqual(
+      missions.flatMap((_, n) => (rule(141, n + 1, 3) ? [n + 1] : [])),
+      [6, 7]
+    );
+    const [u, v] = [-6, 6, -7, 7]
+      .flatMap((n) => [
+        [itati[0], itati[1] + n],
+        [itati[0] + n, itati[1]],
+      ])
+      .find((spot) => rule(24, ...spot));
     const { ask, edit } = await open(t, [
-      row(1, 0, [x, y - 6]),
+      row(1, 0, [u, v]),
       row(2, 1, alone),
+      row(3, 1, [x, y - 6]),
     ]);
     await edit(
       `UPDATE town SET at=${Date.now() - HOUR}, people=100, folk='[]', troops='[0,0,0,0]'`
     );
     const [close, far] = await Promise.all([ask(0), ask(1)]);
     const [by, other] = [at(close, 1), at(far, 2)];
-    near(by.draw[0] - other.draw[0], rule(654), 1e-9);
+    near(by.draw[4], rule(654), 1e-9);
+    assert.deepEqual([other.draw[4], at(far, 3).draw[4]], [0, 0]);
+    // The Church has its own, which is the same everywhere.
+    assert.equal(by.draw[0], other.draw[0]);
     assert.ok(by.people > other.people, `${by.people}, ${other.people}`);
   });
 });
