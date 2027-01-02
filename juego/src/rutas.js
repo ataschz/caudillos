@@ -3,6 +3,7 @@
 // server finds the same way again, so only the choice is sent. What was chosen
 // for a destination is there the next time. It stays in this device.
 import { friendly } from "./aliados.js";
+import { bookLink } from "./ayuda.js";
 import { crossings, entrance, stops, wild } from "./caminos.js";
 import { safe } from "./game.js";
 
@@ -214,7 +215,8 @@ export function routes(on, store = () => localStorage) {
             `<option value="${id}" ${id === (now.cierre ?? "otra") ? "selected" : ""}>${text}</option>`,
         )
         .join("")}</select></label>
-      ${lost(trip, taken.out, taken.seconds) && `<p class="why">${lost(trip, taken.out, taken.seconds)}</p>`}</details>`;
+      ${lost(trip, taken.out, taken.seconds) && `<p class="why">${lost(trip, taken.out, taken.seconds)}</p>`}
+      <p>${bookLink("caminos", "Más en la cartilla")}</p></details>`;
   }
 
   return {
