@@ -35,8 +35,10 @@ export interface Picture {
   guardia?: [number, number];
   negocios?: number[] | [number, number][];
   obras?: number[] | [number, number][];
+  /** With whom they heard that the owner has a pact. */
+  pactos?: string[];
   /** Why they bring nothing. */
-  why?: "cerrado" | "descubierto" | "nadie" | "protegido";
+  why?: "cerrado" | "descubierto" | "nadie" | "pacto" | "protegido";
 }
 interface Place {
   land: number[];
