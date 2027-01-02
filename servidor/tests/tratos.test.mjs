@@ -45,7 +45,8 @@ const change = (rest, more = {}) => [
 /** Whoever is on the way is about to leave again, once the world is awake. */
 const again = () => [
   "UPDATE march SET arrive=?+arrive-depart, depart=?",
-  [Date.now() + 4000, Date.now() + 4000],
+  // A busy machine takes some seconds to wake the world up.
+  [Date.now() + 12_000, Date.now() + 12_000],
 ];
 /** What a cart says that it gave. */
 const GIVEN = /recibió (\d+)/;

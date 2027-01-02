@@ -46,6 +46,17 @@ export interface Plea {
   id: string;
   n: number;
 }
+/** Carts for a friend, or for their camp outside a town. */
+interface Carts {
+  depart: number;
+  kind: string;
+  owner: string;
+  trip: {
+    cerco?: { n?: number; of?: string };
+    gift?: string;
+    plea?: Plea;
+  };
+}
 interface Person {
   id: string;
   leader: { faction: number };
@@ -299,8 +310,26 @@ export class Support<T extends Place> {
     this.host.gave(player.id, other.id, now);
   }
 
-  /** The carts turned round before they got there, so it is missing again. */
-  undo(from: string, to: string, { id, n }: Plea, at: number) {
+  /** Carts for a friend that do not get there, or only with a part of what they
+   * had: what is missing does not count as help. If nothing gets there, what
+   * was asked for is missing again. The carts forget who they were for, so this
+   * never counts twice. */
+  missed(march: Carts, got = 0) {
+    const { depart, kind, owner, trip } = march;
+    const { cerco, gift, plea } = trip;
+    if (kind === "venta" && gift && plea && got < plea.n) {
+      if (got < 1) {
+        this.reopen(owner, plea);
+      }
+      this.ungrant(owner, gift, plea.n, depart, got);
+      march.trip = { ...trip, gift: undefined, plea: undefined };
+    } else if (kind === "abasto" && cerco?.of && got < (cerco.n ?? 0)) {
+      this.ungrant(owner, cerco.of, cerco.n ?? 0, depart, got);
+      march.trip = { ...trip, cerco: undefined };
+    }
+  }
+
+  private reopen(from: string, { id, n }: Plea) {
     const [request] = this.read("id=?", id);
     if (request) {
       const gave = new Map(request.gave);
@@ -312,14 +341,63 @@ export class Support<T extends Place> {
         id
       );
     }
+  }
+
+  /** Something that nobody asked for, and counts for that day like the rest.
+   * What they asked for and is still to come counts too. */
+  grant(giver: string, owner: string, n: number, now: number) {
+    const { makes, player, refuse } = this.host;
+    const open = this.openOf(owner, now);
+    const { left } = this.left(owner, open, makes(owner), now);
+    if (n > left) {
+      const user = player(owner)?.user ?? "";
+      refuse(
+        left
+          ? `Por hoy a ${user} se le pueden mandar hasta ${left} más.`
+          : `Por hoy ${user} ya recibió toda la ayuda que se puede.`
+      );
+    }
+    const spare = this.host.spare(giver, owner, now);
+    if (n > spare) {
+      refuse(
+        `Entre peajes y ayuda, hoy a ${player(owner)?.user ?? ""} le podés dar hasta ${spare} más.`
+      );
+    }
     this.host.write(
-      // What was sent before the givers were written down has none.
-      "DELETE FROM apoyo WHERE rowid=(SELECT rowid FROM apoyo WHERE owner=? AND at=? AND n=? AND (giver=? OR giver IS NULL) ORDER BY giver IS NULL LIMIT 1)",
-      to,
+      "INSERT INTO apoyo (owner,at,n,giver) VALUES (?,?,?,?)",
+      owner,
+      now,
+      n,
+      giver
+    );
+    this.host.gave(giver, owner, now);
+  }
+
+  /** Only so much of it got there. What was sent before the givers were written
+   * down has none. */
+  private ungrant(
+    giver: string,
+    owner: string,
+    n: number,
+    at: number,
+    got: number
+  ) {
+    const [row] = this.host.rows<{ rowid: number }>(
+      "SELECT rowid FROM apoyo WHERE owner=? AND at=? AND n=? AND (giver=? OR giver IS NULL) ORDER BY giver IS NULL LIMIT 1",
+      owner,
       at,
       n,
-      from
+      giver
     );
+    if (row && got >= 1) {
+      this.host.write(
+        "UPDATE apoyo SET n=? WHERE rowid=?",
+        Math.floor(got),
+        row.rowid
+      );
+    } else if (row) {
+      this.host.write("DELETE FROM apoyo WHERE rowid=?", row.rowid);
+    }
   }
 
   /** What is on its way still gets there. */

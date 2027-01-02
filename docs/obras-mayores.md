@@ -312,7 +312,7 @@ Ata no eligió estos números. Cada uno está en una sola regla y se cambia ahí
 | Y pide la décima parte de los recursos del nivel 11, sin géneros                        | 726                       | Que duela, pero que se pueda pagar después de un sitio                                           |
 | Las brechas se cierran aparte de las cuadrillas y del maestro de obra, y no se cancelan | `servidor/src/mayores.ts` | Son horas: no tienen que frenar una obra de días                                                 |
 | La herrería lleva una mejora por nivel de 3 a 4                                         | 724                       | Obliga a elegir en qué se distingue la tropa                                                     |
-| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad                              | 724                       | Con 12 puntos de más, un sitio arranca más arriba y dura unas 10 horas más                       |
+| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad                              | 724                       | Con 12 puntos de más, un sitio arranca más arriba y dura de 10 a 12 horas más                    |
 | Comprar todos los géneros con oro alcanza                                               | 721 y 722                 | En la prueba costó 168.000 de oro en la temporada. Si parece fácil, subir las cantidades         |
 
 ## Dónde está cada cosa

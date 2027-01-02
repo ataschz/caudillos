@@ -78,6 +78,8 @@ Lo que pide cada puesto de la ruta se anota cuando la tropa o las carretas salen
 
 **Un cruce ya hecho no se cobra nunca después.** A quien la guardia ya dejó pasar no se le pide nada más en ese viaje, aunque cambien las reglas, termine un pacto o vuelva una cuenta suspendida. Quien cruzó mientras la guardia estaba peleando tampoco paga cuando vuelve.
 
+**Las carretas que un sitio desvía a otro pueblo pagan como cualquiera,** salvo en los pasos que ya pagaron en ese viaje. Si el pueblo adonde siguen es el mismo del que salieron, están volviendo y cruzan gratis. Si todo está cerrado y no hay otro camino, llegan igual: esa carga nunca se pierde.
+
 **Quien va a encontrarse con alguien justo en la celda del puesto también lo cruza.** Una carreta de víveres, una tropa que sale al cruce o una que persigue un malón pagan como cualquiera, y si está cerrado se vuelven sin entregar ni pelear. Solo no se le cobra a quien va al puesto mismo: a atacarlo, a tomarlo o a llevarle gente o comida.
 
 ### Cuánto puede dejarle una cuenta a otra
@@ -87,6 +89,7 @@ Un peaje también pasa recursos de una cuenta a otra. Por eso cuenta dentro del 
 - Se cuenta entre **las dos cuentas**: lo que una le dejó a la otra en peajes más lo que le mandó de ayuda. Así un dueño con mucho tránsito sigue cobrándoles a todos los demás, y cobrar no le saca lugar para pedir ayuda.
 - El último peaje cobra justo lo que entra, hasta la última bolsa. Pasado el tope, **ese pagador cruza gratis** hasta que pasen las 24 horas. En la lista del puesto dice «hoy ya te dejó todo lo que puede en un día».
 - Tampoco puede mandarle más ayuda que lo que falta para ese tope.
+- La comida que se manda al campamento de un amigo en un [sitio](sitio.md) cuenta igual. Lo que no llega deja lugar otra vez, una sola vez por viaje y solo a quien lo mandó.
 - **La ayuda mandada antes de la fecha no cuenta para esto:** ni hace cruzar gratis ni saca lugar. Solo cuenta la que sale desde ese momento.
 - El equipo lo lee en el panel, en «Peajes que llegan al tope»: quién, a quién, cuánto y qué días, durante 30 días. Se anota apenas se llega al tope, sea con un peaje o con una ayuda y aunque no se cruce más, una vez por día para cada dos personas. Si después hacen volver la ayuda, queda anotado igual. Lo de más de 30 días se borra. Nadie se sanciona solo.
 

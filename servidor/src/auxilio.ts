@@ -48,6 +48,7 @@ export type Why =
   | "pacto"
   | "pueblo"
   | "rechazo"
+  | "sitio"
   | "sueldo"
   | "tranquera"
   | "viveres"

@@ -126,16 +126,17 @@ function one(c, all) {
 const person = (p) =>
   `<li><b>${safe(p.caudillo ?? p.name)}</b> ${safe(p.name)} <small>${[civs[p.faction]?.[0] ?? "sin caudillo", `entró el ${when(p.joined)}`, `${fmt(p.minutes)} min y ${count(p.orders, "orden", "órdenes")} en la última semana`].map(safe).join(", ")}</small></li>`;
 
-/** Two accounts that share something and signed a pact, and what one pays to
- * the other. Whoever surrendered pays without a pact. */
+/** Two accounts that share something and signed a pact or came to terms in a
+ * siege, and what one pays to the other. Whoever surrendered pays without a
+ * pact. */
 const between = (p) =>
-  `<b>${p.pact === false ? "Tributo" : "Pacto"} entre ${p.between.map(safe).join(" y ")}</b>`;
+  `<b>${p.siege ? "Trato de un sitio" : p.pact === false ? "Tributo" : "Pacto"} entre ${p.between.map(safe).join(" y ")}</b>`;
 const pays = ({ tribute: t }) =>
   t
     ? `${safe(t.payer)} paga el ${Math.round(t.share * 100)} % de su producción: ${fmt(t.took)} recursos hasta ahora`
     : "";
 const pact = (p) =>
-  `<li>${between(p)} <small>desde el ${when(p.since)}${p.tribute ? `. ${pays(p)}` : ""}</small></li>`;
+  `<li>${between(p)} <small>desde el ${when(p.since)}${p.siege ? `. Pagos de una vez: ${fmt(p.siege)} recursos en total` : ""}${p.tribute ? `. ${pays(p)}` : ""}</small></li>`;
 
 /** The same as an alert, for somebody of the team to look at. */
 const signed = (
@@ -153,7 +154,7 @@ function shared(kind, name, list) {
       .sort((a, b) => !!b.pacts?.length - !!a.pacts?.length),
     signed = groups.filter((g) => g.pacts?.length).length;
   return groups.length
-    ? `<details data-fold="comparten ${kind}"><summary>${name}: ${count(groups.length, "grupo", "grupos")}${signed ? `, ${count(signed, "con un pacto adentro", "con pactos adentro")}` : ""}</summary>${groups.map((g) => `<article><ul>${g.people.map(person).join("")}</ul>${g.pacts?.length ? `<ul>${g.pacts.map(pact).join("")}</ul>` : ""}</article>`).join("")}</details>`
+    ? `<details data-fold="comparten ${kind}"><summary>${name}: ${count(groups.length, "grupo", "grupos")}${signed ? `, ${count(signed, "con un pacto o un trato adentro", "con pactos o tratos adentro")}` : ""}</summary>${groups.map((g) => `<article><ul>${g.people.map(person).join("")}</ul>${g.pacts?.length ? `<ul>${g.pacts.map(pact).join("")}</ul>` : ""}</article>`).join("")}</details>`
     : "";
 }
 
@@ -162,7 +163,7 @@ const fold = (id, name, list, write) =>
     ? `<details data-fold="${id}"><summary>${name}: ${list.length}</summary>${list.map(write).join("")}</details>`
     : "";
 
-/** Two people who took towns from each other more than once. */
+/** Two or three people who passed towns to each other more than once. */
 const swap = ({ between, towns }) =>
   `<article><p class="said"><b>${between.map(safe).join(" y ")}</b></p><ul>${towns.map((t) => `<li>${safe(t.name)} pasó a ${safe(t.winner)} <small>el ${when(t.at)}</small></li>`).join("")}</ul></article>`;
 
@@ -210,7 +211,7 @@ export function suspectsPage(data) {
     )}${fold("suspendidas", "Suspendidas ahora", running, ban)}${fold("alertas", "Alertas mandadas", others, alert)}${fold("terminadas", "Suspensiones terminadas", over, ban)}
     <details data-fold="suspender"><summary>Suspender otra cuenta</summary>${suspend(lengths)}</details>
     ${together.length ? `<h3>Cuentas que comparten</h3><p class="since">Por sí solo no es una falta: pueden ser hermanos, o vecinos con el mismo proveedor. Lo que dice algo es lo que hacen entre ellas en el juego. Una red con más de doce cuentas no aparece.</p>` : ""}
-    ${traded.length ? `<h3>Pueblos que van y vienen</h3><p class="since">Las mismas dos personas se sacaron pueblos más de una vez. Puede ser una guerra larga, o alguien que se los pasa.</p>${fold("traspasos", "Entre quiénes", traded, swap)}` : ""}
+    ${traded.length ? `<h3>Pueblos que van y vienen</h3><p class="since">Las mismas personas se sacaron pueblos más de una vez, entre dos o en ronda entre tres. Puede ser una guerra larga, o alguien que se los pasa.</p>${fold("traspasos", "Entre quiénes", traded, swap)}` : ""}
     ${tolled.length ? `<h3>Peajes que llegan al tope</h3><p class="since">Alguien le dejó a otra persona, en un día, todo lo que se puede entre peajes y ayuda. Desde ahí cruza gratis hasta el otro día. Puede ser un comerciante con mucho viaje, o alguien que le pasa recursos. Son los últimos 30 días.</p>${fold("peajes", "Quién a quién", tolled, toll)}` : ""}
     ${shared("equipo", "El mismo equipo", together)}${shared("red", "La misma red", together)}`;
 }
