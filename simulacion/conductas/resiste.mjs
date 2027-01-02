@@ -17,7 +17,9 @@ export default {
   },
 };
 
-const strength = (camps) => sum(camps.map((c) => sum(c.troops.slice(0, 3))));
+/** What they are is only told to whoever can count them, and how many always. */
+const strength = (camps) =>
+  sum(camps.map((c) => (c.troops ? sum(c.troops.slice(0, 3)) : c.tropa)));
 /** Whether an army of some town goes against a circle. */
 async function break_(p, s, troops, t, enters) {
   return await p.order("marchar", {
