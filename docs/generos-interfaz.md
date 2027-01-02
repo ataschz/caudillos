@@ -23,7 +23,6 @@ En la columna `town.wares`, un texto JSON que `mundo.ts` ya trae abierto (tipo `
 | Campo   | Qué es                                                                             |
 | ------- | ---------------------------------------------------------------------------------- |
 | `stock` | Siete cantidades, en el orden de la tabla. Pueden tener fracción, como `town.res`. |
-| `free`  | Hasta cuándo no le piden ropa ni efectos: la primera semana. 0 si no corre.        |
 | `shut`  | 1 si el oficio de la tierra está cerrado.                                          |
 | `dry`   | 1 si el saladero guarda tasajo en vez de vender.                                   |
 
@@ -74,19 +73,19 @@ Siempre se cobra **después** de todo lo que se pueda negar, como con `this.pay`
 ```ts
 const kit = outfitting(
   town,
-  { cloth: n, gold, imports: n },
+  { cloth: n, imports: n, price },
   this.armoury(town, now),
 );
 // { wares, gold }: lo que sale del depósito y el oro de más por lo que falta
 ```
 
-`gold` es el oro que ya cuestan sin recargo. Si al lado del puerto no hay recargo, no se gastan efectos. En la primera semana no pide nada.
+`price` es todo lo que ya cuestan, sumando los cinco recursos. `gold` es lo que se paga de más. Si al lado del puerto no hay recargo, no se gastan efectos. En la primera semana no pide nada.
 
 La pieza de unidades dice cuánta ropa y cuántos efectos lleva cada una. La milicia, que casi no se viste, pasa `cloth: 0`. Los que gastan ropa por día se cuentan en `dependents().clad`.
 
 ## Para la lealtad
 
-La causa 11 de la lealtad ya los cuenta, 5 puntos por cada uno y hasta 15, dentro de `live`: lee `SUPPLIED`, que se calcula hora por hora. Así, si un vicio se acaba de noche, deja de contar a esa hora, mire quien mire. `vicesOf(town)` queda para quien quiera el dato de un pueblo ya puesto al día.
+La causa 11 de la lealtad ya los cuenta, 5 puntos por cada uno y hasta 15, dentro de `live`: lee `SUPPLIED` (lugar 193 de `live`), que se calcula hora por hora. Así, si un vicio se acaba de noche, deja de contar a esa hora, mire quien mire. `vicesOf(town)` queda para quien quiera el dato de un pueblo ya puesto al día.
 
 ## Para el sitio
 
@@ -94,6 +93,46 @@ La causa 11 de la lealtad ya los cuenta, 5 puntos por cada uno y hasta 15, dentr
 - El campamento que tiene vicios se cansa la mitad: lo que llevó va en `trip.wares`, y `vicesIn(wares)` dice cuántos vicios distintos hay.
 - Las catorce metrópolis no se atacan ni se gobiernan: `isMetropolis(city)`.
 
+## La distancia
+
+Hay un solo lugar: `haulage(desde, hasta)` en `mundo.ts`. Da leguas de camino. Hoy usa los caminos de las carretas que ya existían. Al unir caminos, tiene que devolver `travel(desde, hasta, { who, via, around }).cost`. Si un camino se arregla o se corta, hay que llamar a `this.regions.forgetWays()`.
+
 ## La fecha de arranque
 
-Hay un solo lugar: `reformed()` en `mundo.ts`. Hoy devuelve el comienzo del mundo. Al unir pactos tiene que devolver la fecha de la revisión.
+Hay un solo lugar: `reformed(now)` en `mundo.ts`. Hoy devuelve el comienzo del mundo. Al unir pactos tiene que ser `return begunAt(this.env, now);`. Mientras devuelve `undefined`, nadie pide ropa ni efectos y las catorce ciudades son como las demás.
+
+## Los números de cada cosa
+
+Las constantes salen de `reglas/generos.js`, nunca escritas a mano: `TOBACCO` a `IMPORTS`, `FIRST_WARE`, `LAST_KIND`, `CRAFT_PLACE`, `CRAFT_WORK`.
+
+| Regla | Qué da                                                                             |
+| ----- | ---------------------------------------------------------------------------------- |
+| 630   | Qué género es propio de una provincia, más uno, o 0                                |
+| 631   | Lo que da el oficio por hora, con su nivel y el género                             |
+| 632   | Si en una provincia se masca coca                                                  |
+| 633   | Cuánto vale uno, en oro                                                            |
+| 634   | La parte que suben las armas, según las leguas hasta el puerto y si está bloqueado |
+| 635   | Lo mismo, sin ropa                                                                 |
+| 636   | Armas de fuego que lleva una tropa                                                 |
+| 637   | Efectos que pide cada nivel de una mejora de la herrería                           |
+| 638   | La parte de las armas que recompone una herrería                                   |
+| 639   | Números sueltos para contar: ver `told` en el archivo                              |
+| 640   | Si una ciudad es una metrópoli                                                     |
+| 641   | En qué época está, según el capítulo                                               |
+| 642   | Qué dice esa época                                                                 |
+| 643   | Cuánto ayuda a un pueblo, según las leguas y la reputación                         |
+| 644   | Lo más que puede ayudar con cada cosa                                              |
+| 645   | Oro que paga por un género                                                         |
+| 646   | Oro que pide por un género                                                         |
+| 647   | Cuánto cuenta cada cosa con que se paga                                            |
+| 648   | Cuánto compra o vende por día                                                      |
+| 649   | Cuánto repuso desde la última vez                                                  |
+| 650   | El cambio de los recursos de siempre                                               |
+| 651   | Cuántas reputaciones suma cada facción                                             |
+| 652   | Hasta dónde ayuda                                                                  |
+| 653   | Cuántas épocas hay                                                                 |
+| 654   | Lo que suma una misión y hasta dónde                                               |
+
+De la 655 a la 669 están libres, para esta misma pieza.
+
+En `live`, los géneros ocupan del 172 al 197: del 172 al 185 entra, del 186 al 197 sale. La lista entera tiene `LIFE` lugares, que hoy son 200.
