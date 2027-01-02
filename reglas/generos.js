@@ -33,6 +33,12 @@ export const CRAFT_WORK = 22;
  * @param {number} kind */
 export const wareIn = (kind) =>
   kind >= FIRST_WARE && kind <= LAST_KIND ? kind - FIRST_WARE : -1;
+/** What one of them counts as in a deal. Vices are dearer there than in the great
+ * cities, because a town pays well for what it does not have.
+ * @param {Rule} rule
+ * @param {number} ware */
+export const dealWorth = (rule, ware) =>
+  ware < VICES ? rule(639, 7) : rule(633, ware);
 /** @returns {Wares} */
 export const noWares = () => WARES.map(() => 0);
 /** So much of a single ware.
@@ -120,7 +126,8 @@ export const AT_EASE = { far: 0, shame: 0 };
  *   `price` is all that they already cost, adding up every good, and `owned` how
  *   many of those imports somebody brought back from the road.
  * @param {Armoury} armoury
- * @returns {{ gold: number, wares: Wares }} */
+ * @returns {{ arms: number, bare: number, gold: number, wares: Wares }} `bare` is
+ *   the gold for want of cloth, `arms` that of the arms, and `gold` both. */
 export function outfitting(
   rule,
   { stock },
@@ -134,8 +141,12 @@ export function outfitting(
       ? Math.min(imports - owned, Math.floor(stock[IMPORTS]))
       : 0;
   const bare = cloth ? (price * shame * (cloth - dressed)) / cloth : 0;
+  const gold = Math.ceil(bare + each * (imports - owned - brought)),
+    naked = Math.min(gold, Math.ceil(bare));
   return {
-    gold: Math.ceil(bare + each * (imports - owned - brought)),
+    arms: gold - naked,
+    bare: naked,
+    gold,
     wares: bill({ cloth: dressed, imports: brought }),
   };
 }

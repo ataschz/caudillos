@@ -5,7 +5,7 @@ import { arrivedPage, leaflet } from "./cartilla";
 import { chat } from "./charla";
 import { emptyOld, freeTowns, keepCopy } from "./copias";
 import { forgetCodes } from "./correo";
-import { accounts, type Bindings, ORIGIN } from "./cuentas";
+import { accounts, type Bindings, ORIGIN, tellSuspended } from "./cuentas";
 import { sweep } from "./google";
 import { countGuests } from "./invitaciones";
 import { notice } from "./lazos";
@@ -173,6 +173,11 @@ export default {
     ctx.waitUntil(
       forgetSanctions(env.DOMINIOS_DB).catch((cause) =>
         stumble(env.DOMINIOS_DB, `Sanciones: ${cause}`)
+      )
+    );
+    ctx.waitUntil(
+      tellSuspended(env).catch((cause) =>
+        stumble(env.DOMINIOS_DB, `Suspendidos: ${cause}`)
       )
     );
     ctx.waitUntil(chat(env, "limpiar", { now: Date.now() }));

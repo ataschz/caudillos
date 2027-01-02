@@ -219,7 +219,6 @@ import {
   craftIn,
   FIRST_WARE,
   helped,
-  isVice,
   isWare,
   regional,
   WARE_FACES,
@@ -228,6 +227,7 @@ import {
   wareIn,
   wareNow,
 } from "./generos.js";
+import { dealWorth } from "../../reglas/generos.js";
 import { metropolises } from "./metropolis.js";
 import {
   CHANGE,
@@ -1463,7 +1463,7 @@ export function realm({
     safe,
     span,
     tile: (name) => tile(name),
-    wounded: (r) => care.detail(r),
+    wounded: (r) => care.detail(r) + region.detail(r),
   });
   const guns = artillery(bench);
   /** What a place is called, also a shop that is not open yet. */
@@ -1703,9 +1703,12 @@ export function realm({
     nameOf(rule(22, city, 0), rule(22, city, 1)).replace(/<[^>]*>/g, "");
   // Trade with those same cities, and the houses that are opened there.
   const trades = commerce({
-    cheapMules: (t) => helped(t, MULETEERS) + helped(t, GUNNERS),
+    cheapMules: (t) => helped(rule, t, MULETEERS) + helped(rule, t, GUNNERS),
+    extra: (t) => helped(rule, t, SALES),
     fleet: wagons,
     great: (city) => lonja.great(city),
+    hasDroves: (city) => lonja.hasDroves(city),
+    isShut: (city) => lonja.isShut(city),
     rate: (...a) => lonja.rate(...a),
     get draft() {
       return draft;
@@ -1771,7 +1774,7 @@ export function realm({
       return state;
     },
     carts: (t) => room(rule, t, SHOP),
-    extra: (t) => helped(t, SALES),
+    extra: (t) => helped(rule, t, SALES),
     fleet: wagons,
     fmt,
     goods: GOODS,
@@ -2611,7 +2614,7 @@ export function realm({
           rule,
           l === level ? nursed(rule, t) : l,
           pace(),
-          helped(t, HEALING),
+          helped(rule, t, HEALING),
         );
       if (n === MOAT) return worksAt(rule, l);
       if (n === CRAFT_PLACE) return region.gives(t, l);
@@ -2772,7 +2775,7 @@ export function realm({
   }
   /** What helps a town with each kind of soldier, if a great city is close. */
   const HELPING = { 3: RIFLES, 3.5: GUNNERS, 4: RIDERS };
-  const discount = (t, k) => helped(t, HELPING[k]);
+  const discount = (t, k) => helped(rule, t, HELPING[k]);
   const cheaper = (t, k, price) =>
     price.map((v) => Math.ceil(v * (1 - discount(t, k)) - 1e-6));
   /** What the rules ask for to dress and arm one of them. */
@@ -2863,7 +2866,10 @@ export function realm({
   const change = (t) => turmoil.rate(t, bettered(t, rate(t)));
   /** A great city close by betters it, but never up to what is given. */
   const bettered = (t, usual) =>
-    Math.max(usual, Math.min(rule(652, 2), usual * (1 + helped(t, CHANGE))));
+    Math.max(
+      usual,
+      Math.min(rule(652, 2), usual * (1 + helped(rule, t, CHANGE))),
+    );
   const rate = (t) =>
     rule(
       308,
@@ -3086,13 +3092,7 @@ export function realm({
   }
   /** What one of anything counts as in a deal. */
   const worth = (kind) =>
-    isWare(kind) ? rule(633, wareIn(kind)) : rule(331, kind);
-  /** How many times dearer it may be for one side. Vices are worth whatever
-   * somebody gives for them. */
-  const fairness = (...kinds) =>
-    kinds.some((kind) => isWare(kind) && isVice(wareIn(kind)))
-      ? rule(639, 7)
-      : rule(50);
+    isWare(kind) ? dealWorth(rule, wareIn(kind)) : rule(331, kind);
   /** The animal that a town has the most of. */
   const finest = (t) => (has(t, HORSE) > has(t, MULE) ? HORSE : MULE);
   const objection = (t) => {
@@ -3102,7 +3102,7 @@ export function realm({
       has: holding(t),
       carts: room(rule, t, SHOP),
       fleet: wagons(t),
-      most: fairness(deal.give, deal.ask),
+      most: rule(50),
       worth,
     });
   };
@@ -3130,7 +3130,7 @@ export function realm({
       ${cross.escort(t, "oferta")}
       <span>A</span><select name="oto" class="wide" aria-label="A quién"><option value="0">Cualquiera que esté cerca</option><option value="${KIN}" ${kin ? "selected" : ""}>Solo tu facción</option>${group("De tu facción", friends)}${group("De otras facciones", others)}</select>
       ${kin && !friends.length ? "<p>Por ahora no conocés a nadie de tu facción a mano. Podés ofrecer igual.</p>" : ""}
-      ${bales.length ? `<p>${bales.map((k) => `Uno de ${WARE_NAMES[wareIn(k)].toLowerCase()} cuenta como ${worth(k)}`).join(". ")}.${fairness(give, ask) > rule(50) ? ` Los vicios se pueden pagar hasta ${fairness(give, ask)} veces más.` : ""}</p>` : ""}
+      ${bales.length ? `<p>${bales.map((k) => `Uno de ${WARE_NAMES[wareIn(k)].toLowerCase()} cuenta como ${worth(k)}`).join(". ")}.</p>` : ""}
       <p>${herd ? `Un caballo cuenta como ${rule(331, HORSE)} y una mula como ${rule(331, MULE)}. Van caminando.` : bales.length ? "Los géneros van en las carretas." : `Con caballos o mulas podés tratar con pueblos ${rule(332) === 3 ? "tres" : fmt(rule(332))} veces más lejos.`}</p>
       <p class="why" data-check="ofrecer">${stop}</p>
       <button class="go" ${stop ? "disabled" : ""}>Proponer ${to ? `<small>${span(travel([0], to.x, to.y))} de carreta</small>` : ""}</button>
@@ -3301,8 +3301,7 @@ export function realm({
       level = other ? 0 : rule(15, x, y),
       wiped = country.cleared.some(([a, b]) => a === x && b === y);
     if (other || mine) {
-      const [id, , , city, faction, name, user, , sheltered, at = 0] =
-        other ?? [
+      const seen = other ?? [
           mine.id,
           x,
           y,
@@ -3310,7 +3309,11 @@ export function realm({
           me().faction,
           mine.name,
           accounts.player.user,
-        ];
+        ],
+        great = lonja.great(seen[3]);
+      // Nobody rules a great city, whatever somebody remembers of it.
+      const [id, , , city, faction, name, user, , sheltered, at = 0] =
+        great && other ? [...seen.slice(0, 4), -1, seen[5], ""] : seen;
       const empire = p >= 24;
       const owner = mine
         ? "Es tuyo."
@@ -3320,7 +3323,7 @@ export function realm({
             ? `De ${safe(user)}, ${civs[faction][0]}.`
             : empire
               ? "Del Imperio del Brasil."
-              : lonja.great(city)
+              : great
                 ? "Es una metrópoli."
                 : "Sin caudillo que la gobierne. Para tomarla tenés que vencer a su guarnición. Podés mandar la tropa sin tu caudillo.";
       const info =
@@ -3334,7 +3337,7 @@ export function realm({
           ? turmoil.card(city, !!mine) +
             lonja.card(city) +
             trades.card(city) +
-            (lonja.great(city)
+            (great
               ? `<div class="step"><span>Fundada en</span><b>${FOUNDED[city]}</b></div>`
               : cityInfo(city, user || mine)) +
             parish.influence(city)
@@ -3379,7 +3382,7 @@ export function realm({
         ally = !!bond,
         mate = pacts.helps(user, faction);
       const news = camp.scout(x, y, { ally, near: !at, sheltered, user });
-      if (lonja.great(city)) return `${top}${road(x, y)}${info}${news}${note}`;
+      if (great) return `${top}${road(x, y)}${info}${news}${note}`;
       const treaty = pacts.card(user),
         attack = () => army(x, y, "ataque");
       if (bond)

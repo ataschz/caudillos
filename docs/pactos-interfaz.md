@@ -64,6 +64,7 @@ this.embassy.tributes.impose(
 ```
 
 - `share` va de 0 a 0,5 (regla 534) y `until` es un momento, o `null` si no termina solo.
+- Si los dos comparten equipo o red, la alerta le llega al equipo sin llamar a nada. Otro `impose` entre los dos, más tarde, es otra alerta.
 - Se cobra una vez por hora del mundo. Sale de lo que sobra después de comer y pagar sueldos.
 - Entre todos sus tributos nadie paga más de la mitad de lo que produce (regla 534). Si suman más, todos bajan en la misma proporción.
 - Para un pago de una sola vez, `mostReceived(porHora)` de `tributo.ts` dice cuánto es lo más que se recibe en 24 horas, con todos los recursos sumados. En `mundo.ts`, `mostReceived(this.made(id))` lo da para un caudillo. Recibe otras horas como segundo dato.

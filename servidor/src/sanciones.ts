@@ -50,6 +50,17 @@ export async function standing(db: D1Database, id: string, now = Date.now()) {
   return { news: Boolean(row?.news), until: row?.until ?? null };
 }
 
+/** Every account that is out now, with until when. */
+export async function outcasts(db: D1Database, now = Date.now()) {
+  const { results } = await db
+    .prepare(
+      `SELECT user_id AS id, MAX(until) AS until FROM sancion WHERE ${ACTIVE}? GROUP BY user_id`
+    )
+    .bind(now)
+    .all<{ id: string; until: number }>();
+  return results;
+}
+
 interface Alert {
   at: number;
   id: number;

@@ -1,7 +1,7 @@
 import { type Actor, Audit, history, PanelError } from "./auditoria";
 import { cases, decide } from "./casos";
 import { chat, clean, isAdmin } from "./charla";
-import { type Bindings, expel } from "./cuentas";
+import { type Bindings, expel, tellSuspended } from "./cuentas";
 import { looked } from "./lazos";
 import { NoSuchMedal, setMedal } from "./medallas";
 import {
@@ -413,6 +413,7 @@ async function run(env: Bindings, actor: Actor, input: Input, audit: Audit) {
       if (out) {
         await expel(env, out);
       }
+      await tellSuspended(env);
       return cases(env);
     }
     case "equipo":

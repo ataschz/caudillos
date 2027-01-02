@@ -2,7 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { LIQUOR } from "../../reglas/generos.js";
-import { CHANGE, GREAT, TIMES } from "../../reglas/metropolis.js";
+import {
+  CHANGE,
+  GREAT,
+  MULE_FAIR,
+  timeOf,
+  TIMES,
+} from "../../reglas/metropolis.js";
 import { rulebook } from "../src/game.js";
 import { FIRST_WARE, WARE_KINDS } from "../src/generos.js";
 import { metropolises } from "../src/metropolis.js";
@@ -92,7 +98,56 @@ test("Dice cuánto ayuda al pueblo que está cerca", () => {
     plain(board({ help }).card(CAPITAL)),
     /está cerca. Cambiás en tu mercado con 4 % más. Con la mejor reputación, 8 %/,
   );
-  assert.match(plain(board({ help }).card(MENDOZA)), /A 40 leguas ya no llega/);
+  assert.match(
+    plain(board({ help }).card(MENDOZA)),
+    /A 40 leguas en línea recta ya no llega/,
+  );
+});
+
+test("En Salta la feria ayuda con dos cosas, cada una con lo suyo", () => {
+  const SALTA = 8,
+    chapter = 24;
+  const most = rule(644, MULE_FAIR);
+  const help = { city: SALTA, kind: MULE_FAIR, most, part: most / 2 };
+  assert.match(
+    plain(board({ chapter, help }).card(SALTA)),
+    /mulas 13 % más baratas y te dan 8 % más de oro por lo que vendés. Con la mejor reputación, 25 % y 15 %/,
+  );
+  assert.match(
+    plain(board({ chapter }).card(SALTA)),
+    /comprás mulas 25 % más baratas y te dan 15 % más de oro/,
+  );
+});
+
+test("Cerrada, no ofrece nada de lo que el servidor rechaza", () => {
+  let shut = 0;
+  for (let chapter = 0; rule(74, chapter); chapter++) {
+    const on = board({ chapter, draft: { cuanto: 200 } });
+    for (const city of GREAT) {
+      const time = timeOf(rule, city, chapter),
+        html = on.card(city);
+      assert.equal(on.isShut(city), time.shut);
+      assert.equal(on.hasDroves(city), time.droves);
+      assert.equal(/Está cerrada/.test(plain(html)), time.shut);
+      if (!time.shut) continue;
+      shut++;
+      assert.doesNotMatch(html, /data-form|<h3>(Vende|Compra)/);
+      assert.ok(on.check(city));
+    }
+  }
+  assert.ok(shut > 10, String(shut));
+  const { summary, t } = board({ chapter: 20 });
+  assert.match(plain(summary(t)), /Cerrada en estos años/);
+  // Any other city is always open.
+  assert.equal(board().isShut(SANTA_FE), false);
+  assert.equal(board().hasDroves(SANTA_FE), true);
+});
+
+test("Dice quién no cuenta para el favor", () => {
+  assert.match(
+    plain(board().card(CAPITAL)),
+    /desde 40 y sin contar a quien tiene protección de bienvenida/,
+  );
 });
 
 test("No deja mandar lo que no se puede, y dice por qué", () => {
