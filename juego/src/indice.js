@@ -15,14 +15,13 @@ export const hits = (found) =>
     ? `<ul class="temas">${found.slice(0, 12).map(entry).join("")}</ul>`
     : "<p>No hay nada con esas palabras. Probá con una sola.</p>";
 
-/** `late` says what goes where a page has not come yet. */
-export function cover(book, groups, late = () => "") {
+export function cover(book, groups) {
   const recipes = book.recipes(),
     words = book.words();
   const themes = groups
     .map(([id, name]) => {
       const pages = book.list(id);
-      if (!pages.length) return late(id);
+      if (!pages.length) return "";
       const list = `<ul class="temas">${pages.map(entry).join("")}</ul>`;
       // The trees are where somebody who knows nothing begins.
       return id === "arboles"

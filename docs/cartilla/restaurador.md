@@ -37,4 +37,4 @@ Los de la Coalición no se atacan entre sí. Los puntos siguen siendo de cada fa
 
 ## De dónde sale
 
-En 1835, después de que mataran a Quiroga en Barranca Yaco, Rosas volvió a gobernar con todo el poder, y lo llamaban «el Restaurador de las Leyes». Buenos Aires se quedaba con lo que dejaba la aduana, y esa fue una de las peleas de la época.
+A Rosas lo llamaban «el Restaurador de las Leyes». Buenos Aires se quedaba con lo que dejaba la aduana, y esa fue una de las peleas de la época. Que el título pase a la facción que va primera lo decidió el juego.

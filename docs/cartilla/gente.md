@@ -36,7 +36,7 @@ Cada pueblo tiene lugar para cierta cantidad de gente, y se va llenando solo. Ll
 | Cada nivel de la comandancia     | {regla(82, 0, 1, 0) - regla(82, 0, 0, 0)}                                              |
 | Cada nivel de una obra del campo | {regla(82, 0, 0, 1) - regla(82, 0, 0, 0)}                                              |
 
-Por hora llega cerca del {codigo(reglas/poblacion, ARRIVE) | %} del lugar. Eso cambia según:
+Por hora llega cerca del {codigo(reglas/poblacion, ARRIVE) | % por hora} del lugar. Eso cambia según:
 
 | Qué                       | Suma o resta hasta                                  |
 | ------------------------- | --------------------------------------------------- |
@@ -47,7 +47,7 @@ Por hora llega cerca del {codigo(reglas/poblacion, ARRIVE) | %} del lugar. Eso c
 | Una capilla               | {codigo(reglas/poblacion, DRAW, 1) \| %}, solo suma |
 | Soldados en casa          | {codigo(reglas/poblacion, DRAW, 5) \| %}, solo suma |
 
-Los hombres que se pierden en la guerra vuelven cerca de {regla(133) | %} por hora. Mientras tanto, su lugar lo ocupan familias.
+Los hombres que se pierden en la guerra vuelven cerca de {regla(133) | % por hora} por hora. Mientras tanto, su lugar lo ocupan familias.
 
 ::: tuyo
 Solo con tus casas y tu comandancia hay lugar para {regla(82, nivel(casas), nivel(comandancia), 0)}. Lo demás lo suman las obras del campo.

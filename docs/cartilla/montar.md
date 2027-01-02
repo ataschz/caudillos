@@ -34,4 +34,4 @@ En viajes largos piden más comida y más mulas. Cuando defendés un pueblo nadi
 
 ## De dónde sale
 
-La infantería de Artigas viajaba montada en las distancias largas, y en Vilcapugio los dragones pelearon en mulas y caballos reventados. Cuánto vale un lancero montado lo decidió el juego.
+Hubo infantería que viajaba montada en las distancias largas, y dragones que pelearon en mulas y caballos reventados. Cuánto vale un lancero montado lo decidió el juego.
