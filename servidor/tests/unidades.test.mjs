@@ -479,3 +479,53 @@ test("An army with units adds up, and keeps everybody", () => {
   const back = units.scattered([8, 0, 0, 0, 0, ...some({ [MILITIA]: 8 })], 2);
   assert.deepEqual([back[0], back[5]], [4, 4]);
 });
+
+test("Each unit leaves its share behind, and the party nobody", async () => {
+  const { strays } = await import("../src/rezagados.ts");
+  const { less, split } = units;
+  const troops = [
+    60,
+    40,
+    50,
+    0,
+    0,
+    ...some({
+      [CAZADOR]: 20,
+      [GAUCHO]: 30,
+      [MILITIA]: 20,
+    }),
+  ];
+  // All the way off the road, as long as it takes to lose half of them.
+  const march = {
+    arrive: 9e12,
+    depart: 0,
+    fx: 0,
+    fy: 0,
+    trip: { astray: 9e12, party: true },
+    troops,
+    x: 1,
+    y: 1,
+  };
+  const all = (list) => split(list).reduce((a, b) => a + b, 0);
+  for (const luck of [() => 0, () => 0.999]) {
+    const party = [30, 0, 10];
+    const { ill, lost } = strays(march, 1, luck, party);
+    assert.equal(all(ill) + all(lost), 55);
+    assert.ok(Math.abs(all(ill) - all(lost)) <= 1);
+    const left = less(less(troops, ill), lost);
+    assert.equal(all(left), 150 - 55);
+    const [before, after] = [split(troops), split(left)];
+    for (const [n, many] of before.entries()) {
+      const kept = party[n] ?? 0;
+      const gone = many - after[n];
+      assert.ok(Math.abs(gone - (many - kept) / 2) <= 1, `${n}: ${gone}`);
+      assert.ok(after[n] >= kept);
+    }
+  }
+  // Ten who follow their caudillo lose nobody.
+  const few = { ...march, troops: [10, 0, 0, 0, 0] };
+  assert.equal(
+    strays(few, 1, () => 0, [10, 0, 0]),
+    undefined
+  );
+});

@@ -49,7 +49,7 @@ Cinco ríos figuraban como arroyos en los datos y se subieron a mano, porque en 
 
 **La comida** se calcula con lo que tarda el viaje, así que lejos del camino hacen falta más mulas. Cerca no cambia: de 1.145 ataques cortos a bandoleros que hoy no piden mulas, los 1.145 siguen sin pedirlas.
 
-**Los rezagados.** Cada 12 horas fuera del camino se quedan 2 de cada 100. La mitad se enferma y va al hospital. Los demás vuelven solos a su pueblo. Como mucho, la mitad del ejército. Se cuenta una sola vez, al llegar, y lo dice el parte. No se pierden los cañones, ni la partida que va con el caudillo, ni quien ya está volviendo a casa.
+**Los rezagados.** Cada 12 horas fuera del camino se quedan 2 de cada 100. Lo que no llega a un soldado entero se sortea: de 49 que andan 12 horas afuera se pierde uno en 98 de cada 100 viajes. Así da lo mismo ir todos juntos que en grupitos. La mitad se enferma y va al hospital. Los demás vuelven solos a su pueblo. Como mucho, la mitad del ejército, y quien va solo no se pierde. Se cuenta una sola vez, al llegar, y lo dice el parte. Si en el medio pelearon por un paso, cuenta también lo que habían andado antes. No se pierden los cañones, ni la partida que va con el caudillo, ni quien ya está volviendo a casa.
 
 ## Elegir por dónde
 
@@ -58,12 +58,18 @@ Al mandar algo aparece «Por dónde», con hasta tres rutas: la más corta, la q
 Se calculan al abrir la orden, en el teléfono, y no en cada paso. Una cuenta corta tarda medio milisegundo y una de punta a punta, unos 3.
 
 - **«Pasar por»** una posta, una ciudad o un paso, hasta 3.
-- **Si les cierran el paso:** toman otro camino o vuelven (es lo que hacen si no se dice nada), esperan hasta que abran o vuelven. Los que esperan vuelven a mirar cada hora, hasta 12 horas, y después pegan la vuelta.
+- **Si les cierran el paso:** toman otro camino o vuelven (es lo que hacen si no se dice nada), esperan hasta que abran o vuelven. Los que esperan vuelven a mirar cada hora, hasta 12 horas. Después buscan otro camino y, si no hay, pegan la vuelta. Un puesto que cobra no está cerrado: quien no quiere pagar, o no tiene con qué, toma otro camino, diga lo que diga esta opción.
+- **Si el lugar de «Pasar por» está cerrado** y no se llega por ningún otro lado, siguen sin pasar por ahí, y el dueño recibe un parte.
+- **Quien vuelve** tarda lo que había andado, sin el tiempo que esperó.
 - Se recuerda la última ruta elegida para cada destino, en el navegador.
 - **Los envíos programados** la guardan y salen siempre por ahí.
-- **Un chasqui** le puede llevar otra ruta a una tropa o a unas carretas en camino.
+- **Un chasqui** le puede llevar otra ruta a una tropa o a unas carretas en camino. Si ya dejaron atrás el lugar, el juego lo dice y el chasqui no sale. «Que pasen por acá» suma un lugar y deja todo lo demás como estaba.
 
 Los chasquis y los víveres de un puesto van siempre por la más corta.
+
+## Cuánto le cuesta al servidor
+
+Buscar una ruta es lo más caro que puede pedir un jugador. Por eso el servidor guarda las últimas 200, por origen, destino y elección, revisa primero lo que no cuesta nada, y hay un límite aparte: 90 por minuto y por persona. Cada orden que manda a alguien cuenta 1, y desviar a alguien cuenta 5, porque primero hay que ver dónde lo alcanza el chasqui. Jugando a mano no se llega. Lo demás del juego no se frena.
 
 ## Qué se revisa
 
@@ -87,12 +93,13 @@ Los chasquis y los víveres de un puesto van siempre por la más corta.
 | Chasquis              | 84      | 0        | 25                         | 63              | 44 % más            | 44 % más        |
 | **Todos**             | **192** | **0**    | **58**                     | **143**         | **52 % más**        | **42 % más**    |
 
-Ninguno de los 181 soldados en viaje se habría rezagado: los viajes de hoy son cortos.
+«Sin ruta» cuenta los que no tendrían por dónde ir. De los 181 soldados en viaje no se habría rezagado casi ninguno: los viajes de hoy son cortos.
 
 ## El día del cambio
 
 - **Lo que ya está en camino** conserva su ruta y su hora de llegada, aunque cruce un río sin paso. Tampoco pierde rezagados. La vuelta, que se calcula al llegar, ya va por los pasos.
-- **Los envíos programados** siguen. El próximo viaje sale por la ruta nueva. Ninguno se corta, pero casi todos tardan más, y las carretas quedan ocupadas más tiempo.
+- **Los envíos programados** siguen, también los que traen cosas de una casa de comercio. El próximo viaje sale por la ruta nueva. Ninguno se corta, pero casi todos tardan más, y las carretas quedan ocupadas más tiempo. Ese día cada dueño recibe un parte con el camino nuevo y lo que tarda cada uno.
+- **Un envío no sale si el anterior sigue en viaje.** Espera a la próxima salida, y avisa una sola vez. De los 43 de la copia, 6 tardan más que su propia frecuencia.
 - **Pueblos a los dos lados de un río:** siguen unidos por el paso más cercano.
 - **Bandoleros:** ocho campamentos estaban sobre un paso y desaparecen. Quien iba para ahí vuelve con todo.
 - **Pueblos y puestos encima de un paso** (3 y 3) se quedan.

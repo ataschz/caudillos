@@ -42,7 +42,7 @@ Si les [salen al cruce](cruce) y nadie los defiende, los carreteros entregan lo 
 | Envíos programados por mercado                       | Hasta {codigo(servidor/mundo, CONVOYS)}                                            |
 | Salen                                                | Cada {codigo(servidor/mundo, EVERY, 0)} a {codigo(servidor/mundo, EVERY, 7)} horas |
 
-Las horas de un envío programado son las del reloj, en cualquier mundo. También llevan géneros. Los animales se mandan aparte y no ocupan carretas.
+Un envío programado no sale si el anterior sigue en viaje: espera a la próxima salida, y te avisa la primera vez. Las horas de un envío programado son las del reloj, en cualquier mundo. También llevan géneros. Los animales se mandan aparte y no ocupan carretas.
 
 ## Palabras
 

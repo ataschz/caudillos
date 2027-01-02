@@ -3,8 +3,9 @@
 /// with the map plus one and, on top of that, 10 if there is fog, 20 if there
 /// are hills, 40 if there are woods, 80 if a town defends with works and 160 if
 /// nobody stays caught in a bend of the river: see unhook. The 320 say that groups
-/// march in ranks: see filas.blood. And the 1280, that lancers ride and that every
-/// soldier is of some unit: see unidades.blood.
+/// march in ranks: see filas.blood. And 640 that who attacks is still crossing:
+/// see pasos.blood. And the 1280, that lancers ride and that every soldier is of
+/// some unit: see unidades.blood.
 ///
 /// The fog a person sees is drawn by the browser. Both of them hold the whole
 /// battle, so a modified one could show it all: that is the price of running the

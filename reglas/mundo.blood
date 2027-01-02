@@ -472,6 +472,7 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
     aux[IDS+STANDING] = 0.0
     aux[IDS+RODE] = 0.0
     let attack = might(aux,IDS+1,IDS+7)*0.94*(0.85+0.3*luck)
+    if forced(aux[IDS]) { attack *= MIDSTREAM }
     // Two guns are enough to silence the watchtowers.
     let quiet = 1.0-std.num.min(1.0,aux[IDS+GUNS]/2.0)
     let walls = if aux[IDS+13] > 0.0 { std.f64.ceil(aux[IDS+22]/2.0)*1.31*quiet } else { 0.0 }

@@ -460,7 +460,7 @@ describe("What comes with a pact", { concurrency: 3 }, () => {
       ],
     ]);
     const asked = async () =>
-      (await look(0)).map.posts.find((p) => p[5] === "Paso").at(-1);
+      (await look(0)).map.posts.find((p) => p[5] === "Paso")[8];
     assert.deepEqual(await asked(), [10, 10]);
     await sign();
     assert.deepEqual(await asked(), [0, 0]);

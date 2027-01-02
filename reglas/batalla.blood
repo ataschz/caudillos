@@ -32,6 +32,11 @@ fn rankfile(w: [f64], team: f64, slot: u64, ahead: f64) -> (f64, f64) {
     let col = ((slot%cols).to_f64()-(cols.to_f64()-1.0)/2.0)*near
     let row = (slot/cols).to_f64()*near
     let a = ahead-row*1.05
+    if team == 0.0 && midstream(w) {
+        let n = slot/2
+        let c = ((n%cols).to_f64()-(cols.to_f64()-1.0)/2.0)*near
+        return astream(slot,ahead-5.0-(n/cols).to_f64()*near*1.05,c)
+    }
     let ux: f64 = 0.68
     let uz: f64 = -0.733
     (s*(-13.0+ux*a-uz*col*0.98),s*(14.0+uz*a+ux*col*0.98))
@@ -51,7 +56,18 @@ fn muster(mut w: [f64], team: f64, k: f64, count: f64, from: u64, ahead: f64) ->
     let left = count
     let end = last_place(w,team,from+400)
     let since = left
+    // By turns on each bank, even if a place is taken, so that half of each kind
+    // is across. When there is no more room on one of them, wherever they fit.
+    let paired = team == 0.0 && midstream(w)
+    let bank = slot%2
     while left > 0.0 {
+        if paired && slot < end && slot%2 != bank { slot += 1; continue }
+        if slot >= end && paired {
+            paired = false
+            slot = from
+            since = left+1.0
+            continue
+        }
         if slot >= end {
             // Nobody is left out: they share a place, and make room for each other.
             if files(w,team) == 14 || left == since { return slot }
@@ -67,6 +83,7 @@ fn muster(mut w: [f64], team: f64, k: f64, count: f64, from: u64, ahead: f64) ->
             w[i+16] = 0.68*(1.0-2.0*team)
             w[i+17] = -0.733*(1.0-2.0*team)
             left -= 1.0
+            bank = 1-bank
         }
     }
     slot

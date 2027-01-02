@@ -65,7 +65,9 @@ Valen para todo el ejército de esa facción y salen de quien manda el ejército
 
 ## En el camino
 
-Fuera del camino todas las unidades tardan el doble, como cualquier tropa. Las carretas y los cañones, el triple. Los que se rezagan o se enferman siguen siendo de su unidad. Con barro, todos los de lanza y el infante montado cuentan como gente de a caballo.
+Fuera del camino todas las unidades tardan el doble, como cualquier tropa. Las carretas y los cañones, el triple. De cada unidad se rezaga su parte, y los que se rezagan o se enferman siguen siendo de ella. La partida del caudillo no pierde a nadie.
+
+Una guardia en un [paso](pasos.md) lleva unidades como cualquier puesto, y caben de 4 a 45 soldados contando todas. Quien fuerza un paso de río empieza con la mitad de **cada** unidad en la otra orilla. Con barro, todos los de lanza y el infante montado cuentan como gente de a caballo.
 
 ## Los precios según el lugar
 
