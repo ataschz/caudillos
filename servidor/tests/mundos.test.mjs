@@ -247,8 +247,9 @@ test("The same account rules in both worlds, each with its towns, pace and side"
 });
 
 test("A battle of the second world is told there", async (t) => {
+  // Slow enough for a battle to wait some time for whoever wants to lead it.
   const { join, open } = await country(t, Date.now() - 1000, {
-    DOMINIOS_PRISA: "3000",
+    DOMINIOS_PRISA: "200",
   });
   const rule = await rules();
   const ana = await join("Ana_1", 3);
@@ -256,7 +257,7 @@ test("A battle of the second world is told there", async (t) => {
     { op: "fundacion", province: 3, name: "Dos" },
     "doble"
   );
-  assert.equal(first.prisa, 6000);
+  assert.equal(first.prisa, 400);
   const [town] = first.towns;
   let camp;
   for (let y = 0; y < rule(23, 1); y++) {

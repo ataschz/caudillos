@@ -65,8 +65,11 @@ async function open(t, { haste = 60, rows = [], troops = [50, 20, 10, 0] }) {
   const look = (n = 0) => ask({ mapa: true, op: "estado" }, "", n);
   const edit = async (...queries) => {
     await world.close();
-    await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
+    const found = await write(
+      queries.map((q) => (Array.isArray(q) ? q : [q, []]))
+    );
     world = await alive({ DOMINIOS_PRISA: String(haste) });
+    return found;
   };
   await look();
   await edit([
@@ -277,7 +280,14 @@ test("Those who were already on their way go on as they left", async (t) => {
   state = await wait((s) => s.reports.length);
   const [report] = state.reports;
   assert.deepEqual([report.yielded, report.surplus], [undefined, undefined]);
-  assert.equal(state.towns[0].rations, eats([...report.left, 0]));
+  // Some of the fallen may be in bed by now, and they eat as well.
+  const [beds] = await edit("SELECT troops FROM herido");
+  const abed = beds.map(({ troops }) => JSON.parse(troops));
+  assert.equal(sum(abed.flat()), report.hurt?.n ?? 0);
+  assert.equal(
+    state.towns[0].rations,
+    eats([...report.left, 0]) + sum(abed.map(eats))
+  );
   await hurry();
   state = await wait((s) => !s.marches.length);
   assert.deepEqual(state.towns[0].troops.slice(0, 3), report.left);

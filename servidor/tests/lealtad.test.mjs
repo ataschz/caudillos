@@ -588,14 +588,11 @@ describe("In the world", { concurrency: 3 }, () => {
     }
   });
   test("Vices run out, a chapel ends and respect fades the same however often somebody looks", async (t) => {
-    // An hour goes by in a second and a half.
-    const HASTE = 2400;
-    const beat = HOUR / HASTE;
     const { edit, look } = await open(
       t,
       [row(1, 0), row(2, 1)],
-      HASTE,
-      revised(0.01)
+      1,
+      revised(30)
     );
     const now = Date.now();
     const alike = (id) => [
@@ -611,21 +608,28 @@ describe("In the world", { concurrency: 3 }, () => {
       ],
       [
         "INSERT OR REPLACE INTO chapel VALUES (?,?,1,0,?)",
-        [id, `persona-${id - 1}`, now + 3 * beat],
+        [id, `persona-${id - 1}`, now + 3 * HOUR],
       ],
       `UPDATE player SET home=${id} WHERE id='persona-${id - 1}'`,
       `INSERT OR REPLACE INTO respeto VALUES ('persona-${id - 1}',50.02,50.02,${now},0,0,'[]',0,0,0,'[]')`,
     ];
+    /** So many hours go by for one of them, and nobody has to wait. */
+    const later = (id, hours) => {
+      const ms = hours * HOUR;
+      return [
+        `UPDATE town SET at=at-${ms}, mood=json_set(mood,'$.tended',json_extract(mood,'$.tended')-${ms}) WHERE id=${id}`,
+        `UPDATE chapel SET done=done-${ms} WHERE town=${id}`,
+        `UPDATE respeto SET at=at-${ms} WHERE owner='persona-${id - 1}'`,
+      ];
+    };
     await edit(...alike(1), ...alike(2));
-    let looks = 0;
-    let vices = 0;
-    while (Date.now() < now + 14 * beat) {
-      const [town] = (await look()).towns;
-      vices = Math.max(vices, worth(town, CAUSE.vices));
-      looks++;
-      await sleep(200);
+    // Fourteen hours: one is looked at every two, and the other at the end.
+    const vices = [];
+    for (let n = 0; n < 7; n++) {
+      vices.push(worth((await look()).towns[0], CAUSE.vices));
+      await edit(...later(1, 2), ...(n < 6 ? [] : later(2, 14)));
     }
-    assert.ok(looks > 5 && vices === 10, `${looks} looks, ${vices}`);
+    assert.deepEqual([vices[0], vices.at(-1)], [10, 0]);
     const [often, once] = (await Promise.all([look(), look(1)])).map(
       ({ towns }) => towns[0]
     );
