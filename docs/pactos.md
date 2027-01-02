@@ -50,7 +50,7 @@ La Coalición contra el Restaurador es aparte: los que están adentro no se atac
 
 ## Cómo termina
 
-**Avisando.** Un chasqui lleva la denuncia y el pacto termina cuando llega. Siempre se puede: si no hay chasqui libre va un vecino, y no hay límite de distancia. Hacerlo volver la cancela. Hasta que llega no se puede atacar.
+**Avisando.** Un chasqui lleva la denuncia y el pacto termina cuando llega. Siempre se puede: si no hay chasqui libre va un vecino, y no hay límite de distancia. Hacerlo volver la cancela, y solo la de quien lo mandó. Si los dos denuncian, termina con la primera que llega. Hasta que llega no se puede atacar.
 
 **Traicionando.** Desde la ficha del lugar se elige «Romper el pacto y atacar». El pacto se rompe al dar la orden y el otro recibe el parte en ese momento, igual que hoy se avisa cualquier ataque a un jugador: cuando sale la tropa. Al desviar un ejército que ya estaba en camino, también al dar la orden. Si la orden no se puede cumplir, no se rompe nada.
 
