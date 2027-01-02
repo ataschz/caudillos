@@ -294,6 +294,7 @@ test("The Coalition does not fight itself, and people join it in the cities", as
     rows: [city(CAPITAL, 0), city(SMALL, 1), city(SAN_JUAN, 2)],
   });
   await jump(BLOCKADE, [
+    ["DELETE FROM puntos", []],
     ["INSERT INTO puntos VALUES ('',2,100)", []],
     ["INSERT INTO pacto VALUES ('persona-1',2,1)", []],
     ["INSERT INTO pacto VALUES ('persona-2',2,1)", []],
@@ -322,6 +323,7 @@ test("Whoever waits at a city that the Coalition takes is told so", async (t) =>
     rows: [city(CAPITAL, 0), city(SMALL, 1), city(SAN_JUAN, 2)],
   });
   await jump(BLOCKADE, [
+    ["DELETE FROM puntos", []],
     ["INSERT INTO puntos VALUES ('',2,100)", []],
     ["INSERT INTO pacto VALUES ('persona-1',2,1)", []],
     ["INSERT INTO pacto VALUES ('persona-2',2,1)", []],
