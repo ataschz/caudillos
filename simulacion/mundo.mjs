@@ -81,6 +81,9 @@ export function seed(n) {
  * one thrown more in one of them changes all that come after. Here each one
  * depends on the hour, on the function that throws it and on how many it threw
  * before at that moment. */
+/** Functions that throw the same one and changed their name on the way, so that
+ * moving code is not taken for changing the game: the old name of each. */
+const RENAMED = { "Storms.land": "Mundo.pass" };
 /** Which functions threw them. */
 export const throwers = new Set();
 function still(n) {
@@ -91,7 +94,7 @@ function still(n) {
     const from = /at (?:async )?([^\s(]+) \(file:\S*\/servidor\/src\//.exec(
       new Error("de dónde").stack,
     );
-    const who = from?.[1] ?? "";
+    const who = RENAMED[from?.[1]] ?? from?.[1] ?? "";
     throwers.add(who);
     const times = (thrown.get(who) ?? 0) + 1;
     thrown.set(who, times);
