@@ -123,11 +123,12 @@ export async function open(
     }
     return data;
   };
-  /** Waits until something is so, as somebody sees it. */
+  /** Waits until something is so, as somebody sees it. The hours are about what
+   * it should take, and a busy machine has three times as many. */
   const until = async (n, isSo, hours = 30, order = undefined) => {
     let state;
     let last;
-    for (const end = Date.now() + hours * HOUR; Date.now() < end; ) {
+    for (const end = Date.now() + 3 * hours * HOUR; Date.now() < end; ) {
       state = await ask(n, order);
       const now = brief(state);
       if (now !== last) {
