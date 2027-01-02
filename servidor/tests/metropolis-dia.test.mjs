@@ -345,7 +345,10 @@ describe("The Saladero of the plains", { concurrency: 2 }, () => {
     await ask(0, { espera: true, op: "construir", town: 4, what: STALL });
     const before = await ask(0);
     assert.equal(at(before, 4).espera.what, STALL);
-    await turn(0.01);
+    // Loyalty begins that day too. With this much they work as they always did.
+    const PLAIN = 60;
+    assert.equal(rule(501, PLAIN), 1);
+    await turn(0.01, `UPDATE town SET mood='{"value":${PLAIN}}'`);
     const after = await ask(0);
     const places = (state, id) => {
       const { levels, shops } = at(state, id);
@@ -360,6 +363,7 @@ describe("The Saladero of the plains", { concurrency: 2 }, () => {
     assert.deepEqual(places(after, 5), [4, 5, 0]);
     for (const id of [1, 2, 5]) {
       const [was, is] = [at(before, id), at(after, id)];
+      near(is.loyalty.value, PLAIN, 0.1);
       for (const r of [0, GOLD]) {
         near(is.rates[r], was.rates[r], 0.5);
       }
@@ -394,6 +398,39 @@ describe("The Saladero of the plains", { concurrency: 2 }, () => {
     );
     await turn(0.01);
     assert.deepEqual(places(await ask(0), 2), [0, 0, 3]);
+  });
+});
+
+describe("Without a date", { concurrency: 2 }, () => {
+  test("Nobody is told who wears cloth, nor written down when they arrive", async (t) => {
+    const [home] = around(SANTA_FE, 1);
+    const { ask, edit, turn } = await open(t, [row(1, 0, home)], {
+      factions: [3, 3, 3],
+    });
+    const province = rule(13, ...home) % 32;
+    const begin = { name: "El Ombú", op: "fundacion", province };
+    const arrivals = async () => {
+      const [found] = await edit("SELECT owner FROM llegada");
+      return found.map(({ owner }) => owner);
+    };
+    await ask(0);
+    await ask(1, begin);
+    const before = await ask(0);
+    assert.ok(!("clad" in at(before, 1)));
+    assert.equal(at(before, 1).region, undefined);
+    assert.deepEqual(await arrivals(), []);
+
+    // With one, those who came before have a week from that day, and whoever
+    // comes later, from when they do.
+    await turn(2);
+    await ask(2, begin);
+    assert.deepEqual(await arrivals(), ["persona-2"]);
+    const DAY = 24 * HOUR;
+    for (const [n, left] of [5, 5, 7].entries()) {
+      const [town] = (await ask(n)).towns;
+      assert.equal(town.clad, 0);
+      near(town.region.free, Date.now() + left * DAY, 120_000);
+    }
   });
 });
 

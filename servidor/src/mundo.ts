@@ -938,6 +938,8 @@ interface Convoy {
 interface Growth extends Dependents, Land {
   barred: number;
   calm: number;
+  /** Soldiers who are not at home, and wear out cloth all the same. */
+  clad: number;
   /** What the region gives and who is dressed: see waresFrom. */
   craft?: ReturnType<typeof dwell>["wares"];
   draw: Draw;
@@ -16296,7 +16298,7 @@ export class Mundo {
     const player = this.player(id);
     const towns = this.townsOf(id).map((town) => {
       const before = town.res;
-      const { craft, gone, lost, ...life } = this.grow(town, now);
+      const { clad: away, craft, gone, lost, ...life } = this.grow(town, now);
       if (sum(gone) + sum(lost) || omens(town).length) {
         // It is kept at once, so that it is told only one time.
         this.keep(town, before, { gone, lost }, now);
@@ -16305,6 +16307,8 @@ export class Mundo {
         ...town,
         ...life,
         carts: this.carts(town),
+        // Who wears out cloth far from home, for the sums, once any is asked for.
+        clad: this.reformed(now) === undefined ? undefined : away,
         // Animals on the road, which come back.
         ...this.afield(town),
         jobs: this.rows<Job>(

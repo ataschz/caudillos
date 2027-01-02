@@ -119,8 +119,12 @@ export class Regions {
     return chapter === undefined || rule(656, city, chapter) === 1;
   }
 
-  /** Somebody begins. Those who were here before have no date. */
+  /** Somebody begins. Those who were here before all of this have no date: their
+   * week is counted from that day. */
   welcome(owner: string, now: number) {
+    if (this.land.reformed(now) === undefined) {
+      return;
+    }
     this.arrivals.delete(owner);
     this.land.write(
       "INSERT INTO llegada (owner,at) VALUES (?1,?2) ON CONFLICT(owner) DO UPDATE SET at=?2",
