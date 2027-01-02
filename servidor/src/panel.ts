@@ -2,6 +2,7 @@ import { type Actor, Audit, history, PanelError } from "./auditoria";
 import { cases, decide } from "./casos";
 import { chat, clean, isAdmin } from "./charla";
 import { type Bindings, expel, tellSuspended } from "./cuentas";
+import { looked } from "./lazos";
 import { NoSuchMedal, setMedal } from "./medallas";
 import {
   chatMetrics,
@@ -50,6 +51,7 @@ const manage = [
   ...common,
   "sospechas",
   "fallar",
+  "pacto",
   "sancionar",
   "metricas",
   "apartar",
@@ -403,6 +405,9 @@ async function run(env: Bindings, actor: Actor, input: Input, audit: Audit) {
         input.nota,
         audit
       );
+    case "pacto":
+      await looked(env, actor.name, input.message, input.nota, audit);
+      return cases(env);
     case "sancionar": {
       const out = await punish(env, input, audit, actor.name);
       if (out) {

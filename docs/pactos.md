@@ -93,11 +93,25 @@ Es un pacto con un tributo adentro y cuenta como uno de los 12. Lo ofrece quien 
 
 ## Cuentas propias
 
-Un pacto con una cuenta propia es un atajo. En el panel del equipo, «Cuentas que comparten» muestra primero los grupos con un pacto adentro, entre quiénes es, qué parte paga y cuánto pagó hasta ahora. Nadie se sanciona solo.
+Un pacto con una cuenta propia es un atajo. En el panel del equipo, «Cuentas que comparten» muestra primero los grupos con un pacto adentro, entre quiénes es, qué parte paga y cuánto pagó hasta ahora.
+
+Además hay una alerta automática. Cada noche el servidor busca pactos y tributos, también los de una rendición, entre cuentas que comparten equipo o red, en todos los mundos abiertos. Cada uno aparece arriba en «Juego limpio» y cuenta en su número, hasta que alguien del equipo toca «Ya lo miré». Lo decidido queda en el historial.
+
+- **Es solo para el equipo.** Los jugadores no reciben ningún aviso, no suma puntaje a ningún caso y nadie se suspende por esto: puede ser un pacto entre hermanos.
+- **No mira** las redes con demasiadas cuentas, que son un proveedor o una escuela, ni las cuentas exentas.
+- **No se repite.** El mismo pacto no vuelve a avisar después de mirado. Uno nuevo entre los dos, o un tributo que se suma después, sí.
+- **Se borra** a los 90 días de que termina, o con cualquiera de las dos cuentas.
+
+Está en [lazos.ts](../servidor/src/lazos.ts), y sin las reglas del vigía no hace nada.
+
+## Dónde se apartó del plan
+
+- **Cuándo se entera el traicionado.** El plan decía «como de cualquier ataque» y hablaba de los mangrullos, pero en el juego todo ataque entre jugadores se avisa cuando sale la tropa, la vean o no. La traición sigue esa misma regla.
 
 ## Qué lo prueba
 
 - [servidor/tests/revision.test.mjs](../servidor/tests/revision.test.mjs): la fecha, las primeras 72 horas y lo que se abre después.
 - [servidor/tests/pactos.test.mjs](../servidor/tests/pactos.test.mjs): proponer, contestar, vencer, denunciar y traicionar.
 - [servidor/tests/tributo.test.mjs](../servidor/tests/tributo.test.mjs): que no se cree ni se pierda nada, los espías y los topes.
+- [servidor/tests/lazos.test.mjs](../servidor/tests/lazos.test.mjs): la alerta sobre cuentas que comparten.
 - [juego/tests/pactos.test.js](../juego/tests/pactos.test.js): las pantallas.

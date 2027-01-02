@@ -24,14 +24,17 @@ export function moment(at, now) {
   return `${["ayer", "hoy", "mañana"][days + 1]} a la${then.getHours() === 1 ? "" : "s"} ${clock}`;
 }
 /** What an attacker sees of what is stored: the storehouse hides the same of
- * each good, though less of the gold that is on the counters. */
-export const inSight = (rule, stock, level, shops) =>
+ * each good, though less of the gold that is on the counters. A great one keeps
+ * so many more in its `vault`. */
+export const inSight = (rule, stock, level, shops, vault = 0) =>
   stock.reduce(
     (all, v, r) =>
       all +
       Math.max(
         0,
-        Math.floor(v - rule(5, level) * (r === GOLD ? rule(306, shops) : 1)),
+        Math.floor(
+          v - vault - rule(5, level) * (r === GOLD ? rule(306, shops) : 1),
+        ),
       ),
     0,
   );
@@ -54,6 +57,7 @@ export function shelter({
   spend,
   state,
   store,
+  vault = () => 0,
 }) {
   let marks = null;
   const recall = () => {
@@ -98,7 +102,10 @@ export function shelter({
         `<li>Un galpón esconde parte de lo que guardás.${button("ir", `Hacer un galpón${named(bare)}`, at(bare, STORE))}</li>`,
       );
     const [[richest, loose]] = mine
-      .map((t) => [t, inSight(rule(), hoard(t), t.levels[STORE], shops(t))])
+      .map((t) => [
+        t,
+        inSight(rule(), hoard(t), t.levels[STORE], shops(t), vault(t)),
+      ])
       .sort((a, b) => b[1] - a[1]);
     if (loose >= LITTLE) {
       const { site, label } = spend(richest);

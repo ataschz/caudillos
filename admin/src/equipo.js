@@ -24,6 +24,7 @@ const actions = {
   sospechas: "Consulta de juego limpio",
   fallar: "Revisión de juego limpio",
   sancionar: "Alertas y suspensiones",
+  pacto: "Pactos entre cuentas que comparten",
   respaldo: "Respaldo",
   actividad: "Consulta de actividad",
 };

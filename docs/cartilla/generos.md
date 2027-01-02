@@ -55,15 +55,17 @@ Ninguno es obligatorio. Sin vicios no baja nada. Sin ropa o sin efectos se paga 
 
 El primer nivel cuesta {precio(oficio, 1)}. Como todo lo demás, rinde según la [lealtad](lealtad).
 
-| Qué se gasta                                      | Cuánto                                                              |
-| ------------------------------------------------- | ------------------------------------------------------------------- |
-| De cada vicio, por hora, cada {fijo cien} vecinos | {100 / regla(639, 0) \| por hora}                                   |
-| Un tejido le dura a un soldado                    | {regla(639, 1) \| horas}                                            |
-| Sueldo de más sin ropa                            | {regla(639, 2) \| %}                                                |
-| Un recluta sin tejidos suma, en oro               | {regla(635, 0) \| %} de todo su precio, no solo del oro             |
-| Un fusilero, un cañón                             | {regla(636, fusilero)} y {regla(636, canon)} de efectos             |
-| Cada nivel de una mejora de la herrería           | {regla(637, 1)}, {regla(637, 2)} y {regla(637, 3)} de efectos       |
-| Un tasajo                                         | Sale de {regla(639, 3)} de alimento y alimenta como {regla(639, 4)} |
+| Qué se gasta                                      | Cuánto                                                                         |
+| ------------------------------------------------- | ------------------------------------------------------------------------------ |
+| De cada vicio, por hora, cada {fijo cien} vecinos | {100 / regla(639, 0) \| por hora}                                              |
+| Un tejido le dura a un soldado                    | {regla(639, 1) \| horas}                                                       |
+| Sueldo de más sin ropa                            | {regla(639, 2) \| %}                                                           |
+| Un recluta sin tejidos suma, en oro               | {regla(635, 0) \| %} de todo su precio, no solo del oro                        |
+| Un fusilero, un cañón                             | {regla(636, fusilero)} y {regla(636, canon)} de efectos                        |
+| Cada nivel de una mejora de la herrería           | {regla(637, 1)}, {regla(637, 2)}, {regla(637, 3)} y {regla(637, 4)} de efectos |
+| Un tasajo                                         | Sale de {regla(639, 3)} de alimento y alimenta como {regla(639, 4)}            |
+
+Los efectos para armas y mejoras solo se gastan lejos de un puerto abierto:
 
 | Qué                                                                                 | Cuánto                                                                                              |
 | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
