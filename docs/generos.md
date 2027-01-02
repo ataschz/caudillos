@@ -74,6 +74,7 @@ Nadie las ataca ni las gobierna. Compran y venden, ayudan a los pueblos de cerca
 - **Cada día compran y venden hasta cierta cantidad a cada uno.** Así nadie se queda con todo.
 - **La que está cerrada está cerrada.** No compra, no vende, no cambia, no tiene feria de animales ni deja abrir casas de comercio. Las carretas que ya iban vuelven con todo, y las casas que había siguen juntando hasta su tope. Solo se la puede ayudar en una crisis. Están cerradas Potosí y Santiago en manos realistas y Montevideo en la guerra con el Brasil. Las del Alto Perú que el plan pone «casi siempre» cerradas quedan abiertas y cambian un 15 % peor.
 - **Quien gobernaba una se lleva una casa de comercio ahí.** No cuenta para el tope de tres ni encarece la siguiente, y si la cierra no le devuelven nada.
+- **Nadie gana ni pierde un soldado ese día.** Los que tenía en la ciudad van a su pueblo, los prestados vuelven con su dueño y los que están en viaje o aprendiendo siguen siendo suyos. La ciudad queda con sus vecinos de guardia, los de siempre cuando nadie la gobierna (`rule(25)`, 849 entre las catorce), que no son de nadie. Por eso, contando todo el mundo, hay más soldados después que antes.
 
 ### Nadie fabrica oro dando vueltas
 

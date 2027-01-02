@@ -73,8 +73,11 @@ export async function open(t, rows, { day = 2, days, factions = [2, 3] } = {}) {
   let world = await alive(bindings);
   const edit = async (...queries) => {
     await world.close();
-    await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
+    const found = await write(
+      queries.map((q) => (Array.isArray(q) ? q : [q, []]))
+    );
     world = await alive(bindings);
+    return found;
   };
   /** The date is another, or none. */
   const turn = (since, ...queries) => {

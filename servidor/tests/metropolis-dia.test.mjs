@@ -185,6 +185,69 @@ describe("The day of the change", { concurrency: 2 }, () => {
     assert.equal(at(other, 2).troops[0], 31);
   });
 
+  test("Nobody wins or loses a soldier", async (t) => {
+    const soon = Date.now() + 90 * HOUR;
+    const [home, base] = [around(CORDOBA, 1, 8)[0], around(SANTA_FE, 1, 8)[0]];
+    const { ask, edit, turn } = await open(
+      t,
+      [
+        row(1, 0, home, { troops: [60, 10, 5, 0] }),
+        row(2, 1, base, { troops: [7, 3, 0, 0] }),
+        ruled(CORDOBA, 1, { troops: [31, 22, 13, 0, 2] }),
+        ruled(TUCUMAN, 1, { troops: [17, 0, 9, 0] }),
+        // Those of a city may belong to somebody with nothing else.
+        ruled(SALTA, 2, { troops: [41, 0, 0, 0] }),
+      ],
+      { factions: [2, 2, 3] }
+    );
+    const lent = (id, town, owner, origin, troops) =>
+      `INSERT INTO auxilio (id,town,owner,origin,troops,since,until,due,food,fed) VALUES (${id},${town},'persona-${owner}',${origin},'[${troops}]',${Date.now()},0,${soon},5000,${Date.now()})`;
+    await edit(
+      // Friends in the city, soldiers of the city with a friend, some of them on
+      // the road and others that are still learning.
+      lent(1, CORDOBA, 0, 1, [11, 0, 0]),
+      lent(2, 1, 1, CORDOBA, [6, 4, 0]),
+      `INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive) VALUES ('persona-1','vuelta',${TUCUMAN},${seat(TUCUMAN)},${base},'[8,0,0]',0,'[0,0,0,0,0]','',0,${Date.now()},${soon})`,
+      `INSERT INTO job (town,kind,what,qty,start,each,done) VALUES (${CORDOBA},'tropa',0,5,${soon},${HOUR},${soon + HOUR})`
+    );
+    /** Everybody in arms in the whole world, by whose they are. */
+    const count = async () => {
+      const [towns, others, learning] = await edit(
+        "SELECT owner, city, troops FROM town",
+        "SELECT owner, troops FROM march UNION ALL SELECT owner, troops FROM auxilio UNION ALL SELECT owner, troops FROM post UNION ALL SELECT owner, troops FROM battle",
+        "SELECT owner, qty FROM job JOIN town ON town.id=job.town WHERE kind='tropa'"
+      );
+      const all = {};
+      const more = (who, n) => {
+        all[who] = (all[who] ?? 0) + n;
+      };
+      for (const { city, owner, troops } of [...towns, ...others]) {
+        more(owner ?? city, sum(JSON.parse(troops)));
+      }
+      for (const { owner, qty } of learning) {
+        more(owner, qty);
+      }
+      return all;
+    };
+    await ask(0);
+    const before = await count();
+    assert.equal(before["persona-1"], 10 + 68 + 26 + 10 + 8 + 5);
+    await turn(0.01);
+    const rulers = [CORDOBA, TUCUMAN, SALTA];
+    for (const n of [0, 1, 2]) {
+      assert.ok((await ask(n)).towns.every(({ city }) => !city));
+    }
+    const after = await count();
+    // Each city stays with the neighbours that guard it whenever nobody rules
+    // it. They are of nobody, and nobody takes them along.
+    for (const city of rulers) {
+      const guard = sum([2, 3, 4].map((k) => rule(25, city, k)));
+      assert.equal(after[city], guard);
+      delete after[city];
+    }
+    assert.deepEqual(after, before);
+  });
+
   test("Put off and begun again, it happens again", async (t) => {
     const { ask, edit, turn } = await open(
       t,
