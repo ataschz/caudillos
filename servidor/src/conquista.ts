@@ -496,11 +496,10 @@ export class Conquest {
       this.siege.review(camp.town, now);
     }
     for (const battle of m["battlesOf"](id)) {
+      // Also when it was an assault, those who defend go back to their places.
+      m["standBack"](battle, now);
       if (battle.trip.campo) {
-        m["sql"].exec("DELETE FROM battle WHERE id=?", battle.id);
         this.siege.review(battle.trip.campo.town, now);
-      } else {
-        m["standBack"](battle, now);
       }
     }
     for (const guest of m["lent"].of(id)) {

@@ -220,6 +220,7 @@ Eso es un techo y no un pronóstico: la cuenta no tiene ayudas, salidas, tratos 
 - [servidor/tests/ciudad-sitiada.test.mjs](../servidor/tests/ciudad-sitiada.test.mjs): las ciudades, los amigos, los chasquis y las carretas.
 - [servidor/tests/pueblo-libre.test.mjs](../servidor/tests/pueblo-libre.test.mjs): el saqueo, la ruina y las cuentas que se borran.
 - [servidor/tests/sitio-caminos.test.mjs](../servidor/tests/sitio-caminos.test.mjs): un sitio entero con un río en el medio, y con el paso libre, con peaje, cerrado y a la fuerza.
+- [servidor/tests/sitio-cancelado.test.mjs](../servidor/tests/sitio-cancelado.test.mjs): las peleas que terminan sin ganador o en el medio de un cambio, y que cada soldado, también el prestado, vuelva una sola vez y a su dueño.
 - [servidor/tests/sitio-cruce.test.mjs](../servidor/tests/sitio-cruce.test.mjs): la tropa que pelea en el camino, la guardia de un pueblo que cae y el fin de la temporada.
 - [servidor/tests/sitio-tratos.test.mjs](../servidor/tests/sitio-tratos.test.mjs): pagos con tope, pactos, treguas, protección y lo que ve cada uno.
 - [servidor/tests/sitio-firme.test.mjs](../servidor/tests/sitio-firme.test.mjs): las órdenes, las peleas en espera, el plazo, las metrópolis, los géneros y las obras mayores.
