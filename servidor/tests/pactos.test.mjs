@@ -215,6 +215,10 @@ describe("Pacts", { concurrency: 4 }, () => {
     ];
     await edit([lend(2, "persona-0", 1), lend(1, "persona-1", 2)]);
     await attack(THEIRS, {}, "Tenés un pacto");
+    // An order that cannot be followed breaks nothing.
+    const many = { traicion: true, troops: [900, 0, 0] };
+    await attack(THEIRS, many, "tropa");
+    assert.equal((await look(0)).pactos.vigentes.length, 1);
     const state = await attack(THEIRS, { traicion: true });
     assert.deepEqual(state.pactos.vigentes, []);
     assert.ok(state.marches.some((m) => m.kind === "ataque"));
