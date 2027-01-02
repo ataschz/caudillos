@@ -36,7 +36,17 @@ const SECTIONS = [
   ],
   NEEDED = SECTIONS.slice(0, 3),
   [, HOW, , WORDS, SOURCE] = SECTIONS;
-const FIELDS = ["titulo", "grupo", "resumen", "buscar", "orden", "desde"];
+const FIELDS = [
+  "titulo",
+  "grupo",
+  "resumen",
+  "buscar",
+  "orden",
+  "desde",
+  "rige",
+];
+/** What a page may wait for: the revision, or its fights, 72 hours later. */
+const STAGES = ["revision", "pelea"];
 
 // Numbers that are in the code --------------------------------------------------
 const sources = new Map();
@@ -375,6 +385,8 @@ export function compile(id, written) {
     if (!page[name]) wrong(1, `falta «${name}»`);
   if (!GROUPS.some(([name]) => name === page.grupo))
     wrong(1, `no hay un grupo «${page.grupo}»`);
+  if (page.rige !== undefined && !STAGES.includes(page.rige))
+    wrong(1, `«rige» es ${STAGES.join(" o ")}`);
   page.orden = Number(page.orden) || 50;
   page.buscar ??= "";
   page.desde &&= resolved(page.desde);
