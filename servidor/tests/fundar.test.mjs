@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules, sameHour } from "./past.mjs";
+import { past, revised, rules, sameHour } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const rule = await rules();
@@ -66,7 +66,14 @@ async function open(t, rows = [town(1, 0)], bindings = {}) {
     return ask({ op: "estado" });
   };
   await ask({ op: "estado" });
-  return { ask, edit };
+  /** When each town was brought up to date for the last time. */
+  const dates = async () => {
+    const { rows: all, columns } = (await world.ask("respaldo")).data.tables
+      .town;
+    const [id, at] = ["id", "at"].map((c) => columns.indexOf(c));
+    return Object.fromEntries(all.map((one) => [one[id], one[at]]));
+  };
+  return { ask, dates, edit };
 }
 const found = (more = {}) => ({
   kind: "fundar",
@@ -271,6 +278,22 @@ test("Carts from before found as they used to", async (t) => {
     assert.equal(place.people, 12);
     near(place.res[1], 500);
   }
+});
+
+test("The other towns notice a new one only since the revision", async (t) => {
+  const at = Date.now() - 2 * HOUR;
+  const arrive = async (bindings) => {
+    const levels = [10, 3, 3, 3, 3, 8, 6, 1, 0, 4];
+    const rows = [town(1, 0, { levels }), town(2, 0, { levels })];
+    const { ask, dates, edit } = await open(t, rows, bindings);
+    await ask(found());
+    const state = await edit(ARRIVED, `UPDATE town SET at=${at} WHERE id=2`);
+    assert.equal(state.towns.length, 3);
+    return (await dates())[2];
+  };
+  assert.equal(await arrive({}), at);
+  // With loyalty it counts which one of them each town is.
+  assert.ok((await arrive(revised(2))) > at);
 });
 
 test("In a fast world it takes half as long and eats twice as fast", async (t) => {
