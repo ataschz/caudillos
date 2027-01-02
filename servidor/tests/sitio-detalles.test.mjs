@@ -10,10 +10,8 @@ import {
   nearly,
   open,
   pact,
-  PLACES,
   RICH,
   rule,
-  sleep,
   told,
   town,
 } from "./cerco.mjs";
@@ -85,7 +83,10 @@ test("Whoever is left out with cities halves their people once", async (t) => {
   const { owner } = await read(peek, id);
   const after = await people();
   assert.equal(owner, null);
-  assert.ok(after >= before * 0.45 && after < before * 0.9, `${before} ${after}`);
+  assert.ok(
+    after >= before * 0.45 && after < before * 0.9,
+    `${before} ${after}`
+  );
 });
 
 test("Nothing is lost by whoever goes in with just enough soldiers", async (t) => {
@@ -95,14 +96,16 @@ test("Nothing is lost by whoever goes in with just enough soldiers", async (t) =
   await edit(loose(2), "UPDATE town SET people=200 WHERE id=2");
   const men = rule(560, 200);
   await ask(0, march(2, [men, 0, 0], { sitio: { hace: "tomar" } }));
-  const [{ trip }] = (await tables(peek)).march.filter((m) => m.hero === 0);
-  const { food, mules } = JSON.parse(trip);
-  assert.ok(mules > 0, trip);
-  const before = await read(peek, 2);
+  await edit(
+    "UPDATE march SET loot='[0,0,0,0,700]', trip=json_set(trip,'$.mules',7,'$.horses',5)"
+  );
   const mine = await until(0, (s) => s.towns.length === 2, 30);
   const after = await read(peek, 2);
-  console.log(food, mules, before.herd, after.herd, before.res, after.res, JSON.stringify(mine.marches));
-  assert.ok(after.herd.mules >= before.herd.mules + mules);
+  assert.deepEqual(mine.marches, [], "nobody goes home");
+  assert.equal(after.troops, JSON.stringify([men, 0, 0, 0, 0]));
+  assert.ok(after.herd.mules >= 300 + 7);
+  assert.ok(after.herd.horses >= 30 + 5);
+  assert.ok(after.res[4] >= 9000 + 700);
 });
 
 test("An assault waits for those inside, whatever is asked", async (t) => {
@@ -110,8 +113,14 @@ test("An assault waits for those inside, whatever is asked", async (t) => {
   const { camps } = await camp(0, besiege(2, [250, 0, 0]), nearly(2, 90));
   await ask(0, say("asaltar", camps[0].id));
   const [waiting] = (await ask(0)).cercos;
-  assert.ok(waiting.asalto > Date.now() || waiting.asalto, JSON.stringify(waiting));
-  await until(1, (s) => s.reports.some((r) => r.kind === "batalla" || r.won !== undefined), 90);
+  assert.ok(waiting.asalto);
+  const [fight] = (await ask(0)).battles;
+  assert.ok(fight.until > Date.now(), "there is time to get ready");
+  // Nobody has to wait in any other battle that neither of the two wants.
+  await ask(0, { battle: fight.id, op: "postura", play: false });
+  const still = (await ask(1)).battles.find((b) => b.id === fight.id);
+  assert.equal(still?.until, fight.until);
+  await until(1, (s) => s.reports.some((r) => r.won !== undefined), 90);
 });
 
 test("Food for the camp of a friend counts as help", async (t) => {
@@ -122,8 +131,73 @@ test("Food for the camp of a friend counts as help", async (t) => {
   const { camps } = await camp(0, besiege(2, [60, 0, 0]));
   const feed = (food) => ({ ...say("vianda", camps[0].id), food, town: 3 });
   await ask(2, feed(900));
-  await ask(2, feed(800_000), "hoy");
+  // As if they had been given all they may have in a day.
+  await edit([
+    "INSERT INTO apoyo (owner,at,n) VALUES ('persona-0',?,1e9)",
+    [Date.now()],
+  ]);
+  await ask(2, feed(900), "ya recibió toda la ayuda");
   const fed = await until(0, (s) => told(s, "vianda"), 30);
   assert.equal(told(fed, "vianda").food, 900);
-  assert.ok(FEED && sleep && PLACES);
+});
+
+test("What others had offered to a town does not wait for who takes it", async (t) => {
+  const { ask, camp, edit, peek, until } = await open(t, {
+    rows: [...PAIR, town(3, 2, [30, 0, 0, 0], RICH)],
+  });
+  await camp(0, besiege(2, [280, 0, 0]), nearly(2, 20));
+  await edit([
+    "INSERT INTO happening (kind,owner,town,province,x,y,level,terms,since,until) VALUES ('oferta','persona-2',3,0,0,0,2,'[1,50,2,50]',?1,?1+900000000)",
+    [Date.now()],
+  ]);
+  assert.ok(await until(0, (s) => s.towns.length === 2, 90));
+  const { happening } = await tables(peek);
+  assert.deepEqual(
+    happening.filter((h) => h.kind === "oferta"),
+    []
+  );
+  // And whoever made it has its goods again.
+  assert.ok((await ask(2)).reports.some((r) => r.kind === "vencida"));
+});
+
+test("Between the date and the first siege, the capital stays where it is", async (t) => {
+  // Some days more: an hour of these is 200 ms.
+  const { ask, edit } = await open(t, {
+    rows: [PAIR[0], town(2, 0, [60, 0, 0, 0], RICH)],
+    rush: 60,
+    since: new Date(Date.now() - 1000).toISOString(),
+  });
+  await edit(
+    "INSERT INTO raiz (town,origin,rank,step,hungry,at) VALUES (2,1,1,99,0,0)",
+    "UPDATE player SET home=2"
+  );
+  const early = await ask(0);
+  assert.ok(early.revision.abre > Date.now());
+  assert.equal(early.capital.town, 1);
+  await ask(0, { op: "capital", town: 2 }, "Todavía no se puede mudar");
+});
+
+test("Soldiers do not go from a town that rose to another that did", async (t) => {
+  const { ask, camp, edit, peek, until } = await open(t, {
+    rows: [
+      town(1, 0, [700, 20, 0, 0], RICH),
+      PAIR[1],
+      town(3, 1, [30, 0, 0, 0], RICH),
+    ],
+  });
+  await ask(0, besiege(3, [300, 0, 0]));
+  await camp(0, besiege(2, [300, 0, 0]));
+  await until(0, (s) => s.cercos.length === 2, 30);
+  await edit(FEED, nearly(2, 5), nearly(3, 5));
+  const both = (s) =>
+    s.cercos.length === 2 && s.cercos.every((c) => c.etapa === "alzado");
+  await until(1, both, 40);
+  const { campamento, march, town: towns } = await tables(peek);
+  const all = (list) =>
+    list
+      .filter((c) => c.owner === "persona-1")
+      .reduce((n, c) => n + JSON.parse(c.troops)[0], 0);
+  assert.equal(all(towns), 0);
+  assert.equal(all(march), 0);
+  assert.ok(all(campamento) > 0, "they wait outside one of them");
 });

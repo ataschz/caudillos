@@ -612,8 +612,9 @@ export function sieges(on) {
       return `<section><h3>Capital${bookLink("capital")}</h3><p>${safe(t.name)} es tu capital y rinde entera. Tus otros pueblos rinden menos.</p></section>`;
     if (t.city) return "";
     const old = towns.find((o) => o.id === now.town),
-      stop =
-        now.desde > on.now()
+      stop = !open()
+        ? `Se puede mudar desde que se abren los sitios. Falta ${clockTag(on.state.revision?.abre)}`
+        : now.desde > on.now()
           ? `Podés volver a mudarla en ${clockTag(now.desde)}`
           : hero.home !== t.id
             ? "Para mudarla, tu caudillo tiene que estar acá."
