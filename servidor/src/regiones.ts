@@ -22,8 +22,16 @@ import type { Host } from "./pueblos";
 
 const HOUR = 3_600_000;
 const GOLD = 2;
-/** Cities where ships from overseas arrive. */
-const PORTS = [1, 14, 31];
+/** Cities where ships from overseas arrive: see PORTS in reglas/sitio.blood. */
+const OVERSEAS = 2;
+const LAST_CITY = 36;
+let ports: number[] | undefined;
+const portsOf = () => {
+  ports ??= Array.from({ length: LAST_CITY }, (_, n) => n + 1).filter(
+    (city) => rule(563, city) === OVERSEAS
+  );
+  return ports;
+};
 /** The roads as they were when a way was measured. Raise it when the ground, the
  * roads or what carts pay for them change, and all of them are measured again. */
 export const SURVEY = 1;
@@ -179,10 +187,12 @@ export class Regions {
   }
 
   private measure(place: string, from: Spot) {
-    const near = PORTS.map((city) => ({
-      cells: this.land.haulage(from, seat(city)),
-      city,
-    })).sort((a, b) => a.cells - b.cells);
+    const near = portsOf()
+      .map((city) => ({
+        cells: this.land.haulage(from, seat(city)),
+        city,
+      }))
+      .sort((a, b) => a.cells - b.cells);
     this.land.write(
       "INSERT INTO puerto (place,survey,near) VALUES (?1,?2,?3) ON CONFLICT(place) DO UPDATE SET survey=?2, near=?3",
       place,
