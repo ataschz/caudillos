@@ -25,6 +25,7 @@ Si un paso está cerrado, en el mapa dice quién lo cerró.
 1. Tocá el paso en el mapa. {ir mapa}
 2. Elegí «Guardia», cuántos soldados van y cuánta comida llevan.
 3. Cuando lleguen, tocá el paso de nuevo y elegí quién cruza y cuánto paga.
+4. {rige pelea} Desde la guardia podés [salir al cruce](cruce) y marcar **Detener chasquis**.
 
 ### Cómo sacarle un paso a otro
 

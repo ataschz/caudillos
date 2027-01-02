@@ -18,9 +18,9 @@ Las carretas llevan recursos de un pueblo tuyo a otro. Podés mandarlas una vez 
 
 1. Entrá al mercado y elegí **Mandar**. {ir mercado}
 2. Elegí el pueblo, qué y cuánto.
-3. {rige pelea} Para un solo viaje, tocá **Sumar escolta** si querés que vaya tropa. La escolta lleva comida para ir y volver.
+3. {rige pelea} Tocá **Sumar escolta** si querés que vaya tropa. La escolta lleva comida para ir y volver.
 4. Si querés que se repita, elegí cada cuánto.
-5. {rige pelea} Los envíos programados salen sin escolta.
+5. {rige pelea} En un envío que se repite, la escolta queda fija. Si falta tropa o alimento al salir, la carreta sale sola y te avisan.
 
 {rige pelea} Si les [salen al cruce](cruce) y nadie los defiende, los carreteros entregan lo que el atacante puede cargar. Siguen con el resto y te cuentan quién fue.
 

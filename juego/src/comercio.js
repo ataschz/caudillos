@@ -150,7 +150,7 @@ export function commerce(on) {
       some = counts(city);
     return `<form data-form="comerciar" class="army"><h3>Mandar carretas desde ${safe(t.name)}</h3>
       <div class="swap"><input name="amount" type="number" min="1" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${pick(on.wares, give, { hint: "Das…", only: list })}</select><span class="wide">por <output data-rate="${rate}">${fmt(amount * rate)}</output> de ${asGood(city)}</span></div>
-      ${on.passage(true)}<p class="why" data-check="comerciar">${stop}</p>
+      ${on.cross?.escort(t, "comerciar") ?? ""}${on.passage(true)}<p class="why" data-check="comerciar">${stop}</p>
       <button class="go" ${stop ? "disabled" : ""}><span data-words="comerciar">${deal(city)}</span> <small>${far} de ida</small></button>
       <p class="why">${some > 1 ? `Hoy suman reputación los próximos ${fmt(some)}. Lo que mandes de más se cambia igual.` : "Por hoy ya no suma más reputación. Se cambia igual."}</p></form>`;
   }
@@ -249,7 +249,7 @@ export function commerce(on) {
         : `<span>${beast(kind).many}</span>`;
     return `<form data-form="arrear" class="army"><h3>${sells ? "Comprar para" : "Vender desde"} ${safe(t.name)}</h3>
       <div class="swap"><input name="heads" type="number" min="1" value="${count}" aria-label="Cuántos">${what}<span class="wide">${sells ? "Pagás" : "Te pagan"} ${fmt(gold)} de oro</span></div>
-      ${on.passage(true)}<p class="why" data-check="arrear">${stop}</p>
+      ${on.cross?.escort(t, "arrear") ?? ""}${on.passage(true)}<p class="why" data-check="arrear">${stop}</p>
       <button class="go" ${stop ? "disabled" : ""}>${sells ? "Mandar a comprar" : "Mandar el arreo"} <small>${far} de ida</small></button>
       <p class="why">${sells ? "Vuelven caminando con tus carretas. Otro caudillo te los puede dejar más baratos." : "Van caminando y no ocupan carretas. A otro caudillo se los podés vender más caros."}</p></form>`;
   }
@@ -334,13 +334,16 @@ export function commerce(on) {
       : "";
   }
   function fetching(h) {
+    h.escolta?.forEach((n, i) => {
+      on.draft["acopiar_" + i] ??= n;
+    });
     const t = on.town(),
       stop = unfetched(h.city),
       far = span(seconds(h.city)),
       every = EVERY.includes(on.draft.every) ? on.draft.every : 0;
     const from = on.state.towns.find((o) => o.id === h.town);
     const plan = h.every
-      ? `<div class="line pledge"><span>${from ? `Van desde ${safe(from.name)} cada` : "Cada"} ${h.every} horas<small>${h.next ? `Salen en ${clockTag(h.next)}` : ""}</small>${h.why ? `<small class="why">${WHY[h.why]}</small>` : ""}</span><button class="quiet" data-comercio="parar" data-city="${h.city}">Cancelar</button></div>`
+      ? `<div class="line pledge"><span>${from ? `Van desde ${safe(from.name)} cada` : "Cada"} ${h.every} horas${h.escolta ? `<small>Escolta programada de ${h.escolta.reduce((a, b) => a + b, 0)}</small>` : ""}<small>${h.next ? `Salen en ${clockTag(h.next)}` : ""}</small>${h.why ? `<small class="why">${WHY[h.why]}</small>` : ""}</span><button class="quiet" data-comercio="parar" data-city="${h.city}">Cancelar</button></div>`
       : "";
     if (isShut(h.city))
       return `${plan}<p>${SHUT} Tu casa sigue juntando, y lo guardado te espera.</p>`;
@@ -350,7 +353,7 @@ export function commerce(on) {
           `<option value="${n}" ${n === every ? "selected" : ""}>${n ? `Cada ${n} horas` : "Ahora, una vez"}</option>`,
       ).join("")}</select></div>
       ${every ? "<p>Las primeras salen ahora, y siguen yendo aunque cierres el juego.</p>" : ""}
-      ${on.passage(true)}<p class="why" data-check="acopiar">${stop}</p>
+      ${on.cross?.escort(t, "acopiar") ?? ""}${on.passage(true)}<p class="why" data-check="acopiar">${stop}</p>
       <button class="go" ${stop ? "disabled" : ""}>${every ? "Programar" : `Traer ${fmt(Math.min(waiting(h), on.carts(t)))}`} <small>${far} de ida</small></button></form>`;
   }
   function trouble(city) {

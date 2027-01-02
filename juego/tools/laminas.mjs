@@ -2,7 +2,7 @@
 // map of what each land makes, its list, and the card of each of the great
 // cities in each of its times. In docs/cartilla they are only asked for, with
 // `::: regiones` and `::: metropolis`.
-import { craftOf, IMPORTS, knownFor, WARES } from "../../reglas/generos.js";
+import { IMPORTS, knownFor, WARES } from "../../reglas/generos.js";
 import { GREAT, helpText, timeOf, TIMES } from "../../reglas/metropolis.js";
 import { TYPICAL } from "../src/trato.js";
 
@@ -217,9 +217,8 @@ export function regionTable(rule, names, cities) {
   const rows = WARES.flatMap(({ craft, name }, g) => {
     const lands = landsWith(rule, g);
     if (!lands.length) return [];
-    const how = craft;
     return [
-      `<tr><td>${upper(name)}</td><td>${spoken(lands, names)}</td><td>${how}</td></tr>`,
+      `<tr><td>${upper(name)}</td><td>${spoken(lands, names)}</td><td>${craft}</td></tr>`,
     ];
   });
   const ports = GREAT.filter((n) => timeOf(rule, n, 0).sells.includes(IMPORTS));

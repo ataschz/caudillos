@@ -4,11 +4,11 @@ import { type Army, army, barrage, GUNS, kept, teams } from "./artilleria";
 import { type Trip, travel, type Voyage } from "./camino";
 import { Guards, type Mail, type MailWorld } from "./cruce-chasquis";
 import { delay, position, remaining } from "./cruce-enganches";
-import { bringHerd, lendMules } from "./establo";
+import { bringHerd, type Drove, lendMules } from "./establo";
 import { credit } from "./generos";
 import { riding } from "./montados";
 import { type Allied, reckon, rule, type Troops, withMore } from "./motor";
-import type { March, Player, Town } from "./mundo";
+import type { March, Player, Post, Town } from "./mundo";
 import { type Eye, sees } from "./niebla";
 import { headcount } from "./poblacion";
 import { appetite, outfit } from "./provisiones";
@@ -50,6 +50,7 @@ export interface Orders extends Mail {
   delays?: number;
   fedAt?: number;
   flee?: boolean;
+  fromPost?: number;
   guard?: boolean;
   raids?: number[];
   rifles?: number;
@@ -61,6 +62,14 @@ interface World extends MailWorld {
   ally: (id: string, n?: number) => Allied | undefined;
   back: (a: Player, m: March, now: number) => void;
   bandit: (id: string, x: number, y: number, now: number) => void;
+  camped: (t: Town) => number[];
+  cart: (
+    a: Player,
+    from: March,
+    town: Town,
+    load: { loot: March["loot"]; trip: Drove },
+    now: number
+  ) => void;
   challenge: (a: Player, b: Player, now: number) => void;
   cut: (m: March, left: Troops) => void;
   eyes: (owner: string, now: number) => Eye[];
@@ -74,6 +83,7 @@ interface World extends MailWorld {
   farewell: (m: March, n: number, now: number) => void;
   home: (a: Player, m: March, now: number) => void;
   hometown: (a: Player, origin: number, now: number) => Town | undefined;
+  isBesieged: (town: Town) => boolean;
   leave: (
     a: Player,
     t: Town,
@@ -90,7 +100,7 @@ interface World extends MailWorld {
   ) => { troops: Army; party: boolean };
   pace: (
     a: Player,
-    t: Town,
+    t: Pick<Town, "x" | "y">,
     troops: Army,
     hero: boolean,
     mounts: number,
@@ -98,6 +108,7 @@ interface World extends MailWorld {
   ) => number;
   pact: (a: string, b: string) => boolean;
   prepare: (m: March, now: number) => March;
+  ration: (p: Post) => void;
   saddle: (town: Town, troops: Army, n: unknown) => number;
   save: (m: March) => void;
   saveTown: (t: Town) => void;
@@ -108,6 +119,7 @@ interface World extends MailWorld {
     way: { route: number[]; lasts: number; mud: number }
   ) => number;
   spare: (town: Town, troops: Army) => unknown;
+  station: (id: number, owner: string, now: number) => Post | undefined;
   voyage: (
     m: Pick<March, "owner" | "kind" | "x" | "y" | "trip" | "troops">,
     now: number
@@ -121,12 +133,42 @@ export class Crossings {
     this.w = world;
     this.guards = new Guards(world);
   }
+  herd(trip?: Orders & { horses?: number; mules?: number }) {
+    return {
+      horses: (trip?.horses ?? 0) + (trip?.seized?.horses ?? 0),
+      mules: (trip?.mules ?? 0) + (trip?.seized?.mules ?? 0),
+    };
+  }
   carried(trip?: Orders) {
     if (!trip) {
       return;
     }
-    const { cut, flee, rifles, spoils, bounty, delays, sorties, raids } = trip;
-    return { cut, flee, rifles, spoils, bounty, delays, sorties, raids };
+    const {
+      cut,
+      flee,
+      fromPost,
+      guard,
+      seized,
+      rifles,
+      spoils,
+      bounty,
+      delays,
+      sorties,
+      raids,
+    } = trip;
+    return {
+      cut,
+      flee,
+      fromPost,
+      guard,
+      seized,
+      rifles,
+      spoils,
+      bounty,
+      delays,
+      sorties,
+      raids,
+    };
   }
   label(trip: Orders) {
     return trip.cut && (trip.cut.raid ? "hostigar" : "pelear");
@@ -230,10 +272,30 @@ export class Crossings {
     if (sent.filter((owner) => owner === player.id).length >= rule(592)) {
       return this.w.refuse("Ya agotaste los cruces contra ese viaje.");
     }
-    this.launch(player, mine(), order, target, now);
+    this.dispatch(player, mine, order, target, now);
     target.trip.sorties = [...sent, player.id];
     this.w.save(target);
     return true;
+  }
+  private dispatch(
+    player: Player,
+    mine: () => Town,
+    order: Order,
+    target: March,
+    now: number
+  ) {
+    const post =
+      typeof order.post === "number" && Number.isSafeInteger(order.post)
+        ? this.w.station(order.post, player.id, now)
+        : undefined;
+    if (order.post !== undefined && !post) {
+      return this.w.refuse("Elegí un puesto tuyo con guardia disponible.");
+    }
+    const town = post ? this.w.hometown(player, post.town, now) : mine();
+    if (!town) {
+      return this.w.refuse("Te falta un pueblo.");
+    }
+    this.launch(player, town, order, target, now, post);
   }
   private visible(player: Player, m: March, now: number) {
     if (
@@ -248,24 +310,85 @@ export class Crossings {
     const { x, y } = position(m, now);
     return sees(this.w.eyes(player.id, now), x, y);
   }
+  private detachment(post: Post, order: Order) {
+    const list = order.troops;
+    if (
+      !Array.isArray(list) ||
+      list.length !== 3 ||
+      !list.every(
+        (n, i) => Number.isSafeInteger(n) && n >= 0 && n <= post.troops[i]
+      ) ||
+      !sum(list) ||
+      order.hero ||
+      order.caballos ||
+      order.canones ||
+      order.partida
+    ) {
+      return this.w.refuse("Elegí tropa de esa guardia.");
+    }
+    if (sum(list) >= sum(post.troops)) {
+      return this.w.refuse("Dejá al menos un soldado de guardia.");
+    }
+    return { troops: army(list), party: false };
+  }
+  restore(player: Player, m: March, now: number) {
+    const p = this.w.station(m.trip.fromPost ?? 0, player.id, now);
+    m.trip.fromPost = undefined;
+    if (
+      !(p && sum(p.troops)) ||
+      m.x !== p.x ||
+      m.y !== p.y ||
+      sum(p.troops) + sum(m.troops) > rule(55, p.kind, 1)
+    ) {
+      this.w.home(player, m, now);
+      return;
+    }
+    p.troops = p.troops.map((n, i) => n + m.troops[i]) as Troops;
+    const leftover = m.trip.food ?? 0;
+    const stock = Math.min(leftover, Math.max(0, rule(55, p.kind, 3) - p.food));
+    p.food += stock;
+    m.loot[0] += leftover - stock;
+    this.stow(p, m);
+    this.w.ration(p);
+  }
+  stow(p: Post, m: March) {
+    p.chest = p.chest.map((n, i) => n + m.loot[i]) as Post["chest"];
+    const { horses, mules } = this.herd(m.trip);
+    const { spoils = m.trip.wares ?? [], rifles = 0 } = m.trip;
+    if (horses || mules || sum(spoils) || rifles) {
+      const stock = p.botin;
+      p.botin = {
+        horses: (stock?.horses ?? 0) + horses,
+        mules: (stock?.mules ?? 0) + mules,
+        rifles: (stock?.rifles ?? 0) + rifles,
+        wares: spoils.length
+          ? spoils.map((n, i) => n + (stock?.wares?.[i] ?? 0))
+          : stock?.wares,
+      };
+    }
+  }
   private launch(
     player: Player,
     town: Town,
     order: Order,
     target: March,
-    now: number
+    now: number,
+    post?: Post
   ) {
     const raid = order.orden === "hostigar";
     if (!raid && order.orden !== "pelear") {
       return this.w.refuse("Elegí pelear u hostigar.");
     }
-    const { troops, party } = this.w.muster(player, town, order, now);
+    const source = post ?? town;
+    const { troops, party } = post
+      ? this.detachment(post, order)
+      : this.w.muster(player, town, order, now);
     const hero = order.hero === true;
-    const mounts = this.w.saddle(town, troops, order.caballos);
+    const mounts = post ? 0 : this.w.saddle(town, troops, order.caballos);
     if (raid && (troops[GUNS] || troops[0] + troops[1] > mounts)) {
       return this.w.refuse("Solo podés hostigar con tropa a caballo.");
     }
-    const pace = this.w.pace(player, town, troops, hero, mounts, now);
+    const pace = this.w.pace(player, source, troops, hero, mounts, now);
     const choice = readWay(order);
     const goal = {
       kind: "cruce" as const,
@@ -279,11 +402,11 @@ export class Crossings {
       now,
       target.arrive,
       (x, y, until) => {
-        if (Math.hypot(x - town.x, y - town.y) * 0.5 * ms > until - now) {
+        if (Math.hypot(x - source.x, y - source.y) * 0.5 * ms > until - now) {
           return;
         }
         const way = travel(
-          [town.x, town.y],
+          [source.x, source.y],
           [x, y],
           this.w.voyage({ ...goal, x, y }, now)
         );
@@ -299,34 +422,29 @@ export class Crossings {
     }
     const { x, y, at, way } = spot;
     const lasts = at - now;
-    const load = outfit(
+    const load = this.pack(
+      player,
+      town,
+      post,
       troops,
+      hero,
+      party,
+      mounts,
       (lasts * this.w.haste + way.cost * pace * 1000) / HOUR,
-      false,
-      { mounts }
+      now
     );
-    const stop = lendMules(town, load.mules ?? 0);
-    if (stop) {
-      return this.w.refuse(stop);
-    }
-    if (town.res[0] < (load.food ?? 0)) {
-      return this.w.refuse("Faltan víveres para ir y volver.");
-    }
-    town.res[0] -= load.food ?? 0;
-    town.troops = town.troops.map((n, i) => n - troops[i]) as Army;
-    this.w.leave(player, town, hero, party, now);
     const cut = { id: target.id, raid };
     const id = this.w.send(
       {
         ...goal,
-        fx: town.x,
-        fy: town.y,
+        fx: source.x,
+        fy: source.y,
         hero: Number(hero),
         loot: [0, 0, 0, 0, 0],
         name: "",
         origin: town.id,
         play: 0,
-        trip: { ...choice, ...load, cut, mounts, party },
+        trip: { ...choice, ...load, fromPost: post?.id, cut, mounts, party },
         x,
         y,
       },
@@ -338,6 +456,46 @@ export class Crossings {
     if (sent) {
       this.warn(sent, now);
     }
+  }
+  private pack(
+    player: Player,
+    town: Town,
+    post: Post | undefined,
+    troops: Army,
+    hero: boolean,
+    party: boolean,
+    mounts: number,
+    hours: number,
+    now: number
+  ) {
+    const load = outfit(troops, hours, false, { mounts });
+    if (post) {
+      if (load.mules) {
+        return this.w.refuse(
+          "Para ir tan lejos hacen falta mulas. Salí desde un pueblo."
+        );
+      }
+      load.food = rule(290, appetite(troops), hours);
+      if (post.food <= load.food) {
+        return this.w.refuse("Faltan víveres en el puesto.");
+      }
+      post.food -= load.food;
+      post.troops = post.troops.map((n, i) => n - troops[i]) as Troops;
+      this.w.ration(post);
+      this.w.shield(player, now);
+    } else {
+      const stop = lendMules(town, load.mules ?? 0);
+      if (stop) {
+        return this.w.refuse(stop);
+      }
+      if (town.res[0] < (load.food ?? 0)) {
+        return this.w.refuse("Faltan víveres para ir y volver.");
+      }
+      town.res[0] -= load.food ?? 0;
+      town.troops = town.troops.map((n, i) => n - troops[i]) as Army;
+      this.w.leave(player, town, hero, party, now);
+    }
+    return load;
   }
   warn(m: March, now: number) {
     const cut = m.trip.cut;
@@ -376,6 +534,62 @@ export class Crossings {
     }
     this.w.save(m);
   }
+  choice(order: Order) {
+    return { ...readWay(order), escolta: order.escolta };
+  }
+  cancel(run: string) {
+    this.w.write("DELETE FROM guardia_fija WHERE run=?", run);
+  }
+  schedule(town: Town, run: string, choice: unknown, now: number) {
+    const troops = this.escort(town, choice, now).slice(0, 3);
+    const previous = this.plan(town.owner, run);
+    if (sum(troops)) {
+      this.w.write(
+        "INSERT OR REPLACE INTO guardia_fija (run,owner,troops) VALUES (?,?,?)",
+        run,
+        town.owner,
+        JSON.stringify(troops)
+      );
+    } else if (previous) {
+      this.cancel(run);
+    }
+    return troops.some((n, i) => n !== (previous?.[i] ?? 0));
+  }
+  plan(owner: string | null, run: string) {
+    return this.w.rows<{ troops: number[] }>(
+      "SELECT troops FROM guardia_fija WHERE owner=? AND run=?",
+      owner,
+      run
+    )[0]?.troops;
+  }
+  fixed(town: Town, run: string, now: number) {
+    const troops = this.w.open(now) && this.plan(town.owner, run);
+    if (!troops) {
+      return;
+    }
+    const party = this.w.camped(town);
+    if (troops.some((n, i) => n > town.troops[i] - (party[i] ?? 0))) {
+      this.notice(town, run, now, "tropa");
+      return;
+    }
+    return troops;
+  }
+  private notice(town: Town, run: string, now: number, what: string) {
+    if (
+      town.owner &&
+      this.w.rows(
+        "UPDATE guardia_fija SET warned=1 WHERE run=? AND owner=? AND warned=0 RETURNING run",
+        run,
+        town.owner
+      ).length
+    ) {
+      this.w.report(
+        town.owner,
+        now,
+        `La carreta de ${town.name} salió sin escolta por falta de ${what}.`
+      );
+    }
+  }
   escort(town: Town, choice: unknown, now: number) {
     if (choice === undefined) {
       return army([]);
@@ -391,14 +605,26 @@ export class Crossings {
     this.w.spare(town, troops);
     return troops;
   }
-  provision(town: Town, m: March) {
+  provision(town: Town, m: March, reserve = 0) {
     const food = rule(
       290,
       appetite(m.troops),
       (2 * (m.arrive - m.depart) * this.w.haste) / HOUR
     );
-    if (food > town.res[0]) {
+    if (food + reserve > town.res[0]) {
+      if (m.trip.run) {
+        m.troops = army([]);
+        this.w.save(m);
+        this.notice(town, m.trip.run, m.depart, "alimento");
+        return;
+      }
       return this.w.refuse("Falta alimento para la escolta.");
+    }
+    if (m.trip.run) {
+      this.w.write(
+        "UPDATE guardia_fija SET warned=0 WHERE run=? AND warned=1",
+        m.trip.run
+      );
     }
     town.res[0] -= food;
     town.troops = town.troops.map((n, k) => n - m.troops[k]) as Army;
@@ -588,25 +814,39 @@ export class Crossings {
     if (!town) {
       return;
     }
-    if (bounty) {
-      for (const [i, n] of bounty.goods.entries()) {
-        const give = Math.min(n, m.loot[i]);
-        town.res[i] += give;
-        m.loot[i] -= give;
-      }
-      const horses = Math.min(bounty.horses, m.trip.horses ?? 0);
-      const mules = Math.min(bounty.mules, m.trip.mules ?? 0);
-      bringHerd(town, { horses, mules });
-      if (horses) {
-        m.trip.horses = (m.trip.horses ?? 0) - horses;
-      }
-      if (mules) {
-        m.trip.mules = (m.trip.mules ?? 0) - mules;
-      }
-      m.trip.bounty = undefined;
+    const loot = m.loot.map((n, i) =>
+      Math.min(n, bounty?.goods[i] ?? 0)
+    ) as March["loot"];
+    const horses = Math.min(bounty?.horses ?? 0, m.trip.horses ?? 0);
+    const mules = Math.min(bounty?.mules ?? 0, m.trip.mules ?? 0);
+    for (const [i, n] of loot.entries()) {
+      m.loot[i] -= n;
     }
-    credit(town, spoils);
+    if (horses) {
+      m.trip.horses = (m.trip.horses ?? 0) - horses;
+    }
+    if (mules) {
+      m.trip.mules = (m.trip.mules ?? 0) - mules;
+    }
+    m.trip.bounty = undefined;
     m.trip.spoils = undefined;
+    if (this.w.isBesieged(town)) {
+      if (sum(loot) + horses + mules + sum(spoils ?? [])) {
+        this.w.cart(
+          player,
+          m,
+          town,
+          { loot, trip: { horses, mules, wares: spoils } },
+          now
+        );
+      }
+      return;
+    }
+    for (const [i, n] of loot.entries()) {
+      town.res[i] += n;
+    }
+    bringHerd(town, { horses, mules });
+    credit(town, spoils);
     this.w.saveTown(town);
   }
   private volley(a: March, group: March[], now: number) {
