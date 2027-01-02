@@ -74,10 +74,12 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
     ],
   });
   const siege = await camp(0, besiege(2, [170, 0, 0]), pact(1, 2));
+  const plea = { n: 200, op: "pedir", town: 2, what: 1 };
+  const [{ id: pedido }] = (await ask(1, plea)).apoyo.open;
   const [{ id }] = siege.camps;
   // The carts of a friend stay with those who camp, and their own turn round.
   const goods = [0, 200, 0, 0, 0];
-  await ask(2, { goods, op: "socorrer", to: 2, town: 4 });
+  await ask(2, { n: 200, op: "apoyar", pedido, town: 4 });
   await ask(1, { goods, op: "enviar", to: 2, town: 3 });
   const caught = await until(0, (s) => told(s, "captura"), 20);
   assert.equal(caught.cercos[0].camps[0].loot[1], 200);
