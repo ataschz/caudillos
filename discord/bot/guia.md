@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2027-01-01-3.
+Novedades incluidas hasta: 2027-01-02.
 
 # Qué es Caudillos
 
@@ -6,11 +6,11 @@ Juego de estrategia gratis, por navegador (compu o teléfono), en https://caudil
 
 # Empezar
 
-- Creás la cuenta con nombre (3 a 20 letras) y contraseña (8 a 128), o con Google. No pide correo. Al crearla te muestra una sola vez un código de recuperación: guardalo. El nombre no se cambia. La cuenta se borra desde Mi cuenta.
-- Elegís facción (dice cuántos caudillos tiene cada una), caudillo y habilidad, y fundás el primer pueblo: ahí la facción queda fija.
-- Arrancás con 750 de alimento, 750 de madera, 600 de oro, 750 de piedra, 200 de cueros, comandancia y chacra en nivel 1, 6 lanceros y 2 fusileros.
-- Protección: los primeros 3 días (72 horas) nadie te puede atacar. La perdés si atacás a otro jugador; atacar bandoleros no la quita.
-- Buen comienzo: chacra, aserradero, mina y cantera; después casas, galpón y comandancia.
+- Creás la cuenta con nombre (3 a 20 letras) y contraseña (8 a 128), o con Google. Pide un correo no temporal, uno por cuenta. Las viejas sin correo se suspenden a la semana, hasta agregarlo. Te muestra una sola vez un código de recuperación: guardalo. El nombre no se cambia. Se borra desde Mi cuenta.
+- Elegís facción (dice cuántos tiene cada una), caudillo y habilidad, y fundás: ahí la facción queda fija.
+- Arrancás con 750 de alimento, 750 de madera, 600 de oro, 750 de piedra, 200 de cueros, comandancia y chacra nivel 1, 6 lanceros y 2 fusileros.
+- Protección: 72 horas nadie te puede atacar. La perdés si atacás a otro jugador, no a bandoleros.
+- Comienzo: chacra, aserradero, mina y cantera; después casas, galpón y comandancia.
 
 Facciones y ventajas:
 

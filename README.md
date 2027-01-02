@@ -369,7 +369,9 @@ El destino es independiente para cada edificio. Las unidades que ya salieron con
 
 ## Cuenta y partida en la nube
 
-En [caudillos.xyz](https://caudillos.xyz) elegí **Crear cuenta** o iniciá sesión. Usá un nombre de 3 a 20 caracteres y una contraseña de 8 a 128 caracteres. No hace falta correo electrónico.
+En [caudillos.xyz](https://caudillos.xyz) elegí **Crear cuenta** o iniciá sesión. Usá un nombre de 3 a 20 caracteres y una contraseña de 8 a 128 caracteres, y un correo: te llega un código para confirmar que es tuyo. Con Google no hace falta el código.
+
+Cada correo sirve para una sola cuenta, y los temporales no se aceptan. Las cuentas que ya existían sin correo tienen una semana para agregarlo desde que el juego se los pide. Después quedan suspendidas, sin perder nada, hasta que lo agregan.
 
 Guardá el código de recuperación en un gestor de contraseñas. Se muestra una sola vez. Si te olvidás la contraseña, elegí **Olvidé mi contraseña** e ingresá el nombre y el código. Al recuperar el acceso se cierran las sesiones anteriores y recibís un código nuevo.
 
@@ -454,6 +456,8 @@ bun run reglas
 ```sh
 gh workflow run caudillos.yml -R ataschz/me
 ```
+
+**Los códigos por correo** salen de `cuentas@caudillos.xyz` con [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/). El dominio se habilita una sola vez, antes de publicar: `bunx wrangler email sending enable caudillos.xyz`. Sin eso nadie puede crear una cuenta con contraseña. Los dominios temporales están en [vedados.ts](servidor/src/vedados.ts); para sumar uno sin publicar, ponelo en el secreto `DOMINIOS_CORREO_VEDADOS`, separados por comas.
 
 **Para anunciar una novedad:** agregá la actualización al principio de `UPDATES` en [juego/src/novedades.js](juego/src/novedades.js), con la fecha como `id`, y dejá los videos y sus imágenes en [juego/public/caudillos/novedades](juego/public/caudillos/novedades). Cada video va en mp4 H.264 de 960×540, sin sonido, de 4 a 8 segundos y hasta 900 KB; la imagen, en JPEG de hasta 60 KB. Una prueba lo comprueba. El sitio no sirve archivos por partes, algo que Safari exige para los videos, así que el juego los baja enteros y los reproduce desde la memoria.
 

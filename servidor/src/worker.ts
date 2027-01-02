@@ -2,6 +2,7 @@ import type { ExecutionContext, Fetcher } from "@cloudflare/workers-types";
 import { keepers } from "./avisos";
 import { chat } from "./charla";
 import { emptyOld, freeTowns, keepCopy } from "./copias";
+import { forgetCodes } from "./correo";
 import { accounts, type Bindings, ORIGIN } from "./cuentas";
 import { sweep } from "./google";
 import { countGuests } from "./invitaciones";
@@ -138,6 +139,7 @@ export default {
     );
     ctx.waitUntil(sweep(env.DOMINIOS_DB));
     ctx.waitUntil(forgetSamples(env.DOMINIOS_DB));
+    ctx.waitUntil(forgetCodes(env.DOMINIOS_DB));
     ctx.waitUntil(forgetNotes(env.DOMINIOS_DB));
     ctx.waitUntil(forgetRemovals(env.DOMINIOS_DB));
     ctx.waitUntil(

@@ -20,8 +20,23 @@ const $ = (selector) => document.querySelector(selector);
 export const DISCORD = "https://discord.gg/rmhdMX7Fsk";
 const ALSO = `<a href="${DISCORD}" target="_blank" rel="noopener">Discord</a><a href="/privacidad" target="_blank">Política de privacidad</a>`;
 const GOOGLE = `<button type="button" id="google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continuar con Google</button>`;
+const MAIL =
+  '<label>Correo<input name="mail" type="email" autocomplete="email" required maxlength="254" autocapitalize="off" spellcheck="false" placeholder="Uno por cuenta. Te mandamos un código"></label>';
 const NAME =
   '<label>Nombre de jugador<input name="name" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocapitalize="off" spellcheck="false" placeholder="3–20 letras sin tildes, números o _"></label>';
+
+/** A week away at most: the day and the month are enough. */
+const dayOf = (time) =>
+  new Date(time).toLocaleDateString("es-AR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+/** Why an account needs an address, for whoever has none yet. */
+export const plea = ({ suspended, until }, day = dayOf) =>
+  suspended
+    ? "Se cumplió la semana para agregar un correo, así que tu cuenta está suspendida. Tu caudillo y tus pueblos siguen ahí: agregalo ahora y volvés a entrar."
+    : `Desde ahora cada cuenta necesita un correo, y cada correo sirve para una sola. Tenés hasta el <b>${day(until)}</b> para agregarlo. Después tu cuenta queda suspendida hasta que lo hagas.`;
 
 const invited = () => new URLSearchParams(location.search).has("sala");
 
@@ -103,6 +118,7 @@ export function playerAccounts({
           chat: data.chat,
           google: data.google,
           password: data.password,
+          mail: data.mail,
           worlds: pinned(data.worlds),
           keepsakes: data.keepsakes ?? [],
           brought: data.brought ?? 0,
@@ -176,8 +192,12 @@ export function playerAccounts({
       // Nobody has to be told that it failed: the page is on its way out.
       if (!response.ok) return new Promise(() => {});
     }
-    // Suspended while playing: the page opens again and tells them.
-    if (result.suspended && player && !player.fair?.ban) location.reload();
+    // Suspended, or its time to give an address is over: the page opens again
+    // and says so.
+    if (result.suspended && player) {
+      location.reload();
+      return new Promise(() => {});
+    }
     if (response.headers.get("x-alerta")) warned();
     if (!response.ok) {
       const refusal = new Error(
@@ -253,6 +273,82 @@ export function playerAccounts({
       await new Promise((resolve) => setTimeout(resolve, 10000));
       message("Google tarda en responder. Probá de nuevo.");
     });
+  /** Into the game, once they know what they have to, and the account has an
+   * address or still has time. */
+  function proceed(refusal) {
+    if (player?.fair?.ban) banned();
+    else if (unread(player?.fair)) warns(() => proceed(refusal));
+    else if (player?.mail && !player.mail.address) askMail(refusal);
+    else lobby();
+  }
+  /** Asks for the address of an account, or for another one. */
+  function askMail(refusal) {
+    const { mail } = player,
+      changes = !!mail.address;
+    show(
+      changes
+        ? "Cambiar correo"
+        : mail.suspended
+          ? "Cuenta suspendida"
+          : "Agregá tu correo",
+      `
+      <p>${changes ? `Ahora es <b>${safe(mail.address)}</b>. Cambia cuando escribas el código que mandamos al nuevo.` : plea(mail)}</p>
+      ${!changes && player.google !== undefined ? GOOGLE + '<div class="or">o con un código</div>' : ""}
+      <form id="player-form">
+       ${MAIL}
+       <button class="primary" type="submit">Mandarme el código</button>
+      </form>
+      <div class="links">${changes ? '<button id="mail-later">Volver</button>' : (mail.suspended ? "" : '<button id="mail-later">Ahora no</button>') + '<button id="mail-account">Mi cuenta</button>'}${ALSO}</div>`,
+    );
+    if (refusal) message(refusal);
+    if ($("#google")) $("#google").onclick = () => toGoogle("vincular");
+    if ($("#mail-later")) $("#mail-later").onclick = changes ? profile : lobby;
+    if ($("#mail-account")) $("#mail-account").onclick = profile;
+    $("#player-form").onsubmit = (e) => {
+      e.preventDefault();
+      const body = {
+        name: player.user,
+        mail: new FormData(e.currentTarget).get("mail").trim(),
+      };
+      run(async () => {
+        const { mailing } = await request("correo", body);
+        askCode({
+          mailing,
+          send: (mailCode) => request("correo", { ...body, mailCode }),
+          back: () => askMail(),
+          done: () => {
+            if (changes) profile();
+            else lobby();
+            notice("Correo guardado");
+          },
+        });
+      });
+    };
+  }
+  /** The code that went to an address. Sending nothing asks for another. */
+  function askCode({ mailing, send, back, done }) {
+    show(
+      "Revisá tu correo",
+      `
+      <p>Mandamos un código de 6 números a <b>${safe(mailing)}</b>. Puede tardar un minuto y a veces cae en spam.</p>
+      <form id="player-form">
+       <label>Código<input name="mailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]{6,9}" maxlength="9" required></label>
+       <button class="primary" type="submit">Confirmar</button>
+      </form>
+      <div class="links"><button id="other-mail">Usar otro correo</button><button id="again-code">Mandar otro código</button></div>`,
+    );
+    $("#other-mail").onclick = back;
+    $("#again-code").onclick = () =>
+      run(async () => {
+        await send();
+        message("Te mandamos otro código. El anterior ya no sirve.");
+      });
+    $("#player-form").onsubmit = (e) => {
+      e.preventDefault();
+      const code = new FormData(e.currentTarget).get("mailCode");
+      run(async () => done(await send(code.replaceAll(" ", ""))));
+    };
+  }
   /** The first time with Google. Whoever played before keeps their account. */
   function arrival() {
     show(
@@ -298,17 +394,11 @@ export function playerAccounts({
       const body = Object.fromEntries(new FormData(e.currentTarget));
       run(async () => {
         if (!old) Object.assign(body, { from: origin(), invite: invitation() });
-        await request(old ? "unir" : "nombre", body);
+        const { refusal } = await request(old ? "unir" : "nombre", body);
         nameless = false;
-        enters();
+        proceed(refusal);
       });
     };
-  }
-  /** What they have to know before playing, and then the game. */
-  function enters() {
-    if (player.fair?.ban) banned();
-    else if (unread(player.fair)) warns(lobby);
-    else lobby();
   }
   /** An answer, a dispute or an appeal, with what they wrote. */
   function answers(again) {
@@ -350,7 +440,7 @@ export function playerAccounts({
       });
   }
   function banned() {
-    if (!player.fair?.ban) return lobby();
+    if (!player.fair?.ban) return proceed();
     show(
       "Cuenta suspendida",
       `${suspension(player.fair)}<div class="links"><button id="logout">Cerrar sesión</button><button id="remove-player">Eliminar cuenta</button>${ALSO}</div>`,
@@ -365,10 +455,10 @@ export function playerAccounts({
       });
   }
   /** The team changed their name. They go in once they know, and only once. */
-  function renamed() {
+  function renamed(refusal) {
     const mark = "caudillos-nombre";
     try {
-      if (localStorage.getItem(mark) === player.user) return enters();
+      if (localStorage.getItem(mark) === player.user) return proceed(refusal);
     } catch {
       // A browser that cannot remember says it again.
     }
@@ -385,10 +475,10 @@ export function playerAccounts({
       } catch {
         // The same.
       }
-      enters();
+      proceed(refusal);
     };
   }
-  function form(action = "login") {
+  function form(action = "login", kept = {}) {
     if (nameless) return arrival();
     const register = action === "register",
       recover = action === "recover",
@@ -409,6 +499,7 @@ export function playerAccounts({
       ${google && (register || action === "login") ? GOOGLE + '<div class="or">o con tu contraseña</div>' : ""}
       <form id="player-form">
        ${remove ? "" : NAME}
+       ${register ? MAIL : ""}
        ${recover ? '<label>Código de recuperación<input name="code" autocomplete="off" required maxlength="45" spellcheck="false" autocapitalize="off"></label>' : ""}
        ${keyless ? '<label>Escribí tu nombre de jugador para confirmar<input name="sure" autocomplete="off" required maxlength="20" autocapitalize="off" spellcheck="false"></label>' : ""}
        <label${keyless ? " hidden" : ""}>${recover ? "Nueva contraseña" : "Contraseña"}<input name="password" type="password" autocomplete="${register || recover ? "new-password" : "current-password"}" minlength="8" maxlength="128" ${keyless ? "disabled" : "required"} placeholder="Mínimo 8 caracteres"></label>
@@ -418,6 +509,8 @@ export function playerAccounts({
       <div class="links">${remove ? '<button id="back-account">Cancelar</button>' : register || recover ? '<button data-form="login">Volver a iniciar sesión</button>' : '<button data-form="register">Crear cuenta</button><button data-form="recover">Olvidé mi contraseña</button><a href="/portada">Qué es Caudillos</a>'}${remove ? "" : ALSO}</div>
     `,
     );
+    for (const [name, value] of Object.entries(kept))
+      $(`#player-form [name="${name}"]`).value = value;
     if (remove) $("#back-account").onclick = profile;
     if ($("#google")) $("#google").onclick = () => toGoogle("google");
     document
@@ -436,7 +529,11 @@ export function playerAccounts({
         password,
       };
       if (register)
-        Object.assign(body, { from: origin(), invite: invitation() });
+        Object.assign(body, {
+          mail: fields.get("mail").trim(),
+          from: origin(),
+          invite: invitation(),
+        });
       if (recover) body.code = fields.get("code").trim().toLowerCase();
       run(async () => {
         const result = await request(action, body);
@@ -446,12 +543,20 @@ export function playerAccounts({
           notice("Cuenta eliminada");
           return;
         }
-        if (result.recoveryCode) backup(result.recoveryCode);
-        else enters();
+        if (result.mailing)
+          askCode({
+            mailing: result.mailing,
+            send: (mailCode) => request(action, { ...body, mailCode }),
+            back: () => form("register", { name: body.name, mail: body.mail }),
+            done: ({ recoveryCode }) => backup(recoveryCode),
+          });
+        else if (result.recoveryCode)
+          backup(result.recoveryCode, result.refusal);
+        else proceed(result.refusal);
       });
     };
   }
-  function backup(code) {
+  function backup(code, refusal) {
     show(
       "Guardá tu código",
       `
@@ -469,7 +574,7 @@ export function playerAccounts({
         message("Seleccioná el código y copialo a mano.");
       }
     };
-    $("#done").onclick = enters;
+    $("#done").onclick = () => proceed(refusal);
   }
   function confirm(title, description, label, task) {
     show(
@@ -553,6 +658,7 @@ export function playerAccounts({
       `
       <h3 id="player-name"></h3>
       ${merit(player.user, true)}
+      ${player.mail ? `<p class="mail">${player.mail.address ? safe(player.mail.address) : "Sin correo"} <button id="change-mail">${player.mail.address ? "Cambiar" : "Agregar"}</button></p>` : ""}
       ${player.fair ? `<button id="to-fair">${unread(player.fair) ? "Hay un aviso nuevo" : "Avisos sobre tu cuenta"}: ${tally(player.fair)}</button>` : ""}
       ${slot && `<div class="save-slot">${icon(Cloud, 24)}${slot}</div>`}
       ${saved && player.caudillo ? '<button class="primary" id="cloud-load">Cargar práctica</button>' : ""}
@@ -566,8 +672,9 @@ export function playerAccounts({
     );
     if ($("#google")) $("#google").onclick = () => toGoogle("vincular");
     $("#player-name").textContent = player.user;
+    if ($("#change-mail")) $("#change-mail").onclick = () => askMail();
+    if (locked()) $("#to-setup").onclick = () => proceed();
     if ($("#to-fair")) $("#to-fair").onclick = () => warns(profile);
-    if (locked()) $("#to-setup").onclick = lobby;
     if ($("#cloud-load")) $("#cloud-load").onclick = load;
     if ($("#cloud-save")) $("#cloud-save").onclick = save;
     $("#remove-player").onclick = () => form("delete");
@@ -605,7 +712,8 @@ export function playerAccounts({
           sender(),
         ]);
         friend = host;
-        if (player) session.renamed ? renamed() : enters();
+        if (player)
+          session.renamed ? renamed(session.refusal) : proceed(session.refusal);
         else {
           // The mark said there was a session. Whoever did not come to sign in,
           // nor with an invitation, reads about the game instead.

@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2027-01-02",
+    title: "Un correo por cuenta",
+    items: [
+      {
+        title: "Agregá el tuyo esta semana",
+        text: "Desde ahora cada cuenta necesita un correo, y cada correo sirve para una sola. Así todos jugamos con la misma cantidad de cuentas. Si todavía no tenés uno, el juego te lo pide al entrar y tenés una semana. Con Google es un toque; si no, te mandamos un código.",
+      },
+      {
+        title: "Si se pasa la semana",
+        text: "La cuenta queda suspendida hasta que agregues el correo. No se borra nada: tu caudillo y tus pueblos siguen ahí. Los correos temporales no sirven. No lo ven los demás jugadores y podés cambiarlo en Mi cuenta.",
+      },
+    ],
+  },
+  {
     id: "2027-01-01-3",
     title: "Si te quedás sin conexión",
     items: [
