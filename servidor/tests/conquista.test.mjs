@@ -154,9 +154,9 @@ test("The team sees the towns that go from hand to hand", async (t) => {
   const gives = (loser, winner, at) =>
     `INSERT INTO traspaso (town,name,loser,winner,at) VALUES (1,'Pueblo 1','persona-${loser}','persona-${winner}',${at})`;
   await edit(gives(0, 1, 1), gives(2, 1, 2));
-  assert.deepEqual((await peek("traspasos")).swaps, []);
+  assert.deepEqual((await peek("traspasos")).data.swaps, []);
   await edit(gives(1, 0, 3));
-  const [swap, ...rest] = (await peek("traspasos")).swaps;
+  const [swap, ...rest] = (await peek("traspasos")).data.swaps;
   assert.equal(rest.length, 0);
   assert.equal(new Set(swap.between).size, 2);
   assert.deepEqual(
