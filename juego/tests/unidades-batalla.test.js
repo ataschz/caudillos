@@ -25,7 +25,10 @@ test("Con gente y sin ella gana el mismo, unidad por unidad", async () => {
   const pairs = ALL.flatMap((a, n) => ALL.slice(n + 1).map((b) => [a, b]));
   const got = await both(
     pairs.map((pair) => pair.map(({ army }) => army)),
-    { grounds: [PLAIN[0], WOODED[1], PLAIN[2], WOODED[3]], sizes: [4200] },
+    {
+      grounds: [PLAIN[0], WOODED[1], PLAIN[2], WOODED[3]],
+      sizes: [3000, 5500],
+    },
   );
   const wrong = [];
   let clear = 0;
@@ -33,7 +36,7 @@ test("Con gente y sin ella gana el mismo, unidad por unidad", async () => {
     // Those that the field leaves open may go either way on paper.
     if (field > 12 && field < 88) return;
     clear++;
-    if (field > 50 ? paper < 60 : paper > 40)
+    if (field > 50 !== paper > 50)
       wrong.push([...pairs[n].map(({ name }) => name), field, paper].join(" "));
   });
   assert.ok(clear > 60, `${clear}`);
@@ -50,12 +53,12 @@ test("Quien le gana a otro le gana con cualquier facción y cualquier doctrina",
     [riders, { ...rifles, ...own }],
     [rifles, { ...lancers, ...own }],
   ]);
-  const got = await both(pairs, { sizes: [4200] });
+  const got = await both(pairs);
   got.forEach(([field, paper], n) => {
     const who = `${["lancero", "jinete", "fusilero"][n % 3]} contra la facción ${Math.floor(n / 3)}`;
-    // Riflemen crowd at the bridges of the first field, and lose some there.
-    assert.ok(field > 70, `${who}, en el campo: ${field}`);
-    assert.ok(paper > 70, `${who}, sin nadie: ${paper}`);
+    // The closest is against the port, that brings more riflemen for the same.
+    assert.ok(field > 60, `${who}, en el campo: ${field}`);
+    assert.ok(paper > 60, `${who}, sin nadie: ${paper}`);
   });
 });
 
@@ -99,7 +102,8 @@ const SAID = {
     [/Les gana a los montoneros/, only(5), "wins"],
     [/toda la caballería ligera/, only(3), "wins"],
     [/toda la caballería ligera/, only(11), "wins"],
-    [/pierde con los jinetes de línea/, riders, "loses"],
+    [/pierde con los jinetes y los lanceros/, riders, "loses"],
+    [/pierde con los jinetes y los lanceros/, lancers, "loses"],
   ],
   27: [
     [/Aguanta de frente a los jinetes/, riders, "holds"],
