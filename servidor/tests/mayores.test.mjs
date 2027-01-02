@@ -249,20 +249,16 @@ test("Each one is felt in the town", async (t) => {
   assert.ok(Math.abs(troops[0].each / slow - (1 - gift(7, 1))) < 0.01);
 
   // Five places for shops and more, one for each trade.
-  const shops = [];
-  for (const [i, place] of STALLS.entries()) {
-    shops.push(["levels", place, i]);
-  }
   await later(
     "DELETE FROM job",
     put({
       levels: STALLS.slice(0, 4).reduce((all, n) => all.with(n, 1), LEVELS),
       res: RICH,
-      shops: [1, 2, 3, 4, 0, 0, 0],
+      shops: [1, 2, 3, 4],
     })
   );
-  await ask({ op: "construir", trade: 5, what: STALLS[4] });
-  assert.equal((await look()).shops[4], 5);
+  await ask({ op: "construir", trade: 5, what: STALLS[5] });
+  assert.deepEqual((await look()).shops, [1, 2, 3, 4, 0, 5]);
   // Without the great mercado there is no room for a fifth.
   await later(
     put(

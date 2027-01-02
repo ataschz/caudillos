@@ -21,6 +21,7 @@ import { life } from "../src/minas.js";
 import { STALLS } from "../src/negocios.js";
 import { ledger, roomAt } from "../src/poblacion.js";
 import { nursed } from "../src/salud.js";
+import { tables, written } from "../tools/mayores.mjs";
 
 const module = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
@@ -210,4 +211,12 @@ test("Un gran cuartel entrena dos tandas a la vez", () => {
   const waits = (t) => jobs.map((j) => behind(t, j));
   assert.deepEqual(waits(town({}, { jobs })), [false, true, true]);
   assert.deepEqual(waits(town({ 7: 1 }, { jobs })), [false, false, true]);
+});
+test("El documento tiene los números de las reglas", () => {
+  const plain = (text) => text.replace(/[ -]+/g, " ").trim();
+  assert.equal(
+    plain(written()),
+    plain(tables(rule)),
+    "Falta correr node juego/tools/mayores.mjs",
+  );
 });

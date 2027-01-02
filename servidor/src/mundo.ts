@@ -4174,6 +4174,10 @@ export class Mundo {
     sola = 0
   ) {
     if (trade) {
+      // The first worlds only had room for four.
+      while (town.shops.length < stallAt(what)) {
+        town.shops.push(0);
+      }
       town.shops[stallAt(what)] = trade;
     }
     this.pay(town, price);
