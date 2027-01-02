@@ -113,6 +113,21 @@ test("Por camino hay acceso desde la celda vecina, pero no se puede cruzar el ca
   );
 });
 
+test("Antes del cambio se cruza el río derecho y la carreta de víveres busca un paso", () => {
+  const from = [147, 130];
+  const to = [148, 131];
+  assert.equal(rule(601, ...from, ...to), 1);
+  assert.deepEqual(path(from, to).cells, [from, to]);
+  const { cells } = path(from, to, [], SUPPLY_CART);
+  assert.ok(cells.length > 2);
+  assert.ok(cells.some((cell) => rule(600, ...cell)));
+  for (const [i, cell] of cells.entries()) {
+    if (i) {
+      assert.ok(rule(609, ...cells[i - 1], ...cell));
+    }
+  }
+});
+
 test("Las mulas de los cañones no cargan víveres y el tasajo se cuenta por su peso", () => {
   const troops = [1, 0, 0, 0, 1];
   const each = 2,
