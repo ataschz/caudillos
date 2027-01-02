@@ -204,8 +204,14 @@ describe("In the world", { concurrency: 3 }, () => {
   });
 
   test("It moves a point an hour, and the town gives as much", async (t) => {
-    const { edit, look } = await open(t, [row(1, 0), row(2, 1)]);
-    await edit(mood(20, 5.5), mood(99, 4.5, {}, 2));
+    const { edit, look } = await open(t, [row(1, 0), row(2, 1), row(3, 0)]);
+    const began = Date.now() - 8.5 * HOUR;
+    const siege = { began, bottom: 0, from: 60, grip: 9 };
+    await edit(
+      mood(20, 5.5),
+      mood(99, 4.5, {}, 2),
+      mood(60, 8.5, { siege }, 3)
+    );
     const [low] = (await look()).towns;
     near(low.loyalty.value, 25, 1);
     near(low.rates[1], low.gives[1] * rule(501, low.loyalty.value), 0.01);
@@ -213,6 +219,10 @@ describe("In the world", { concurrency: 3 }, () => {
     const [high] = (await look(1)).towns;
     near(high.loyalty.value, 95, 1);
     assert.ok(high.rates[1] > high.gives[1]);
+    // However hard a siege is, it takes no more than it may.
+    const besieged = (await look()).towns.find((town) => town.id === 3);
+    assert.equal(besieged.loyalty.aim, 0);
+    near(besieged.loyalty.value, 60 - 8 * rule(509, 6), 1.5);
   });
 
   test("Without an order for a day it goes down, and any order is enough", async (t) => {
@@ -265,9 +275,12 @@ describe("In the world", { concurrency: 3 }, () => {
     assert.equal(worth(town, CAUSE.drought), -5);
     assert.equal(worth(town, CAUSE.guard), 0);
     assert.equal(worth(town, CAUSE.boys), 0);
-    await edit(
-      "UPDATE town SET folk=json_set(folk,'$[7]',0,'$[5]',20) WHERE id=1"
-    );
+    // No men are left, and then the boys can be called.
+    const folk = [20, 20, 8, 8, 8, 20, 50, 0, 6, 5];
+    await edit([
+      "UPDATE town SET people=?, folk=?, barred=? WHERE id=1",
+      [sum(folk), JSON.stringify(folk), Date.now() + HOUR],
+    ]);
     const { leva } = await look();
     const order = { count: 2, op: "entrenar", town: 1, what: 2 };
     const [bereft] = (await ask({ ...order, leva, segura: true })).towns;

@@ -6,21 +6,21 @@ Qué es y cuánto vale cada cosa está en [lealtad.md](lealtad.md). Las cuentas 
 
 En la columna `town.mood`, un texto JSON que `mundo.ts` ya trae abierto en `town.mood` (tipo `Mood`):
 
-| Campo | Qué es |
-| --- | --- |
-| `value` | La lealtad, de 0 a 100, en el momento `town.at`. Sin este campo, el pueblo arranca en el valor que le toca. |
-| `tended` | Cuándo le dieron la última orden. |
-| `won`, `sacked`, `levy` | Hasta cuándo se habla de la defensa ganada, del saqueo y de la leva de muchachos. |
-| `seized` | Si fue tomado: con menos de un soldado cada 6 vecinos, pierde 20. |
-| `siege` | El sitio: `{began, from, grip, bottom}`. |
+| Campo                   | Qué es                                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `value`                 | La lealtad, de 0 a 100, en el momento `town.at`. Sin este campo, el pueblo arranca en el valor que le toca. |
+| `tended`                | Cuándo le dieron la última orden.                                                                           |
+| `won`, `sacked`, `levy` | Hasta cuándo se habla de la defensa ganada, del saqueo y de la leva de muchachos.                           |
+| `seized`                | Si fue tomado: con menos de un soldado cada 6 vecinos, pierde 20.                                           |
+| `siege`                 | El sitio: `{began, from, grip, bottom}`.                                                                    |
 
 No hay relojes ni alarmas: la lealtad se calcula hora por hora dentro de `live`, junto con la producción, cuando alguien pone el pueblo al día.
 
 ## Leerla al día
 
 ```ts
-this.settle(town, now);            // pone el pueblo al día y lo guarda
-const { value } = town.mood;       // undefined solo en las ciudades históricas
+this.settle(town, now); // pone el pueblo al día y lo guarda
+const { value } = town.mood; // undefined solo en las ciudades históricas
 ```
 
 Sin guardar: `this.grow({ ...town }, now).loyalty`, que da `{ value, aim, causes, slots }`. `aim` es a dónde va y `causes` son pares `[causa, puntos]`. El navegador recibe lo mismo en `town.loyalty`, solo del pueblo propio.
@@ -31,13 +31,13 @@ Para quien mira de afuera: `rule(505, value)` da 0 baja, 1 media o 2 alta.
 
 Siempre en este orden: `this.settle(town, now)`, cambiar `town.mood`, `this.store(town)`. Las funciones devuelven el `Mood` nuevo:
 
-| Función | Qué hace |
-| --- | --- |
-| `attacked(mood, isLost, now, this.tempo)` | 24 horas con la causa «defensa ganada» (`CAUSE.won`) o «saqueo» (`CAUSE.sacked`). |
-| `shaken(mood, points, now, this.tempo)` | Baja esos puntos de golpe. En un sitio, nunca más de lo que permite el sitio mínimo. |
-| `cheered(mood, points)` | Sube esos puntos de golpe. |
+| Función                                        | Qué hace                                                                                                                                                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `attacked(mood, isLost, now, this.tempo)`      | 24 horas con la causa «defensa ganada» (`CAUSE.won`) o «saqueo» (`CAUSE.sacked`).                                                                                                                |
+| `shaken(mood, points, now, this.tempo)`        | Baja esos puntos de golpe. En un sitio, nunca más de lo que permite el sitio mínimo.                                                                                                             |
+| `cheered(mood, points)`                        | Sube esos puntos de golpe.                                                                                                                                                                       |
 | `besiege(mood, { grip, bottom?, from? }, now)` | Empieza un sitio o cambia su fuerza. `grip` son los puntos que baja por hora real y `bottom`, hasta dónde (30 con el cerco abierto). Llamarla de nuevo cambia la fuerza sin reiniciar la cuenta. |
-| `freed(mood)` | Termina el sitio. El próximo empieza la cuenta de nuevo. |
+| `freed(mood)`                                  | Termina el sitio. El próximo empieza la cuenta de nuevo.                                                                                                                                         |
 
 El sitio mínimo ya está adentro: 1,25 puntos por hora real desde que empezó, con cualquier `grip` y cualquier golpe. Con 60 son 48 horas. Un pueblo recién tomado, que arranca en 30, aguanta 48 horas si se pasa `from: 60`.
 
@@ -58,17 +58,17 @@ Que la lealtad llegue a 0 no avisa a nadie: la hora se saca de `value` y `grip`,
 
 ## Enganches en `mundo.ts`
 
-| Dónde | Qué |
-| --- | --- |
-| `SCHEMA`, `modernize`, `takeHeart` | La columna, y el arranque de los pueblos que ya estaban. |
-| `tempo` | El ritmo del mundo, que piden las funciones de arriba. |
-| `causes`, `place`, `heart` | Lo que mueve la lealtad de un pueblo y no cambia solo; qué número de pueblo es; lo que leen las reglas. |
-| `grow` | La calcula y la deja en `town.mood.value`. |
-| `lookAfter`, llamada en `obey` | Cada orden aceptada atiende el pueblo. Las que no cuentan están en `cares`. |
-| `train` | La leva de muchachos. |
-| `summon` | Cuántos vecinos salen con las lanzas (regla 502). |
-| `afterDefence` | Defensa ganada o saqueo. |
-| `abandon` | Pone al día los otros pueblos, que dejan de contar uno. |
+| Dónde                              | Qué                                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `SCHEMA`, `modernize`, `takeHeart` | La columna, y el arranque de los pueblos que ya estaban.                                                |
+| `tempo`                            | El ritmo del mundo, que piden las funciones de arriba.                                                  |
+| `causes`, `place`, `heart`         | Lo que mueve la lealtad de un pueblo y no cambia solo; qué número de pueblo es; lo que leen las reglas. |
+| `grow`                             | La calcula y la deja en `town.mood.value`.                                                              |
+| `lookAfter`, llamada en `obey`     | Cada orden aceptada atiende el pueblo. Las que no cuentan están en `cares`.                             |
+| `train`                            | La leva de muchachos.                                                                                   |
+| `summon`                           | Cuántos vecinos salen con las lanzas (regla 502).                                                       |
+| `afterDefence`                     | Defensa ganada o saqueo.                                                                                |
+| `abandon`                          | Pone al día los otros pueblos, que dejan de contar uno.                                                 |
 
 Quien le cambie el dueño a un pueblo tiene que poner al día **antes** todos los pueblos de los dos caudillos (`this.renamed(id, now)`), porque cambia cuántos tiene cada uno.
 

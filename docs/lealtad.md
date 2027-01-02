@@ -1,0 +1,84 @@
+# La lealtad de cada pueblo
+
+Cada pueblo de un caudillo tiene una lealtad de 0 a 100. Si lo cuidás, trabaja con ganas; si lo descuidás, rinde menos y sale menos gente a defenderlo. Nadie pierde un pueblo solo por esto. Las reglas están en [reglas/lealtad.blood](../reglas/lealtad.blood), lo que recuerda el servidor en [servidor/src/lealtad.ts](../servidor/src/lealtad.ts) y lo que se lee en el juego en [juego/src/lealtad.js](../juego/src/lealtad.js). Cómo engancharle otra mecánica está en [lealtad-interfaz.md](lealtad-interfaz.md).
+
+**Los números son una decisión del juego.** No salen de una fuente histórica.
+
+## Criterio
+
+- Siempre se mueve de a poco, un punto por hora, hacia un valor: 60 más sus causas. Así ninguna cosa suelta cambia un pueblo de golpe.
+- No tiene que castigar a quien hoy juega bien. Con comida y sueldos al día ya son 80.
+- Cada causa se ve con su signo, para que se entienda qué hacer.
+- Atender un pueblo es darle una orden. Entrar a mirar no alcanza.
+
+## Las causas
+
+| Causa                                                                | Cambia                                   |
+| -------------------------------------------------------------------- | ---------------------------------------- |
+| Hay comida, o entra más de la que se come                            | +10                                      |
+| Hambre: no queda comida y se gasta más de la que entra               | −30                                      |
+| Cobran todos, la tropa y los peones                                  | +10                                      |
+| Hay sueldos sin pagar                                                | −20                                      |
+| Falta leña                                                           | −5                                       |
+| Capilla terminada                                                    | +5                                       |
+| El caudillo vive ahí                                                 | +5, y +1 cada 10 de respeto              |
+| Un soldado propio cada 20 vecinos, en el pueblo                      | +5                                       |
+| Tropa prestada por otro caudillo, en el pueblo                       | +5                                       |
+| Rechazó un ataque en las últimas 24 horas, también un malón          | +5                                       |
+| Perdió una defensa en las últimas 24 horas                           | −10                                      |
+| Leva de muchachos, mientras no viene gente por ella                  | −10                                      |
+| Sequía en la provincia                                               | −5                                       |
+| Es el segundo, tercero, cuarto o quinto pueblo de su caudillo, o más | −10, −20, −30, −40                       |
+| Nadie le da una orden                                                | −3 por cada 24 horas reales, hasta −30   |
+| Cada vicio que no falta                                              | +5, hasta +15. Todavía no se fabrican    |
+| Fue tomado y tiene menos de un soldado cada 6 vecinos                | −20. Todavía no se puede tomar un pueblo |
+
+El orden de los pueblos es el de sus expediciones, y si empatan, el más viejo va primero. Las ciudades históricas no tienen lealtad todavía ni cuentan como pueblo de más.
+
+Cuentan como atender todas las órdenes aceptadas en ese pueblo: obras, tropa, envíos, tratos, chasquis, conchabar, negocios. Un asunto del Cabildo atiende al primer pueblo. No cuentan cambiarle el nombre, elegir si los vecinos salen con lanza, sacar una obra de la espera ni elegir con qué pueblo quedarse. Un envío programado que sale solo tampoco cuenta.
+
+## Qué hace
+
+| Lealtad | Obras y negocios | Vecinos que salen con lanza | Gente que llega |
+| ------- | ---------------- | --------------------------- | --------------- |
+| 100     | +20 %            | Todos                       | Toda            |
+| 80      | +10 %            | Todos                       | Toda            |
+| 60      | Lo normal        | Todos                       | Toda            |
+| 30      | −25 %            | La mitad                    | Toda            |
+| 29      | −26 %            | Casi la mitad               | La mitad        |
+| 0       | −50 %            | Ninguno                     | La mitad        |
+
+- Por encima de 60, cada punto es medio por ciento más. Por debajo, baja en línea recta hasta la mitad.
+- Multiplica lo que dan las obras del campo, con su carne, y lo que dejan los negocios. También lo que el saladero y la curtiembre alcanzan a comprar. No toca los impuestos, lo que come y cobra la gente, la leña, la cría ni lo que traen los campamentos.
+- Los que nacen no cambian: la mitad es de los que llegan de afuera.
+
+## Dónde se ve
+
+- En el panel del pueblo y en el de la gente: el número, la palabra (baja, media o alta), el color, qué cambia, a dónde va y cuándo llega. Al desplegar, cada causa con su signo.
+- Al tocar un recurso, un renglón aparte dice cuánto suma o resta.
+- Quien visita un pueblo la trae exacta. Quien lo espía sin que lo descubran trae solo si es baja (menos de 30), media (30 a 59) o alta.
+
+## Lo que ya estaba en marcha
+
+Cuando se publica, el servidor cierra la cuenta de cada pueblo con las reglas de antes y lo hace arrancar directamente en el valor que le toca, sin subir ni bajar de a poco. La desatención empieza a contarse en ese momento, así que nadie arranca castigado por haber faltado. Las obras, los entrenamientos, los viajes, los tratos y las batallas siguen igual y terminan a la misma hora.
+
+Un pueblo recién fundado también arranca en el valor que le toca.
+
+## Cuánto cuesta
+
+No hay un reloj por pueblo. La lealtad se calcula hora por hora en la misma cuenta que la producción, cuando alguien mira el pueblo o le pasa algo, y da lo mismo mirarlo una vez o mil. El navegador hace las mismas cuentas con lo que le manda el servidor.
+
+## Cómo se midió
+
+Con una copia del mundo del 1 de enero de 2027, el servidor de verdad y solo totales. Activo es quien entró en las 48 horas anteriores.
+
+| Pueblos                                 | Cuántos | Por debajo de 60 | Por debajo de 30 | Promedio | Rinden  |
+| --------------------------------------- | ------- | ---------------- | ---------------- | -------- | ------- |
+| De caudillos activos                    | 517     | 5 (1,0 %)        | 0                | 83       | +11,6 % |
+| De activos, sin contar a los protegidos | 259     | 5 (1,9 %)        | 0                | 82       | +10,9 % |
+| Todos                                   | 831     | 5 (0,6 %)        | 0                | 84       | +11,7 % |
+
+- Los cinco son pueblos de más, de cuatro caudillos.
+- A la mayoría le bajaba la sequía. Sin ella, el promedio sería unos 4 puntos más alto.
+- **El mundo entero pasa a producir cerca de un 12 % más** que antes, porque casi todos están por encima de 60.
+- El arranque de los 831 pueblos tardó 4 segundos en una máquina ocupada.
