@@ -18,7 +18,7 @@ A cualquier pueblo de otro caudillo y a 22 ciudades históricas. No a quien tien
 
 ## El cerco
 
-Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres números (regla 551): 30, un soldado cada 3 vecinos (cada 2 en una ciudad) o una vez y media los que hay adentro. Un cañón cuenta por 6. Los campamentos con pacto suman. La muralla de adobe, que es la [obra mayor](obras-mayores.md) de la zanja, pide del 20 al 60 % más, y deja de contar si los cañones bajan la zanja del nivel 10.
+Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres números (regla 551): 30, un soldado cada 3 vecinos (cada 2 en una ciudad) o una vez y media los que hay adentro. Un cañón cuenta por 6. Los campamentos con pacto suman. La muralla de adobe, que es la [obra mayor](obras-mayores.md) de la zanja, pide del 20 al 60 % más, un nivel menos por cada brecha, y deja de contar cuando no le queda ninguno.
 
 |                        | Cerco abierto                             | Cerco cerrado                                    |
 | ---------------------- | ----------------------------------------- | ------------------------------------------------ |
@@ -49,7 +49,7 @@ Los vicios no cuentan dos veces: durante el sitio la lealtad va a donde la lleva
 
 ### Adentro
 
-Los negocios, los edificios y el Cabildo siguen. El Cabildo no ofrece familias nuevas. Los sueldos y la leña se siguen gastando. Los envíos programados hacia el pueblo se frenan y no le tocan malones. Con el cerco abierto, los malones y los ataques de otros siguen como siempre. Con dos cañones o más afuera, la zanja pierde un nivel cada 24 horas.
+Los negocios, los edificios y el Cabildo siguen. El Cabildo no ofrece familias nuevas. Los sueldos y la leña se siguen gastando. Los envíos programados hacia el pueblo se frenan y no le tocan malones. Con el cerco abierto, los malones y los ataques de otros siguen como siempre. Con dos cañones o más afuera, la zanja pierde un nivel cada 24 horas. Si tiene muralla de adobe, primero se abren brechas en ella, una cada 24 horas, y la zanja baja recién cuando la muralla no cuenta más. Las brechas no se cierran hasta que se levanta el sitio.
 
 El dueño deja dicho qué hace su guarnición cuando no está (aguantar, o salir si los de afuera son menos) y qué hace la tropa suya que vuelve (pelear para entrar o ir a otro pueblo).
 
@@ -195,4 +195,5 @@ Eso es un techo y no un pronóstico: la cuenta no tiene ayudas, salidas, tratos 
 - [servidor/tests/sitio-plazos.test.mjs](../servidor/tests/sitio-plazos.test.mjs): las ofertas que vencen, las cuentas suspendidas, el tributo y el final de la guerra.
 - [servidor/tests/sitio-adentro.test.mjs](../servidor/tests/sitio-adentro.test.mjs): sueldos, leña, negocios, Cabildo, vetas y malones.
 - [servidor/tests/sitio-detalles.test.mjs](../servidor/tests/sitio-detalles.test.mjs): el caudillo herido, las ciudades, lo que lleva la tropa, los asaltos y la capital.
+- [servidor/tests/sitio-muralla.test.mjs](../servidor/tests/sitio-muralla.test.mjs): los cañones contra la muralla, la zanja y las brechas que esperan a que se vayan.
 - [juego/tests/sitio.test.js](../juego/tests/sitio.test.js): las pantallas.

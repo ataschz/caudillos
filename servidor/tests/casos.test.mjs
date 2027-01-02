@@ -105,7 +105,7 @@ test("The team sees a case with its reasons, and nobody else does", async (t) =>
   assert.deepEqual(one.verdicts, []);
   // Neither accounts nor marks leave the server.
   assert.ok(!JSON.stringify(cases).includes(robot.id));
-  for (const action of ["sospechas", "fallar"]) {
+  for (const action of ["sospechas", "fallar", "pacto"]) {
     const { status } = await robot.ask(action, {
       act: "persona",
       who: "robot",
@@ -240,15 +240,17 @@ test("A pact shows inside the group that shares something, without accounts", ()
       {
         a: "a",
         b: "b",
+        pact: true,
         since: 5,
         tribute: { payer: "b", share: 0.3, took: 9 },
       },
-      { a: "b", b: "c", since: 6 },
+      { a: "b", b: "c", pact: true, since: 6 },
     ]
   );
   assert.deepEqual(groups[0].pacts, [
     {
       between: ["na", "nb"],
+      pact: true,
       since: 5,
       tribute: { payer: "nb", share: 0.3, took: 9 },
     },

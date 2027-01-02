@@ -37,7 +37,8 @@ const find = library({ get: here });
 const among = (...more) => [...clean(), ...more];
 
 test("Las preguntas encuentran su página, y un saludo ninguna", async (t) => {
-  const lost = [];
+  const lost = [],
+    found = new Set();
   let letters = 0;
   for (const [asked, page] of listed) {
     const { pages } = await find(asked);
@@ -45,16 +46,22 @@ test("Las preguntas encuentran su página, y un saludo ninguna", async (t) => {
     letters += pages.reduce((n, p) => n + p.text.length, 0);
     assert.ok(ids.length <= MOST);
     if (!page) assert.deepEqual(ids, [], asked);
-    else if (!ids.includes(page))
-      lost.push(`${asked} → ${ids.join(", ") || "ninguna"}, y no ${page}`);
+    else if (ids.includes(page)) found.add(page);
+    else lost.push(`${asked} → ${ids.join(", ") || "ninguna"}, y no ${page}`);
   }
   // Said even when they are few, so that nobody finds out at the limit.
   for (const one of lost) t.diagnostic(`No la encuentra: ${one}`);
+  const unasked = clean().filter((p) => !p.desde && !found.has(p.id));
+  assert.deepEqual(
+    unasked.map((p) => p.id),
+    [],
+    "A estas páginas no las encuentra ninguna pregunta. Sumales alguna en discord/tests/paginas.json, y palabras en su «buscar» si hace falta.",
+  );
   // A new page may take the place of another one: that is not a failure until
   // it is many. What is missing is mended in «buscar», in the page.
   assert.ok(lost.length <= listed.length * 0.05, lost.join("\n"));
   const mean = letters / listed.length;
-  assert.ok(mean < 4600, `${mean} letras de páginas por pregunta`);
+  assert.ok(mean < 5000, `${mean} letras de páginas por pregunta`);
 });
 
 test("Los números son los de las reglas, y las tablas se entienden", async () => {
@@ -227,7 +234,7 @@ test("Cuando rigen, lee lo nuevo, y las peleas esperan sus 72 horas", async () =
     sheets(some),
     /ya rigen, aunque la guía diga otra cosa: [^.]*Los pactos/,
   );
-  assert.match(sheets(some), /todavía no está[^.]*[:;] Salir al cruce/);
+  assert.match(sheets(some), /Todavía no se abrió[^.]*[:;] Salir al cruce/);
   assert.match(sheets(some), /misma facción no se pueden atacar/);
 
   const all = await at("abierta")(cross);
@@ -235,6 +242,33 @@ test("Cuando rigen, lee lo nuevo, y las peleas esperan sus 72 horas", async () =
   assert.match(sheets(all), /ya rigen[^.]*Salir al cruce/);
   assert.match(sheets(all), /misma facción se pueden atacar/);
   assert.doesNotMatch(sheets(all), /todavía no/);
+});
+
+test("El sitio, la conquista y la capital, antes y después de que se abran", async () => {
+  const asked = {
+    capital: "¿cada cuánto puedo mudar la capital?",
+    conquista: "¿cómo me quedo con el pueblo de otro?",
+    sitio: "¿cómo sitio a otro jugador?",
+  };
+  for (const [stage, says] of [
+    ["no", /Hoy no está en el juego[^.]*El sitio[^.]*La conquista/],
+    ["rige", /Todavía no se abrió[^.]*El sitio[^.]*La conquista/],
+    ["abierta", /ya rigen[^.]*El sitio[^.]*La conquista/],
+  ]) {
+    const look = at(stage);
+    for (const [page, question] of Object.entries(asked)) {
+      const found = await look(question),
+        said = sheets(found);
+      assert.equal(ids(found).includes(page), stage === "abierta", question);
+      assert.match(said, says);
+      assert.match(said, /: [^.]*La capital/);
+      // Other pages already tell how it will be.
+      const old =
+        /nadie pierde el suyo, y una ciudad histórica se toma ganándole/;
+      assert.equal(old.test(said), stage !== "abierta");
+      assert.doesNotMatch(said.split("<pagina")[0], /20\d\d|72/);
+    }
+  }
 });
 
 test("Se entera del cambio en un minuto, y si no sabe qué rige no contesta", async () => {

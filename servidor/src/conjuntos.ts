@@ -17,11 +17,12 @@ export interface Shared {
 export interface Signed {
   a: string;
   b: string;
-  /** Goods that one paid the other to end a siege, if it is about one and not a
-   * pact. */
+  /** Or else there is only a tribute, or what was paid in a siege. */
+  pact: boolean;
+  /** Goods that one paid the other to end a siege. */
   siege?: number;
   since: number;
-  tribute?: { payer: string; share: number; took: number };
+  tribute?: { payer: string; share: number; since: number; took: number };
 }
 interface Group {
   kind: string;
@@ -47,8 +48,9 @@ export function together(rows: Shared[], pacts: Signed[]) {
     kind,
     pacts: pacts
       .filter(({ a, b }) => names.has(a) && names.has(b))
-      .map(({ a, b, siege, since, tribute }) => ({
+      .map(({ a, b, pact, siege, since, tribute }) => ({
         between: [names.get(a), names.get(b)],
+        pact,
         siege,
         since,
         tribute: tribute && { ...tribute, payer: names.get(tribute.payer) },

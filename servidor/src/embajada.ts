@@ -397,28 +397,36 @@ export class Embassy<T extends Town> {
     this.tributes.forget(id);
   }
 
-  /** The pacts that some accounts have with each other, with what was paid, for
-   * the team to see who signs with themselves. */
+  /** The pacts and tributes that some accounts have with each other, with what
+   * was paid, for the team to see who signs with themselves. */
   among(ids: string[]) {
     const some = new Set(ids);
-    return ids.flatMap((a) =>
-      this.pacts
-        .of(a)
-        .filter(({ who }) => a < who && some.has(who))
-        .map(({ since, who }) => {
-          const paid = this.tributes.between(a, who);
+    return ids.flatMap((a) => {
+      const signed = new Map(this.pacts.of(a).map((p) => [p.who, p.since]));
+      // Whoever gave in to a siege pays without any pact.
+      const others = new Set([
+        ...signed.keys(),
+        ...this.tributes.paidBy(a).map((t) => t.payee),
+        ...this.tributes.paidTo(a).map((t) => t.payer),
+      ]);
+      return [...others]
+        .filter((b) => a < b && some.has(b))
+        .map((b) => {
+          const paid = this.tributes.between(a, b);
           return {
             a,
-            b: who,
-            since,
+            b,
+            pact: signed.has(b),
+            since: signed.get(b) ?? paid?.since ?? 0,
             tribute: paid && {
               payer: paid.payer,
               share: paid.share,
+              since: paid.since,
               took: Math.floor(sum(paid.took)),
             },
           };
-        })
-    );
+        });
+    });
   }
 
   /** Whether somebody took on to protect somebody else for a tribute. Nothing

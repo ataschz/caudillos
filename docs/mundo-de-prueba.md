@@ -232,6 +232,43 @@ pactar, y marca con ❌ lo que igual se puede.
 Con `--horas 76` pasan también los tres días de preparación: después de eso la facción ya
 no protege.
 
+## Sin fecha, el juego de hoy
+
+```sh
+node simulacion/igual.mjs
+node simulacion/igual.mjs --copia --parte 8 --dias 1 --tramo 12
+node simulacion/igual.mjs --con-fecha
+```
+
+Con `DOMINIOS_REVISION` vacía todo tiene que andar como en `main`. Unos caudillos simulados
+juegan con el código de `main` y se anota cada pedido con su hora. Después los dos códigos
+contestan esos mismos pedidos, desde el mismo mundo y con el mismo reloj, como si la rama se
+publicara en ese momento. Los dados dependen de la hora y de quién los tira, así que uno de
+más no cambia los otros.
+
+Compara todas las tablas y todas las respuestas, dos veces:
+
+- **De corrido**, para saber si al final es el mismo juego.
+- **Por tramos** de unas horas que siempre arrancan del mundo de `main`, para que se vea de
+  dónde sale cada diferencia y no lo que arrastra.
+
+Al final prueba cada orden que `main` no conoce. El informe pone arriba las causas, después
+lo que cambia el juego y aparte lo que es solo forma del dato, como un campo nuevo vacío.
+Termina con error si hay una sola diferencia de juego o un error nuevo del servidor.
+
+`--antes` y `--despues` eligen los dos códigos (`.` es la carpeta, con lo que no está en un
+commit), `--dias` cuánto se compara y `--previos` cuántos días tiene el mundo inventado.
+Con `--con-fecha` la rama arranca con la revisión prendida: sirve para ver que la comparación
+encuentra lo que tiene que encontrar.
+
+El mismo código contra sí mismo tiene que dar cero siempre, con cualquier `--semilla`. Si no,
+la falla es de la comparación y no del juego.
+
+Al final dice qué queda afuera y por qué: las batallas en vivo, que van con el reloj de la
+máquina; el número de cada fila; y la página, porque si `juego/src` muestra otra cosa con los
+mismos datos no se entera. También lista los sorteos que no tienen par en el otro código.
+Solo ve lo que hacen los simulados, que no usan todas las órdenes.
+
 ## Lo que le cuesta al servidor
 
 ```sh
@@ -257,14 +294,15 @@ gobernaban una metrópoli.
 
 ```sh
 node simulacion/conjunto.mjs
-node simulacion/conjunto.mjs --solo generos,fecha,cambio,filas
+node simulacion/conjunto.mjs --solo igual,generos,fecha,cambio,filas
 ```
 
-Corre, de a una, todas las mediciones de la revisión contra lo que está publicado: los
-géneros, el ensayo sin fecha y con 76 horas, las filas, la lealtad a cuatro semanas con el ritmo real y la
-temporada de los dedicados con el código de hoy, con la revisión y con la revisión sin comprar
-géneros ni hacer obras mayores. Las obras mayores van aparte, por perfil. Tarda unas tres horas y deja todo en `conjunto.md`, en la carpeta de los resultados.
-Las cuatro primeras tardan pocos minutos.
+Corre, de a una, todas las mediciones de la revisión contra lo que está publicado: la
+igualdad sin fecha, los géneros, el ensayo sin fecha y con 76 horas, las filas, la lealtad a
+cuatro semanas con el ritmo real, la temporada de los dedicados con el código de hoy, con la
+revisión y con la revisión sin géneros ni obras mayores, y las obras mayores por perfil. Tarda
+unas tres horas y deja todo en `conjunto.md`, en la carpeta de los resultados. Las cinco
+primeras tardan pocos minutos.
 
 ## Abrirlo en el navegador
 
@@ -312,6 +350,7 @@ Al terminar se borran el Worker y la base.
 | `simulacion/mundo.mjs` | El servidor de verdad adentro de Node, con su reloj |
 | `simulacion/copia.mjs`, `molde.mjs` | Abren una copia con el código que la hizo |
 | `simulacion/jugadores.mjs` | Las clases y lo que hace todo el mundo |
+| `simulacion/igual.mjs` | Si dos códigos contestan lo mismo |
 | `simulacion/conjunto.mjs` | Todas las mediciones, una atrás de otra |
 | `simulacion/conductas/`, `medidas/` | Una conducta o una medida por archivo |
 | `simulacion/sin-nombres.mjs` | Tapa los nombres en lo que contesta el servidor |

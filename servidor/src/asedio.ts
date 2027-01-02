@@ -1351,7 +1351,7 @@ export class Asedio {
     if (isNews) {
       this.toll(town, camps, closed, now);
     }
-    this.batter(siege, town, { guns, hours }, now);
+    this.batter(siege, town, { guns, hours });
     this.desert(town, hours, now);
     town.mood = besiege(
       town.mood,
@@ -1419,8 +1419,7 @@ export class Asedio {
   private batter(
     siege: Siege,
     town: Town,
-    { guns, hours }: { guns: number; hours: number },
-    now: number
+    { guns, hours }: { guns: number; hours: number }
   ) {
     const { state } = siege;
     if (guns < number(BREACHERS) || !town.levels[MOAT]) {
@@ -1431,7 +1430,7 @@ export class Asedio {
     while (state.worn >= number(BREACH) && town.levels[MOAT] > 0) {
       state.worn -= number(BREACH);
       // The walls come first, and while they hold the ditch is not touched.
-      if (!this.conquest.breaks(town, now)) {
+      if (!this.conquest.breaks(town)) {
         town.levels[MOAT] -= 1;
       }
     }

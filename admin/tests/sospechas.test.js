@@ -69,6 +69,47 @@ test("Un pacto entre cuentas que comparten se ve primero, con lo que pagó", () 
   assert.ok(html.indexOf("Pacto entre") < html.indexOf(">ana<"));
 });
 
+test("Un pacto sin mirar se cuenta arriba, y mirado queda aparte", () => {
+  const pacts = [
+    {
+      id: 7,
+      at: 0,
+      last: 0,
+      since: 0,
+      between: ["<b>uno", "dos"],
+      device: true,
+      pact: true,
+      world: "Mundo 1",
+      decided: null,
+    },
+    {
+      id: 8,
+      at: 0,
+      last: 0,
+      since: 0,
+      between: ["tres", "cuatro"],
+      device: false,
+      pact: false,
+      tribute: { payer: "tres", share: 0.2, took: 1500 },
+      decided: 5,
+      staff: "ana",
+      note: "Son <i>hermanos",
+    },
+  ];
+  const html = suspectsPage({ ...none, cases: [], on: true, pacts });
+  const [open, rest] = html.split("Pactos ya mirados: 1");
+  assert.match(open, /Juego limpio <b>1<\/b>/);
+  assert.match(open, /data-pact="7"[^]*Comparten equipo, en Mundo 1/);
+  assert.match(open, /no reciben ningún aviso/);
+  assert.match(rest, /Tributo entre tres y cuatro/);
+  assert.match(rest, /tres paga el 20 % de su producción: 1\.500 recursos/);
+  assert.match(rest, /Lo miró <b>ana<\/b>[^]*Son &lt;i&gt;hermanos/);
+  assert.equal(html.match(/data-looked/g).length, 1);
+  assert.ok(!html.includes("<b>uno"));
+  // Somebody who has nothing to look at is told nothing of pacts.
+  assert.ok(!/Pactos/.test(suspectsPage({ ...none, cases: [], on: true })));
+});
+
 test("Un caso se entiende sin saber cómo se llaman las señales", () => {
   const html = suspectsPage({ ...none, cases: [one], on: true });
   assert.ok(!/<img/.test(html));

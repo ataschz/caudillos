@@ -42,6 +42,10 @@ const SALTED: f64 = 90.0
 const TASAJO: f64 = 1.8
 const TANNED: f64 = 70.0
 const SOLES: f64 = 2.0
+/// The places that only the great works of the mercado open are out of the way:
+/// each level sells there for so much gold an hour and no more, whatever the
+/// trade. It is what an inn makes halfway between nowhere and the best of roads.
+const BACKSTREET: f64 = 65.0
 
 /// How many go by, from 0.2 in the middle of nowhere to 1 on a road by a city.
 const LONELY: f64 = 0.2
@@ -69,7 +73,8 @@ fn on_sight(levels: f64) -> f64 { std.num.max(0.4,1.0-0.015*levels) }
 fn assorted(change: f64, level: f64) -> f64 { std.num.max(change,std.num.min(FAIR,change+0.01*level)) }
 
 /// The shops as `live` reads them: all their levels, those of each trade in
-/// order, and for the inn how many go by.
+/// order, and for the inn how many go by. The levels of a trade are under zero
+/// when it is in one of the places of a great mercado.
 const SHOPS: u64 = 128
 const TRAFFIC: u64 = 136
 /// And what it writes: gold that they leave after paying the clerks, food and
@@ -78,6 +83,13 @@ const TAKINGS: u64 = 137
 const BOUGHT: u64 = 138
 const STAFF: u64 = 140
 const SAVED: u64 = 141
+
+fn level_of(a: [f64], trade: u64) -> f64 { std.f64.abs(a[SHOPS+trade]) }
+/// What a trade sells, or buys, when each of its levels would do `each`. Every
+/// unit is worth so much gold.
+fn tills(a: [f64], trade: u64, each: f64, worth: f64) -> f64 {
+    level_of(a,trade)*if a[SHOPS+trade] < 0.0 { std.num.min(each,BACKSTREET/worth) } else { each }
+}
 
 /// Opens the shops, and tells how many are left for the works. What they sell to people is known at once.
 fn open_shops(mut a: [f64], able: f64) -> f64 {
@@ -88,8 +100,8 @@ fn open_shops(mut a: [f64], able: f64) -> f64 {
     if jobs <= 0.0 { return able }
     let staff = std.num.min(1.0,able/jobs)
     let people = a[PEOPLE]
-    let sold = DRINK*people*a[SHOPS+1]+LODGE*a[TRAFFIC]*a[SHOPS+2]+LOAF*people*a[SHOPS+3]
-        +SILVER*std.num.max(0.0,people-FEW)*a[SHOPS+6]+GOODS*a[SHOPS+7]
+    let sold = tills(a,1,DRINK*people,1.0)+tills(a,2,LODGE*a[TRAFFIC],1.0)+tills(a,3,LOAF*people,1.0)
+        +tills(a,6,SILVER*std.num.max(0.0,people-FEW),1.0)+tills(a,7,GOODS,1.0)
     a[STAFF] = staff
     // Nobody opens to lose money.
     a[TAKINGS] = std.num.max(0.0,(sold-DAILY*paid)*staff)*zeal(a)
@@ -100,8 +112,8 @@ fn buy_spare(mut a: [f64], short: bool) {
     a[CURED] = 0.0
     if a[SHOPS] <= 0.0 { return }
     let staff = a[STAFF]*zeal(a)
-    let meat = std.num.max(0.0,std.num.min(a[NET],SALTED*a[SHOPS+4]*staff))
-    let skins = std.num.max(0.0,std.num.min(a[NET+4],TANNED*a[SHOPS+5]*staff))
+    let meat = std.num.max(0.0,std.num.min(a[NET],tills(a,4,SALTED,TASAJO)*staff))
+    let skins = std.num.max(0.0,std.num.min(a[NET+4],tills(a,5,TANNED,SOLES)*staff))
     let dried = drying(a)
     a[NET] -= meat
     if dried { a[CURED] = meat/DRIED; meat = 0.0 }
@@ -151,6 +163,19 @@ test "Every trade leaves something, and never out of what is stored" {
         assert with[NET+2] > without[NET+2]
         assert with[NET] >= 0.0 && with[NET+4] >= 0.0
         assert with[STAFF] == 1.0
+    }
+}
+test "A place out of the way sells for less, and never for more than its number" {
+    for t in 1..8u64 {
+        let usual = high_street(900.0,t,10.0)
+        let back = high_street(900.0,t,10.0)
+        back[SHOPS+t] = -10.0
+        live(mut usual)
+        live(mut back)
+        assert back[TAKINGS] > 0.0 && back[TAKINGS] <= usual[TAKINGS]
+        assert back[TAKINGS] <= BACKSTREET*10.0
+        // The people it takes and the bread it saves are the same.
+        assert back[STAFF] == usual[STAFF] && back[SAVED] == usual[SAVED]
     }
 }
 test "Shops with nothing to spare buy nothing, and nobody goes hungry for them" {

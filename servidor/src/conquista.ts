@@ -1,7 +1,7 @@
 // biome-ignore-all lint/complexity/useLiteralKeys: this is a part of the world that lives in its own file, and TypeScript only lets another file name what is private like this.
 import { type Army, army } from "./artilleria";
 import type { Asedio } from "./asedio";
-import { wallsOf } from "./mayores";
+import { breach, wallsOf } from "./mayores";
 import { rule } from "./motor";
 import type { Goods, Happening, Mundo, Player, Town } from "./mundo";
 import { headcount } from "./poblacion";
@@ -606,6 +606,6 @@ export class Conquest {
    * 0.25 is a quarter more. */
   moreFor = (town: Town) => wallsOf(town);
   /** Whether the walls of a town take a blow of the guns, so that its ditch does
-   * not. PENDIENTE: call breach(town, now) of mayores.ts once it is there. */
-  breaks = (_town: Town, _now: number) => false;
+   * not. */
+  breaks = (town: Town) => breach(town);
 }

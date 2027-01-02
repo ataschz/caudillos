@@ -972,36 +972,16 @@ export class Parley {
       });
   }
 
-  /** What some accounts agreed on to end a siege and what was paid for it, for
-   * the team to see who gives in to themselves. */
-  among(ids: string[], now: number) {
-    const some = new Set(ids);
-    const paid = new Map(
-      this.siege.book.payments(ids).map((p) => [`${p.a} ${p.b}`, p])
-    );
-    const { tributes } = this.m["embassy"];
-    const agreed = ids.flatMap((id) =>
-      this.siege.book
-        .trucesOf(id, now)
-        .filter(({ who }) => id < who && some.has(who))
-        .map(({ who }) => `${id} ${who}`)
-    );
-    return [...new Set([...agreed, ...paid.keys()])].map((pair) => {
-      const [a, b] = pair.split(" ");
-      const gives = tributes.between(a, b, YIELDED);
-      return {
-        a,
-        b,
-        siege: Math.floor(paid.get(pair)?.total ?? 0),
-        since: paid.get(pair)?.at ?? gives?.since ?? now,
-        tribute: gives && {
-          payer: gives.payer,
-          share: gives.share,
-          took: Math.floor(sum(gives.took)),
-        },
-      };
-    });
-  }
+  /** What some accounts paid each other at once to end a siege, for the team to
+   * see who gives in to themselves. Their tributes are told by the embassy. */
+  among = (ids: string[]) =>
+    this.siege.book.payments(ids).map(({ a, at, b, total }) => ({
+      a,
+      b,
+      pact: false,
+      siege: Math.floor(total),
+      since: at,
+    }));
 
   /** Every siege and every town on its own, for the map of whoever sees them:
    * town, stage, whether it is closed, until when, and for a free town the
