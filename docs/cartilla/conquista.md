@@ -36,7 +36,7 @@ A cualquiera le puede pasar, también con su último pueblo.
 ### Cómo volver a empezar si me quedé sin ninguno
 
 1. Entrá con la misma cuenta. Tener solo una ciudad histórica no alcanza para seguir.
-2. Elegí facción y fundá. Arrancás de cero, lejos de quien te lo sacó y con la protección de [los primeros días](empezar).
+2. Elegí facción y fundá. Arrancás de cero, lejos de quien te lo sacó y con la protección de [los primeros días](empezar). {ir fundar}
 
 ## Números
 

@@ -30,6 +30,15 @@ export const DOORS = {
   menu: "Abrir el menú",
   practica: "Practicar una batalla",
 };
+/** What is done before having a town: for whoever plays and has none. */
+export const LANDING = {
+  faccion: "Elegir la facción",
+  fundar: "Ir a fundar",
+};
+/** What is done without coming in: a link for whoever reads out of the game. */
+export const OUTSIDE = {
+  recuperar: ["Recuperar mi cuenta", "/login#recuperar"],
+};
 const to = (the) => (the.startsWith("el ") ? `al ${the.slice(3)}` : `a ${the}`);
 const bare = (the) => the.replace(/^\S+ /, "");
 
@@ -228,13 +237,16 @@ const MARK = /\{([^{}]+)\}/g;
 /** `pages` are the ones of the book, and `rule` answers with the numbers.
  * `paces` are how fast the worlds go: with more than one, what depends on it
  * keeps how it is in each of them. `mine` is the town of whoever reads, if they
- * are playing: see situacion.js. All that is in the pages is read, so what has
+ * are playing: see situacion.js. Without one, `homeless` says that they play and
+ * have to found it, and `outside` that they are not in the game. All that is in the pages is read, so what has
  * not begun yet must not be in them: see `begun`. `stage` is how far the revision
  * got (rige.js): what is not for it is left out, or only hidden with `both`, for
  * a page that may be open when that changes. */
 export function reader({
   both = false,
+  homeless = false,
   mine = null,
+  outside = false,
   paces = [1],
   pages,
   rule,
@@ -290,12 +302,17 @@ export function reader({
     return `${html} <em class="${has >= level ? "si" : "no"}">${has >= level ? "ya lo tenés" : has ? `tenés ${figure(has)}` : "te falta"}</em>`;
   }
   function door(name) {
+    const button = (says) =>
+      `<button type="button" class="ir" data-ir="${name}">${says}</button>`;
+    if (LANDING[name]) return homeless ? button(LANDING[name]) : "";
+    if (OUTSIDE[name]) {
+      const [says, to] = OUTSIDE[name];
+      return outside ? `<a class="ir" href="${to}">${says}</a>` : "";
+    }
     const says =
       DOORS[name] ?? (WORKS[name] && upper(`ir ${to(WORKS[name][1])}`));
     if (!says) throw new Error(`No se sabe cómo ir a «${name}»`);
-    return mine
-      ? `<button type="button" class="ir" data-ir="${name}">${says}</button>`
-      : "";
+    return mine ? button(says) : "";
   }
   function say(inside) {
     const text = inside.trim(),

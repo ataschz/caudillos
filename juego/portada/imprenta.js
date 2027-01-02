@@ -18,6 +18,7 @@ const quoted = (text) =>
 const bookOf = ({ pages, places, rule, stage = "no" }) =>
   reader({
     both: true,
+    outside: true,
     paces: places.map((w) => w.pace),
     pages,
     rule,
