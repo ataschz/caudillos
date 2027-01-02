@@ -44,17 +44,17 @@ El juego se acuerda de lo que elegiste para ese destino. Los [envíos programado
 
 ## Números
 
-| Qué | Cuánto |
-| --- | --- |
-| Tropa y chasquis a campo abierto | {regla(602, 1) \| veces} de lo que tardan por el camino |
-| Carretas y cañones a campo abierto | {regla(602, 2) \| veces} de lo que tardan por el camino |
-| Pasos en todo el mapa | {regla(608)} |
-| Rutas para elegir, como mucho | {regla(607)} |
-| Lugares en «Pasar por», como mucho | {regla(606)} |
-| Rezagados, de cada {fijo cien} soldados | {regla(603, 0)} cada {regla(603, 1) \| horas} fuera del camino |
-| De los rezagados, los que van al hospital | {regla(603, 2) \| parte} |
-| Cada cuánto miran si abrieron el paso | {regla(605, 0) \| horas} |
-| Lo más que esperan | {regla(605, 1) \| horas} |
+| Qué                                       | Cuánto                                                         |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| Tropa y chasquis a campo abierto          | {regla(602, 1) \| veces} de lo que tardan por el camino        |
+| Carretas y cañones a campo abierto        | {regla(602, 2) \| veces} de lo que tardan por el camino        |
+| Pasos en todo el mapa                     | {regla(608)}                                                   |
+| Rutas para elegir, como mucho             | {regla(607)}                                                   |
+| Lugares en «Pasar por», como mucho        | {regla(606)}                                                   |
+| Rezagados, de cada {fijo cien} soldados   | {regla(603, 0)} cada {regla(603, 1) \| horas} fuera del camino |
+| De los rezagados, los que van al hospital | {regla(603, 2) \| parte}                                       |
+| Cada cuánto miran si abrieron el paso     | {regla(605, 0) \| horas}                                       |
+| Lo más que esperan                        | {regla(605, 1) \| horas}                                       |
 
 En el monte, la sierra y la costa se tarda todavía más. Quien vuelve a casa no pierde a nadie.
 
