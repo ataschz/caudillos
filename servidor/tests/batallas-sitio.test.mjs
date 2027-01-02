@@ -152,7 +152,7 @@ test("An assault has all the defences in front and takes no town", async (t) => 
   const siege = await camp(
     0,
     besiege(2, [250, 150, 0]),
-    `UPDATE town SET mood=json_set(mood,'$.siege.began',${Date.now() - 200 * HOUR}) WHERE id=2`
+    `UPDATE town SET mood=json_set(mood,'$.siege.from',0,'$.siege.began',${Date.now() - 200 * HOUR}) WHERE id=2`
   );
   const [{ id }] = siege.camps;
   const before = (await ask(1)).cercos[0].lealtad;
