@@ -483,7 +483,7 @@ export function outposts(on) {
         ],
         ["Bandoleros", "Nunca acampan en estos lugares."],
       ])}<p>No es la Posta de tu pueblo, que es el edificio donde se entrenan los chasquis.</p>`,
-      { key: "paradas", draft: on.draft },
+      { key: "paradas", draft: on.draft, page: "puestos" },
     )}`;
   }
 

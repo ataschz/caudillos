@@ -98,7 +98,7 @@ export function veins(on) {
     plural(on.rule(395, which) / on.pace(), "hora", "horas");
   const lode = (v) => on.rule(391, v.kind, v.size);
   const head = (v, text, skin = -1) =>
-    on.head(KINDS[v.kind].face, skin, title(v), text);
+    on.head(KINDS[v.kind].face, skin, title(v), text, "", "lugares-ricos");
   /** What happens once there is nothing left. */
   const after = ({ kind }) =>
     kind < MINERAL
