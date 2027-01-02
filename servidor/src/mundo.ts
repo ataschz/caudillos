@@ -62,6 +62,7 @@ import {
   SUPPORT,
   Support,
 } from "./apoyo";
+import { HURRIED, Hurry } from "./apuro";
 import { amongKin, cradleOf, openTo } from "./arraigo";
 import { VOLUNTEERING, Volunteers } from "./arrimo";
 import {
@@ -1360,7 +1361,7 @@ const SCHEMA = `
 CREATE TABLE IF NOT EXISTS player (id TEXT PRIMARY KEY, user TEXT NOT NULL, leader TEXT NOT NULL, shield INTEGER NOT NULL, home INTEGER NOT NULL, healed INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS town (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, name TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, city INTEGER NOT NULL, levels TEXT NOT NULL, res TEXT NOT NULL, at INTEGER NOT NULL, troops TEXT NOT NULL, rest INTEGER NOT NULL, ${LAND}, ${RIDERS}, ${PEOPLE}, ${HANDS}, ${CALM}, ${FOLK}, ${BARRED}, ${HERD}, ${WARM}, ${DUG}, ${GRAND}, ${DEPOT}, ${MOOD}, UNIQUE (x, y));
 CREATE INDEX IF NOT EXISTS town_owner ON town (owner);
-CREATE TABLE IF NOT EXISTS job (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, kind TEXT NOT NULL, what INTEGER NOT NULL, qty INTEGER NOT NULL, start INTEGER NOT NULL, each INTEGER NOT NULL, done INTEGER NOT NULL, ${ALONE});
+CREATE TABLE IF NOT EXISTS job (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, kind TEXT NOT NULL, what INTEGER NOT NULL, qty INTEGER NOT NULL, start INTEGER NOT NULL, each INTEGER NOT NULL, done INTEGER NOT NULL, ${ALONE}, ${HURRIED});
 CREATE INDEX IF NOT EXISTS job_done ON job (done);
 CREATE TABLE IF NOT EXISTS march (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, kind TEXT NOT NULL, origin INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, fx INTEGER NOT NULL, fy INTEGER NOT NULL, troops TEXT NOT NULL, hero INTEGER NOT NULL, loot TEXT NOT NULL, name TEXT NOT NULL, play INTEGER NOT NULL, foeplay INTEGER NOT NULL DEFAULT 0, depart INTEGER NOT NULL, arrive INTEGER NOT NULL, ${TRIP});
 CREATE INDEX IF NOT EXISTS march_arrive ON march (arrive);
@@ -1656,6 +1657,7 @@ export class Mundo {
   private readonly council: Council;
   private readonly waiting: Queue;
   private readonly masters: Masters<Town>;
+  private readonly hurry: Hurry<Town>;
   private readonly log: Log;
   private readonly support: Support<Town>;
   private readonly tolls: Dues;
@@ -1722,6 +1724,7 @@ export class Mundo {
     this.council = new Council(host);
     this.waiting = new Queue(host);
     this.masters = this.builders();
+    this.hurry = this.overseers(host);
     this.log = new Log(host);
     this.glances = new Glances(host);
     this.support = this.friends();
@@ -1814,6 +1817,7 @@ export class Mundo {
     this.regions.drop();
     this.roots.drop();
     this.waiting.drop();
+    this.hurry.drop();
     this.veins.drop();
     this.storms.drop();
     this.droughts.drop();
@@ -2116,6 +2120,7 @@ export class Mundo {
       ["post", "botin", "botin TEXT"],
       ["guardia_fija", "warned", WARNED],
       ["job", "sola", ALONE],
+      ["job", "apuro", HURRIED],
       ["espera", "before", QUICK],
       ["rescate", "total", PAID],
     ]) {
@@ -2674,6 +2679,7 @@ export class Mundo {
       favour: this.favour.due(),
       guest: this.lent.due(),
       house: this.commerce.due(),
+      hurry: this.hurry.due(),
       pact: this.embassy.pacts.due(),
       root: this.roots.due(),
       siege: this.sieges.due(),
@@ -2723,6 +2729,9 @@ export class Mundo {
     }
     if (kind === "favour") {
       return this.favour.weigh(Number(id), t);
+    }
+    if (kind === "hurry") {
+      return this.hurry.act(Number(id), t);
     }
     this.event({ id, kind, t });
   }
@@ -11051,6 +11060,7 @@ export class Mundo {
       },
       hasChapel: (town, now) =>
         (this.church.chapel(town)?.done ?? Number.POSITIVE_INFINITY) <= now,
+      hurry: (job, isOn, now) => this.hurry.set(job, isOn, now),
       isBesieged: (town) => this.sieges.isBesieged(town),
       jobs: (owner) =>
         this.rows<Job>(
@@ -11066,6 +11076,21 @@ export class Mundo {
       store: (town) => this.store(town),
       town: (id) => this.town(id),
       weather: (town, now) => this.weather(WORKING, town.x, town.y, now),
+    });
+  }
+
+  /** What a great work in a hurry needs from the rest of the world. */
+  private overseers(world: Host) {
+    return new Hurry<Town>({
+      level: (town, what) => this.masters.next(town, what),
+      settle: (town, at) => this.settle(town, at),
+      spend: (town, load, at) => {
+        town.res = town.res.map((v, r) => v - load[r]) as Goods;
+        weigh(this.sql, dayOf(at), "gasta", load);
+        this.store(town);
+      },
+      town: (id) => this.town(id),
+      world,
     });
   }
 
@@ -16826,10 +16851,11 @@ export class Mundo {
         clad: this.reformed(now) === undefined ? undefined : away,
         // Animals on the road, which come back.
         ...this.afield(town),
-        jobs: this.rows<Job>(
+        // When the hour of a work in a hurry is over, only if it is.
+        jobs: this.rows<Job & { apuro?: number }>(
           "SELECT * FROM job WHERE town=? ORDER BY id",
           town.id
-        ),
+        ).map(({ apuro, ...job }) => (apuro ? { ...job, apuro } : job)),
         // Until when it does not rain, and whether there are wells.
         dry: this.droughts.over(province(town.x, town.y))?.until,
         // The one that was announced, from when to when.

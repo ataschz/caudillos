@@ -112,3 +112,58 @@ export const billOf = (rule, work, level) => ({
     rule(722, work, level, i),
   ]),
 });
+
+/** What each hour in a hurry takes besides what was paid to begin with, and how
+ * many hours it goes ahead of the clock. Whoever hurries all the time ends up
+ * spending the goods ten times.
+ * @param {Ask} rule
+ * @param {number} work
+ * @param {number} level
+ * @param {number} hours that it takes at its usual pace */
+export function hurryOf(rule, work, level, hours) {
+  const [dearer, faster] = [0, 1].map((k) => rule(729, k, 0, 0));
+  return {
+    ahead: faster - 1,
+    goods: [0, 1, 2, 3, 4].map(
+      (r) =>
+        ((Math.max(0, rule(720, work, level, r)) * (dearer - 1)) / hours) *
+        faster,
+    ),
+  };
+}
+/** Goods that are not enough to hurry for an hour, by their number. Without one
+ * of them nothing is spent.
+ * @param {number[]} res
+ * @param {number[]} goods */
+export const lacking = (res, goods) =>
+  goods.flatMap((v, r) => ((res[r] ?? 0) < v ? [r] : []));
+/** How a work in a hurry would end if its town went on as it is: with what it
+ * has in its store now and what it makes each hour. Everything is counted in
+ * hours of the world from now.
+ * @param {{ ahead: number, goods: number[] }} hurry
+ * @param {{ cap: number, left: number, rates: number[], res: number[], turn: number }} town
+ * `left` is what the work lacks at its usual pace, and `turn` when the hour that
+ * is going by is over. It says what would be missing then, and how many hours
+ * would go at the usual pace. */
+export function foresee({ ahead, goods }, { cap, left, rates, res, turn }) {
+  let [end, at, stock, slow] = [left, 0, res, 0];
+  /** @type {number[]} */
+  let lacks = [];
+  for (let next = turn; next < end; next += 1) {
+    const gone = next - at;
+    stock = stock.map((v, r) =>
+      Math.max(0, Math.min(Math.max(v, cap), v + rates[r] * gone)),
+    );
+    at = next;
+    const part = Math.min(1, (end - at) / ahead),
+      due = goods.map((v) => v * part),
+      missing = lacking(stock, due);
+    if (next === turn) lacks = missing;
+    if (missing.length) slow += 1;
+    else {
+      stock = stock.map((v, r) => v - due[r]);
+      end -= part * ahead;
+    }
+  }
+  return { end, lacks, slow };
+}

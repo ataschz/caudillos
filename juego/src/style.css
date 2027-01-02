@@ -6592,6 +6592,21 @@ details.pass summary {
 .grand .lack b {
   color: var(--falta);
 }
+.rush .check {
+  align-items: flex-start;
+  min-height: 44px;
+}
+.rush .check input {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.rush .check small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--apagado);
+}
 .ladder {
   display: grid;
   gap: 10px;

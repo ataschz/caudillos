@@ -68,11 +68,14 @@ const town = (grand = {}, more = {}) => ({
 const board = (towns, draft = {}) =>
   greatworks({
     bring: () => "",
+    cap: () => 1e9,
     clockTag: (at) => `<time>${at}</time>`,
     draft,
     fmt: String,
     hammer: "",
+    has: (t, r) => t.res[r],
     loot: (v) => `<i>${v}</i>`,
+    now: () => 0,
     pace: () => 1,
     priceTag: (_, v) => `<div class="price">${v}</div>`,
     rule,

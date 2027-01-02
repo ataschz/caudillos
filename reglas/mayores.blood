@@ -26,6 +26,11 @@ const RASHER: f64 = 0.4
 /// Closing one takes hours, and so much of what the first walls cost.
 const BREACHED: f64 = 6.0
 const PATCH: f64 = 0.1
+/// Whoever is in a hurry spends so many times the goods of each hour, and that
+/// hour counts as so many. Those of other regions are paid once, as always. It
+/// was measured with simulacion/obras.mjs.
+const RUSHED: f64 = 10.0
+const STRIDE: f64 = 2.0
 fn amount_of(ware: f64, n: u64) -> f64 {
     if ware == IMPORTED { CRATES[n] } else if ware == 4.0 { BALES[n]*BOLT } else if ware == 5.0 { BALES[n]*RASHER } else { BALES[n] }
 }
@@ -122,13 +127,15 @@ fn yields_of(work: f64, n: f64, k: f64) -> f64 {
 /// level b; 724: what b great works of building a give, see `yields_of`; 725: 0 how
 /// many there are, 1 how many at once, 2 the comandancia they ask for; 726: what
 /// closing a breach takes of good a; 727: its seconds; 728: gold
-/// an hour that each level sells in the places of a great mercado.
+/// an hour that each level sells in the places of a great mercado; 729: of one in
+/// a hurry, 0 how many times dearer it is and 1 how many times faster.
 fn grand(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 724 { return yields_of(a,b,c) }
     if op == 725 { return if a == 0.0 { GRAND } else if a == 1.0 { MASTERS } else { TOP } }
     if op == 726 { return tidy(grand_price(21.0,0,a.to_u64()%5)*PATCH,50.0) }
     if op == 727 { return 3600.0*BREACHED }
     if op == 728 { return BACKSTREET }
+    if op == 729 { return if a == 0.0 { RUSHED } else { STRIDE } }
     let n = b-TOP
     if !(n >= 1.0 && n <= GRAND) { return -1.0 }
     let i = n.to_u64()-1
@@ -216,4 +223,11 @@ test "A breach is closed in hours and for little, next to raising the walls" {
     }
     assert all > 0.0
     assert grand(727,0.0,0.0,0.0)*GRAND < grand(723,21.0,11.0,0.0)/2.0
+}
+test "Hurrying is a lot dearer than it is fast, and an hour of it fits in the store" {
+    assert grand(729,0.0,0.0,0.0) > grand(729,1.0,0.0,0.0) && grand(729,1.0,0.0,0.0) > 1.0
+    for i in 0..KINDS_GRAND { for l in 11..16u64 { for r in 0..5u64 {
+        let price = grand(720,ROLL[i],l.to_f64(),r.to_f64())
+        assert price*(RUSHED-1.0)*STRIDE/LABOUR[l-11] < 0.15*storage(TOP)
+    } } }
 }
