@@ -17,6 +17,7 @@ Va sobre un camino o en un paso, y vos decidís qué hace: **deja pasar**, **cob
 1. Necesitás la {pide comandancia regla(55, 2, 2)}.
 2. Tocá un tramo de camino por donde pase gente: cerca de un [paso](caminos) o de una ciudad. {ir mapa}
 3. Mandá los soldados con la comida, y elegí qué hace.
+4. Para leer los recados que pasan cerca, marcá [Detener chasquis](cruce). La guardia nunca asalta carretas por su cuenta.
 
 ### Cómo no pagar peaje
 

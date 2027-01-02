@@ -43,6 +43,17 @@ export const isLandmark = (x: number, y: number) =>
     (_, n) => rule(22, n + 1, 0) === x && rule(22, n + 1, 1) === y
   );
 
+/** Only so many places can be kept off at once: those next to where they are
+ * going. The browser takes the same ones, in juego/src/rutas.js. */
+export const nearest = (spots: Spot[], { x, y }: { x: number; y: number }) =>
+  spots
+    .map((spot) => ({ far: Math.hypot(spot[0] - x, spot[1] - y), spot }))
+    .sort(
+      (a, b) => a.far - b.far || a.spot[0] - b.spot[0] || a.spot[1] - b.spot[1]
+    )
+    .slice(0, 300)
+    .map(({ spot }) => spot);
+
 /** What is still to be done of the way that was chosen. */
 export const isChosen = ({ mode, shut, via }: Way = {}) =>
   Boolean(mode || shut || via);

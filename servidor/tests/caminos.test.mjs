@@ -204,7 +204,7 @@ test("A chasqui can tell those on the way to take another one", async (t) => {
   state = await ask({ ...order, ruta: { por: [spot] } });
   assert.ok(state.marches.find((m) => m.id === army.id).word.way);
   const rider = state.marches.find((m) => m.kind === "chasqui");
-  assert.equal(rider.orden.way, true, "and not that they go to the same place");
+  assert.ok(rider.orden.way, "and not that they go to the same place");
   state = await wait((s) =>
     s.marches.some((m) => m.id === army.id && m.arrive !== army.arrive)
   );
@@ -251,7 +251,7 @@ test("Nobody is told to go by where they have already been", async (t) => {
     await ask({ ...order, ruta: { por: [behind] } }, "ya lo dejaron atrás");
   }
   await ask({ ...order, ruta: { por: [behind] } }, "muchas órdenes");
-  await ask({ op: "construir", town: 1, what: 99 }, "");
+  await ask({ op: "construir", town: 1, what: 99 }, "no existe");
 });
 
 /** Two places with no road between them. */

@@ -56,6 +56,8 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 
 **Una guardia cuenta como un puesto:** juntos no pueden pasar los que te deja tener tu comandancia. Las de un pueblo pegado al paso no cuentan.
 
+**Quien tiene un [pacto](pactos) con el dueño** cruza gratis, aunque esté cerrado para los demás, salvo que el dueño elija otra cosa.
+
 **Siempre cruzan gratis** los recién llegados, quien vuelve a su casa, las carretas vacías y los chasquis.
 
 **Los pasos de las metrópolis nunca se cierran.** Cobrar, sí. Son los de Buenos Aires, Montevideo, Asunción, Córdoba, Corrientes, Tucumán, Salta, Mendoza, La Paz, Cochabamba, Chuquisaca, Potosí, Santiago de Chile y Valparaíso.

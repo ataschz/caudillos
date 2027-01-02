@@ -8,7 +8,9 @@ buscar: bando, unitarios, federales, litoral, liga, rosas, lavalle, paz, quiroga
 
 ## Qué es
 
-Al fundar elegís un bando y queda para toda la temporada. Te da una ventaja, decide en qué provincias va tu primer pueblo y quiénes son los tuyos: **a los de tu facción no los podés atacar**, y las ciudades que gana uno les sirven a todos.
+Al fundar elegís un bando y queda para toda la temporada. Te da una ventaja, decide en qué provincias va tu primer pueblo y quiénes son los tuyos: las ciudades que gana uno les sirven a todos.
+
+**Tu facción no te protege**: un compañero te puede atacar y vos a él. Para no pelearse, hagan un [pacto](pactos).
 
 ## Cómo hago
 

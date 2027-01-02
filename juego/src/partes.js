@@ -11,6 +11,7 @@ const GOODS = 5;
 const REFUSALS = {
   coalicion: ": su dueño está con vos en la Coalición",
   faccion: ": su dueño es de tu facción",
+  pacto: ": tenés un pacto con su dueño",
   nuevo: ": su dueño tiene la protección de los recién llegados",
   propia: ": ya está en tus manos",
 };
@@ -18,6 +19,7 @@ const REFUSALS = {
 const TAKERS = {
   coalicion: "alguien de la Coalición",
   faccion: "alguien de tu facción",
+  pacto: "alguien que tiene un pacto con vos",
   propia: "otro ejército tuyo",
 };
 /** An army that came back because its own side had taken the city: while it
@@ -93,6 +95,7 @@ export function reports({ provinces, safe, tellers }) {
     }
     const where = provinces[r.province];
     return {
+      cruce: safe(r.text ?? "Noticias del camino"),
       malon: `${the(r.name ?? "")} ${gang(r.name) ? "van" : "va"} hacia ${place}`,
       pacto: `${the(r.name ?? "")} ${gang(r.name) ? "cobraron y se fueron" : "aceptó tus raciones y se volvió"}`,
       trato: `Hay contrabandistas cerca de ${place}`,

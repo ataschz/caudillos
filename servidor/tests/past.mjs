@@ -52,10 +52,10 @@ export const ways = async () => {
   );
   const size = 348_000;
   const page = blood.memory.grow(Math.ceil((size * 8) / 65_536)) * 65_536;
-  return (from, to, around = [], who = 1) => {
+  return (from, to, around = [], who = 1, shy = []) => {
     const buffer = new Float64Array(blood.memory.buffer, page, size);
     buffer.set([around.length, ...around.flat()], 339_264);
-    buffer[340_000] = 0;
+    buffer.set([shy.length, ...shy.flat()], 340_000);
     const cost = blood.way(page, size, ...from, ...to, who);
     const cells = Array.from({ length: buffer[340_800] }, (_, n) => {
       const cell = buffer[340_801 + n * 2];

@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { LANDS, PLACES } from "../../reglas/lugares.js";
 import { dressed, leaves, worlds } from "../portada/cartilla.js";
-import { dayIn, due } from "../portada/lector.js";
+import { dayIn, due } from "../portada/dias.js";
 import { bookLink, PAGE_OF } from "../src/ayuda.js";
 import { addressOf, pageIn } from "../src/cartilla.js";
 import { rulebook } from "../src/game.js";

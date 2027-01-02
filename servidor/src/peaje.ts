@@ -88,16 +88,16 @@ export function readFee(value: unknown): Fee | undefined {
     : undefined;
 }
 
-/** A deal of one's own comes first, then a pact, and then the faction. */
+/** What somebody is asked for. A deal of their own goes first, and whoever has
+ * a pact with the owner pays nothing unless the owner chose something else. */
 export const feeFor = (
   rules: Rules,
   id: string,
   faction: number,
-  allies: ReadonlySet<string>
+  hasPact = false
 ): Fee => {
   const plain = rules.faction === faction ? rules.friends : rules.rest;
-  const pact = allies.has(id) ? (rules.allies ?? rules.friends) : plain;
-  return rules.named[id] ?? pact;
+  return rules.named[id] ?? (hasPact ? (rules.allies ?? [0, 0]) : plain);
 };
 
 /** Share of a way, from 0 to 10.000, at which it gets near a place, or -1.

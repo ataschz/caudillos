@@ -247,6 +247,8 @@ function board({
       draft: { troops: [4, 0, 0] },
       going: () => ({ kinds: [2], troops: [4, 0, 0] }),
       heading: () => null,
+      betrayal: plain,
+      gate: (_, faction, attack) => (faction === 1 ? "[paz]" : attack()),
       known: () => known,
       me: () => ({ faction: 1 }),
       name: (x, y) => `${x}:${y}`,

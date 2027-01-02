@@ -50,6 +50,8 @@ Se dice entre qué dos marcas está. Las marcas son fijas, así que mandar mucha
 ## Límites
 
 - Entre un envío y otro al mismo caudillo pasan 6 horas, la mitad en el mundo rápido. Cuenta para todos sus pueblos juntos. Si se los hace volver a tiempo, no cuenta.
+- Desde que se abre la revisión general, a los de la propia facción se los puede espiar, y las visitas abiertas son para quienes tienen un pacto y la Coalición ([pactos.md](pactos.md)).
+- Un espía que no descubren también puede enterarse de los pactos del dueño.
 - Las visitas están abiertas para la facción y la Coalición. Se pueden cerrar, y se puede sumar hasta 20 personas por nombre.
 
 ## Que nadie lea de más

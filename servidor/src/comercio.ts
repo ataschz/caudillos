@@ -369,6 +369,22 @@ export class Commerce<T extends Market> {
     }
   }
 
+  bandit(owner: string, x: number, y: number, now: number) {
+    const province = rule(13, x, y) % 32;
+    const distance = (city: number) =>
+      Math.hypot(spot(city).x - x, spot(city).y - y);
+    const [city] = this.world.names
+      .map((_, n) => n + 1)
+      .filter((id) => rule(13, spot(id).x, spot(id).y) % 32 === province)
+      .sort((a, b) => distance(a) - distance(b));
+    if (!city || this.over(now)) {
+      return;
+    }
+    this.world.renamed?.(owner, now);
+    const fame = this.fame(owner, city, now);
+    this.keep({ ...fame, value: Math.max(0, fame.value - rule(589)) });
+  }
+
   /** A town was plundered. The cities close to it take note. */
   sacked(owner: string, { x, y }: Place, now: number) {
     if (!this.world.player(owner)) {
@@ -949,14 +965,23 @@ export class Commerce<T extends Market> {
   }
 
   /** Empty carts go for what a house has made, once or every few hours. */
+  /** It tells whether anything changed. */
   fetch(owner: string, town: T, order: Order, choice: Choice, now: number) {
     this.inTime(now);
     const house = this.mine(owner, order, now);
+    const free = this.world.carts(town);
     const { every } = order;
     if (every !== undefined) {
       if (every !== 0 && !EVERY.some((n) => n === every)) {
         this.world.refuse("Elegí cada cuánto ir.");
       }
+      const way = choice.way ?? {};
+      const same =
+        every === house.every &&
+        (!every ||
+          (house.town === town.id &&
+            house.pass === choice.pass &&
+            JSON.stringify(house.way) === JSON.stringify(way)));
       const next = every ? now : 0;
       Object.assign(house, {
         every,
@@ -964,17 +989,16 @@ export class Commerce<T extends Market> {
         pass: choice.pass,
         town: town.id,
         warned: 0,
-        way: choice.way ?? {},
+        way,
         why: "",
       });
       this.save(house);
       if (every) {
         this.load(house, now, true);
       }
-      return;
+      return !same || this.world.carts(town) < free;
     }
     const has = this.expected(house, town, now);
-    const free = this.world.carts(town);
     if (has < rule(171)) {
       this.world.refuse(`Esperá a que junte por lo menos ${rule(171)}.`);
     }
@@ -990,6 +1014,7 @@ export class Commerce<T extends Market> {
       choice,
       now
     );
+    return true;
   }
 
   /** Whoever opened it leaves. Nobody gives them back what it cost. */

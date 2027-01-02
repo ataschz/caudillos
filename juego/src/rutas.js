@@ -2,7 +2,6 @@
 // takes, pays and crosses, where to go by, and what to do if it is closed. The
 // server finds the same way again, so only the choice is sent. What was chosen
 // for a destination is there the next time. It stays in this device.
-import { friendly } from "./aliados.js";
 import { bookLink } from "./ayuda.js";
 import { along, crossings, entrance, stops, wild } from "./caminos.js";
 import { safe } from "./game.js";
@@ -57,6 +56,17 @@ export function strayed({ ill, kind, lost }) {
     .join(". ")}. Por el camino no se pierde nadie.</p>`;
 }
 
+/** Only so many places can be kept off at once: those next to where they are
+ * going, as in servidor/src/rutas.ts. */
+const nearest = (spots, { x, y }) =>
+  spots
+    .map((spot) => ({ far: Math.hypot(spot[0] - x, spot[1] - y), spot }))
+    .sort(
+      (a, b) => a.far - b.far || a.spot[0] - b.spot[0] || a.spot[1] - b.spot[1],
+    )
+    .slice(0, 300)
+    .map(({ spot }) => spot);
+
 /** The places to go by with one more, in the order in which they get to them. */
 export const through = (route, por, spot) =>
   [...por, spot].sort((a, b) => along(route, a) - along(route, b));
@@ -102,7 +112,7 @@ export function routes(on, store = () => localStorage) {
   /** What the search of a way needs, for somebody who goes to a place. */
   const voyage = (trip, { modo = "corta", por = [] } = chosen(trip)) => ({
     around: on.avoided(trip, modo === "barata"),
-    shy: modo === "aliada" ? on.strangers() : [],
+    shy: modo === "aliada" ? nearest(on.strangers(), trip) : [],
     via: por,
     who: trip.who,
   });
@@ -142,7 +152,7 @@ export function routes(on, store = () => localStorage) {
       modes = [
         "corta",
         ...(on.barriers(trip.trade).length ? ["barata"] : []),
-        ...(friendly().length ? ["aliada"] : []),
+        ...(on.mates().size ? ["aliada"] : []),
       ],
       seen = new Map();
     for (const modo of modes) {

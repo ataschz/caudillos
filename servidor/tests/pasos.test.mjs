@@ -75,13 +75,13 @@ const town = (id, owner, [x, y], more = {}) => [
 
 /** 0 has a town on each side of the pass. 1 and 2 are of the same faction, and
  * 1 lives near. */
-async function open(t, { from, lair, to }, { more = [], near } = {}) {
+async function open(t, { from, lair, to }, { env, more = [], near } = {}) {
   const { alive, write } = await past(t, {
     factions: [2, 3, 3],
     rows: [town(1, 0, from), town(2, 0, to), near ?? town(3, 1, lair), ...more],
     world: "virreinato-2",
   });
-  const how = { DOMINIOS_PRISA: String(HASTE) };
+  const how = { ...env, DOMINIOS_PRISA: String(HASTE) };
   let world = await alive(how);
   const ask = async (n, order, refused) => {
     const { data, status } = await world.play(n, order);
@@ -476,4 +476,91 @@ test("What they walked off the road still counts after a fight", async (t) => {
   const least = rule(604, left, 120);
   assert.ok(ill + lost >= Math.floor(least), `${ill + lost}, ${least}`);
   assert.ok(ill + lost < least * 1.3);
+});
+
+/** With the revision going on for long, and a pact already written. */
+const revised = {
+  env: { DOMINIOS_REVISION: new Date(Date.now() - 1e10).toISOString() },
+};
+const signed = (a, b) => [
+  "INSERT INTO alianza (a,b,since) VALUES (?,?,?)",
+  [`persona-${a}`, `persona-${b}`, Date.now()],
+];
+
+test("A pact goes by a closed pass for free, unless the owner asks", async (t) => {
+  const world = await open(t, ford, revised);
+  const { ask, edit, wait } = world;
+  const id = await block(world, [-1, -1]);
+  await edit(signed(0, 1));
+  await ask(0, hold(ford.pass, 1, [10, 0, 0]), "Tenés un pacto");
+  await ask(0, send({ ruta: through }));
+  let state = await wait(0, still);
+  for (const kind of ["cerrado", "desvio", "peaje"]) {
+    assert.ok(!told(kind)(state), kind);
+  }
+  await ask(1, decree(id, { aliados: [10, 2] }));
+  await ask(0, send({ ruta: through }));
+  state = await wait(0, (s) => told("peaje")(s) && still(s));
+  assert.equal(only(state, "peaje")[0].tolls[0].loot[0], 100);
+  // Whoever breaks their word may take it.
+  const taking = hold(ford.pass, 1, [20, 15, 10], { traicion: true });
+  state = await ask(0, taking);
+  assert.deepEqual(state.pactos.vigentes, []);
+  await wait(0, (s) => s.posts.length);
+});
+
+/** How close a way gets to a place. */
+const closest = (cells, place) =>
+  Math.min(...cells.map((cell) => reach(cell, place)));
+/** A trip from the same town with a place halfway that is easy to go around. */
+function valley([x, y]) {
+  for (let i = 0; i < 31 * 31; i++) {
+    const to = [x + (i % 31) - 15, y + Math.floor(i / 31) - 15];
+    if (reach(to, [x, y]) < 9 || !free(to)) {
+      continue;
+    }
+    const { cells } = way([x, y], to, [], 2);
+    const half = cells[Math.floor(cells.length / 2)];
+    if (
+      half &&
+      free(half) &&
+      !cells.some((c) => rule(600, ...c)) &&
+      Math.min(...[to, [x, y], ford.lair].map((c) => reach(c, half))) > 3 &&
+      closest(way([x, y], to, [], 2, [half]).cells, half) > 2
+    ) {
+      return { half, to };
+    }
+  }
+  return assert.fail("There is no such trip");
+}
+
+test("By the land of allies they keep off the towns of the rest", async (t) => {
+  const { half, to } = valley(ford.from);
+  const { ask, edit, wait } = await open(
+    t,
+    { ...ford, to },
+    { ...revised, more: [town(4, 2, half)] }
+  );
+  const nearest = async (ruta) => {
+    const { marches } = await ask(0, send({ ruta }));
+    const { route } = marches[0];
+    await wait(0, still);
+    const turns = route.length / 3;
+    const spots = Array.from({ length: turns }, (_, n) =>
+      route.slice(n * 3, n * 3 + 2)
+    );
+    // The way only says where it turns.
+    const steps = spots.slice(1).flatMap(([a, b], n) => {
+      const [u, v] = spots[n];
+      return Array.from({ length: 21 }, (_, k) => [
+        u + ((a - u) * k) / 20,
+        v + ((b - v) * k) / 20,
+      ]);
+    });
+    return closest(steps, half);
+  };
+  assert.ok((await nearest()) < 1);
+  assert.ok((await nearest({ modo: "aliada" })) > 2);
+  await edit(signed(0, 2));
+  assert.ok((await nearest({ modo: "aliada" })) < 1);
 });

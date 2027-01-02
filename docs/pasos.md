@@ -19,7 +19,7 @@ Un paso sin dueño está abierto y es gratis. Lo tiene el primero que llega, de 
 
 ## Sacárselo a otro
 
-Una guardia que llega a un paso que ya tiene alguien, a 2 leguas o menos, pelea con quien lo tiene y, si gana, se queda. Si es de su facción o tiene la protección de los recién llegados, no pelea y vuelve. El que lo tiene recibe el mismo aviso que con un ataque y puede dirigir la defensa. Quien ataca con esa protección la pierde, como en cualquier ataque.
+Una guardia que llega a un paso que ya tiene alguien, a 2 leguas o menos, pelea con quien lo tiene y, si gana, se queda. Si tienen un pacto o están juntos en la Coalición, si el otro tiene la protección de los recién llegados, o si es de su facción y todavía no pasaron las 72 horas de la revisión, no pelea y vuelve. El que lo tiene recibe el mismo aviso que con un ataque y puede dirigir la defensa. Quien ataca con esa protección la pierde, como en cualquier ataque.
 
 También sirve atacarlo como siempre: la guardia se va y la tropa vuelve a su pueblo. Y quien va de paso con la orden de pelear sigue viaje si gana.
 
@@ -44,7 +44,7 @@ Cada marca del suelo es un bit: se pregunta con `/640%2 == 1`, nunca con `>=`. L
 
 `feeFor` decide en este orden: trato con nombre propio, pacto, facción, los demás. Los topes son los de antes: 20 % de la carga, 4 de oro por soldado y dos peajes por viaje.
 
-**El pacto se engancha en `alliesOf(id)`**, en `servidor/src/aliados.ts`, y en `friendly()`, en `juego/src/aliados.js`. Hoy no devuelven a nadie. Con alguien ahí aparece el renglón «Con pacto» en «Quién pasa». Si el dueño no eligió nada para ellos, pagan como su facción. Atacar a alguien con pacto lo decide la pieza de pactos.
+Los pactos salen de `embassy.pacts`, que consulta `feeOf` en `mundo.ts`. **Quien tiene un pacto con el dueño pasa gratis y aunque esté cerrado para los demás**, salvo que el dueño elija otra cosa en el renglón «Con pacto» o le ponga un trato con nombre propio. A quien tiene un pacto con vos no le podés mandar una guardia a sacarle un paso: `contested` la rechaza, salvo que elijas «Romper el pacto y atacar», y si el pacto se firma con la guardia en camino, se vuelve sin pelear.
 
 Siempre pasan, aunque esté cerrado:
 

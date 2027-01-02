@@ -55,6 +55,8 @@ interface Place {
 }
 interface Host<T extends Place> {
   haste: () => number;
+  /** Whether somebody may help somebody else. */
+  helps: (who: string, whom: string) => boolean;
   /** Soldiers leave for the town of a friend. */
   lend: (from: T, to: T, troops: Troops, id: string, now: number) => void;
   /** Those lent to a town that asked for them, there or on their way, and by
@@ -230,10 +232,15 @@ export class Support<T extends Place> {
     const other = request && this.host.player(request.owner);
     const to = request && this.place(request);
     const fits = (request?.what === SOLDIERS) === (soldiers !== undefined);
-    // The same answer for those of another faction, who should not have the key.
+    // The same answer for strangers, who should not have the key.
     if (
-      !(other && to && fits && this.live(request, now)) ||
-      other.leader.faction !== player.leader.faction
+      !(
+        other &&
+        to &&
+        fits &&
+        this.live(request, now) &&
+        this.host.helps(player.id, other.id)
+      )
     ) {
       return refuse("Ese pedido ya no está.");
     }
@@ -306,7 +313,19 @@ export class Support<T extends Place> {
     );
   }
 
-  /** The requests whose keys a page has, for those of the same faction. */
+  /** What some people ask for at this moment, for whoever may help them. */
+  openFor(player: Person, owners: string[], now: number) {
+    return owners.flatMap((owner) =>
+      this.host.helps(player.id, owner)
+        ? this.openOf(owner, now).map((request) => ({
+            ...this.show(request, now),
+            user: this.host.player(owner)?.user,
+          }))
+        : []
+    );
+  }
+
+  /** The requests whose keys a page has, for those who may help. */
   cards(player: Person, keys: unknown[], now: number) {
     const known = keys
       .slice(0, CARDS)
@@ -316,7 +335,7 @@ export class Support<T extends Place> {
       JSON.stringify(known)
     ).flatMap((request) => {
       const other = this.host.player(request.owner);
-      if (other?.leader.faction !== player.leader.faction) {
+      if (!(other && this.host.helps(player.id, other.id))) {
         return [];
       }
       return [

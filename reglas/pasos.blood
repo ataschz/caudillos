@@ -32,7 +32,7 @@ fn public(x: f64, y: f64) -> bool {
     false
 }
 /// The ground of a battle for the pass on a cell.
-fn crossing(x: f64, y: f64) -> f64 {
+fn riverside(x: f64, y: f64) -> f64 {
     let pass = pass_at(x,y)
     if pass == 0 || pass == 4 { return terrain_at(x,y) }
     (if timbered(x,y) { 70.0 } else { 30.0 })+banks(0.0)+640.0
@@ -52,7 +52,7 @@ fn holding(op: u32, a: f64, b: f64) -> f64 {
     if op == 611 { return if public(a,b) { 1.0 } else { 0.0 } }
     if op == 612 { return MIDSTREAM }
     if op == 613 { return GATES }
-    if op == 614 { return crossing(a,b) }
+    if op == 614 { return riverside(a,b) }
     0.0
 }
 
@@ -73,9 +73,9 @@ test "For a pass they fight by the river, and the attacker is half across" {
         let kind = pass_at(x,y)
         if kind > 0 && kind < 4 {
             seen += 1
-            assert crossing(x,y).to_u64()%10 == 0 && crossing(x,y) >= 1150.0 && crossing(x,y) < 1280.0
+            assert riverside(x,y).to_u64()%10 == 0 && riverside(x,y) >= 1150.0 && riverside(x,y) < 1280.0
         }
-        if kind == 4 { assert crossing(x,y) < 640.0 }
+        if kind == 4 { assert riverside(x,y) < 640.0 }
     }
     assert seen > 200
 }

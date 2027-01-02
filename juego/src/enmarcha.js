@@ -50,6 +50,7 @@ const TRIPS = {
   fundar: ["Colonos", "a"],
   guardia: ["A cuidar un paso", ""],
   mangrullo: ["A levantar", ""],
+  cruce: ["Al cruce", ""],
   persecucion: ["Persecución", ""],
   puesto: ["A levantar", ""],
   refuerzo: ["Tropa", "a"],
