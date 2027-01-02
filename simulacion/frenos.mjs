@@ -4,6 +4,8 @@
 //   nada    as it is today, with the same sums at the same hours
 //   lealtad a town too many gives in proportion to its loyalty, and rises by
 //           itself after two days under 30 without its garrison
+//   cosecha the same, but what its fields give to eat is not touched
+//   subleva it only rises: it gives the same as today
 //   guardia without its garrison its loyalty falls as if it had an open siege
 //   peso    the fall of loyalty, in all of them, is half faster for each town
 //           from the third on
@@ -15,11 +17,13 @@ import { clock, HOUR, rule } from "./mundo.mjs";
 import { sum } from "./jugadores.mjs";
 
 const WAYS = {
+  cosecha: { eats: true, gives: true, rises: true },
   guardia: { guard: true },
   junto: { gives: true, rises: true, weighs: true },
   lealtad: { gives: true, rises: true },
   nada: {},
   peso: { faster: true },
+  subleva: { rises: true },
 };
 const SPREAD = 12;
 const [LOW, PATIENCE, SLIPS] = [30, 48 * HOUR, 0.5];
@@ -76,6 +80,17 @@ export function brake(w, name) {
     const { share } = sieges;
     sieges.share = (id) =>
       share(id) * (sieges.isLifted ? 1 : (parts.get(id) ?? 1));
+  }
+  if (way.eats) {
+    const { tilled } = mundo;
+    mundo.tilled = (town, player) => {
+      const found = tilled.call(mundo, town, player);
+      const part = mundo.sieges.isLifted ? 1 : (parts.get(town.id) ?? 1);
+      if (part === 1) return found;
+      const gives = [...found.gives];
+      gives[0] = Math.floor(gives[0] / part);
+      return { ...found, gives, meat: Math.floor(found.meat / part) };
+    };
   }
 
   const since = new Map();

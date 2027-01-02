@@ -290,6 +290,8 @@ El primer pueblo de cada uno nunca cambia, y las ciudades históricas tampoco.
 | --- | --- |
 | `nada` | El juego como está, para comparar |
 | `lealtad` | Un pueblo de más produce en proporción a su lealtad. Con menos de 30 y sin su guarnición, a las 48 horas se subleva solo |
+| `cosecha` | Lo mismo que `lealtad`, pero el alimento que da su tierra no baja |
+| `subleva` | Solo se subleva: produce igual que hoy |
 | `guardia` | Sin su guarnición pierde medio punto de lealtad por hora, como con un cerco abierto |
 | `peso` | La lealtad de todos los pueblos de más cae más rápido: la mitad más por cada uno desde el tercero |
 | `junto` | Cada pueblo de más les quita 10 puntos a todos los otros, sin tope, y además vale `lealtad` |
