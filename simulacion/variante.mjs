@@ -1,8 +1,9 @@
 // The numbers that obras.mjs changes. It has to be read before mundo.mjs.
 export const PRICE = 720;
 const [TIME, LIMITS] = [723, 725];
-/** What a store holds at most of each good. A price over it cannot be paid. */
-export const MOST = 37_000;
+/** A store holds 37,000 of each good at most, and a price over that cannot be
+ * paid. This is almost all of it. */
+export const MOST = 36_000;
 
 /** How much dearer one is for somebody who has so many going on. */
 export const dearer = (going) => (going && globalThis.__obras?.second) || 1;

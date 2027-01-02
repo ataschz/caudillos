@@ -255,6 +255,13 @@ const dedicated = some.flatMap(([kind, times]) =>
     Object.assign(p, { label: kind, log: [], made: 0, seen: clock.now });
     account(p);
     p.books = {};
+    // A price that takes the whole store has to be saved for.
+    if (ways.short > 1) {
+      const { build } = p;
+      p.build = async (id) => {
+        if (p.memo.why?.kind !== "recurso") await build.call(p, id);
+      };
+    }
     Object.assign(p, { busy: 0, gold: 0, idle: {}, waits: {} });
     p.pending = {};
     if (args.includes("--perfiles")) {
