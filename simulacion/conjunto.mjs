@@ -3,7 +3,7 @@
 // and leaves what it says in a file of the results.
 //
 //   node simulacion/conjunto.mjs
-//   node simulacion/conjunto.mjs --solo generos,fecha,cambio,filas
+//   node simulacion/conjunto.mjs --solo igual,generos,fecha,cambio,filas
 //
 // --antes R   the code to compare with (origin/main)
 // --copia F   another copy
