@@ -37,7 +37,7 @@ const STEEPER: f64 = 4.0
 /// riflemen.
 fn bane(k: f64) -> f64 { if k == 2.0 { 3.0 } else if k == 3.0 { 4.0 } else { 2.0 } }
 /// Whoever fights with what the smithy made: neither neighbours nor guns.
-fn regular(w: [f64], i: u64) -> bool { soldier(w,i) && !militia(w,i) && w[i] != 3.5 }
+fn regular(w: [f64], i: u64) -> bool { soldier(w,i) && !militia(w,i) && w[i] != 3.5 && !raw(w,i) }
 /// How a blow of i on j changes for what both carry. In a battle nobody gathers,
 /// so the purse of each side, slots 0 and 1, holds its arms and its clothing.
 fn wield(w: [f64], i: u64, j: u64) -> f64 {

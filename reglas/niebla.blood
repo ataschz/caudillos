@@ -28,7 +28,7 @@ fn recent(w: [f64]) -> bool { ground_of(w) >= 10 }
 fn loosed(w: [f64]) -> bool { ground_of(w)/160%2 == 1 }
 /// What a new match adds to its map for that and for the ranks. Only one of them
 /// has a river.
-fn banks(map: f64) -> f64 { if map == 0.0 { 480.0 } else { 320.0 } }
+fn banks(map: f64) -> f64 { if map == 0.0 { 1120.0 } else { 960.0 } }
 /// The ground of every new match on a map, as slot 28 wants it, less one. Of
 /// them only the Litoral has woods; a battle of the world depends on its cell.
 fn battleground(map: f64) -> f64 { map+(if map == 1.0 { 70.0 } else { 30.0 })+banks(map) }

@@ -427,6 +427,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
                 if w[j] == STAKES { power *= chop(k) }
                 else if !ranged { power *= footed(w,i) }
                 power *= edge(k,w[j])*exposure(w,j,k,d)*wield(w,i,j)
+                if mobile && k > 1.0 && reformed(w) { power *= prowess(w,i,j) }
                 // Battles between armies are fought at a pace a person can lead.
                 if battle(w) { power *= 0.6 }
                 if ranged { shoot(mut w,i,j,power*plunge(w,i,j)*cover(w,i,j),d) } else { w[j+4] -= power }
@@ -451,7 +452,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
         let along = cadence(w,i)
         if along > 0.0 && along < speed { speed = along }
         if hilly(w) { speed *= climb(w,i,dx/d,dz/d) }
-        let pace: f64 = if among(w,i) { hinder(k) } else { 1.0 }
+        let pace: f64 = if among(w,i) { thicket_pace(w,i) } else { 1.0 }
         if dug_in(w) { pace = std.num.min(pace,trudge(w,i)) }
         speed *= pace
         vx = speed*dx/d

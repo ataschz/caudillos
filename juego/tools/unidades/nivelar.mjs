@@ -1,0 +1,172 @@
+// Measures the units against each other, spending the same, with the engine of the
+// battles. Usage: node tools/unidades/nivelar.mjs [triangulo|region|milicia|...]
+// With no name it runs everything. What it printed the last time is in
+// docs/unidades.md, and the numbers it measures are in reglas/unidades.blood.
+import { GROUNDS, PLAIN, WOODED, playAll, recruits, rule, setupOf } from "./medir.mjs";
+
+export const NAMES = [
+  ["milicia con lanza", "milicia con fusil", "milicia a caballo"],
+  ["blandengues", "montoneros", "lanceros correntinos", "infantes montados", "cazadores", "llaneros", "granaderos a caballo", "gauchos"],
+].flat();
+/** What one costs in all, with his horse, next to the port. */
+const spent = (k) =>
+  [0, 1, 2, 3, 4].reduce((n, r) => n + rule(673, k, r, 2, -1, -1), 0) +
+  60 * rule(676, k);
+const spentBy = (k, civ) =>
+  [0, 1, 2, 3, 4].reduce((n, r) => n + rule(673, k, r, civ, -1, -1), 0);
+export const costs = {
+  line: [2, 3, 4].map(spent),
+  kinds: NAMES.map((_, n) => spent(20 + n)),
+};
+const SIZES = [2000, 3500, 5500];
+
+/** How often a beats b with the same money, half of the times attacking. */
+export async function odds(pairs, { grounds = GROUNDS, sizes = SIZES, more = {} } = {}) {
+  const list = [], whose = [];
+  pairs.forEach(([a, b], n) => {
+    for (const ground of grounds)
+      for (const money of sizes)
+        for (const turned of [false, true]) {
+          const sides = (turned ? [b, a] : [a, b]).map((x) => recruits(money * (x.share ?? 1), x, costs));
+          list.push({ setup: setupOf({ ground, sides, ...more }) });
+          whose.push([n, turned]);
+        }
+  });
+  const wins = pairs.map(() => 0), out = await playAll(list);
+  out.forEach((r, i) => { const [n, turned] = whose[i]; if (r.won !== turned) wins[n]++; });
+  return wins.map((w) => Math.round((100 * w) / (grounds.length * sizes.length * 2)));
+}
+const line = { lanceros: { mix: [1, 0, 0] }, fusileros: { mix: [0, 1, 0] }, jinetes: { mix: [0, 0, 1] } };
+export const only = (v) => ({ kinds: { [v]: 1 } });
+const print = (head, rows) => {
+  console.log(`\n${head.join(" | ")}`);
+  for (const r of rows) console.log(r.join(" | "));
+};
+
+/** The army of a campaign: two thirds of the line and one of militia, in money. */
+const WAR = { mix: [0.25, 0.25, 0.2], kinds: { 1: 0.1, 2: 0.1, 3: 0.1 } };
+const LOT = 3000, AGAIN = 1100, ROUNDS = 4;
+/** Battles won in campaigns of ROUNDS between every pair of doctrines. */
+async function campaigns(pairs, creeds, passives = false) {
+  const wars = [];
+  for (const pair of pairs) for (const ground of GROUNDS) for (const turned of [false, true]) {
+    const sides = pair.map((creed) => ({ creed: creeds ? creed : 0, faction: passives ? creed - 1 : 2, ...buy(LOT, creeds ? creed : 0) }));
+    wars.push({ pair: pairs.indexOf(pair), ground, turned, sides, won: 0 });
+  }
+  for (let round = 0; round < ROUNDS; round++) {
+    const flip = (w) => (round % 2 === 1) !== w.turned;
+    const out = await playAll(wars.map((w) => ({ setup: setupOf({ ground: w.ground, sides: flip(w) ? [w.sides[1], w.sides[0]] : w.sides }) })));
+    wars.forEach((w, i) => {
+      const left = flip(w) ? [out[i].left[1], out[i].left[0]] : out[i].left;
+      if (out[i].won !== flip(w)) w.won++;
+      w.sides = w.sides.map((s, n) => after(s, left[n]));
+    });
+  }
+  return pairs.map((_, n) => { const mine = wars.filter((w) => w.pair === n); return Math.round((100 * mine.reduce((t, w) => t + w.won, 0)) / (mine.length * ROUNDS)); });
+}
+/** What money buys with a doctrine: firearms are cheaper with the port. */
+function buy(money, creed) {
+  const less = (creed === 1 ? spentBy(3, 0) / costs.line[1] : 1), raw = creed === 1 ? spentBy(21, 0) / costs.kinds[1] : 1;
+  return recruits(money, WAR, { line: [costs.line[0], costs.line[1] * less, costs.line[2]], kinds: costs.kinds.map((c, n) => (n === 1 ? c * raw : c)) });
+}
+function after(side, left) {
+  const back = (militia) => rule(680, militia ? 1 : 0, side.creed - 1);
+  const fresh = buy(AGAIN, side.creed);
+  return { ...side,
+    troops: side.troops.map((n, k) => left.troops[k] + Math.round((n - left.troops[k]) * back(false)) + fresh.troops[k]),
+    kinds: Object.fromEntries(Object.entries(side.kinds).map(([v, n]) => [v, (left.kinds[v] ?? 0) + Math.round((n - (left.kinds[v] ?? 0)) * back(true)) + fresh.kinds[v]])) };
+}
+
+const tests = {
+  async triangulo() {
+    const all = { ...line, mezcla: { mix: [0.4, 0.3, 0.3] } }, names = Object.keys(all);
+    const got = await odds(names.flatMap((a) => names.map((b) => [all[a], all[b]])));
+    print(["triángulo", ...names], names.map((a, i) => [a, ...names.map((_, j) => got[i * names.length + j])]));
+  },
+  /** Each kind against the three of the line, in the open and among trees. */
+  async region() {
+    const foes = Object.values(line), kinds = NAMES.map((_, n) => n + 1);
+    const pairs = kinds.flatMap((v) => foes.map((f) => [only(v), f]));
+    const [open, woods] = await Promise.all([odds(pairs, { grounds: PLAIN }), odds(pairs, { grounds: WOODED })]);
+    print(["llano / monte", "cuesta", ...Object.keys(line)], kinds.map((v, i) => [NAMES[i], costs.kinds[i], ...foes.map((_, j) => `${open[i * 3 + j]}/${woods[i * 3 + j]}`)]));
+  },
+  /** Whom each unit beats and who beats it, next to the common one of its arm. */
+  async contras() {
+    const arm = ["lanceros", "fusileros", "jinetes"], three = { mix: [0.4, 0.4, 0.2] };
+    const raid = { mix: [0, 0, 1], creed: 9 }, militia = { kinds: { 1: 0.5, 2: 0.5 } };
+    const woods = { grounds: WOODED }, field = { grounds: PLAIN };
+    const moat = { more: { town: 4, moat: 4 }, sizes: [3500, 5500], grounds: PLAIN };
+    const cases = [
+      [4, "le gana", "milicia a caballo", only(3), field], [4, "le gana", "montoneros", only(5), field], [4, "le gana", "malón", raid, field], [4, "pierde con", "lanceros", line.lanceros, field],
+      [5, "le gana", "fusileros sueltos", line.fusileros, field], [5, "pierde con", "fusileros detrás de una zanja", { ...line.fusileros, share: 0.6 }, moat],
+      [6, "le gana", "jinetes en el monte", line.jinetes, woods], [6, "pierde con", "fusileros", line.fusileros, field],
+      [7, "le gana", "milicia a caballo", only(3), field], [7, "le gana", "montoneros", only(5), field], [7, "pierde con", "jinetes de línea", line.jinetes, field],
+      [8, "le gana", "jinetes", line.jinetes, field], [8, "le gana", "granaderos a caballo", only(10), field], [8, "pierde con", "fusileros", line.fusileros, field],
+      [9, "le gana", "milicia a pie", militia, field], [9, "le gana", "jinetes", line.jinetes, field], [9, "pierde con", "fusileros", line.fusileros, field],
+      [10, "le gana", "fusileros sueltos", line.fusileros, field], [10, "pierde con", "las tres armas", three, field], [10, "pierde con", "lanceros", line.lanceros, field],
+      [11, "le gana", "jinetes en el monte", line.jinetes, woods], [11, "le gana", "fusileros en el monte", line.fusileros, woods], [11, "pierde con", "jinetes a campo abierto", line.jinetes, field], [11, "pierde con", "las tres armas", three, field],
+    ];
+    const rows = await Promise.all(cases.map(async ([v, what, who, foe, how]) => {
+      const k = [0, 1, 2, 2, 2, 0, 1, 1, 0, 2, 2][v - 1];
+      const [mine, common] = await odds([[only(v), foe], [line[arm[k]], foe]], how);
+      return [NAMES[v - 1], what, who, mine, common];
+    }));
+    print(["unidad", "", "contra", "gana %", "la común de su familia"], rows);
+  },
+  /** The militia away and at home, where whoever attacks has to come in. */
+  async milicia() {
+    const all = { lanza: [only(1), line.lanceros], fusil: [only(2), line.fusileros], "a caballo": [only(3), line.jinetes], mezcla: [{ kinds: { 1: 0.4, 2: 0.3, 3: 0.3 } }, { mix: [0.4, 0.3, 0.3] }] };
+    const list = [], n = [];
+    for (const [name, [raw, regular]] of Object.entries(all))
+      for (const ground of GROUNDS) for (const money of SIZES) {
+        const a = recruits(money, regular, costs), b = recruits(money, raw, costs);
+        list.push({ setup: setupOf({ ground, sides: [b, a] }) }, { setup: setupOf({ ground, sides: [a, b] }) }, { setup: setupOf({ ground, sides: [a, b], town: 1 }) }, { setup: setupOf({ ground, sides: [a, a], town: 1 }) });
+        n.push(name);
+      }
+    const out = await playAll(list), sum = {};
+    n.forEach((name, i) => { const s = (sum[name] ??= [0, 0, 0, 0, 0]); s[0] += out[4 * i].won; s[1] += !out[4 * i + 1].won; s[2] += !out[4 * i + 2].won; s[3] += !out[4 * i + 3].won; s[4]++; });
+    print(["milicia", "ataca a la línea", "la espera en el campo", "defiende su pueblo", "lo mismo con línea"], Object.entries(sum).map(([k, s]) => [k, ...s.slice(0, 4).map((x) => Math.round((100 * x) / s[4]))]));
+  },
+  /** Every mix against every other one. None may beat all of them. */
+  async mezclas() {
+    const all = {
+      L: { mix: [1, 0, 0] }, F: { mix: [0, 1, 0] }, J: { mix: [0, 0, 1] }, LF: { mix: [0.5, 0.5, 0] }, FJ: { mix: [0, 0.6, 0.4] }, LJ: { mix: [0.5, 0, 0.5] }, LFJ: { mix: [0.35, 0.35, 0.3] },
+      mil: { kinds: { 1: 0.4, 2: 0.3, 3: 0.3 } }, "F+mil": { mix: [0, 0.6, 0], kinds: { 1: 0.4 } },
+      corr: only(6), caz: only(8), gran: only(10), mont: only(5),
+      "corr+caz": { kinds: { 6: 0.4, 8: 0.6 } }, "caz+gran": { kinds: { 8: 0.6, 10: 0.4 } }, "caz+blan": { kinds: { 8: 0.6, 4: 0.4 } }, "inf+mont": { kinds: { 7: 0.6, 5: 0.4 } }, "llan+gau+F": { mix: [0, 0.4, 0], kinds: { 9: 0.3, 11: 0.3 } },
+    };
+    const names = Object.keys(all), pairs = [], at = [];
+    names.forEach((a, i) => names.forEach((b, j) => { if (i < j) { pairs.push([all[a], all[b]]); at.push([i, j]); } }));
+    const got = await odds(pairs, { grounds: [PLAIN[0], PLAIN[1], WOODED[2], PLAIN[3]], sizes: [3000, 5000] });
+    const table = names.map(() => names.map(() => 50));
+    got.forEach((g, n) => { const [i, j] = at[n]; table[i][j] = g; table[j][i] = 100 - g; });
+    print(["mezcla", ...names, "promedio", "pierde con"], names.map((a, i) => [a, ...table[i], Math.round(table[i].reduce((x, y) => x + y) / names.length), names.filter((_, j) => table[i][j] < 50).join(" ") || "NADIE"]));
+  },
+  /** The doctrines. A campaign is four battles between the same two, with what was
+   * left of the one before, whoever gathered again and the same money to recruit:
+   * that is where a montonera or a port are worth something. Every faction fights
+   * with the same passives, those of none of them. */
+  async doctrinas() {
+    const names = ["ninguna", "el puerto", "las tres armas", "veteranos", "montonera", "remonta"];
+    const pairs = [];
+    for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) if (a !== b) pairs.push([a, b]);
+    const one = await odds(pairs.map(([a, b]) => [{ ...WAR, creed: a }, { ...WAR, creed: b }]), { sizes: [3000, 5000] });
+    const long = await campaigns(pairs, 1);
+    const table = (got) => names.map((n, a) => { const row = names.map((_, b) => (a === b ? "-" : got[pairs.findIndex((p) => p[0] === a && p[1] === b)])); const nums = row.slice(1).filter((x) => x !== "-"); return [n, ...row, Math.round(nums.reduce((x, y) => x + y) / nums.length)]; });
+    print(["una batalla", ...names, "promedio sin «ninguna»"], table(one));
+    print(["campaña de cuatro", ...names, "promedio sin «ninguna»"], table(long));
+  },
+  /** The same with what each faction already had, as it is today and with this. */
+  async facciones() {
+    const names = ["Unitarios porteños", "Liga", "Bonaerenses", "Litoral", "Interior"], pairs = [];
+    for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (a !== b) pairs.push([a, b]);
+    for (const [title, creeds] of [["hoy", 0], ["con doctrina", 1]]) {
+      const got = await campaigns(pairs.map((p) => p.map((f) => f + 1)), creeds, true);
+      print([title, ...names, "promedio"], names.map((n, a) => { const row = names.map((_, b) => (a === b ? "-" : got[pairs.findIndex((p) => p[0] === a && p[1] === b)])); return [n, ...row, Math.round(row.filter((x) => x !== "-").reduce((x, y) => x + y) / 4)]; }));
+    }
+  },
+};
+if (process.argv[1]?.endsWith("nivelar.mjs")) {
+  console.log("cuestan", JSON.stringify(costs));
+  for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(tests)) await tests[name]();
+}

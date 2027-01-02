@@ -511,6 +511,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 18 { return scene(a,b) }
     if op == 220 { return battleground(a) }
     if op >= 360 && op < 370 { return woodland(op,a,b) }
+    if op >= 670 && op < 720 { return units(op,a,b,c,d,e) }
     if op >= 370 && op < 380 { return moat(op,a,b) }
     if op == 19 { return if !exists(a) { 99.0 } else if a >= ESTABLO.to_f64() { 2.0 } else { NEEDS[a.to_u64()] } }
     // What a mercado hands over for each unit, and what its carts can move.
