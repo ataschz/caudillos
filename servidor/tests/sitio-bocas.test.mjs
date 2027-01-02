@@ -140,6 +140,32 @@ test("Each camp has its part of the fields, also for those who are fighting", as
   near(chief.food, FOOD - ((each - part) * PAST) / 3_600_000, "food");
 });
 
+test("Fields that give more than they eat leave nothing for later", async (t) => {
+  const { ask, at, edit, of } = await table(t, { storms: false });
+  await edit(
+    `UPDATE sitio SET due=${at}, state=json_set(state,'$.forage',1000000)`
+  );
+  const { cercos } = await ask(0);
+  const chief = await of(0);
+  assert.ok(chief.at >= at);
+  assert.equal(chief.food, FOOD);
+  assert.equal(cercos[0].camps.find((c) => c.mio).viveres.food, FOOD);
+});
+
+test("They see what they are going to be charged, also with others there", async (t) => {
+  const { ask, at, each, of } = await table(t, {
+    more: [pact(0, 3), camp(2, 3, [100, 0, 0, 0, 0])],
+    storms: false,
+  });
+  const { cercos, now } = await ask(0);
+  assert.equal((await of(0)).at, at - PAST);
+  const { campo, come, food } = cercos[0].camps.find((c) => c.mio).viveres;
+  const ours = count([...LED, ...LENT].filter((_, k) => k % 5 < 3));
+  near(come, each, "what they eat");
+  near(campo, (FIELDS * ours) / (ours + 100), "what the fields give");
+  near(food, FOOD - ((come - campo) * (now - at + PAST)) / 3_600_000, "food");
+});
+
 for (const [name, waits] of [
   ["who camps next to them", 0],
   ["who waited to join them", 9e8],

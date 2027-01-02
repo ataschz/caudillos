@@ -931,8 +931,10 @@ export class Parley {
     const chief = this.m["player"](owner);
     const each = this.siege.appetite(camp);
     const world = ((now - camp.at) * this.m["haste"]) / 3_600_000;
-    const { forage } = this.siege.book.of(camp.town)?.state ?? { forage: 0 };
-    const food = Math.max(0, pantry(camp) - each * world);
+    // The same that they are going to be charged.
+    const campo = this.siege.gathers(camp);
+    const eaten = Math.max(0, each - campo) * world;
+    const food = Math.max(0, pantry(camp) - eaten);
     const isParty = (isMine || isOwner) && !trip.under;
     const inside = this.m["player"](town.owner);
     return {
@@ -975,8 +977,7 @@ export class Parley {
       troops: isMine || counts || trip.under === player.id ? troops : undefined,
       user: chief?.user,
       vicios: isMine ? this.siege.fights.vices(camp) : undefined,
-      viveres:
-        isMine && !trip.under ? { come: each, campo: forage, food } : undefined,
+      viveres: isMine && !trip.under ? { come: each, campo, food } : undefined,
     };
   }
 

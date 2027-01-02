@@ -1263,18 +1263,30 @@ export class Asedio {
       0
     );
 
+  /** Food an hour that a camp has from the fields: its part, by how many men eat
+   * there, of what they give to all of those who besiege the town. */
+  gathers({ id, town }: Camp) {
+    const tables = this.leaders(town).map((c) => {
+      const all = [c, ...this.band(c), ...this.fights.outOf(c)];
+      return { id: c.id, men: all.reduce((n, o) => n + soldiers(o.troops), 0) };
+    });
+    const men = tables.reduce((n, c) => n + c.men, 0);
+    const some = tables.find((c) => c.id === id)?.men ?? 0;
+    const forage = this.book.of(town)?.state.forage ?? 0;
+    return men ? (forage * some) / men : 0;
+  }
+
   /** Everybody around a town eats until now, each camp with its part of what the
    * fields give. It goes before anybody gets there, leaves or falls, so that
    * nobody eats for the hours that they were not there. */
   serve(id: number, now: number) {
-    const tables = this.leaders(id).map((camp) => {
-      const all = [camp, ...this.band(camp), ...this.fights.outOf(camp)];
-      return { camp, men: all.reduce((n, c) => n + soldiers(c.troops), 0) };
-    });
-    const men = tables.reduce((n, c) => n + c.men, 0);
-    const forage = this.book.of(id)?.state.forage ?? 0;
-    for (const { camp, men: some } of tables) {
-      this.feed(camp, now, men ? (forage * some) / men : 0);
+    // All the parts first, since those who leave for lack of food change them.
+    const tables = this.leaders(id).map((camp) => ({
+      camp,
+      part: this.gathers(camp),
+    }));
+    for (const { camp, part } of tables) {
+      this.feed(camp, now, part);
     }
     for (const camp of this.book.around(id)) {
       if (leads(camp) && (camp.waits || camp.trip.thrown)) {
