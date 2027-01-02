@@ -38,10 +38,17 @@ export function account(p) {
   const add = (what, n) => {
     if (n) p.book[what] = (p.book[what] ?? 0) + n;
   };
-  const kept = new Map();
+  const kept = new Map(),
+    drawn = new Map();
+  /** What a great work took meanwhile, see obras.mjs. */
+  p.drained = (town, goods) => {
+    const was = drawn.get(town)?.all ?? FIVE.map(() => 0);
+    drawn.set(town, { all: was.map((v, r) => v + goods[r]), last: goods });
+  };
   /** What each town was making when they left it. */
   const leave = () => {
     kept.clear();
+    drawn.clear();
     for (const t of p.now?.towns ?? [])
       kept.set(t.id, { at: clock.now, res: [...t.res], s: sums(t) });
   };
@@ -73,9 +80,10 @@ export function account(p) {
       add(`${MADE}2`, (income(s) - sum(s.gross)) * hours);
       const cap = rule(4, t.levels[WORKS.STORE]);
       for (const r of FIVE) {
-        const more = net[r] * hours - (t.res[r] - was.res[r]);
+        const { all, last } = drawn.get(t.id) ?? {};
+        const more = net[r] * hours - (t.res[r] - was.res[r]) - (all?.[r] ?? 0);
         // A full store: what was going to come in and did not is lost.
-        if (more > 0 && t.res[r] >= cap * 0.995) {
+        if (more > 0 && t.res[r] + (last?.[r] ?? 0) >= cap * 0.995) {
           add("se pierde", more);
           add(`${LOST}${r}`, more);
         } else add("llega de afuera", -more);

@@ -3,6 +3,6 @@
 export const [MADE, LOST] = ["hace ", "pierde "];
 /** If it is one of the parts of the whole, and not something told apart. */
 export const isPart = (k) =>
-  !["produce", "horas", "lleno"].includes(k) &&
+  !["produce", "horas", "lleno", "obra parada, horas"].includes(k) &&
   !k.startsWith(MADE) &&
   !k.startsWith(LOST);

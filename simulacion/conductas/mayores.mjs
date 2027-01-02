@@ -5,6 +5,7 @@
 // none going on is left in `memo.why`, for dedicado.mjs.
 import { masterOf, PLACES, rule, STALLS, workAt } from "../mundo.mjs";
 import { sum } from "../jugadores.mjs";
+import { dearer, MOST } from "../variante.mjs";
 
 const [TOP, SHOP, GOODS, CRAFT] = [10, 30, [0, 1, 2, 3, 4], 22];
 const [COCA, CLOTH, JERKY] = [3, 4, 5];
@@ -26,7 +27,7 @@ const DEAR = 1.5;
 
 /** What the next one of a place asks for, or nothing if there is no other, or if
  * another lot has those of all of its kind. */
-export function bill(t, place) {
+export function bill(t, place, busy = 0) {
   if (masterOf(t, place) >= 0) return;
   const work = STALLS.includes(place) ? SHOP : workAt(place, t.land);
   const level = TOP + 1 + (t.grand[place] ?? 0);
@@ -34,7 +35,12 @@ export function bill(t, place) {
   return {
     level,
     place,
-    price: GOODS.map((r) => rule(720, work, level, r)),
+    // Only in a trial of obras.mjs is the second one dearer.
+    price: GOODS.map((r) =>
+      busy
+        ? Math.min(MOST, Math.round(rule(720, work, level, r) * dearer(busy)))
+        : rule(720, work, level, r),
+    ),
     wares: [0, 1].map((i) => [
       rule(721, work, level, i),
       rule(722, work, level, i),
@@ -71,9 +77,10 @@ export default {
     if (!p.towns[0].grand || !(rule(725, 1) >= 1)) return;
     const going = p.towns
       .flatMap((t) => t.jobs)
-      .find((j) => j.kind === "mayor");
+      .filter((j) => j.kind === "mayor");
+    const most = going.length >= rule(725, 1);
     const t = p.towns.find((t) => t.levels[0] >= TOP);
-    if (!t) return going ? undefined : why("comandancia");
+    if (!t) return most ? undefined : why("comandancia");
     const land = p.landOf(t),
       own = rule(630, land) - 1;
     const { chapter } = p.now.metropolis ?? {};
@@ -91,16 +98,14 @@ export default {
     };
     const mine = PROFILES[profileOf(p)];
     // What is being raised counts as done: meanwhile they look for the next.
-    const after = going
-      ? {
-          ...t,
-          grand: { ...t.grand, [going.what]: (t.grand[going.what] ?? 0) + 1 },
-        }
-      : t;
+    const after = { ...t, grand: { ...t.grand } };
+    for (const { what } of going)
+      after.grand[what] = (after.grand[what] ?? 0) + 1;
     const levels = PLACES.flatMap((place, n) => {
       const work = place && !STALLS.includes(n) ? workAt(n, t.land) : -1;
       const rank = mine.indexOf(work);
-      const b = place && t.levels[n] >= TOP ? bill(after, n) : undefined;
+      const b =
+        place && t.levels[n] >= TOP ? bill(after, n, going.length) : undefined;
       if (!b || b.wares.some(([w]) => w === COCA && !rule(632, land)))
         return [];
       const begun = b.level > TOP + 1;
@@ -113,7 +118,7 @@ export default {
       const likes = (begun ? 2 : 0) + (rank < 0 ? 0 : 2 - rank / 2);
       return [{ ...b, days, score: (p.supplied ? 0 : days) - likes }];
     }).sort((a, b) => a.score - b.score);
-    if (!levels.length) return going ? undefined : why("nada");
+    if (!levels.length) return most ? undefined : why("nada");
     // They look for what the next ones ask for, two at a time.
     const store = (next) => {
       const wares = (great[t.id] = {});
@@ -126,13 +131,20 @@ export default {
     const dries = own === JERKY && wanted[JERKY] > 0;
     if (dries !== Boolean(t.wares.dry) && own === JERKY)
       await p.order("oficio", { town: t.id, que: dries ? "tasajo" : "vender" });
-    if (going) return;
+    if (most) return;
     if (p.supplied) supply(p, t, levels[0].wares);
     const has = p.town(t.id).wares.stock;
-    const ready = levels.filter((b) => b.wares.every(([w, n]) => has[w] >= n));
+    // The next one of the same building waits for the one before.
+    const ready = levels.filter(
+      (b) =>
+        b.wares.every(([w, n]) => has[w] >= n) &&
+        !going.some((j) => j.what === b.place),
+    );
     if (!ready.length) {
-      const [[ware]] = levels[0].wares.filter(([w, n]) => has[w] < n);
-      return why("genero", ware);
+      const [lacks] = levels.flatMap((b) =>
+        b.wares.filter(([w, n]) => has[w] < n),
+      );
+      return lacks && why("genero", lacks[0]);
     }
     for (const next of ready.slice(0, 4)) {
       if (

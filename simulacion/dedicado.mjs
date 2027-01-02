@@ -9,6 +9,12 @@
 // --revision   with the general revision begun when the copy was made
 // --solos      they do not buy any wares from other regions
 // --dos        they found a second town as soon as they may
+// --gasta      they spend whatever is left over on soldiers, guns and wares
+// --dos-mayores K  two great works at once, and the second costs K times more
+// --por-hora K     they end up costing K times more, paid hour by hour
+// --apuro S        with --por-hora: that is only to go S times faster
+// --cortas K       K times shorter and K times dearer
+// --salidas a,b  only what changes from one to another, see obras.mjs
 // --tipos a,b  only some of them: mucho, bastante, poco
 // --sin-lealtad, --sin-sequias  as if that did not exist, to see what it weighs
 // --dias N     the rest of the season unless told otherwise
@@ -22,6 +28,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RESULTS, WORLDS } from "./carpetas.mjs";
 import { isPart, LOST, MADE } from "./partes.mjs";
+import { change } from "./variante.mjs";
 import { codeOf, lastCopy, readCopy, settle } from "./copia.mjs";
 
 const args = process.argv.slice(2);
@@ -37,6 +44,10 @@ const KINDS = { mucho: 12, bastante: 5, poco: 1 },
 
 if (value("ver")) {
   show(value("ver").split(","));
+  process.exit();
+}
+if (value("salidas")) {
+  compare(value("salidas").split(","));
   process.exit();
 }
 if (value("codigo")) {
@@ -55,6 +66,16 @@ if (value("codigo")) {
   process.exit();
 }
 
+// Other ways of paying for the great works, see obras.mjs.
+const ways = {
+  haste: Number(value("apuro", 1)),
+  hourly: Number(value("por-hora", 1)),
+  second: Number(value("dos-mayores", 0)),
+  short: Number(value("cortas", 1)),
+};
+const isTrial = ways.hourly > 1 || ways.second || ways.short > 1;
+if (isTrial) change(ways);
+
 const { clock, DAY, HOUR, PLACES, province, rule, seed, STALLS, stopwatch } =
   await import("./mundo.mjs");
 const { masterOf, world, workAt } = await import("./mundo.mjs");
@@ -63,6 +84,7 @@ const { account, income } = await import("./cuentas.mjs");
 const { default: wares } = await import("./conductas/generos.mjs");
 const { default: great, PROFILES } = await import("./conductas/mayores.mjs");
 const { default: found } = await import("./conductas/funda.mjs");
+const { default: spend } = await import("./conductas/gasta.mjs");
 const copy = readCopy(lastCopy(value("copia"))),
   many = Number(value("cuantos", 8)),
   number = Number(value("semilla", 1)),
@@ -211,6 +233,7 @@ const dedicated = some.flatMap(([kind, times]) =>
           : [great]),
         ...(args.includes("--solos") ? [] : [wares]),
         ...(args.includes("--dos") ? [found] : []),
+        ...(args.includes("--gasta") ? [spend] : []),
       ],
       kind: "fuerte",
       leader: {
@@ -305,6 +328,7 @@ const days = Math.min(
 );
 let dry = 0,
   hours = 0;
+const trial = isTrial && (await import("./obras.mjs")).rework(w, dedicated);
 for (let d = 1; d <= days; d++) {
   const end = copy.at + d * DAY;
   for (let h = 1; h <= 24; h++) {
@@ -316,6 +340,7 @@ for (let d = 1; d <= days; d++) {
       await next.go();
     }
     await w.until(to);
+    trial?.tick?.();
     const now = new Set(
       w
         .all("SELECT province FROM happening WHERE kind='sequia'")
@@ -386,6 +411,95 @@ for (let d = 1; d <= days; d++) {
 }
 w.close();
 rmSync(file, { force: true });
+
+/** Only what tells one way of paying for the great works from another, from day
+ * 41 to 85. */
+function compare(names) {
+  const runs = names.map((n) => JSON.parse(readFileSync(fileOf(n), "utf8")));
+  const mean = (l) => l.reduce((a, b) => a + b, 0) / (l.length || 1);
+  const text = (n, more = 0) =>
+    n.toLocaleString("es-AR", { maximumFractionDigits: more });
+  const row = (what, of) =>
+    console.log(`| ${what} | ${runs.map(of).join(" | ")} |`);
+  for (const [kind, times] of Object.entries(KINDS)) {
+    const of = (r) =>
+      r.jugadores
+        .filter((p) => p.clase === kind)
+        .map((p) => {
+          const book = {};
+          for (const from of [40, 60])
+            for (const [k, n] of Object.entries(p.cuentas[from] ?? {}))
+              book[k] = (book[k] ?? 0) + n;
+          return { ...p, book };
+        });
+    if (!runs.some((r) => of(r).length)) continue;
+    row(`${times > 1 ? `${times} visitas` : "1 visita"}`, (_, n) => names[n]);
+    row("---", () => "---:");
+    const part = (what) => (r) =>
+      text(
+        mean(of(r).map((p) => (100 * (p.book[what] ?? 0)) / p.book.produce)),
+        1,
+      );
+    row("De cada 100 que produce, se pierde", part("se pierde"));
+    row("De cada 100, obras mayores", part("obras mayores"));
+    row("De cada 100, géneros y tratos", part("géneros y tratos"));
+    row("De cada 100, reclutar y herrería", part("reclutar y herrería"));
+    row("De cada 100, comida y sueldos de la tropa", (r) =>
+      text(
+        mean(
+          of(r).map(
+            ({ book }) =>
+              (100 *
+                ((book["comida de la tropa"] ?? 0) +
+                  (book["sueldos de la tropa"] ?? 0))) /
+              book.produce,
+          ),
+        ),
+        1,
+      ),
+    );
+    for (const [r, good] of GOODS.entries())
+      row(`De cada 100 de ${good}, se pierden`, (run) =>
+        text(
+          mean(
+            of(run).map(
+              ({ book }) =>
+                (100 * (book[`${LOST}${r}`] ?? 0)) / (book[`${MADE}${r}`] || 1),
+            ),
+          ),
+        ),
+      );
+    for (const d of [40, 85])
+      row(`Obras mayores terminadas, día ${d}`, (r) =>
+        text(mean(of(r).map((p) => (p.dias[d - 1] ?? p.dias.at(-1))[6])), 1),
+      );
+    row("Edificios completos, día 85", (r) =>
+      text(mean(of(r).map((p) => p.dias.at(-1)[7])), 1),
+    );
+    row(
+      "Tiempo con la obra parada, o sin apuro, por falta de recursos",
+      (r) =>
+        text(
+          mean(
+            of(r).map((p) => (p.book["obra parada, horas"] ?? 0) / 45 / 0.24),
+          ),
+          1,
+        ) + " %",
+    );
+    for (const d of [40, 85])
+      row(`Produce por hora, día ${d}`, (r) =>
+        text(mean(of(r).map((p) => (p.dias[d - 1] ?? p.dias.at(-1))[2]))),
+      );
+    row("Soldados, día 85", (r) =>
+      text(mean(of(r).map((p) => p.dias.at(-1)[4]))),
+    );
+    for (const d of [40, 85])
+      row(`Puntos de temporada, día ${d}`, (r) =>
+        text(mean(of(r).map((p) => p.puntos?.[d] ?? 0))),
+      );
+    console.log("");
+  }
+}
 
 /** The table of some of these, side by side. */
 function show(names) {

@@ -46,7 +46,12 @@ registerHooks({
   load(url, context, next) {
     if (!(url.startsWith("file:") && url.endsWith(".ts")))
       return next(url, context);
-    const source = readFileSync(new URL(url), "utf8");
+    let source = readFileSync(new URL(url), "utf8");
+    // Somebody tries other numbers, without touching the rules: see obras.mjs.
+    if (globalThis.__regla && url.endsWith("/servidor/src/motor.ts"))
+      source = `${source.replace("export function rule(", "function written(")}
+export const rule = (op: number, a = 0, b = 0, c = 0, d = 0, e = 0): number =>
+  globalThis.__regla(op, written(op, a, b, c, d, e), a, b, c, d, e);`;
     const { code } = transformSync(source, { loader: "ts", target: "es2022" });
     return { format: "module", shortCircuit: true, source: code };
   },
