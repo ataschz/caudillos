@@ -5,7 +5,7 @@
 /** A «?» that opens a page of the Cartilla, or the words that are given. Any link
  * to it opens over the game: src/cartilla.js sees to that. */
 export const bookLink = (page, words) =>
-  `<a class="${words ? "more" : "book"}" href="/cartilla/${page}" data-cartilla="${page}"${words ? "" : ' aria-label="Qué dice la cartilla"'}>${words ?? "?"}</a>`;
+  `<a class="${words ? "more" : "book"}" href="/cartilla${page && `/${page}`}" data-cartilla="${page}"${words ? "" : ' aria-label="Qué dice la cartilla"'}>${words ?? "?"}</a>`;
 
 /** The page about each work, by its number in reglas/lugares.js. */
 export const PAGE_OF = {

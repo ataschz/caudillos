@@ -30,7 +30,7 @@ export function shelf({
   let entries,
     wanted = "";
   const dialog = () => document.querySelector("#dialog");
-  const times = `<p class="tiempos">Los tiempos son los de ${safe(world)}.</p>`;
+  const times = `<p class="tiempos">Los tiempos son los de ${safe(world)}.${mine?.town ? ` Lo que tenés y lo que te falta es de ${safe(mine.town)}.` : ""}</p>`;
 
   function show(to) {
     const [id, part] = to.split("#"),

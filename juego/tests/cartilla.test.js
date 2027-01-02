@@ -158,6 +158,8 @@ test("Con la cuenta abierta dice qué tenés y qué te falta", () => {
   assert.doesNotMatch(plain, /tenés|falta|Guardás/);
   assert.match(read(text, mine({})), /Mercado en nivel 4 te falta/);
   assert.match(read(text, mine({ 9: 3 })), /tenés 3/);
+  const two = situation({ leader, many: true, town: town({}) });
+  assert.match(read(text, { mine: two }), /Lo tuyo, en San Telmo/);
   assert.match(read(text, mine({ 9: 4 })), /ya lo tenés/);
   assert.ok(read(text, mine({ 5: 6 })).includes(figure(rule(4, 6))));
   // The marks are words, not only a colour.
@@ -239,6 +241,7 @@ test("Cada obra y cada «?» tiene su página", () => {
       assert.match(code, /page: "/, file);
   }
   assert.ok(found > 15, String(found));
+  assert.match(bookLink("", "Todo"), /href="\/cartilla" /);
   assert.match(bookLink("gente"), /href="\/cartilla\/gente".*aria-label/);
 });
 test("Lo que decía un «?» sigue estando", () => {

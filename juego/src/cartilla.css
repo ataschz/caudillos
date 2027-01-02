@@ -2,6 +2,8 @@
    of whoever wears it: src/style.css, src/papel.css or portada/portada.css. */
 #dialog.cartilla {
   width: min(980px, 98%);
+  /* So that it does not jump while they look for something. */
+  min-height: min(520px, 94%);
 }
 .hojas {
   line-height: 1.5;

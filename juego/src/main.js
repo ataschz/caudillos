@@ -78,6 +78,7 @@ import {
   wanted,
 } from "./sonido.js";
 import { DISCORD, playerAccounts } from "./accounts.js";
+import { bookLink } from "./ayuda.js";
 import {
   byTouch,
   commandsTroops,
@@ -2706,7 +2707,8 @@ function rules() {
   modal(
     "Cómo jugar",
     "help",
-    `<p>${icon(Castle)} Tu pueblo produce solo, aunque cierres el juego. Entrá un rato, ordená obras y tropa, y volvé después.</p>
+    `<p>${icon(BookMarked)} <span>Esto es lo básico. Todo lo demás, con sus números, está en la ${bookLink("", CARTILLA)}.</span></p>
+ <p>${icon(Castle)} Tu pueblo produce solo, aunque cierres el juego. Entrá un rato, ordená obras y tropa, y volvé después.</p>
  <p>${icon(Pickaxe)} Tocá un edificio para ampliarlo. Podés tener dos obras a la vez y dejar una más en espera, que se paga recién cuando empieza. El galpón marca cuánto podés guardar. Si te falta algo y lo tenés en otro pueblo con mercado, desde la misma obra lo mandás a traer. Con más de un pueblo, el panel suma los recursos y la tropa de todos: tocá la suma para ver qué hay en cada uno.</p>
  <p>${icon(Users)} Los que trabajan y los soldados cobran en oro, y todos comen. La tropa sale de los hombres de 18 a 49 años: si reclutás a muchos, faltan brazos en el campo. Sin alimento la gente muere de a poco, y sin oro el trabajo rinde menos y la tropa se va. Tocá la gente, arriba, para ver quiénes son, qué los trae y en qué se gasta.</p>
  <p>${icon(ChevronRight)} Con la flecha del borde escondés el panel y ves más pueblo o más mapa. Con teclado, es la P. Vuelve solo cuando tocás algo, y si te atacan la flecha te avisa.</p>

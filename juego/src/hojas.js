@@ -2,6 +2,7 @@
 // docs/cartilla, already as html (tools/cartilla.mjs), with every number still
 // between braces: here the rules are asked for it. So the book cannot say a
 // number that the game does not use. How a page is written: docs/cartilla/LEEME.md.
+import { safe } from "./game.js";
 import { WORKS } from "./situacion.js";
 
 const TROOPS = { lancero: 2, fusilero: 3, canon: 3.5, jinete: 4 };
@@ -263,7 +264,7 @@ export function reader({ pages, rule, paces = [1], day = 0, mine = null }) {
       : begins(piece.when) > day
         ? (late?.(piece, begins(piece.when)) ?? "")
         : piece.mine
-          ? `<aside class="tuyo"><b>Lo tuyo</b>${fill(piece.html)}</aside>`
+          ? `<aside class="tuyo"><b>Lo tuyo${mine.town ? `, en ${safe(mine.town)}` : ""}</b>${fill(piece.html)}</aside>`
           : fill(piece.html);
   function body(page, late) {
     // Whoever opens a tree comes for the tree.
