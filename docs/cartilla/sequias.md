@@ -41,18 +41,18 @@ Se anuncia antes de empezar. Te llega un parte, aparece una tarjeta en tu pueblo
 | Provincias con sequía a la vez, como mucho | {regla(521, 0)}              |
 | Por provincia en una temporada, como mucho | {regla(521, 1)}              |
 
-Los pozos cuestan más cuanto más alta es tu chacra:
+Los pozos cuestan más cuanto más alta es la chacra del centro, la que está al lado del pueblo. Las demás no cuentan:
 
 ::: niveles 1 10
 
-| Chacra | Madera                 | Piedra                 |
-| ------ | ---------------------- | ---------------------- |
-| {n}    | {regla(38, n, madera)} | {regla(38, n, piedra)} |
+| Chacra del centro | Madera                 | Piedra                 |
+| ----------------- | ---------------------- | ---------------------- |
+| {n}               | {regla(38, n, madera)} | {regla(38, n, piedra)} |
 
 :::
 
 ::: tuyo
-En tu pueblo, hoy: {regla(38, nivel(chacra), madera)} de madera y {regla(38, nivel(chacra), piedra)} de piedra.
+Con tu chacra del centro en nivel {centro(chacra)}, los pozos te cuestan {regla(38, centro(chacra), madera)} de madera y {regla(38, centro(chacra), piedra)} de piedra.
 :::
 
 La ciudad de la provincia también la sufre: la hambruna es {regla(165, 1, 1) / regla(165, 1, 0)} veces más probable.

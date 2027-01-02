@@ -38,12 +38,12 @@ Cada ciudad histórica vende lo que la hizo conocida y compra lo que le falta. T
 | {regla(204, 2)} | De confianza    | {100 * regla(205, 60)}     |
 | {regla(204, 3)} | Vecino ilustre  | {100 * regla(205, 85)}     |
 
-Empezás en {regla(202)}. Sube hasta {codigo(reglas/comercio, WELCOME)} por día en cada ciudad. Atacarla baja {regla(210, 0)}, y saquear un pueblo de al lado, {regla(210, 1)}.
+Empezás en {regla(202)}. Sube hasta {codigo(reglas/comercio, WELCOME) | por día} por día en cada ciudad. Atacarla baja {regla(210, 0)}, y saquear un pueblo de al lado, {regla(210, 1)}.
 
 | Casa de comercio                                  | Cuánto                                                                                                                                |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | La primera cuesta                                 | {regla(213, 1, madera)} de madera, {regla(213, 1, oro)} de oro, {regla(213, 1, piedra)} de piedra y {regla(213, 1, cueros)} de cueros |
-| Junta por hora                                    | {regla(214, 60)}, o {regla(214, 85)} si sos vecino ilustre                                                                            |
+| Junta por hora                                    | {regla(214, 60) \| por hora}, o {regla(214, 85) \| por hora} si sos vecino ilustre                                                    |
 | Guarda lo de                                      | {regla(216, 1) \| horas}                                                                                                              |
 | Mercado para {fijo una}, {fijo dos} y {fijo tres} | Nivel {regla(217, 1)}, {regla(217, 2)} y {regla(217, 3)}                                                                              |
 
@@ -54,7 +54,7 @@ Empezás en {regla(202)}. Sube hasta {codigo(reglas/comercio, WELCOME)} por día
 | Vender una mula en Potosí        | {regla(336, 6, 10)} a {regla(336, 6, 100)}     |
 | Vender un caballo en Potosí      | {regla(336, 5, 10)} a {regla(336, 5, 100)}     |
 
-Venden y compran hasta {regla(337)} animales por día a cada uno. Atacar una ciudad te cierra la casa.
+Venden y compran hasta {regla(337) | por día} animales por día a cada uno. Atacar una ciudad te cierra la casa.
 
 ## Palabras
 

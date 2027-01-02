@@ -40,7 +40,7 @@ El dueño puede sospechar cuando pasa la hora de entrega y no hay respuesta, y l
 
 | Qué                                                   | Cuánto                         |
 | ----------------------------------------------------- | ------------------------------ |
-| Desde el arranque de la revisión                      | {regla(530) \| horas}          |
+| Desde el arranque de la revisión                      | {regla(530) \| horas fijos}    |
 | Alcance de la guardia                                 | {regla(580)} leguas            |
 | Posibilidad de detenerlo                              | {regla(581) \| %}              |
 | Intentos por viaje                                    | {regla(582)}                   |
