@@ -1752,6 +1752,7 @@ export function realm({
 
   // What happens to the historic cities, whoever rules them.
   const turmoil = cities({
+    cross,
     get draft() {
       return draft;
     },
@@ -1783,6 +1784,7 @@ export function realm({
     nameOf(rule(22, city, 0), rule(22, city, 1)).replace(/<[^>]*>/g, "");
   // Trade with those same cities, and the houses that are opened there.
   const trades = commerce({
+    cross,
     cheapMules: (t) => helped(rule, t, MULETEERS) + helped(rule, t, GUNNERS),
     extra: (t) => helped(rule, t, SALES),
     fleet: wagons,
@@ -1844,6 +1846,7 @@ export function realm({
     tile,
   });
   const lonja = metropolises({
+    cross,
     get draft() {
       return draft;
     },
@@ -3028,7 +3031,7 @@ export function realm({
               .flatMap((n, r) => (n ? [amountOf(r, n)] : []))
               .join(
                 ", ",
-              )}<small>${rhythm(c.every, c.at)}. Sale en ${clockTag(c.at)}</small>${c.way?.via ? `<small>Pasa por ${safe(c.way.via.map(([x, y]) => stopAt(x, y)?.[3] ?? nameOf(x, y)).join(" y por "))}</small>` : ""}${last ? `<small class="why">${last}</small>` : ""}</span><button class="quiet" data-suspend="${c.id}">Cancelar</button></div>`;
+              )}<small>${rhythm(c.every, c.at)}. Sale en ${clockTag(c.at)}</small>${c.escolta ? `<small>Escolta de ${c.escolta.reduce((a, b) => a + b, 0)}</small>` : ""}${c.way?.via ? `<small>Pasa por ${safe(c.way.via.map(([x, y]) => stopAt(x, y)?.[3] ?? nameOf(x, y)).join(" y por "))}</small>` : ""}${last ? `<small class="why">${last}</small>` : ""}</span><button class="quiet" data-suspend="${c.id}">Cancelar</button></div>`;
           })
           .join("")}`
       : "";
@@ -3055,7 +3058,7 @@ export function realm({
       )
       .join(
         "",
-      )}${every ? "" : cross.escort(t, "envio")}<div class="again"><span>Cuándo</span><select name="every" aria-label="Cuándo mandar">${EVERY.map(
+      )}${cross.escort(t, "envio")}<div class="again"><span>Cuándo</span><select name="every" aria-label="Cuándo mandar">${EVERY.map(
       (n) =>
         `<option value="${n}" ${n === every ? "selected" : ""}>${n === DAILY ? "Cada día" : n ? rhythm(n) : "Ahora, una vez"}</option>`,
     ).join(
@@ -4699,7 +4702,7 @@ export function realm({
       return send(
         {
           op: every ? "programar" : "enviar",
-          ...(!every && cross.chosen("envio")),
+          ...cross.chosen("envio"),
           ...(every && { every }),
           ...(daily && { first: nextTime(draft.clock, now()) }),
           town: t.id,
@@ -4778,10 +4781,14 @@ export function realm({
         notice("La guardia ya sabe a quién dejar pasar."),
       );
     if (kind === "cruce") {
-      const { troops, guns, hero, mounts, partida } = going(t);
+      const post = Number(e.target.dataset.salida) || undefined;
+      const { troops, guns, hero, mounts, partida } = post
+        ? { troops: cross.chosen("salida" + post).escolta ?? [0, 0, 0] }
+        : going(t);
       return send(
         {
           op: "cruce",
+          post,
           town: t.id,
           march: Number(e.target.dataset.march),
           orden: e.submitter?.value,
@@ -4819,7 +4826,7 @@ export function realm({
       const panel = /^(socorrer|feriar)$/.test(kind) ? turmoil : trades,
         order = panel.order(kind, rule(14, x, y));
       if (order)
-        send(order[0], () => {
+        send({ ...order[0], ...cross.chosen(kind) }, () => {
           draft = { ...nothing(), fold: draft.fold };
           show();
           notice(order[1]);
@@ -4837,7 +4844,7 @@ export function realm({
     }
     if (kind === "lonja") {
       const [order, said] = lonja.order(rule(14, x, y));
-      send(order, () => {
+      send({ ...order, ...cross.chosen(kind) }, () => {
         draft = { ...nothing(), fold: draft.fold };
         show();
         notice(said);

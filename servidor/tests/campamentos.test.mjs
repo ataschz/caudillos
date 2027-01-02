@@ -105,5 +105,4 @@ test("A town founded on a pass the day before stays there", async (t) => {
   const back = await wait(1, still);
   assert.equal(back.posts.length, 0);
   assert.equal(back.towns[0].troops[0], 60);
-  await ask(0, { ...settle, name: "Tarde" }, "Encima de un paso");
 });

@@ -132,6 +132,7 @@ type Order = Record<string, unknown>;
 
 /** What the world already knows how to do. */
 export interface World<T extends Market> extends Host {
+  cancelEscort: (run: string) => void;
   carts: (town: T) => number;
   /** The chapter of now, as the great cities count them, or nothing while they
    * are still like all the others. */
@@ -140,6 +141,8 @@ export interface World<T extends Market> extends Host {
   crises: (city: number) => Fortune[];
   /** When nobody trades any more. */
   end: () => number;
+  /** Carts of a town that set out for a city. */
+  escort: (owner: string, run: string) => number[] | undefined;
   /** Whether animals change hands in a city now. */
   hasDroves: (city: number, now: number) => boolean;
   /** Whether somebody helped in one of those. */
@@ -162,7 +165,7 @@ export interface World<T extends Market> extends Host {
   player: (id: string | null) => Someone | undefined;
   refuse: (why: string) => never;
   report: (owner: string, now: number, data: Report) => void;
-  /** Carts of a town that set out for a city. */
+  schedule: (town: T, run: string, escort: unknown, now: number) => boolean;
   send: (
     town: T,
     trade: Errand,
@@ -542,6 +545,7 @@ export class Commerce<T extends Market> {
   private remove({ id }: House) {
     this.first = undefined;
     this.houses().delete(id);
+    this.world.cancelEscort(`casa:${id}`);
     this.world.write("DELETE FROM casa WHERE id=?", id);
   }
 
@@ -1104,6 +1108,12 @@ export class Commerce<T extends Market> {
       if (every !== 0 && !EVERY.some((n) => n === every)) {
         this.world.refuse("Elegí cada cuánto ir.");
       }
+      const changed = this.world.schedule(
+        town,
+        `casa:${house.id}`,
+        every ? order.escolta : undefined,
+        now
+      );
       const way = choice.way ?? {};
       const same =
         every === house.every &&
@@ -1125,7 +1135,7 @@ export class Commerce<T extends Market> {
       if (every) {
         this.load(house, now, true);
       }
-      return !same || this.world.carts(town) < free;
+      return changed || !same || this.world.carts(town) < free;
     }
     this.whileOpen(house.city, now);
     const has = this.expected(house, town, now);
@@ -1218,6 +1228,7 @@ export class Commerce<T extends Market> {
           city,
           done,
           every,
+          escolta: every ? this.world.escort(owner, `casa:${h.id}`) : undefined,
           gift: h.tier === GIFT || undefined,
           id: h.id,
           next,

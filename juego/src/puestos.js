@@ -623,9 +623,9 @@ export function outposts(on) {
     const row = (name, key, fee, drop = "") =>
       `<tr><th>${name}${drop}</th><td>${pick(`${key}.0`, fee[0], true)}</td><td>${pick(`${key}.1`, fee[1], false)}</td></tr>`;
     const { aliados, faccion, resto, salvo } = draft.rules;
-    return `<h3>Lo cobrado</h3>${
-      total(p.chest)
-        ? `${on.loot(p.chest)}<button class="go" data-pack="collect">Llevarlo a ${safe(t.name)}</button>`
+    return `<h3>En el cofre</h3>${
+      p.chest.some((n) => n >= 1) || p.fusiles
+        ? `${on.loot(p.chest.map(Math.floor))}${p.fusiles ? `<p>Fusiles recuperados: ${p.fusiles}</p>` : ""}<button class="go" data-pack="collect">Llevarlo a ${safe(t.name)}</button>`
         : "<p>Todavía no pasó nadie que pague.</p>"
     }
       <h3>Los últimos que pasaron</h3>${passers(p.pasaron, on)}
@@ -672,7 +672,7 @@ export function outposts(on) {
       `Tu ${CALLED[p.kind]}${p.kind === GUARDIA ? " en el paso" : ""}. ${on.where(p.x, p.y)}`,
     );
     if (!total(p.troops))
-      return `${head}<p>${p.busy ? "La guardia está peleando." : `Está vacío y se viene abajo en ${on.clockTag(p.until)}`}</p>
+      return `${head}${on.state.cruce?.places.includes(-p.id) ? (on.cross?.guard(-p.id) ?? "") : ""}<p>${p.busy ? "La guardia está peleando." : `Está vacío y se viene abajo en ${on.clockTag(p.until)}`}</p>
         ${p.busy ? "" : raise(p.kind, p.x, p.y, true) + '<button class="quiet" data-pack="1">Desarmarlo</button>'}`;
     const coming = on.state.marches.filter(
       (m) => m.kind === "abasto" && m.x === p.x && m.y === p.y,
@@ -682,6 +682,9 @@ export function outposts(on) {
       home =
         guard &&
         on.state.towns.find((o) => o.id === p.town && beside(o, p.x, p.y));
+    p.escolta?.forEach((n, i) => {
+      draft["abasto_" + i] ??= n;
+    });
     draft.food ??= Math.min(p.refill || each * 7, Math.floor(most));
     const stop = resupply(p, t),
       lasts = lasting(rule, draft.food, p.troops, on.pace());
@@ -697,7 +700,7 @@ export function outposts(on) {
           : `<form data-form="abastecer" class="army"><h3>Mandar víveres desde ${safe(t.name)}</h3>
         <label>${tile("alimento")}<span>Alimento</span><input type="number" name="food" min="1" max="${most}" value="${draft.food}"><small>${lasts && `para ${lasts}`}</small></label>
         <label class="check"><input type="checkbox" name="refill" ${(draft.refill ?? p.refill > 0) ? "checked" : ""}><span>Mandar lo mismo cada vez que les quede para medio día</span></label>
-        ${on.cross?.escort(t, "abasto") ?? ""}
+        ${p.escolta ? `<p>Escolta programada de ${total(p.escolta)}.</p>` : ""}${on.cross?.escort(t, "abasto") ?? ""}
         <p class="why" data-check="abastecer">${stop}</p>
         <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${span(on.travel([0], p.x, p.y))}</small></button></form>`
       }
