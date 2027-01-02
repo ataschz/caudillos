@@ -331,6 +331,26 @@ test("A chapel grows into a church, and both go together", async (t) => {
   );
 });
 
+test("A church does not count for the hours before it", async (t) => {
+  const { begin, later, look, put } = await country(t);
+  await later(["INSERT INTO chapel VALUES (1,'persona-0',1,0,1)", []]);
+  await begin(CHAPEL);
+  // Without vices, so that there is room for it to go up.
+  await later(put({ wares: { ...pile(), stock: new Array(7).fill(0) } }));
+  const { aim } = (await look()).loyalty;
+  const now = Date.now();
+  // Nobody has looked for a day, and it has been up for an hour.
+  await later(put({ at: now - 24 * HOUR, mood: { tended: now, value: aim } }), [
+    "UPDATE job SET start=?1-each, done=?1 WHERE kind='mayor'",
+    [now - HOUR],
+  ]);
+  const { loyalty } = await look();
+  assert.equal(loyalty.causes.find(([k]) => k === CHURCH)?.[1], 4);
+  // An hour since, or two if the clock has just struck.
+  const more = (loyalty.value - aim) / rule(508);
+  assert.ok(more >= 1 && more <= 2, `${more}`);
+});
+
 test("A shop that is left takes its great works with it", async (t) => {
   const { ask, begin, later, look, put } = await country(t);
   const place = STALLS[0];

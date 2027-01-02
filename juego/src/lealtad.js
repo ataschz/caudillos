@@ -43,7 +43,7 @@ const ADVICE = {
   [FOOD]: "Que no falte alimento en el galpón.",
   [WAGES]: "Que alcance el oro para todos.",
   [COLD]: "Juntá madera.",
-  [NEGLECT]: "Dales una orden: una obra, tropa o un envío.",
+  [NEGLECT]: "Hacé algo en el pueblo: una obra, tropa o un envío.",
   [SEIZED]: "Dejá más soldados.",
 };
 
@@ -104,7 +104,7 @@ export function loyalty({ draft, fmt, pace, plural, rule, span }) {
         ],
         [
           "El descuido",
-          `Si pasás ${plural(all(509, 2), "hora", "horas")} sin dar una orden en el pueblo, pierde ${fmt(-all(500, NEGLECT, all(509, 2)))} por día, hasta ${fmt(-all(500, NEGLECT, 1e4))}. Entrar a mirar no alcanza.`,
+          `Si pasás ${plural(all(509, 2), "hora", "horas")} sin hacer nada en el pueblo, pierde ${fmt(-all(500, NEGLECT, all(509, 2)))} por día, hasta ${fmt(-all(500, NEGLECT, 1e4))}. Entrar a mirar no alcanza.`,
         ],
         [
           "Cómo cambia",

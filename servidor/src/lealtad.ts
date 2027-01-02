@@ -8,7 +8,8 @@ import { rule } from "./motor";
 // To add something that moves it, give it a number in `cause` of the rules and
 // say how much there is of it in `lasting`, if it stays the same until somebody
 // gives an order or something happens in the town. Bring the town up to date
-// before it changes.
+// before it changes. If it also changes by itself, `steady` says until when it
+// stays as it is.
 
 const HOUR = 3_600_000;
 export const MOOD = "mood TEXT NOT NULL DEFAULT '{}'";
@@ -146,13 +147,41 @@ export const reasons = (ofLive: number[], causes: Cause[]): Cause[] =>
 
 // What happens to a town. Each one returns what there is to keep. ------------
 
+/** The last moment, up to `at`, when something that changes by itself is still
+ * as it was at first. It never goes back to how it was. */
+export function steady(
+  from: number,
+  at: number,
+  look: (when: number) => string
+) {
+  const first = look(from);
+  if (look(at) === first) {
+    return at;
+  }
+  let [same, other] = [from, at];
+  while (other - same > 1) {
+    const half = Math.floor((same + other) / 2);
+    if (look(half) === first) {
+      same = half;
+    } else {
+      other = half;
+    }
+  }
+  return same;
+}
+
 /** Orders that only change what is said of a town. */
-const IDLE = new Set(["elegir", "milicia", "nombrar", "quitarobra"]);
-/** Whether an order is a way of looking after the town where it was given. */
-export const cares = (op: unknown) => typeof op === "string" && !IDLE.has(op);
+const IDLE = new Set(["milicia", "nombrar", "quitarobra"]);
+/** Whether an order is a way of looking after the town where it was given, which
+ * it is not if it left everything as it was. */
+export const cares = (op: unknown, isDone = true) =>
+  isDone && typeof op === "string" && !IDLE.has(op);
 
 const talked = (now: number, { haste }: Pace) =>
   now + Math.round((rule(507) * HOUR) / haste);
+/** Whether whoever lost against a town had brought enough to be talked about. */
+export const serious = (soldiers: number, people: number) =>
+  rule(510, soldiers, people) > 0;
 /** After somebody attacked it. */
 export const attacked = (
   mood: Mood,

@@ -161,6 +161,7 @@ export class Renown {
   /** Something that is talked about well. Tells how many points it was worth,
    * which is nothing once a day has given what it can. */
   earn(owner: string, feat: Feat, now: number, points = rule(233, FEAT[feat])) {
+    this.host.famed?.(owner, now);
     const fame = this.fame(owner, now);
     const fight = FIGHTS.has(feat);
     const gained = Math.min(
@@ -183,6 +184,11 @@ export class Renown {
     return gained;
   }
 
+  /** How respected somebody is at some moment. */
+  value(owner: string, at: number) {
+    return this.fame(owner, at).value;
+  }
+
   /** What somebody can still earn today. */
   left(owner: string, now: number) {
     const { room, value } = this.fame(owner, now);
@@ -196,12 +202,14 @@ export class Renown {
 
   /** Something that nobody forgets because of what was done before. */
   lose(owner: string, feat: Feat, now: number) {
+    this.host.famed?.(owner, now);
     const fame = this.fame(owner, now);
     const value = Math.max(0, fame.value + rule(233, FEAT[feat]));
     this.keep({ ...fame, best: value, value });
   }
 
   bandit(owner: string, now: number) {
+    this.host.famed?.(owner, now);
     const fame = this.fame(owner, now);
     const value = Math.max(0, fame.value - rule(588));
     this.keep({ ...fame, value, best: value });
