@@ -5,6 +5,9 @@
 //   node simulacion/cambio.mjs --copia <file>      with another one
 //   node simulacion/cambio.mjs --antes origin/main  the code that made it
 //
+// The revision begins with the copy. With --horas 76 the three days that everybody
+// has to get ready are over too, and a faction is not a shield any more.
+//
 // The same copy also goes on with the code of before, to tell what the change
 // does from what would have happened anyway. Only totals come out.
 import { execFile } from "node:child_process";

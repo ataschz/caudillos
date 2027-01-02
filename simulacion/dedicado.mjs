@@ -6,6 +6,8 @@
 //   node simulacion/dedicado.mjs --ver hoy,revision
 //
 // --cuantos N  how many of each kind (8)
+// --revision   with the general revision begun when the copy was made
+// --solos      they do not buy any wares from other regions
 // --dias N     the rest of the season unless told otherwise
 //
 // The people of the copy who still play only come in every other day and do
@@ -49,6 +51,7 @@ const { clock, DAY, HOUR, PLACES, province, rule, seed, STALLS, stopwatch } =
   await import("./mundo.mjs");
 const { world, workAt } = await import("./mundo.mjs");
 const { CLASSES, Player, sum, sums } = await import("./jugadores.mjs");
+const { default: wares } = await import("./conductas/generos.mjs");
 const copy = readCopy(lastCopy(value("copia"))),
   many = Number(value("cuantos", 8)),
   number = Number(value("semilla", 1)),
@@ -62,7 +65,14 @@ clock.now = copy.at;
 for (const table of ["convoy", "faena", "march", "post", "veta"])
   copy.tables[table] = [];
 settle(copy, file, value("antes", "b5b761fb"));
-const w = world({ brisk: true, file, random: number });
+const w = world({
+  brisk: true,
+  env: args.includes("--revision")
+    ? { DOMINIOS_REVISION: new Date(copy.at).toISOString() }
+    : {},
+  file,
+  random: number,
+});
 await w.ask("caudillos");
 
 const visits = new Map(copy.visits.map((v) => [v.id, v]));
@@ -102,6 +112,7 @@ const lands = w
 const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
   Array.from({ length: many }, (_, n) => {
     const p = new Player(w, `sim-${kind}-${n}`, {
+      conducts: args.includes("--solos") ? [] : [wares],
       kind: "fuerte",
       leader: {
         emblem: 0,
@@ -131,6 +142,8 @@ const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
         p.land ??= province(t.x, t.y);
         p.cost = costOf(t);
         p.levels = sum(t.levels);
+        p.men = p.now.tropa.used;
+        p.mood = t.loyalty?.value;
         const busy = t.espera || t.jobs.some((j) => j.kind === "obra");
         if (!(busy || p.options(t).length)) p.end ??= clock.now;
       }
@@ -174,7 +187,14 @@ for (let d = 1; d <= days; d++) {
   clock.now = end;
   w.save();
   for (const p of dedicated)
-    p.log.push([p.levels ?? 0, p.cost ?? 0, p.gross ?? 0, p.made]);
+    p.log.push([
+      p.levels ?? 0,
+      p.cost ?? 0,
+      p.gross ?? 0,
+      p.made,
+      p.men ?? 0,
+      p.mood ?? 0,
+    ]);
   const done = dedicated.every((p) => p.end);
   if (d % 5 === 0 || d === days || done) {
     const out = {
@@ -239,6 +259,13 @@ function show(names) {
       row(`${label}: da por hora, día ${d}`, (r) =>
         r.dias < d ? "–" : text(mean(of(r).map((p) => p.dias[d - 1][2]))),
       );
+    for (const d of [20, 40])
+      row(`${label}: soldados, día ${d}`, (r) =>
+        r.dias < d ? "–" : text(mean(of(r).map((p) => p.dias[d - 1][4] ?? 0))),
+      );
+    row(`${label}: lealtad, día 20`, (r) =>
+      r.dias < 20 ? "–" : text(mean(of(r).map((p) => p.dias[19][5] ?? 0))),
+    );
     const until = Math.min(...runs.map((r) => r.dias));
     row(`${label}: juntó hasta el día ${until}`, (r) =>
       text(mean(of(r).map((p) => p.dias[until - 1][3]))),

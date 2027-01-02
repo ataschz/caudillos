@@ -12,6 +12,7 @@ import {
   HOUR,
   OUTER,
   PLACES,
+  province,
   REPO,
   rule,
   STALLS,
@@ -32,6 +33,7 @@ const [HOME, STORE, HOUSES, BARRACKS, TOWER, SHOP, POSTA] = [
     0, 5, 6, 7, 8, 9, 16,
   ],
   [FORGE, HEALTH, PARK, STABLE, DITCH] = [17, 18, 19, 32, 33];
+const [CRAFT, JERKY] = [22, 5];
 export const WORKS = {
   HOME,
   STORE,
@@ -214,6 +216,15 @@ export class Player {
     );
   }
 
+  landOf(t) {
+    return province(t.x, t.y);
+  }
+  /** Whether its land has a craft: on the plains there is only dried meat. */
+  craft(t) {
+    const ware = t.region ? rule(630, this.landOf(t)) - 1 : -1;
+    return ware >= 0 && ware !== JERKY;
+  }
+
   /** What could begin now, from the most wanted to the least. */
   options(t) {
     const lv = (n) => this.level(t, n),
@@ -231,6 +242,8 @@ export class Player {
             (stalls < rule(303, t.levels[SHOP]) && this.trade(t) !== undefined)
           );
         const work = workAt(n, t.land);
+        // What the people of each region make, where they make something.
+        if (work === CRAFT && !this.craft(t)) return false;
         if (home < rule(19, work)) return false;
         if (level === 1 && OUTER.includes(n) && outer >= rule(300, home))
           return false;

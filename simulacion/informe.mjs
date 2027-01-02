@@ -244,6 +244,49 @@ section(
     ["Recursos que dejaron", ...total((d) => d.comercio.cobrado)],
   ]),
 );
+const crafts = runs.map(({ seeds }) =>
+  seeds.map((s) => s.dias.at(-1).generos).filter(Boolean),
+);
+if (crafts.some((l) => l.length)) {
+  const of = (read) =>
+    crafts.map((l) => (l.length ? show(mean(l.map(read))) : "–"));
+  const part = (read) =>
+    of((g) => (100 * read(g)) / (g.pueblos || 1)).map((n) => `${n} %`);
+  const NAMES =
+    "tabaco, aguardiente, yerba, coca, tejidos, tasajo, efectos".split(", ");
+  section(
+    "Géneros y oficios, el último día",
+    table(columns, [
+      ["Pueblos activos que se miraron", ...of((g) => g.pueblos)],
+      ["Con oficio de la tierra", ...part((g) => g.conOficio)],
+      ["Su nivel", ...of((g) => g.niveles / (g.conOficio || 1))],
+      [
+        "Lo que da cada oficio por hora, con todo a favor",
+        ...of((g) => g.daPorHora / (g.conOficio || 1)),
+      ],
+      ["Sin ningún vicio", ...part((g) => g.vicios[0])],
+      ["Con tres", ...part((g) => g.vicios[3])],
+      [
+        "Con la mitad de la tropa sin ropa, o más",
+        ...of((g) => (100 * g.sinRopa) / (g.conTropa || 1)).map(
+          (n) => `${n} %`,
+        ),
+      ],
+      [
+        "Oro de más en sueldos, por hora y pueblo",
+        ...of((g) => g.oroDeMas / g.pueblos),
+      ],
+      [
+        "Armas más caras, en promedio",
+        ...of((g) => 100 * g.recargo).map((n) => `${n} %`),
+      ],
+      ...NAMES.map((n, w) => [
+        `Guardado por pueblo: ${n}`,
+        ...of((g) => g.guardado[w] / g.pueblos),
+      ]),
+    ]),
+  );
+}
 section(
   "Sequías",
   table(columns, [
