@@ -10590,6 +10590,37 @@ export class Mundo {
     }
   }
 
+  /** Whoever attacked leaves, and nobody wins. Those who had come out to defend
+   * go back to their places as they were: only they had left them, since the
+   * neighbours, the caudillo and the soldiers of friends stay counted in the
+   * town until it is over. Nothing is taken, learned or told as a victory. */
+  private standBack(battle: Battle, now: number) {
+    const { foe, foeowner, since, trip } = battle;
+    const town = since ? this.town(battle.town) : undefined;
+    const post = since ? this.garrisonOf(battle) : undefined;
+    // What they ate out there is counted before they are back.
+    this.tend(town?.id ?? post?.town ?? 0, now);
+    this.sql.exec("DELETE FROM battle WHERE id=?", battle.id);
+    const troops = army(own(foe, trip.aids), trip.guns);
+    const place = town && this.town(town.id);
+    if (place) {
+      place.troops = add(place.troops, troops);
+      this.store(place);
+    } else if (post) {
+      const back = this.feed({ ...post }, now);
+      this.ration({ ...back, troops: add(back.troops, troops) });
+    }
+    if ((place || post) && this.player(foeowner)) {
+      this.report(foeowner as string, now, {
+        kind: "retirada",
+        place: (place ?? post)?.name,
+        troops,
+        x: battle.x,
+        y: battle.y,
+      });
+    }
+  }
+
   /** Whether they wait for outlaws of a cell where the rules have none now. */
   private isPointless({ foeowner, post, since, town, trip, x, y }: Battle) {
     return !(since || town || post || foeowner || trip.prey || rule(15, x, y));
@@ -12015,6 +12046,13 @@ export class Mundo {
 
   private forget(id: string, now: number) {
     this.distrust(id);
+    // Before anything else goes, while everybody is still in their place.
+    for (const battle of this.rows<Battle>(
+      "SELECT * FROM battle WHERE owner=?",
+      id
+    )) {
+      this.standBack(battle, now);
+    }
     const lost = this.townsOf(id);
     const cities = lost.filter((t) => t.city);
     // Those whom friends had lent them go home, and theirs leave with them.
@@ -12080,7 +12118,6 @@ export class Mundo {
     this.sql.exec("DELETE FROM known WHERE owner=?", id);
     this.minds.delete(id);
     this.oblivion(user);
-    this.sql.exec("DELETE FROM battle WHERE owner=?", id);
     this.sql.exec("DELETE FROM report WHERE owner=?", id);
     this.news.delete(id);
     this.sql.exec("DELETE FROM fate WHERE owner=?", id);
