@@ -27,7 +27,7 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 
 ### Cómo resistir un sitio
 
-1. Pedí ayuda a tus amigos desde **Ver el sitio**.
+1. Pedí ayuda desde **Ver el sitio**. A quien se la pidas puede mandarte tropa mientras dure, aunque no tenga un pacto con vos.
 2. Cuidá la comida del galpón: cuando se termina, la lealtad cae más rápido.
 3. Salí a pelear si los de afuera son menos.
 4. Ofrecé un trato: una parte de tu producción, un pago, o las {fijo dos} cosas.
@@ -81,6 +81,7 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 | Un trato dura                 | Hasta {regla(550, 5) \| dias fijos}                                                                     |
 | Un pago de una vez            | Hasta lo que quien cobra produce en {fijo un día}, y uno cada {regla(550, 23) \| dias fijos}            |
 | Entre una oferta y otra       | {regla(550, 4) \| horas fijos}                                                                          |
+| Una oferta sin respuesta      | Vence en {regla(550, 25) \| horas fijos}, y se puede retirar antes                                      |
 | Otro ejército espera un pacto | Hasta {regla(550, 6) \| horas fijos}                                                                    |
 
 Con un trato esa tropa se va, y no se pueden atacar mientras dure. Si hay otros acampados, se quedan y el sitio sigue. Con ejércitos de varios, sitian juntos solo los que tienen un pacto.
@@ -90,7 +91,7 @@ Con un trato esa tropa se va, y no se pueden atacar mientras dure. Si hay otros 
 - **Cerco:** los soldados que rodean un pueblo. Cerrado, no pasa nada.
 - **Capitular:** rendirse con condiciones, para que se levante el sitio.
 - **Intimar:** exigirle a un pueblo que se rinda.
-- **Asalto:** entrar a pelear sin esperar a que se rinda.
+- **Asalto:** entrar a pelear sin esperar a que se rinda. Ahí se recuperan armas de los caídos; en las peleas de afuera, no.
 
 ## De dónde sale
 
