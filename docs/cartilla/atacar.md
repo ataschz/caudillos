@@ -10,7 +10,7 @@ buscar: saquear, conquistar, ejército, botín, invadir, marcha, cancelar, volve
 
 Mandás un ejército a un lugar que ya viste. **Los pueblos se saquean**: te llevás recursos y el pueblo sigue siendo de su dueño. **Las [ciudades históricas](ciudades) se conquistan**: pasan a tu facción.
 
-No se ataca a los de tu facción ni a quien recién empieza.
+No se ataca a quien recién empieza ni a quien tiene un [pacto](pactos) con vos. Ser de la misma facción no frena a nadie.
 
 ## Cómo hago
 
@@ -20,6 +20,12 @@ No se ataca a los de tu facción ni a quien recién empieza.
 2. Elegí cuántos van de cada [clase](unidades) y si va tu caudillo. No hay tope de soldados.
 3. Mirá qué comida y qué mulas pide: está en [Provisiones](provisiones).
 4. Decidí si vas a dirigir la batalla o si se resuelve sola.
+5. Si preferís evitar una pelea en el camino, marcá **Volver si les salen al cruce**.
+
+### Cómo atacar en el camino
+
+1. Tocá un ejército o una carreta que veas en el mapa. {ir mapa}
+2. Para [salir al cruce](cruce), elegí tu tropa y tocá **Pelear** o **Hostigar**. Solo podés hostigar a caballo. Si no llegan a tiempo, se quedan en casa.
 
 ### Cómo hacer volver a un ejército
 

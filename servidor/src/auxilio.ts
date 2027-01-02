@@ -43,8 +43,10 @@ export interface Guest {
 export type Aid = Pick<Guest, "id" | "origin" | "owner" | "troops">;
 /** Why they are leaving. */
 export type Why =
+  | "ataque"
   | "bando"
   | "comida"
+  | "pacto"
   | "pueblo"
   | "rechazo"
   | "sueldo"

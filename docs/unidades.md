@@ -104,7 +104,7 @@ Los que gastan ropa todos los días son los que no son milicia: todos menos los 
 
 ### Hostigar
 
-Atacar la comida, las mulas y los caballos de una columna sin dar batalla **no está hecho**. Queda el enganche: la regla 687 dice quién puede y cuánto rinde al lado de un jinete común, y `harriers(troops)` en `servidor/src/unidades.ts` lo suma para un ejército.
+Lo hace [salir al cruce](cruce.md), con sus propios números. Ahí va montado el que pelea a caballo: jinetes, lanceros, infantes montados y fusileros de línea con caballo del pueblo. Todas las unidades rinden igual. Queda un enganche sin usar: la regla 687 dice cuánto rendiría cada una al lado de un jinete común, y `harriers(troops)` en `servidor/src/unidades.ts` lo suma para un ejército.
 
 | Quién                            | Rinde |
 | -------------------------------- | ----- |

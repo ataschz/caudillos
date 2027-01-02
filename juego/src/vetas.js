@@ -218,11 +218,12 @@ export function veins(on) {
     return `${known ? head(v, text, faction) : on.head(KINDS[v.kind].face, faction, name, text)}
       ${seen ? on.stale(seen) : ""}
       ${known && v.left >= 0 && !seen ? row("Queda", `${v.left} %`) : ""}
-      ${
-        faction === on.me().faction
-          ? "<p>Es de tu facción. No se atacan entre ustedes.</p>"
-          : `<p>Si le ganás a la guardia, te llevás lo que tenían listo para mandar y tenés ${hours(CLAIM)} para mandar a los tuyos antes que nadie. Los que trabajan se vuelven sanos.</p>${on.road(x, y)}${on.army(x, y, "ataque")}`
-      }
+      ${on.gate(
+        user,
+        faction,
+        () =>
+          `<p>Si le ganás a la guardia, te llevás lo que tenían listo para mandar y tenés ${hours(CLAIM)} para mandar a los tuyos antes que nadie. Los que trabajan se vuelven sanos.</p>${on.road(x, y)}${on.army(x, y, "ataque")}`,
+      )}
       ${seen ? on.scout(x, y) : ""}`;
   }
 

@@ -1,6 +1,6 @@
 import { kindOf } from "./artilleria";
 import type { Trip } from "./camino";
-import { everyoneRides } from "./montados";
+import { everyoneRides, MOUNTED_INFANTRY } from "./montados";
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
 import { peopled, pick } from "./sequias";
@@ -17,7 +17,6 @@ const RIVER = 1;
 const RIDDEN = 4;
 const FOOT = 3;
 const LANCER = 2;
-const MOUNTED_INFANTRY = 26;
 const CARTS = 0;
 export const LUSH = () => rule(486);
 

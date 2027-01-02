@@ -15,6 +15,8 @@ Desde un grupo de la charla se pueden pedir soldados para defender un pueblo, ig
 | Cuánto se quedan   | Hasta que quien los mandó los llame o quien los tiene los mande de vuelta. No hay plazo. En medio de una batalla no se mueve nadie.     |
 | Qué ve cada uno    | Quien los manda sabe dónde están y cómo les fue. No ve el pueblo, ni lo que hay cerca, ni quién viene.                                  |
 
+También se pueden mandar tropa y recursos dos caudillos de distinta facción que tengan un [pacto](pactos.md). Cuando termina, la tropa vuelve a casa.
+
 Se van solos si el pueblo se queda sin comida, si no hay oro para pagarles o si alguno cambia de facción. No pasan hambre ni desertan.
 
 ## En la batalla

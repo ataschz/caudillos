@@ -57,8 +57,10 @@ export function larder(rule, { back, food, go, troops }) {
 }
 /** Why they went home, for whoever lent them and for whoever had them. */
 const WHY = {
+  ataque: ["El pacto se rompió.", "El pacto se rompió."],
   bando: ["Ya no son de la misma facción.", "Ya no son de la misma facción."],
   comida: ["Allá se quedaron sin comida.", "No quedaba comida para darles."],
+  pacto: ["Terminó el pacto que tenían.", "Terminó el pacto que tenían."],
   plazo: ["Se cumplió el tiempo.", "Se cumplió el tiempo."],
   pueblo: [
     "Ese pueblo ya no es de quien los pidió.",
@@ -166,7 +168,7 @@ export function guests(on) {
     const { abierta } = on.state.auxilio ?? {};
     if (abierta === undefined) return "";
     return `<details class="tuck" data-fold="tranquera" ${on.draft.tranquera ? "open" : ""}><summary>Tropa que no pediste</summary>
-      <p>Los de tu facción pueden mandarte tropa para defender tus pueblos, aunque no estés. Traen su comida y no gastan la tuya.</p>
+      <p>Los de tu facción${on.state.pactos ? " y quienes tengan un pacto con vos" : ""} pueden mandarte tropa para defender tus pueblos, aunque no estés. Traen su comida y no gastan la tuya.</p>
       <label class="check"><input type="checkbox" data-gatepost ${abierta ? "checked" : ""}><span>Recibir tropa que no pedí</span></label>
       <p>Si no la recibís, se van los que ya vinieron. Los que pidas vienen igual.</p></details>`;
   }

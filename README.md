@@ -34,7 +34,8 @@ Llegás con seis lanceros y dos fusileros, elegís una provincia de la tierra de
 - **Ciudades históricas.** Tienen guarnición y se conquistan. Le dan recursos y voluntarios a quien las tiene, y una ventaja a toda su facción.
 - **El Cabildo.** Desde la comandancia en nivel 3, los vecinos del primer pueblo traen asuntos con dos respuestas, y cada una deja algo distinto: recursos, gente, tropa, tiempo de obra o respeto. Llega uno cada 20 horas, esperan hasta tres y nadie pierde nada por no contestar ([docs/cabildo.md](docs/cabildo.md)).
 - **Invitar amigos.** Cada jugador tiene un link, en el menú. Quien crea su cuenta con él puede elegir la misma facción y fundar en el lugar libre más cercano al pueblo de quien lo invitó, hasta diez casilleros. Si elige otra facción, arranca en la tierra de esa. Una invitación cuenta cuando el amigo sigue jugando a la semana y ya tiene una comandancia en nivel 5; se revisa cada noche. Da un título y laureles en el escudo y en la charla, nunca recursos ni tropa. El servidor lo lleva en [servidor/src/invitaciones.ts](servidor/src/invitaciones.ts).
-- **Pueblos.** Se saquean, pero nadie te puede quitar uno. Los primeros tres días nadie puede atacarte, salvo que ataques vos a otra persona. No se puede atacar a alguien de la misma facción.
+- **Pueblos.** Se saquean, pero nadie te puede quitar uno. Los primeros tres días nadie puede atacarte, salvo que ataques vos a otra persona. No se puede atacar a alguien de la misma facción hasta 72 horas después de que empiece la revisión general: desde ahí, lo que une a dos caudillos es un pacto.
+- **Pactos.** Dos caudillos de cualquier facción acuerdan no atacarse, no saquearse ni espiarse, y se ayudan. Se propone con un chasqui, lo saben solo los dos y se puede romper. También se puede pagar un tributo a cambio de protección ([docs/pactos.md](docs/pactos.md)).
 
 ### Lo que se sabe y lo que no
 
@@ -503,12 +504,13 @@ node discord/foro.js                       # quién espera respuesta en #ideas y
 node discord/foro.js responder HILO texto.md  # contesta en ese hilo
 node discord/foro.js contestar MENSAJE texto.md  # contesta un mensaje de #general
 node discord/foro.js marcar HILO Hecha     # le pone la etiqueta de cómo va
-node discord/ensayo.js                     # prueba modelos con la guía, sin tocar Discord
+node discord/ensayo.js                     # prueba modelos con la cartilla y la guía, sin tocar Discord
+node discord/ensayo.js paginas "¿cómo fundo?"  # qué páginas leería el bot, sin preguntarle a nadie
 ```
 
 **Respuestas en Discord.** Caudillos · Comunidad responde a los jugadores con la cuenta de caudi-bot. El [Worker del mismo nombre](discord/bot/worker.js) quedó sin cron. Aunque se publique con `CAUDI_PRENDIDO=si`, no lee Discord, no consulta Workers AI ni envía respuestas pendientes o avisos de preguntas a #moderación. Se conserva el Durable Object `Memoria` con sus datos.
 
-Los avisos de «Mandar al equipo» a #moderación y las publicaciones en #novedades funcionan por separado. El ensayo manual sigue usando [guia.md](discord/bot/guia.md), que se actualiza con cada novedad.
+Los avisos de «Mandar al equipo» a #moderación y las publicaciones en #novedades funcionan por separado. Las dudas se contestan con la [Cartilla](docs/cartilla.md): para cada pregunta se eligen unas pocas páginas públicas. De [guia.md](discord/bot/guia.md) se usa solo lo que la cartilla no cuenta. Está en [docs/bot-cartilla.md](docs/bot-cartilla.md).
 
 ## Cómo está hecho
 

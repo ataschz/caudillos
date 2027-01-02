@@ -3,7 +3,7 @@ titulo: El campo
 grupo: pueblo
 orden: 20
 resumen: Cuánto da cada obra del campo y cómo se abren las afueras.
-buscar: recursos, producción, chacra, aserradero, mina, cantera, vaquería, alimento, madera, oro, piedra, cueros, afueras, granja
+buscar: recursos, producción, chacra, aserradero, mina, cantera, vaquería, alimento, madera, oro, piedra, cueros, afueras, granja, falta madera, producir más, parcelas
 ---
 
 ## Qué es

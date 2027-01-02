@@ -1,0 +1,58 @@
+---
+titulo: Salir al cruce
+grupo: guerra
+resumen: Cortale el camino a una columna, cuidá tus carretas o detené un chasqui.
+buscar: hostigar, escolta, bandidaje, correos, protección, asalto
+---
+
+## Qué es
+
+Podés atacar una columna si la ves y la alcanzás antes de que llegue. Si tiene pacto con vos o está bajo protección, dejala pasar. Al salir perdés tu protección de bienvenida.
+
+## Cómo hago
+
+### Cómo cortar el camino
+
+1. Tocá la columna en el mapa y elegí la tropa.
+2. Tocá **Pelear** para dar batalla. Si ganás, el otro se vuelve y te quedás con el botín.
+3. Si todos van a caballo, podés elegir **Hostigar**. Los lanceros y los jinetes ya van montados; los fusileros necesitan caballos del pueblo. Les sacás víveres y animales y los demorás. Si te persiguen a caballo, hay pelea. Si no llevan caballería, la infantería igual puede causar bajas. Te llevás lo que puedan cargar los que vuelven.
+
+Cuanto menor sea tu fuerza frente a la de la columna, menos la demorás. Si atacás varias veces seguidas, cada hostigamiento rinde menos. Si le ganás al que vuelve con el botín, podés recuperar géneros y parte de los fusiles que lleva.
+
+### Cómo cuidar un viaje
+
+1. Para tu tropa, elegí si pelea o vuelve. Si no decís nada, pelea. Si gana, sigue viaje. Si pierde, vuelve sin pasar hambre.
+2. Para una carreta, tocá **Sumar escolta** antes de mandarla. La escolta lleva comida para ir y volver. Si al aceptar un trato te falta la escolta o su comida, la oferta se cae y recuperás la carga.
+
+Las tropas tuyas o aliadas que van juntas al mismo lugar se defienden entre sí y cuidan las carretas. Si ganan y terminan fuera de tus pueblos, el botín vuelve al pueblo de donde salieron.
+
+Sin escolta, los carreteros entregan lo que el atacante puede cargar y siguen con el resto. Te cuentan quién fue. Asaltar carretas te cuesta respeto y reputación con la ciudad.
+
+### Cómo leer un recado
+
+1. Marcá **Detener chasquis** en la posta o en un puesto con guardia.
+2. Si agarran uno, leé el recado en tu pueblo. Si lo dejás seguir o se te pasa el tiempo, llega sin que nadie se entere.
+3. Si lo retenés, perdés tu protección. El mensaje se pierde y el dueño pierde el chasqui para siempre. Si llevaba una denuncia, esa denuncia no rompe el pacto.
+
+El dueño puede sospechar cuando pasa la hora de entrega y no hay respuesta, y lo confirma cuando el chasqui no vuelve.
+
+## Números
+
+| Qué                                                   | Cuánto                         |
+| ----------------------------------------------------- | ------------------------------ |
+| Desde el arranque de la revisión                      | {regla(530) \| horas}          |
+| Alcance de la guardia                                 | {regla(580)} leguas            |
+| Posibilidad de detenerlo                              | {regla(581) \| %}              |
+| Intentos por viaje                                    | {regla(582)}                   |
+| Víveres y animales que saca el primer hostigamiento   | {regla(584, 0) \| %}           |
+| Demora máxima sobre lo que falta                      | {regla(586) \| %}              |
+| Cuánto dura el efecto que achica cada hostigamiento   | {regla(583) \| horas}          |
+| Posibilidad de que te persigan si llevan caballería   | {regla(585) \| %}              |
+| Demora máxima por pelear                              | {regla(587) \| minutos}        |
+| Respeto que perdés por asaltar carretas               | {regla(588)}                   |
+| Reputación que perdés con la ciudad                   | {regla(589)}                   |
+| Fusiles que recuperás de los caídos y del botín rival | {regla(590) \| %}              |
+| Demora total máxima por viaje                         | {regla(591) \| minutos}        |
+| Veces que podés salir contra el mismo viaje           | {regla(592)}                   |
+| Bajas a caballo en promedio si responde la infantería | {regla(593) \| %}              |
+| Espera entre cambios de guardia                       | {regla(594) \| segundos fijos} |
