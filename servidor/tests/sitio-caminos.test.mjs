@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   besiege,
+  FEED,
   LONG_AGO,
   march,
   nearly,
@@ -14,7 +15,7 @@ import {
   town,
 } from "./cerco.mjs";
 import { hamlet } from "./guardias.mjs";
-import { ways } from "./past.mjs";
+import { landed, ways } from "./past.mjs";
 
 // A whole siege with a big river in the middle: everybody who has something to
 // do with it goes by the roads and crosses at a pass.
@@ -87,22 +88,28 @@ test("A whole siege goes by the roads and the passes", async (t) => {
     since: LONG_AGO,
   });
   // The army takes as long as the way that there is, and not as the crow flies.
-  await before(async () => {
-    const sent = await ask(0, { ...besiege(2, [170, 0, 0]), ...at(target) });
-    const [army] = sent.marches;
-    assert.ok(isByPass(army.route), JSON.stringify(army.route));
-    const { cost } = way(home, target, [], 1);
-    const least = cost * rule(12, 2, 2, 0) * 1000;
-    assert.ok(
-      army.arrive - army.depart >= least - 5,
-      `${army.arrive} ${least}`
-    );
-    await ask(
-      0,
-      { march: army.id, op: "desviar", ...at(friend) },
-      "Hacela volver"
-    );
-  });
+  await before(
+    async () => {
+      const sent = await ask(0, { ...besiege(2, [170, 0, 0]), ...at(target) });
+      const [army] = sent.marches;
+      assert.ok(isByPass(army.route), JSON.stringify(army.route));
+      const { cost } = way(home, target, [], 1);
+      const least = cost * rule(12, 2, 2, 0) * 1000;
+      assert.ok(
+        army.arrive - army.depart >= least - 5,
+        `${army.arrive} ${least}`
+      );
+      await ask(
+        0,
+        { march: army.id, op: "desviar", ...at(friend) },
+        "Hacela volver"
+      );
+      await edit(landed());
+      await until(0, (s) => s.cercos.length);
+    },
+    FEED,
+    still(2, 90)
+  );
   // Reinforcements are told which way to go.
   const siege = await camp(0, {
     ...besiege(2, [60, 0, 0]),

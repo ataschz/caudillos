@@ -10,9 +10,8 @@ export const RUSH = 18_000;
 export const HOUR = 3_600_000 / RUSH;
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const rule = await rules();
-const BEGAN = new Date(Date.now() - 86_400_000).toISOString();
-/** For those that end with an hour that takes an hour: sieges begin some days
- * after the revision does. */
+/** Sieges begin some days after the revision does, also where an hour takes an
+ * hour. */
 export const LONG_AGO = new Date(Date.now() - 30 * 86_400_000).toISOString();
 
 /** Free cells on dry land, in a row. */
@@ -106,6 +105,13 @@ const brief = (state) =>
     state.reports.slice(0, 5).map((r) => r.que ?? r.kind),
   ]);
 
+/** What a world took to wake up does not turn into days. */
+const fresh = (now) => [
+  `UPDATE town SET at=max(at,${now})`,
+  `UPDATE campamento SET at=${now}`,
+  `UPDATE sitio SET due=${now}, state=json_set(state,'$.seen',${now})`,
+];
+
 /** `since` is null for a world where the revision has no date. `rings` says who
  * of them has a phone, and `heard` keeps what it was told. */
 export async function open(
@@ -132,7 +138,7 @@ export async function open(
     ...env,
   };
   if (since !== null) {
-    bindings.DOMINIOS_REVISION = since ?? BEGAN;
+    bindings.DOMINIOS_REVISION = since ?? LONG_AGO;
   }
   const heard = [];
   const own = rings === undefined ? undefined : phone(rings);
@@ -181,10 +187,7 @@ export async function open(
     const now = Date.now();
     await edit(
       `UPDATE march SET depart=${now}, arrive=${now}+(arrive-depart)/${rush}`,
-      // What they took does not turn into days.
-      `UPDATE town SET at=${now}`,
-      `UPDATE campamento SET at=${now}`,
-      `UPDATE sitio SET due=${now}, state=json_set(state,'$.seen',${now})`,
+      ...fresh(now),
       ...queries
     );
   };
@@ -232,11 +235,20 @@ export async function open(
     `UPDATE town SET at=${Date.now()}, riders=6, res='[150000,9000,9000,9000,9000]', mood='{"value":${loyal}}', herd=json_set(herd,'$.mules',300,'$.horses',30)`
   );
   /** Somebody camps around a town, with food for as long as it takes. The town
-   * holds out for as long too, unless the test says something else. */
+   * holds out for as long too, unless the test says something else. They get
+   * there while an hour takes an hour, so nobody is hungry nor tired before. */
   const camp = async (n, order, ...queries) => {
+    const pace = bindings.DOMINIOS_PRISA;
+    bindings.DOMINIOS_PRISA = "1";
+    await edit();
     await ask(n, order);
+    const there = Date.now();
+    await edit(
+      `UPDATE march SET depart=depart+${there}-arrive, arrive=${there} WHERE id=(SELECT max(id) FROM march WHERE owner='persona-${n}')`
+    );
     await until(n, (s) => s.cercos?.some((c) => c.camps.some((k) => k.mio)));
-    await edit(FEED, steady(), ...queries);
+    bindings.DOMINIOS_PRISA = pace;
+    await edit(...fresh(Date.now()), FEED, steady(), ...queries);
     return (await ask(n)).cercos[0];
   };
   return {

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   besiege,
   HOUR,
+  LONG_AGO,
   march,
   open,
   pact,
@@ -142,21 +143,23 @@ test("Help that was sent to a closed town has to fight its way in", async (t) =>
 });
 
 test("An assault has all the defences in front and takes no town", async (t) => {
-  const { ask, camp, until } = await open(t, {
+  const { ask, camp, edit, jump, until } = await open(t, {
     rows: [
       town(1, 0, [300, 200, 50, 0], RICH),
       town(2, 1, [10, 0, 0, 0], RICH),
     ],
+    since: LONG_AGO,
   });
   // It began days ago, so nothing holds its loyalty any more.
-  const siege = await camp(
+  const siege = await camp(0, besiege(2, [250, 150, 0]));
+  await jump(
     0,
-    besiege(2, [250, 150, 0]),
-    `UPDATE town SET mood=json_set(mood,'$.siege.from',0,'$.siege.began',${Date.now() - 200 * HOUR}) WHERE id=2`
+    `UPDATE town SET mood=json_set(mood,'$.value',60,'$.siege.from',0,'$.siege.began',${Date.now() - 200 * HOUR}) WHERE id=2`
   );
   const [{ id }] = siege.camps;
   const before = (await ask(1)).cercos[0].lealtad;
   await ask(0, { camp: id, op: "cerco", que: "asaltar" });
+  await edit(`UPDATE battle SET until=${Date.now()}`);
   const after = await until(0, (s) => told(s, "golpe"), 30);
   assert.equal(after.towns.length, 1);
   const [battle] = after.reports.filter((r) => r.won !== undefined);
