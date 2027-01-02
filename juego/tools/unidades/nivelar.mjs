@@ -2,10 +2,13 @@
 // battles. Usage: node tools/unidades/nivelar.mjs [triangulo|region|milicia|...]
 // With `papel` besides, nobody leads them. With no name it runs everything. What it printed the last time is in
 // docs/unidades.md, and the numbers it measures are in reglas/unidades.blood.
+import { createHash } from "node:crypto";
+import { writeFileSync } from "node:fs";
 import {
   GROUNDS,
   PLAIN,
   WOODED,
+  enlist,
   playAll,
   reckonAll,
   recruits,
@@ -140,37 +143,50 @@ const HOMES = HOMELANDS.map((lands) =>
 );
 // Large enough for what the port saves to be somebody more, and of many sizes, or
 // whether the last rider fits would decide.
-const LOTS = GROUNDS.map((_, n) => [7000 + 900 * n, 13850 - 900 * n]),
+// With only two in each ground a pair can move six points out of luck, and with
+// eight it is three. `AMPLIO=1` is faster, to have an idea.
+const WIDE = Number(process.env.AMPLIO ?? 4);
+const LOTS = GROUNDS.map((_, n) =>
+    Array.from({ length: WIDE }, (_, more) => [
+      7000 + 900 * n + 230 * more,
+      13850 - 900 * n - 230 * more,
+    ]).flat(),
+  ),
   AGAIN = 3000,
   ROUNDS = 4;
+/** Where each pair of a campaign meets, from which side and with how much. */
+const everywhere = () =>
+  GROUNDS.flatMap((ground, n) =>
+    [false, true].flatMap((turned) =>
+      LOTS[n].map((lot) => ({ ground, turned, lot })),
+    ),
+  );
 /** Battles won in campaigns of ROUNDS between every pair of doctrines. */
-async function campaigns(pairs, creeds, passives = false, home = false) {
+async function campaigns(pairs, creeds, passives, home, places = everywhere) {
   const wars = [];
-  for (const pair of pairs)
-    for (const [n, ground] of GROUNDS.entries())
-      for (const turned of [false, true])
-        for (const lot of LOTS[n]) {
-          const sides = pair
-            .map((creed) => ({
-              creed: creeds ? creed : 0,
-              faction: passives ? creed - 1 : 2,
-              army: home ? HOMES[creed - 1] : WAR,
-              pays: passives
-                ? costsFor(creed - 1, creeds)
-                : costsOf(creeds ? creed : 0),
-            }))
-            .map((side) => ({
-              ...side,
-              ...recruits(lot, side.army, side.pays),
-            }));
-          wars.push({
-            pair: pairs.indexOf(pair),
-            ground,
-            turned,
-            sides,
-            won: 0,
-          });
-        }
+  for (const [at, pair] of pairs.entries())
+    for (const { ground, turned, lot } of places(at)) {
+      const sides = pair
+        .map((creed) => ({
+          creed: creeds ? creed : 0,
+          faction: passives ? creed - 1 : 2,
+          army: home ? HOMES[creed - 1] : WAR,
+          pays: passives
+            ? costsFor(creed - 1, creeds)
+            : costsOf(creeds ? creed : 0),
+        }))
+        .map((side) => ({
+          ...side,
+          ...enlist(lot, side.army, side.pays),
+        }));
+      wars.push({
+        pair: at,
+        ground,
+        turned,
+        sides,
+        won: 0,
+      });
+    }
   for (let round = 0; round < ROUNDS; round++) {
     const flip = (w) => (round % 2 === 1) !== w.turned;
     const out = await fightOnce(
@@ -188,21 +204,71 @@ async function campaigns(pairs, creeds, passives = false, home = false) {
       w.sides = w.sides.map((s, n) => after(s, left[n]));
     });
   }
-  return pairs.map((_, n) => {
+  const trace = wars.map(({ sides, won }) => [
+    won,
+    ...sides.map((s) => [s.troops, Object.values(s.kinds)]),
+  ]);
+  const got = pairs.map((_, n) => {
     const mine = wars.filter((w) => w.pair === n);
     return Math.round(
       (100 * mine.reduce((t, w) => t + w.won, 0)) / (mine.length * ROUNDS),
     );
   });
+  return { got, trace };
 }
+/** Every pair of factions, and how they fight: with no doctrine, with it and with
+ * the units of their land too. `COLUMNA=tierra` leaves only one. */
+export const PAIRS = [0, 1, 2, 3, 4].flatMap((a) =>
+  [0, 1, 2, 3, 4].filter((b) => b > a).map((b) => [a, b]),
+);
+export const COLUMNS = [
+  ["sin doctrina", 0, false],
+  ["con doctrina", 1, false],
+  ["con lo de su tierra", 1, true],
+];
+const COLUMN = process.env.COLUMNA;
+/** How many of every hundred battles the first of each pair wins. */
+export const between = async (pairs, creeds, home) => {
+  const own = pairs.map((p) => p.map((f) => f + 1));
+  return (await campaigns(own, creeds, true, home)).got;
+};
+/** All of them, by the name of their column. */
+export async function crosses() {
+  const all = {};
+  for (const [title, ...how] of COLUMNS)
+    if (!COLUMN || title.includes(COLUMN))
+      all[title] = await between(PAIRS, ...how);
+  return all;
+}
+/** A few of those battles to the last soldier, in one word. Whatever changes what
+ * somebody is worth changes it, and then the crosses have to be measured again:
+ * they take too long to do it every time. */
+export async function glimpse() {
+  const traces = [];
+  for (const [, creeds, home] of COLUMNS) {
+    const own = PAIRS.map((p) => p.map((f) => f + 1));
+    const { trace } = await campaigns(own, creeds, true, home, (at) => [
+      {
+        ground: GROUNDS[at % GROUNDS.length],
+        turned: at % 2 === 1,
+        lot: 7000 + 700 * at,
+      },
+    ]);
+    traces.push(trace);
+  }
+  return createHash("sha256").update(JSON.stringify(traces)).digest("hex");
+}
+/** What was measured the last time, by `nivelar.mjs facciones guardar`. */
+export const MEASURED = new URL("./cruces.json", import.meta.url);
 /** What is left of a side for the next battle: who did not fall, who had only
  * scattered, counted as the server does, and who is recruited since then. */
 export function after(side, left) {
   const back = (fell, loose) =>
     rule(689, fell, Number(loose > 0), side.creed - 1);
-  const fresh = recruits(AGAIN, side.army, side.pays);
+  const fresh = enlist(AGAIN, side.army, side.pays, side.change);
   return {
     ...side,
+    change: fresh.change,
     troops: side.troops.map(
       (n, k) => left.troops[k] + back(n - left.troops[k], 0) + fresh.troops[k],
     ),
@@ -513,7 +579,7 @@ const tests = {
       ]),
       { sizes: [5000, 9000] },
     );
-    const long = await campaigns(pairs, 1);
+    const { got: long } = await campaigns(pairs, 1);
     const table = (got) =>
       names.map((n, a) => {
         const row = names.map((_, b) => versus(pairs, got, a, b));
@@ -539,20 +605,13 @@ const tests = {
         "Litoral",
         "Interior",
       ],
-      pairs = [];
-    for (let a = 0; a < 5; a++)
-      for (let b = a + 1; b < 5; b++) pairs.push([a, b]);
-    for (const [title, creeds, home] of [
-      ["sin doctrina", 0],
-      ["con doctrina", 1],
-      ["con lo de su tierra", 1, true],
-    ]) {
-      const got = await campaigns(
-        pairs.map((p) => p.map((f) => f + 1)),
-        creeds,
-        true,
-        home,
-      );
+      pairs = PAIRS;
+    const all = await crosses();
+    if (process.argv.includes("guardar")) {
+      const text = JSON.stringify({ glimpse: await glimpse(), crosses: all });
+      writeFileSync(MEASURED, `${text}\n`);
+    }
+    for (const [title, got] of Object.entries(all)) {
       print(
         [title, ...names, "promedio"],
         names.map((n, a) => {
@@ -571,7 +630,7 @@ const tests = {
 };
 if (process.argv[1]?.endsWith("nivelar.mjs")) {
   console.log("cuestan", JSON.stringify(costs));
-  const asked = process.argv.slice(2).filter((name) => name !== "papel");
+  const asked = process.argv.slice(2).filter((name) => tests[name]);
   for (const name of asked.length ? asked : Object.keys(tests))
     await tests[name]();
 }

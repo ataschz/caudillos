@@ -108,4 +108,40 @@ export function recruits(
     ),
   };
 }
+/** Recruits for a campaign, with what there was left over from the last time and
+ * never for more money than that: with rounding, one faction spent a tenth more
+ * than another. Each part has its due, and who is owed the most comes first. */
+export function enlist(
+  money,
+  { mix = [0, 0, 0], kinds = {} },
+  costs,
+  { owed = {}, purse = 0 } = {},
+) {
+  const parts = [
+    ...mix.map((part, k) => [`arm${k}`, part, costs.line[k]]),
+    ...Object.entries(kinds).map(([v, part]) => [v, part, costs.kinds[v - 1]]),
+  ].filter(([, part]) => part > 0);
+  const due = {},
+    many = {};
+  for (const [who, part] of parts) {
+    due[who] = (owed[who] ?? 0) + money * part;
+    many[who] = 0;
+  }
+  let left = purse + money;
+  for (;;) {
+    const [next] = parts
+      .filter(([, , each]) => each <= left)
+      .sort(([a, , x], [b, , y]) => due[b] / y - due[a] / x);
+    if (!next) break;
+    const [who, , each] = next;
+    many[who]++;
+    due[who] -= each;
+    left -= each;
+  }
+  return {
+    troops: mix.map((_, k) => many[`arm${k}`] ?? 0),
+    kinds: Object.fromEntries(Object.keys(kinds).map((v) => [v, many[v] ?? 0])),
+    change: { owed: due, purse: left },
+  };
+}
 export { ARM, setupOf };
