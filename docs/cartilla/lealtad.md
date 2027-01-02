@@ -4,6 +4,7 @@ grupo: pueblo
 orden: 55
 resumen: Si cuidás a tu gente, trabaja con ganas y sale a defenderte.
 buscar: lealtad, ganas, descuido, atender, producción, contentos, hambre, sueldos
+rige: revision
 ---
 
 ## Qué es

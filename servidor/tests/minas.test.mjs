@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules } from "./past.mjs";
+import { past, rules, zeal } from "./past.mjs";
 
 const NEW = "virreinato-2";
 const HOUR = 3_600_000;
@@ -185,11 +185,7 @@ test("0019 on a disk copy settles old production once and unblocks old works", a
   const other = await look(1);
   // The previous hour produced at the old, full rate. Stone has no wages.
   const [town2] = other.towns;
-  near(
-    town2.res[STONE],
-    3000 + rule(3, STONE, 4, 3, 1) * rule(501, town2.loyalty.value),
-    2
-  );
+  near(town2.res[STONE], 3000 + rule(3, STONE, 4, 3, 1) * zeal(rule, town2), 2);
   near(
     other.towns[0].minas[MINE][0],
     rule(398, 5) / (24 * rule(397, ...sierra, MINE)),

@@ -444,11 +444,11 @@ const ASLEEP = 10 * 24 * HOUR;
 const AWAY = 3 * 24 * HOUR;
 // What fate brings, by rule 39. A 2 is smugglers, who also fill in for the rest.
 const RAID = 1;
-/** Only in test worlds: in the others the sky sends them by itself. */
+/** Since the revision, only in test worlds: the sky sends them by itself. */
 const DROUGHT = 3;
 const STORM = 4;
 /** Spans of rule 40. */
-const [WARNING, STAY, , REST, WHIM, FIRST] = [0, 1, 2, 3, 4, 5];
+const [WARNING, STAY, DRY, REST, WHIM, FIRST] = [0, 1, 2, 3, 4, 5];
 /** Raids that set out before the nations had their camps on the map. */
 const CHACO = 30;
 const CITIES = 36;
@@ -1409,6 +1409,11 @@ export const CITY_NAMES = [
 
 /** Of world_migration: nobody rules the great cities any more. */
 const RELEASE = 630;
+/** And that the towns began to care for whom they work, and the sky to be
+ * looked at. */
+const HEART = 500;
+/** And that the old cities began to, because they can be besieged. */
+const PRIDE = 501;
 /** What was made of the arms of those who fell, in goods from overseas. */
 interface Arms {
   mended: number;
@@ -1663,9 +1668,6 @@ export class Mundo {
     if (this.storms.idle()) {
       this.cloud(Math.max(Date.now(), this.began));
     }
-    if (this.droughts.idle()) {
-      this.clear(Math.max(Date.now(), this.began), 0);
-    }
     if (!(env.DOMINIOS_SUERTE || this.choices.begun)) {
       ctx.storage.transactionSync(() => this.callToChoose(Date.now()));
     }
@@ -1759,6 +1761,7 @@ export class Mundo {
     this.convoy = undefined;
     this.stalls = undefined;
     this.released = false;
+    this.dawned.clear();
     this.early = false;
   }
 
@@ -2046,8 +2049,7 @@ export class Mundo {
     if (endless) {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${DUG}`);
     }
-    this.heartless = !this.hasColumn("town", "mood");
-    if (this.heartless) {
+    if (!this.hasColumn("town", "mood")) {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${MOOD}`);
     }
     const unherded = !this.hasColumn("town", "herd");
@@ -2089,26 +2091,54 @@ export class Mundo {
       this.giveHerds(Date.now());
     }
     this.migrateMines(endless, Date.now());
-    if (this.heartless) {
-      this.takeHeart(Date.now());
-    }
     this.showWays(Date.now());
   }
 
-  /** While the towns from before the loyalty are brought up to date. */
-  private heartless = false;
-  /** Until the revision of 2027 nobody cared for whom they worked. What each town
-   * gave until now is put away as it was, and it begins where it belongs. */
-  private takeHeart(now: number) {
-    const towns = this.rows<Town>(
-      "SELECT * FROM town WHERE owner IS NOT NULL AND city=0"
-    );
-    for (const town of towns) {
-      this.settle(town, Math.max(town.at, now));
+  /** Which of the days of the revision had come, once that was looked at. */
+  private readonly dawned = new Map<number, boolean>();
+  /** Whether one of those days has just come, which happens a single time. */
+  private dawns(day: number, isOn: boolean) {
+    if (this.dawned.get(day) === isOn) {
+      return false;
     }
-    this.heartless = false;
-    for (const { id } of towns) {
-      this.tend(id, now);
+    this.dawned.set(day, isOn);
+    const isDone =
+      this.rows("SELECT 1 FROM world_migration WHERE version=?", day).length >
+      0;
+    if (isDone && !isOn) {
+      // The day was put off, so it is still to come.
+      this.sql.exec("DELETE FROM world_migration WHERE version=?", day);
+    }
+    if (isDone || !isOn) {
+      return false;
+    }
+    this.sql.exec("INSERT INTO world_migration (version) VALUES (?)", day);
+    return true;
+  }
+  /** Until the day of the revision no town cared for whom it worked, and droughts
+   * came with the luck of somebody. What each town gave until then is put away as
+   * it was, whenever it is looked at: see grow. Here everything that was foretold
+   * for it is counted again, and the sky is looked at for the first time. The old
+   * cities begin to care once they can be besieged. */
+  private takeHeart(now: number) {
+    if (this.legacyMines) {
+      return;
+    }
+    const tend = (which: string) => {
+      for (const { id } of this.rows<{ id: number }>(
+        `SELECT id FROM town WHERE owner IS NOT NULL AND ${which}`
+      )) {
+        this.tend(id, now);
+      }
+    };
+    if (this.dawns(HEART, this.reformed(now) !== undefined)) {
+      tend("city=0");
+      if (this.droughts.idle()) {
+        this.clear(Math.max(now, this.began), 0);
+      }
+    }
+    if (this.dawns(PRIDE, this.isOpen(now))) {
+      tend("city>0");
     }
   }
 
@@ -2580,6 +2610,7 @@ export class Mundo {
           ? errand
           : stored;
       if (!next) {
+        this.takeHeart(now);
         return;
       }
       this.happen(next);
@@ -2969,11 +3000,7 @@ export class Mundo {
    * to see it, and neither counts for the hours before. */
   private unchanged(town: Town, { home, id }: Player, at: number) {
     const isHome = home === town.id;
-    if (
-      this.heartless ||
-      !this.isFickle(town) ||
-      !(isHome || this.church.chapel(town.id))
-    ) {
+    if (!(isHome || this.church.chapel(town.id))) {
       return at;
     }
     return steady(Math.min(town.at + 1, at), at, (when) => {
@@ -3003,10 +3030,16 @@ export class Mundo {
    * Empty it when one of them is lost. */
   private readonly holdings = new Map<string, number[]>();
 
-  /** Whether the loyalty of a town counts. In the old cities it only does once
-   * they can be besieged, and never in the capitals of the regions. */
-  private isFickle({ city }: Town) {
-    return !city || (this.isOpen(Date.now()) && !isMetropolis(rule, city));
+  /** Since when the loyalty of a town counts, or nothing until then: from the
+   * day of the revision, in the old cities only once they can be besieged, and
+   * never in the capitals of the regions. */
+  private loyalSince({ city }: Town, now: number) {
+    if (!city) {
+      return this.reformed(now);
+    }
+    return this.isOpen(now) && !isMetropolis(rule, city)
+      ? opensAt(this.env, now)
+      : undefined;
   }
 
   /** What the rules need to know about the loyalty of a town, if it counts. */
@@ -3018,7 +3051,7 @@ export class Mundo {
    * that counts. */
   private lookAfter(id: number, counts: boolean, now: number) {
     const town = id && counts ? this.town(id) : undefined;
-    if (town && this.isFickle(town)) {
+    if (town && this.loyalSince(town, now) !== undefined) {
       // Until now it was forgotten for as long as it was.
       this.settle(town, now);
       town.mood = { ...town.mood, tended: now };
@@ -3030,11 +3063,14 @@ export class Mundo {
    * because there was nothing to pay them with. */
   private grow(town: Town, at: number): Growth {
     const player = this.player(town.owner);
+    // Loyalty does not count for the hours before it begins.
+    const began = this.loyalSince(town, at);
+    const isLoyal = began !== undefined && town.at >= began;
     // Split where the slope changes, even when nobody visited.
     const end = player
       ? Math.min(
           nextFloor(town, this.haste, this.legacyMines),
-          this.unchanged(town, player, at)
+          isLoyal ? this.unchanged(town, player, at) : (began ?? at)
         )
       : at;
     if (end < at) {
@@ -3071,12 +3107,12 @@ export class Mundo {
       return { ...life, rates: nothing() };
     }
     const beat = HOUR / this.haste;
-    const causes =
-      this.heartless || !this.isFickle(town)
-        ? undefined
-        : this.causes(town, player, draw, at);
+    const causes = isLoyal ? this.causes(town, player, draw, at) : undefined;
     if (causes) {
       town.mood = { ...town.mood, tended: town.mood.tended ?? town.at };
+    } else {
+      // Nothing from before is remembered.
+      town.mood = {};
     }
     const { loyal, mouths, ...now } = dwell({
       ...land,
@@ -3311,7 +3347,8 @@ export class Mundo {
 
   /** Before something changes that moves the loyalty of a town. */
   private catchUp(id: number, now: number) {
-    const town = id ? this.town(id) : undefined;
+    const isOn = id && this.reformed(now) !== undefined;
+    const town = isOn ? this.town(id) : undefined;
     if (town && town.at < now) {
       this.settle(town, now);
     }
@@ -3782,7 +3819,7 @@ export class Mundo {
       this.sql.exec(
         "INSERT INTO fate (owner,at,seen) VALUES (?,?,?)",
         id,
-        now + this.spell(FIRST),
+        now + this.spell(FIRST, now),
         now
       );
     }
@@ -4913,7 +4950,9 @@ export class Mundo {
     if (order.leva !== undefined) {
       // The word gets around, and nobody wants to live there.
       town.barred = now + Math.round((shunned() * HOUR) / this.haste);
-      town.mood = { ...town.mood, levy: town.barred };
+      if (this.reformed(now) !== undefined) {
+        town.mood = { ...town.mood, levy: town.barred };
+      }
     }
     const rifles = what === 3 ? this.crossing.useRifles(player.id, count) : 0;
     this.recruit(
@@ -13114,8 +13153,10 @@ export class Mundo {
   ) {
     // Nobody is proud of sending a friend with a lance back home.
     const came = sum(troops.slice(0, 3)) + allied;
-    const counts = won || outsider(owner) || serious(came, town.people);
-    if (town.owner && this.isFickle(town) && counts) {
+    const counts =
+      this.loyalSince(town, now) !== undefined &&
+      (won || outsider(owner) || serious(came, town.people));
+    if (town.owner && counts) {
       town.mood = attacked(town.mood, won, now, this.tempo);
     }
     if (beaten) {
@@ -13627,8 +13668,9 @@ export class Mundo {
   }
 
   /** Milliseconds of one of the spans the rules give in hours. */
-  private spell(which: number) {
-    return Math.round((rule(40, which) * HOUR) / this.haste);
+  private spell(which: number, now: number) {
+    const hours = rule(40, which, Number(this.reformed(now) !== undefined));
+    return Math.round((hours * HOUR) / this.haste);
   }
 
   private happening(
@@ -13682,7 +13724,9 @@ export class Mundo {
     }
     this.sql.exec(
       "UPDATE fate SET at=? WHERE owner=?",
-      now + this.spell(REST) + Math.round(this.spell(WHIM) * Math.random()),
+      now +
+        this.spell(REST, now) +
+        Math.round(this.spell(WHIM, now) * Math.random()),
       owner
     );
     const town = towns[Math.floor(Math.random() * towns.length)];
@@ -13691,13 +13735,14 @@ export class Mundo {
       rule(
         39,
         Math.random(),
-        Number(player.shield > now || this.reign.over(now))
+        Number(player.shield > now || this.reign.over(now)),
+        Number(this.reformed(now) !== undefined)
       );
     // Whatever cannot happen now leaves its turn to the smugglers.
     if (
       !(
         (omen === RAID && this.raid(player, town, now)) ||
-        (omen === DROUGHT && this.forewarn(province(town.x, town.y), now)) ||
+        (omen === DROUGHT && this.wither(province(town.x, town.y), now)) ||
         (omen === STORM && this.drench(province(town.x, town.y), now))
       )
     ) {
@@ -13710,7 +13755,7 @@ export class Mundo {
 
   /** How long before it arrives a raid is known about. */
   private warning(town: Town, now: number) {
-    return this.spell(WARNING) + this.church.warning(town.id, now);
+    return this.spell(WARNING, now) + this.church.warning(town.id, now);
   }
 
   private raid(player: Player, town: Town, now: number) {
@@ -14395,7 +14440,7 @@ export class Mundo {
         rule(34, store, 0),
       ],
       town: town.id,
-      until: now + this.spell(STAY),
+      until: now + this.spell(STAY, now),
       ...spot,
     });
     this.report(owner, now, { kind: "trato", place: town.name });
@@ -14417,6 +14462,19 @@ export class Mundo {
     this.clear(now, owed);
   }
 
+  /** The luck of somebody brings a drought to their province. Until the day of
+   * the revision that was how all of them came: at once, for a day. */
+  private wither(land: number, now: number) {
+    if (this.reformed(now) !== undefined) {
+      return this.forewarn(land, now);
+    }
+    if (this.droughts.over(land) || this.storms.over(land)) {
+      return false;
+    }
+    this.parch(land, now);
+    return true;
+  }
+
   /** A drought is coming to a province, and everybody there has time to dig. */
   private forewarn(land: number, now: number) {
     if (this.droughts.spoken(land)) {
@@ -14434,7 +14492,11 @@ export class Mundo {
 
   /** It begins. */
   private parch(land: number, now: number) {
-    const until = now + this.droughts.lasts();
+    const until =
+      now +
+      (this.reformed(now) === undefined
+        ? this.spell(DRY, now)
+        : this.droughts.lasts());
     this.settleLand(land, now, { kind: "sequia", until });
     this.begin({ kind: "sequia", province: land, since: now, until });
     this.droughts.drop();
@@ -14785,7 +14847,11 @@ export class Mundo {
         "DELETE FROM happening WHERE kind='pozos' AND province=?",
         gone.province
       );
-      this.droughts.rest(gone.province, now);
+      // One from before the revision ends when it was going to. Only if that is
+      // later does the province remember it.
+      if (this.reformed(now) !== undefined) {
+        this.droughts.rest(gone.province, now);
+      }
       this.picture = undefined;
     }
     if (gone?.kind === "temporal") {
@@ -14798,12 +14864,15 @@ export class Mundo {
     if (gone?.kind === "amago") {
       this.parch(gone.province, now);
     }
-    if (gone?.kind === "raso") {
+    if (gone?.kind === "raso" && this.reformed(now) !== undefined) {
       this.scan(gone, now);
     }
     if (gone?.kind === "nublado" && !this.reign.over(now)) {
-      const land = this.storms.land(this.dayAt(now), (p) =>
-        this.droughts.spoken(p)
+      const land = this.storms.land(
+        this.dayAt(now),
+        this.reformed(now) === undefined
+          ? undefined
+          : (p) => this.droughts.spoken(p)
       );
       if (land) {
         this.drench(land, now);
