@@ -931,3 +931,25 @@ test("Cuando abandonás un pueblo se levanta la guardia de ese lugar", async (t)
   assert.deepEqual(after.cruce.places, []);
   assert.deepEqual((await saved()).vigilar, []);
 });
+
+test("Perder un chasqui no anula la denuncia que mandó el otro caudillo", {
+  skip: "Pendiente del arreglo de denuncias cruzadas en pactos.",
+}, async (t) => {
+  const { ask, edit } = await open(t, [ride(1, "chasqui")], 73, [
+    ["INSERT INTO alianza VALUES ('persona-1','persona-2',1,'persona-1')", []],
+    tripOf(1, {
+      held: "persona-0",
+      carta: { what: "denuncia", who: "persona-2", at: Date.now() + hour / 2 },
+    }),
+  ]);
+  await ask(0, hold(1));
+  const other = await ask(2, {
+    op: "pactar",
+    que: "denunciar",
+    user: "Persona1",
+  });
+  assert.equal(other.pactos.vigentes[0].denunciado, true);
+  await edit([["UPDATE march SET arrive=? WHERE id=1", [Date.now() - 1]]]);
+  assert.ok((await ask(1)).reports.some((r) => r.text?.includes("no volvió")));
+  assert.equal((await ask(2)).pactos.vigentes[0].denunciado, true);
+});
