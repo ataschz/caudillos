@@ -970,7 +970,6 @@ export class Asedio {
       return;
     }
     m["settle"](town, now);
-    m["rally"](town, now);
     const taken = book.takenAt(town.id);
     const isRecent =
       taken !== undefined && now - taken < this.days(number(RECENT));
@@ -1136,6 +1135,7 @@ export class Asedio {
       // Nobody counts anybody until it is over.
       return;
     }
+    m["rally"](town, now);
     this.disband(town, now);
     if (book.of(id)) {
       this.attend(siege, town, hours, now);

@@ -3577,6 +3577,15 @@ export function realm({
         .join("")}</ul>
       <p>Todo pueblo tiene lugar para una chacra, un aserradero, una mina y una cantera. Cuando llegan los colonos se sortean seis lugares más y las tres zonas de las afueras, con estas chances.</p>${pits.prospect(x, y)}</section>`;
   }
+  /** Who defends a city that nobody rules. Somebody may have just fought them,
+   * and then whoever sees it knows who is left. */
+  function guard(city) {
+    const [, l, f, j, back] =
+        (country?.milicias ?? []).find(([c]) => c === city) ?? [],
+      left = l === undefined ? undefined : [l, f, j],
+      troops = left ?? [2, 3, 4].map((k) => rule(25, city, k));
+    return `<h3>La defienden</h3>${sum(troops) ? party(turmoil.steady(city, troops)) : "<p>Ahora, nadie.</p>"}${left ? `<p>Perdió gente peleando. ${back ? `Si no le cierran el cerco, su milicia se completa en ${clockTag(back)}` : "Con el cerco cerrado no le llega más gente."}</p>` : ""}`;
+  }
   function cityInfo(city, ruled) {
     const weight = rule(28, city),
       gift = rule(27, city);
@@ -3588,12 +3597,7 @@ export function realm({
       ${
         ruled
           ? ""
-          : `<h3>La defienden</h3>${party(
-              turmoil.steady(
-                city,
-                [2, 3, 4].map((k) => rule(25, city, k)),
-              ),
-            )}<p>Si la ${siege.open() ? "tomás" : "reclamás"} se te suman ${joins[0]} lanceros y ${joins[1]} fusileros, y te quedás con su galpón.</p>${reason(VOLUNTEERS)}`
+          : `${guard(city)}<p>Si la ${siege.open() ? "tomás" : "reclamás"} se te suman ${joins[0]} lanceros y ${joins[1]} fusileros, y te quedás con su galpón.</p>${reason(VOLUNTEERS)}`
       }`;
   }
   /** A row for each kind of soldier in a town, to say how many go. */

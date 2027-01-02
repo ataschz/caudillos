@@ -6201,6 +6201,10 @@ export class Mundo {
         ...remembered.map(({ what }) => what[6]),
       ]),
       vetas: this.riches(id, towns, eyes, now),
+      // Cities without a caudillo that somebody left with fewer soldiers.
+      milicias: live.flatMap(({ owner, place: [town, , , city] }) =>
+        city && !owner ? this.worn(town, now) : []
+      ),
       sitios: this.sieges.parley.marks(player, (x, y) => sees(eyes, x, y)),
       // As always, and when it was last seen: 0 now, -1 never.
       towns: [
@@ -12299,6 +12303,21 @@ export class Mundo {
       !(owner || this.sieges.isShut(id)) &&
       now - rest > MILITIA_BACK / this.haste
     );
+  }
+
+  /** What is left of a militia that is not whole: the city, its soldiers and
+   * when the rest come back, or 0 while nobody gets in. */
+  private worn(id: number, now: number) {
+    const town = this.town(id);
+    if (!town || this.isRested(town, now)) {
+      return [];
+    }
+    const { city, rest, troops } = town;
+    const back = this.sieges.isShut(id) ? 0 : rest + MILITIA_BACK / this.haste;
+    const left = troops.slice(0, 3);
+    return this.garrison(city).some((n, k) => left[k] < n)
+      ? [[city, ...left, Math.ceil(back)]]
+      : [];
   }
 
   private rally(town: Town, now: number) {
