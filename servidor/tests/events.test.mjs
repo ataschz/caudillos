@@ -138,8 +138,13 @@ async function trades(t) {
 
   // A drought halves the harvest until wells or rain.
   const wet = state.towns[0];
+  state = await wait((s) => s.towns[0].drying, 14);
+  const { from, until } = state.towns[0].drying;
+  assert.equal(last(state, "amago").province, 2);
+  assert.equal(last(state, "amago").from, from);
   state = await wait((s) => s.towns[0].dry, 14);
   const [parched] = state.towns;
+  assert.equal(parched.dry - until < 100, true);
   assert.equal(last(state, "sequia").province, 2);
   const reaped = (town) =>
     harvest(rule, town) + sum(town.troops.map((n, i) => n * rule(7, i + 2)));
@@ -152,7 +157,7 @@ async function trades(t) {
   assert.equal(state.towns[0].wells, true);
   assert.equal(reaped(state.towns[0]), Math.floor(usual * rule(37, 1)));
   await ask({ op: "pozos", town }, "ya están");
-  state = await wait((s) => !s.towns[0].dry);
+  state = await wait((s) => !s.towns[0].dry, 20);
   assert.equal(last(state, "lluvia").province, 2);
   assert.equal(state.towns[0].wells, false);
   assert.equal(reaped(state.towns[0]), usual);
@@ -258,7 +263,8 @@ async function clouds(t) {
     assert.ok(Date.now() - began < (rule(483, 1) + rule(483, 2) + 9) * HOUR);
     await sleep(150);
   }
-  assert.ok(storm.province >= 1 && storm.province <= 26);
+  // Where somebody lives, and there is only one town.
+  assert.equal(storm.province, 2);
   assert.ok(storm.until - Date.now() <= rule(483) * HOUR);
   assert.equal((await leave()).res.status, 200);
 }
