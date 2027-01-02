@@ -28,7 +28,7 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 ### Cómo resistir un sitio
 
 1. Pedí ayuda desde **Ver el sitio**. A quien se la pidas puede mandarte tropa mientras dure, aunque no tenga un pacto con vos.
-2. Cuidá el alimento y el [tasajo](generos) del galpón: cuando se terminan los dos, la lealtad cae más rápido.
+2. Cuidá el alimento y el [tasajo](generos) del galpón: cuando no queda nada, la lealtad cae más rápido.
 3. Salí a pelear si los de afuera son menos.
 4. Ofrecé un trato: una parte de tu producción, un pago, o las {fijo dos} cosas.
 5. Si te vas, dejá dicho si tu guarnición aguanta o sale.
