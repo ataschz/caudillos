@@ -3630,7 +3630,7 @@ button.chief:hover {
   display: inline-block;
   line-height: 0;
 }
-.sealed i {
+.sealed > i:not(.tile) {
   position: absolute;
   right: -3px;
   bottom: -3px;
