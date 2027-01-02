@@ -6,6 +6,7 @@ import { ask, points } from "./ayuda.js";
 import { less, more } from "./cuenta.js";
 import { start } from "./motor.js";
 import { herdSlots } from "./establo.js";
+import { zeal } from "./lealtad.js";
 import { chill, hearth } from "./lena.js";
 import { manned } from "./minas.js";
 import { claimed } from "./obras.js";
@@ -24,7 +25,7 @@ const HOUSES = 6,
   CART = 5,
   LANCER = 2;
 /** Numbers that a settlement takes in the memory of the rules. */
-const LIFE = 144;
+const LIFE = 172;
 const FIVE = [0, 1, 2, 3, 4];
 /** The groups of age and sex, as the rules count them: the women first in each
  * pair. After them comes the part of a person each is owed. */
@@ -156,6 +157,7 @@ export function ledger(module) {
       street({ levels: t.levels, shops: t.shops ?? [] }, t.traffic ?? 0),
       128,
     );
+    if (t.loyalty) a.set(t.loyalty.slots, 144);
     live(page, LIFE);
     const needed = a[55],
       at = [...a.slice(50, 55)],
@@ -177,6 +179,8 @@ export function ledger(module) {
       idle: Math.max(0, left - needed - sum(at)),
       /** Part of the harvest that is left when hands or wages are missing. */
       share: a[85],
+      /** What loyalty leaves of it, or adds. */
+      zeal: zeal(rule, t),
       /** Part of the peons who are paid. */
       honest: a[87],
       // What a place without roots needs is told apart.
@@ -235,9 +239,12 @@ export function roomAt(rule, t, site, level) {
   return rule(82, levels[HOUSES], levels[HOME], sum(crops(t, levels)));
 }
 /** Part of the harvest that reaches the store, with the works as they are or
- * with others: whatever a work gives, the peons who are missing take from it. */
-export const reaped = (sums, t, levels = t.levels) =>
-  sums({ ...t, levels }, { hands: NOBODY }).share;
+ * with others: whatever a work gives, the peons who are missing take from it, and
+ * loyalty takes or adds. */
+export function reaped(sums, t, levels = t.levels) {
+  const { share, zeal: will } = sums({ ...t, levels }, { hands: NOBODY });
+  return share * will;
+}
 /** The peons that the works need, with their levels as they are or with others:
  * how many are missing, or how many villagers are left once they are all there. */
 export function brigade(sums, t, levels = t.levels) {
@@ -338,7 +345,12 @@ export function arriving(rule, t, sums) {
     Math.floor(sums.net[FOOD] / rule(88) + 1e-6),
   );
   const most = Math.max(0, Math.min(bread, t.room - t.people - t.mouths)),
-    more = Math.min(rule(83, t.room, sum(draws(rule, t, sums))), most);
+    usually = rule(83, t.room, sum(draws(rule, t, sums))),
+    // To a town that is not loyal only some of them come.
+    more = Math.min(
+      usually * (t.loyalty ? rule(503, t.loyalty.value) : 1),
+      most,
+    );
   const usual = t.folk.slice(0, GROUPS).map((_, g) => rule(125, g, t.room)),
     lack = usual.map((n, g) =>
       Math.max(0, n - t.folk[g] - (g === MEN ? soldiers(t) : 0)),
@@ -376,6 +388,7 @@ export function household({
   fmt,
   goods,
   has,
+  heart,
   icon,
   now,
   plague,
@@ -521,7 +534,7 @@ export function household({
     }
     const many = Math.max(1, Math.round(n));
     return n
-      ? `${many === 1 ? "Llega una persona" : `Llegan ${fmt(many)} personas`} por hora${born ? ` y ${births(born)}` : ""}, mientras haya lugar y comida.`
+      ? `${many === 1 ? "Llega una persona" : `Llegan ${fmt(many)} personas`} por hora${born ? ` y ${births(born)}` : ""}, mientras haya lugar y comida.${heart?.few(t) ?? ""}`
       : "No viene nadie más: no alcanza el alimento.";
   };
   /** Children, by the hour or, where there are few women, by the day. */
@@ -781,6 +794,7 @@ export function household({
     return `<header>${tile("casa")}<div><h2>La gente</h2><small>${plural(t.people + t.mouths, "habitante", "habitantes")} en ${safe(t.name)}. Hay lugar para ${fmt(t.room)}.</small></div></header>
       ${first}
       ${defenders(t)}
+      ${heart?.section(t) ?? ""}
       ${closed && !told ? `<section class="verdict short"><h3>Por ahora no viene gente</h3><p>${shut(t)}</p></section>` : ""}
       <section><h3>Trabajan ${fmt(s.covered + s.clerks + sum(s.hands))}</h3>
       ${row("Peones", `${fmt(s.covered)} de ${fmt(s.needed)}`, "Cuidan las obras.")}
@@ -828,13 +842,16 @@ export function household({
           ]
         : []),
     ].filter(([, n]) => n * pace() >= 0.5);
-    const more = s.gross[r] - bare.gross[r],
+    const more = (s.gross[r] - bare.gross[r]) / s.zeal,
+      // What loyalty adds to all that, or takes from it.
+      will = s.gross[r] * (1 - 1 / s.zeal),
       site = placesOf(r, t.land).find((n) => t.levels[n]);
     const wanted = sum(t.hands),
       working = sum(s.hands);
     return `<header>${tile(goods[r])}<div><h2>${wares[r]}</h2><small>${fmt(kept)} en el galpón, entran ${fmt(limit)}.</small></div></header>
-      ${row("Dan las obras", signed(bare.gross[r]))}
+      ${row("Dan las obras", signed(bare.gross[r] / s.zeal))}
       ${more * pace() >= 0.5 ? row("Suman los conchabados", signed(more)) : ""}
+      ${Math.abs(will) * pace() >= 0.5 ? row(`Lealtad ${fmt(Math.round(t.loyalty.value))}`, signed(will), will < 0 ? "La gente trabaja con pocas ganas." : "La gente trabaja con más ganas.") : ""}
       ${r === GOLD && s.duties * pace() >= 0.5 ? row("Compras e impuestos", signed(s.duties), "Lo que deja la gente del pueblo.") : ""}
       ${r === GOLD && s.shops.gold * pace() >= 0.5 ? row("Los negocios", signed(s.shops.gold), "Lo que dejan, ya pagados sus dependientes.") : ""}
       ${out.map(([name, n]) => row(name, signed(-n))).join("")}

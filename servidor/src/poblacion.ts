@@ -13,6 +13,8 @@ const GROUPS = 10;
 /** Slots of a settlement where its people, its herd, its firewood and its shops
  * begin. */
 const [FOLK, HEAD, FIRE, STREET] = [64, 96, 120, 128];
+/** And how loyal it is, where that goes and why. See lealtad.blood. */
+const [LOYAL, AIM, REASONS, CAUSES] = [144, 156, 157, 15];
 const LADS = 5;
 const MEN = 7;
 /** Villagers of each group, and after them the part of a person that each one is
@@ -64,6 +66,9 @@ export interface Household extends Dependents, Land {
   /** Levels of the works that give each of the goods. */
   levels: Five;
   limit: number;
+  /** How loyal it is and why, as lealtad.ts tells it, or nothing where that does
+   * not count. */
+  mood?: number[];
   /** How much sooner people come for what is said of its caudillo. */
   name: number;
   /** Hours in which nobody leaves or dies, even if there is nothing for them. */
@@ -201,6 +206,7 @@ export function dwell(h: Household) {
     // Shop accounts occupy slots 137 through 141. Decline starts at 142.
     ...new Array(142 - STREET - h.street.length).fill(0),
     ...(h.decline ?? [0, 0]),
+    ...(h.mood ?? []),
   ]);
   return {
     gives: a.slice(0, 5) as Five,
@@ -211,6 +217,11 @@ export function dwell(h: Household) {
     herd: herdFrom(a.slice(HEAD, HEAD + 12), h.herd),
     /** Mares, horses and mules lost for want of food. */
     lost: a.slice(110, 113) as Three,
+    loyal: {
+      aim: a[AIM],
+      reasons: a.slice(REASONS, REASONS + CAUSES),
+      value: a[LOYAL],
+    },
     mouths: a[25],
     people: a[24],
     rates: a.slice(45, 50) as Five,

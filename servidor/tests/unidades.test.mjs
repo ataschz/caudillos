@@ -301,13 +301,13 @@ test("They fight, look after a place and help a friend, and all are counted", as
   // A post that only the hunters of Córdoba look after.
   const post = near(CORDOBA, 5);
   await ask({
-    ...{ food: 2000, kind: "puesto", name: "La Tranca", op: "levantar" },
-    ...{ town: 1, troops: [0, 10, 0], unidades: some({ [CAZADOR]: 10 }) },
+    ...{ food: 500, kind: "mangrullo", name: "La Loma", op: "levantar" },
+    ...{ town: 1, troops: [0, 5, 0], unidades: some({ [CAZADOR]: 5 }) },
     ...{ x: post[0], y: post[1] },
   });
   await hurry();
   const { posts } = await wait((s) => s.posts.length);
-  assert.deepEqual(posts[0].troops.slice(5), some({ [CAZADOR]: 10 }));
+  assert.deepEqual(posts[0].troops.slice(5), some({ [CAZADOR]: 5 }));
 
   // Of those who go to a friend, each one is still who he was.
   const [x, y] = friend;
@@ -325,7 +325,7 @@ test("They fight, look after a place and help a friend, and all are counted", as
   const last = here(await look());
   assert.equal(
     sum(last.troops.slice(0, 3)),
-    sum(rested.troops.slice(0, 3)) - 16
+    sum(rested.troops.slice(0, 3)) - 11
   );
   assert.equal(n(last.troops, MILITIA), n(rested.troops, MILITIA) - 4);
 });

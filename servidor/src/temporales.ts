@@ -3,6 +3,7 @@ import type { Trip } from "./camino";
 import { everyoneRides } from "./montados";
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
+import { peopled, pick } from "./sequias";
 import { kindsIn } from "./unidades";
 
 // Storms: now and then it rains for days over one province. Its roads turn to
@@ -61,6 +62,18 @@ export class Storms {
       !this.host.rows(
         "SELECT 1 FROM happening WHERE kind IN ('nublado','temporal') LIMIT 1"
       ).length
+    );
+  }
+
+  /** Where the next one falls: where it rains and somebody lives, and never
+   * where there is a drought or there is about to be one. */
+  land(day: number, spared: (province: number) => boolean) {
+    return pick(
+      [...peopled(this.host)].map((p) => [
+        p,
+        spared(p) ? 0 : rule(484, p, day),
+      ]),
+      Math.random()
     );
   }
 

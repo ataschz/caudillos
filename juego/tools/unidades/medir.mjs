@@ -49,9 +49,11 @@ export async function playAll(list, engine = ENGINE) {
   return out;
 }
 
+/** What the battles of the world add to their ground since there are units. */
+const UNITS = 640;
 /** Every field: the four maps, without woods and with them. */
 export const PLAIN = [0, 1, 2, 3].map(
-  (map) => rule(220, map) - (map === 1 ? 40 : 0),
+  (map) => rule(220, map) + UNITS - (map === 1 ? 40 : 0),
 );
 export const WOODED = PLAIN.map((ground) => ground + 40);
 export const GROUNDS = [...PLAIN, ...WOODED];

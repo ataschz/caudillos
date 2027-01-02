@@ -57,12 +57,19 @@ test("On the sly nobody learns a level nor how many soldiers", () => {
   const place = {
     land: [0, 1, 2, 3, 4, 4],
     levels: [...LEVELS, 4, 0, 6, 0, 0, 0, 2],
+    mood: { value: 45.2 },
     shops: [0, 0, 0, 0],
   };
   for (let guard = 0; guard < 300; guard += 7) {
     for (const n of [1, 2, 3]) {
       const seen = spyOn(place, guard, n, 0.999);
-      assert.deepEqual(Object.keys(seen), ["guardia", "negocios", "obras"]);
+      assert.deepEqual(Object.keys(seen), [
+        "guardia",
+        "lealtad",
+        "negocios",
+        "obras",
+      ]);
+      assert.equal(seen.lealtad, 1, "only whether it is high or low");
       const [low, high] = seen.guardia;
       assert.ok(low <= guard && guard < high && high - low >= 5);
       assert.deepEqual(
@@ -78,6 +85,7 @@ test("On the sly nobody learns a level nor how many soldiers", () => {
   assert.deepEqual(spyOn(taller, 41, 3, 0.999), spyOn(place, 59, 3, 0.999));
   assert.deepEqual(visitTo(place).obras[0], [0, 7]);
   assert.equal(visitTo(place).guardia, undefined);
+  assert.equal(visitTo(place).lealtad, 45.2);
 });
 
 describe("Chasquis in the town of somebody else", { concurrency: 4 }, () => {
@@ -131,10 +139,11 @@ describe("Chasquis in the town of somebody else", { concurrency: 4 }, () => {
         assert.equal(caught, 0, "the owner does not know");
         assert.deepEqual(
           known,
-          [...plain, ...more, "guardia", "negocios", "obras"].sort()
+          [...plain, ...more, "guardia", "lealtad", "negocios", "obras"].sort()
         );
         assert.deepEqual(told.guardia, [40, 60]);
         assert.ok(told.obras.every((work) => work in LEVELS || work > 9));
+        assert.ok([0, 1, 2].includes(told.lealtad), "only a band");
         assert.ok(!told.obras.includes(8), "there is no mangrullo");
         good = told;
       }
@@ -156,6 +165,7 @@ describe("Chasquis in the town of somebody else", { concurrency: 4 }, () => {
     const { told } = await trip(FRIEND, "visitar", { cuantos: 3 });
     assert.equal(told.n, 1, "one is enough");
     assert.equal(told.guardia, undefined);
+    assert.ok(told.lealtad > 2, "a guest knows the number");
     assert.deepEqual(told.obras.slice(0, 2), [
       [0, LEVELS[0]],
       [1, LEVELS[1]],
