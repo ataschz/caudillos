@@ -240,7 +240,7 @@ const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
 /** Horses and mules change hands too, and are counted after them. */
 const DEALT = [...GOODS, ...BEASTS.map((b) => b.tile)];
 /** Errands of soldiers, whose list says who goes. */
-const SOLDIERS = ["ataque", "persecucion", "refuerzo", "vuelta"];
+const SOLDIERS = ["ataque", "persecucion", "refuerzo", "vuelta", "cruce"];
 /** What the board shows for the last place of the header. */
 const PEOPLE = GOODS.length;
 /** What the bright number of a sign says, for whoever hears it. */
@@ -2493,6 +2493,7 @@ export function realm({
       label = unitName(k, me().faction);
     if (level < need)
       return `<section class="recruit off">${tile(FACES[k], me().faction)}<div><h3>${label}</h3><small>Con el cuartel en nivel ${need}</small></div>${matchup(k)}</section>`;
+    const rifles = k === 3 ? state.cruce?.rifles ?? 0 : 0;
     const price = each((r) => rule(8, k, r, me().faction)),
       seconds =
         (rule(9, k, t.levels[BARRACKS]) *
@@ -2506,13 +2507,14 @@ export function realm({
         recruitable(rule, t, k),
         spareRanks(state),
         k === RIDER ? herdOf(t).horses : 50,
-        ...price.map((v, r) => (v ? Math.floor(has(t, r) / v) : 50)),
+        ...price.map((v, r) => (v ? Math.floor(has(t, r) / v) + (r === GOLD ? rifles : 0) : 50)),
       ),
     );
     const count = clamp(draft["n" + k] ?? 1, 1, 50);
     return `<section class="recruit">${tile(FACES[k], me().faction)}<div><h3>${label}</h3><small>${span(seconds)} cada uno</small></div>
       ${matchup(k)}
       ${priceTag(t, price)}
+      ${rifles ? `<p>Tenés ${plural(rifles, "fusil recuperado", "fusiles recuperados")}. Con cada uno reclutás un fusilero sin pagar el oro.</p>` : ""}
       ${k === RIDER ? `<div data-mounts>${ranch.mounts(t, count)}</div>` : ""}
       <div class="count">${less}<input type="number" name="n${k}" min="1" max="50" value="${count}" aria-label="Cantidad de ${TROOPS[k].toLowerCase()}">${more}<button data-max="${k}" data-n="${max}">Máx. ${max}</button><button class="go" data-do="train" data-k="${k}" ${spareRanks(state) ? "" : "disabled"}>Reclutar</button></div>
       <p class="why" data-toll="${k}">${levying(t, k, count)}</p></section>`;

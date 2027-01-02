@@ -244,6 +244,19 @@ export class Guards {
     }
     return "Va a mirar la zona.";
   }
+  sender(
+    trip: March["trip"],
+    label: (x: number, y: number) => string | undefined
+  ) {
+    const { mail, aim, carta, bid } = trip.sent ?? trip;
+    return {
+      mail,
+      jinetes: trip.riders,
+      mira: (aim ?? trip.picture)?.manner,
+      carta: carta && { que: carta.what, user: this.w.player(carta.who)?.user },
+      orden: bid && { x: bid.x, y: bid.y, to: label(bid.x, bid.y) },
+    };
+  }
   view(owner: string, now: number) {
     const places = this.all()
       .filter(

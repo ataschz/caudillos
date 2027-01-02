@@ -87,8 +87,8 @@ export function encounters(on) {
           ? "Tus carretas"
           : "Tu tropa";
   /** Riders whom nobody counted may be an army or only a chasqui. */
-  const stranger = ({ cart, size, user }) =>
-    user === "Chasqui" && on.state.cruce
+  const stranger = ({ cart, size, user, faction }) =>
+    user === "Chasqui" && faction < 0 && !cart
       ? "Chasqui"
       : isRaid(user)
         ? capital(raid(user))
@@ -139,6 +139,8 @@ export function encounters(on) {
       return "<h2>Ya no se ve</h2><p>Llegó a destino o salió de lo que ven los tuyos.</p>";
     const { cart, faction, size, user } = other,
       person = faction >= 0;
+    if (!person && user === "Chasqui")
+      return `${on.head("chasqui", -1, title, here)}<p>De lejos no se sabe de quién es. Para leer el recado, marcá Detener chasquis en la posta o en un puesto.</p>`;
     return `${on.head(cart ? "carreta" : "jinete", person ? faction : -1, title, `${person ? `${on.factionOf(faction)}. ` : ""}${here}`)}
       <p>${cart ? "Pueden llevar mercadería, víveres o gente: de afuera no se ve." : size > 0 ? "" : size === 0 ? "" : "Puede ser un ejército o un chasqui: desde lejos no se distingue."} ${cart && size === 0 ? "" : count(size)}</p>
       <p class="why">Los ves porque pasan cerca de los tuyos. A dónde van no se sabe.</p>

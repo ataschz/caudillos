@@ -14,7 +14,7 @@ export function crossroads(on) {
       })
       .join("");
     return rows
-      ? `<details class="escolta"><summary>Sumar escolta</summary><p>Comen del galpón al salir y vuelven con lo que sobra. Sin escolta, los carreteros entregan la carga sin pelear.</p>${key === "oferta" ? "<p>Guardá esa tropa en el pueblo hasta que acepten el trato.</p>" : ""}${rows}</details>`
+      ? `<details class="escolta" data-fold="guard_${key}" ${on.draft()["guard_"+key]?"open":""}><summary>Sumar escolta</summary><p>Comen del galpón al salir y vuelven con lo que sobra. Sin escolta, los carreteros entregan la carga sin pelear.</p>${key === "oferta" ? "<p>Guardá esa tropa en el pueblo hasta que acepten el trato.</p>" : ""}${rows}</details>`
       : "";
   };
   const chosen = (key) => {

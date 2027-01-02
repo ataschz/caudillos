@@ -9,6 +9,7 @@ import { riding } from "./montados";
 import { type Allied, reckon, rule, type Troops, withMore } from "./motor";
 import type { March, Player, Town } from "./mundo";
 import { type Eye, sees } from "./niebla";
+import { headcount } from "./poblacion";
 import { appetite, outfit } from "./provisiones";
 import { readWay } from "./rutas";
 import { rescued } from "./salud";
@@ -23,6 +24,17 @@ const riders = (m: March) =>
 const civilians = (m: March) => m.trip.camp?.folk ?? m.trip.crew;
 const canFight = (m: March) => armed(m) || civilians(m) || m.troops[3];
 
+function capacity(winner: March) {
+  let free =
+    sum(winner.troops.slice(0, 3).map((n, i) => n * rule(11, i + 2))) +
+    winner.hero * rule(11, 4);
+  return (n: number) => {
+    const amount = Math.min(Math.floor(n), free);
+    free -= amount;
+    return amount;
+  };
+}
+
 type Order = Record<string, unknown>;
 export interface Orders extends Mail {
   cut?: { id: number; raid: boolean; warn?: number };
@@ -31,6 +43,7 @@ export interface Orders extends Mail {
   guard?: boolean;
   raids?: number[];
   rifles?: number;
+  seized?: { horses: number; mules: number };
   spoils?: number[];
 }
 interface World extends MailWorld {
@@ -318,8 +331,17 @@ export class Crossings {
         );
       } else {
         const step = Math.max(1000, Math.ceil((m.arrive - m.depart) / 32));
-        if (now + step < m.arrive) {
-          cut.warn = now + step;
+        const eyes = this.w.eyes(target.owner, now);
+        for (let at = now + step; at < m.arrive; at += step) {
+          const a = position(m, at),
+            b = position(target, at);
+          if (
+            sees(eyes, a.x, a.y) ||
+            Math.hypot(a.x - b.x, a.y - b.y) <= rule(53, 3)
+          ) {
+            cut.warn = at;
+            break;
+          }
         }
       }
     }
@@ -356,7 +378,7 @@ export class Crossings {
     m.trip.food = food;
     this.w.save(m);
   }
-  unhitch(m: March, now: number) {
+  unhitch(m: March, now: number, x = m.x, y = m.y) {
     if (!m.trip.guard) {
       return;
     }
@@ -364,12 +386,20 @@ export class Crossings {
     if (owner && sum(m.troops)) {
       this.w.home(
         owner,
-        { ...m, trip: { food: m.trip.food }, loot: [0, 0, 0, 0, 0] },
+        {
+          ...m,
+          x,
+          y,
+          trip: { food: m.trip.food, ...m.trip.seized, rifles: m.trip.rifles },
+          loot: [0, 0, 0, 0, 0],
+        },
         now
       );
     }
     m.troops = army([]);
     m.trip.guard = undefined;
+    m.trip.rifles = undefined;
+    m.trip.seized = undefined;
     m.trip.food = undefined;
   }
   private convoy(target: March, player: Player, now: number) {
@@ -422,6 +452,16 @@ export class Crossings {
       this.w.home(player, attack, now);
       return;
     }
+    this.resolve(player, attack, owner, raw, cut.raid, now);
+  }
+  private resolve(
+    player: Player,
+    attack: March,
+    owner: Player,
+    raw: March,
+    harass: boolean,
+    now: number
+  ) {
     const target = this.w.prepare(raw, now);
     const tell = (text: string) =>
       this.w.report(owner.id, now, `${player.user} te salió al cruce. ${text}`);
@@ -439,12 +479,23 @@ export class Crossings {
       target,
       ...this.convoy(target, player, now).map((m) => this.w.prepare(m, now)),
     ];
-    const raid = cut.raid && !(group.some(riders) && Math.random() < rule(585));
+    const mutual =
+      target.trip.cut &&
+      this.w.marches().get(target.trip.cut.id)?.owner === player.id;
+    const raid =
+      !mutual && harass && !(group.some(riders) && Math.random() < rule(585));
     const battle = !raid && group.some(canFight);
+    const original = {
+      horses: target.trip.horses ?? 0,
+      mules: target.trip.mules ?? 0,
+    };
     const won = !battle || this.fight(attack, group, now);
     const loot = raid
       ? this.harass(attack, target, now)
       : this.prize(attack, target, won);
+    if (!won && cart(target)) {
+      this.separate(target, original);
+    }
     let result = "Los carreteros entregaron la carga sin pelear.";
     if (raid) {
       result = "Hubo hostigamiento.";
@@ -458,8 +509,20 @@ export class Crossings {
       now,
       `Le saliste al cruce a ${owner.user}. ${result} ${loot}`
     );
-    this.resume(group, owner, battle, won, result, now);
+    if (mutual) {
+      this.w.back(owner, target, now);
+    } else {
+      this.resume(group, owner, battle, won, result, now);
+    }
     this.w.home(player, attack, now);
+  }
+  private separate(target: March, original: { horses: number; mules: number }) {
+    const { horses = 0, mules = 0, seized } = target.trip;
+    target.trip.seized = {
+      horses: horses - original.horses + (seized?.horses ?? 0),
+      mules: mules - original.mules + (seized?.mules ?? 0),
+    };
+    Object.assign(target.trip, original);
   }
   private resume(
     group: March[],
@@ -475,15 +538,20 @@ export class Crossings {
       if (!friend) {
         continue;
       }
-      if (m !== target && battle) {
+      if (!battle && m !== target) {
+        continue;
+      }
+      if (m !== target) {
         this.w.report(
           friend.id,
           now,
           `Peleaste junto a ${owner.user}. ${result}`
         );
       }
-      if (!battle && m !== target) {
-        continue;
+
+      if (battle && won && m.trip.guard) {
+        const { x, y } = position(m, now);
+        this.unhitch(m, now, x, y);
       }
       if (battle && won && !cart(m) && m.kind !== "vuelta") {
         this.w.back(friend, m, now);
@@ -492,26 +560,31 @@ export class Crossings {
       if (battle) {
         delay(m, now, Math.round((rule(587) * 60_000) / this.w.haste), true);
       }
-      const food = m.trip.food;
-      if (
-        m.kind !== "vuelta" &&
-        !cart(m) &&
-        food !== undefined &&
-        food <
-          (appetite(m.troops, m.trip) * (m.arrive - now) * this.w.haste) / HOUR
-      ) {
-        this.w.report(
-          friend.id,
-          now,
-          "Se vuelven porque no alcanzan los víveres."
-        );
-        this.w.back(friend, m, now);
-      } else if (cart(m) || canFight(m)) {
-        this.w.save(m);
-      } else {
-        this.w.back(friend, m, now);
-      }
+      this.continueMarch(m, friend, now);
     }
+  }
+  private continueMarch(m: March, friend: Player, now: number) {
+    if (this.hungry(m, now)) {
+      this.w.report(
+        friend.id,
+        now,
+        "Se vuelven porque no alcanzan los víveres."
+      );
+      this.w.back(friend, m, now);
+    } else if (cart(m) || canFight(m)) {
+      this.w.save(m);
+    } else {
+      this.w.back(friend, m, now);
+    }
+  }
+  private hungry(m: March, now: number) {
+    return (
+      m.kind !== "vuelta" &&
+      !cart(m) &&
+      m.trip.food !== undefined &&
+      m.trip.food <
+        (appetite(m.troops, m.trip) * (m.arrive - now) * this.w.haste) / HOUR
+    );
   }
   private fight(a: March, group: March[], now: number) {
     const [b] = group;
@@ -522,7 +595,7 @@ export class Crossings {
     const helpers = group.map((m) => this.w.ally(m.owner, m.trip.allied));
     const allied = sum(helpers.map((h) => h?.n ?? 0));
     const militia = sum(
-      group.map((m) => sum(civilians(m) ?? []) + m.troops[3])
+      group.map((m) => headcount(civilians(m) ?? []) + m.troops[3])
     );
     const setup = withMore(
       [
@@ -594,7 +667,9 @@ export class Crossings {
         this.w.cut(m, left);
       }
       m.hero = Number(hero);
+      const carts = m.troops[3];
       m.troops = army(left, guns);
+      m.troops[3] = carts;
       if (m.trip.allied) {
         this.w.farewell(m, n, now);
       }
@@ -653,7 +728,8 @@ export class Crossings {
     if (b.trip.pace) {
       b.trip.pace *= 1 + rule(586) / (1 + raids.length);
     }
-    const take = (v = 0) => Math.floor(v * part);
+    const limit = cart(b) ? capacity(a) : Math.floor;
+    const take = (v = 0) => limit(v * part);
     const provisions = take(b.trip.food);
     if (b.trip.food !== undefined) {
       b.trip.food -= provisions;
@@ -681,20 +757,13 @@ export class Crossings {
   private prize(a: March, b: March, won: boolean) {
     const winner = won ? a : b;
     const loser = won ? b : a;
-    let free =
-      sum(winner.troops.slice(0, 3).map((n, i) => n * rule(11, i + 2))) +
-      winner.hero * rule(11, 4);
-    const take = (n: number) => {
-      const amount = Math.min(Math.floor(n), free);
-      free -= amount;
-      return amount;
-    };
+    const take = capacity(winner);
     const animals = this.animals(
       winner,
       loser,
       cart(loser) ? take : Math.floor
     );
-    const food = Math.floor(loser.trip.food ?? 0);
+    const food = (cart(loser) ? take : Math.floor)(loser.trip.food ?? 0);
     if (loser.trip.food !== undefined) {
       loser.trip.food -= food;
     }

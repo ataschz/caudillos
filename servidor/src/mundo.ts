@@ -98,7 +98,7 @@ import {
 import { Commerce, TRADING, type Errand as Trading } from "./comercio";
 import { Crossings, type Orders } from "./cruce";
 import { WATCH } from "./cruce-chasquis";
-import { borders as limitsOf, position } from "./cruce-enganches";
+import { borders as limitsOf, position, siegeMessage } from "./cruce-enganches";
 import type { Bindings } from "./cuentas";
 import {
   both,
@@ -441,6 +441,8 @@ const UNSEEN = 45_000;
 
 type Goods = [number, number, number, number, number];
 /** Whoever leaves to fight, or may have to on the way. */
+const equipped = (kind: Errand, troops: Army) =>
+  ARMED.has(kind) || (TRADE.has(kind) && sum(troops) > 0);
 const ARMED = new Set<string>(["ataque", "persecucion", "refuerzo", "cruce"]);
 /** Errands that keep the carts of a market busy. */
 const HAULS = new Set<string>([
@@ -564,6 +566,8 @@ export interface March {
     auto?: boolean;
     /** Where the army that a chasqui is after has to go. Only to tell it. */
     bid?: Bid;
+    /** What the sender still expects until the rider is due back. */
+    sent?: { aim?: Aim; bid?: Bid; carta?: Letter; mail?: boolean };
     /** What some chasquis are going to do in a town, and when they get there. */
     aim?: Aim & { at: number };
     /** What one of them says about a pact, and when he gets there. */
@@ -2172,6 +2176,13 @@ export class Mundo {
   }
 
   private happen({ id, kind, t }: Due) {
+    if (kind === "crossing") {
+      return this.crossing.act(Number(id), t);
+    }
+    this.event({ id, kind, t });
+  }
+
+  private event({ id, kind, t }: Due) {
     if (kind === "job") {
       this.finishJob(Number(id));
     } else if (kind === "march") {
@@ -2188,8 +2199,6 @@ export class Mundo {
       this.hunger(Number(id), t);
     } else if (kind === "gate") {
       this.gate(Number(id), t);
-    } else if (kind === "crossing") {
-      this.crossing.act(Number(id), t);
     } else if (kind === "word") {
       this.turn(Number(id), t);
     } else if (kind === "happening") {
@@ -4527,10 +4536,9 @@ export class Mundo {
     const { aid, fair, trade } =
       (march.kind === "abasto" ? march.trip : undefined) ?? {};
     // Soldiers fight with what their smithy had made when they set out.
-    const kit =
-      ARMED.has(march.kind) || sum(march.troops)
-        ? (march.trip?.kit ?? this.crafts.kit(march.origin))
-        : undefined;
+    const kit = equipped(march.kind, march.troops)
+      ? (march.trip?.kit ?? this.crafts.kit(march.origin))
+      : undefined;
     // Whoever goes after somebody already counted the times they live in.
     const pace = prey
       ? plain
@@ -4568,7 +4576,7 @@ export class Mundo {
         aid,
         // They get there halfway, and the other half is to come back.
         aim: halfway(back?.aim, now + lasts / 2),
-        cut: march.kind === "cruce" ? march.trip?.cut : undefined,
+        cut: march.trip?.cut,
         flee: march.trip?.flee,
         rifles: march.trip?.rifles,
         spoils: march.trip?.spoils,
@@ -4738,8 +4746,13 @@ export class Mundo {
           this.storeHero({ ...player, shield: now });
         }
       },
-      message: () => undefined,
+      message: siegeMessage,
       revoke: (m) => {
+        const { aim, bid, carta, mail } = m.trip;
+        m.trip.sent = { aim, bid, carta, mail };
+        if (aim) {
+          this.glances.undo(m.owner, aim.who);
+        }
         if (m.trip.carta) {
           this.embassy.lost(m.owner, m.trip.carta);
         }
@@ -4749,6 +4762,7 @@ export class Mundo {
         m.trip.carta = undefined;
         m.trip.aim = undefined;
         m.trip.bid = undefined;
+        m.trip.mail = undefined;
       },
       spare: this.spare.bind(this),
       muster: this.muster.bind(this),
@@ -4776,13 +4790,23 @@ export class Mundo {
       home: (a, m, t) => this.goHome(a, m, m.troops, m.loot, t),
       back: (a, m, t) => {
         this.untrack(m.id, t);
-        const next = this.giveUp(a, m, t);
+        const here = position(m, t);
+        const next =
+          sum(m.troops) + m.hero || m.trip.camp || m.trip.crew
+            ? this.giveUp(a, m, t)
+            : this.goHome(
+                a,
+                { ...m, x: here.x, y: here.y },
+                m.troops,
+                m.loot,
+                t
+              );
         this.unload(a.id, m.id, t, next);
       },
       prepare: (m, t) => {
         this.tend(m.origin, t);
         this.recount(m, t);
-        const ready = this.unpack(m, t);
+        const ready = this.unpack({ ...m, loot: [...m.loot] }, t);
         ready.trip.fedAt = t;
         return ready;
       },
@@ -6875,8 +6899,10 @@ export class Mundo {
   private divert(player: Player, order: Record<string, unknown>, now: number) {
     const { chosen, march, x, y } = this.reorder(player, order);
     const { hero, troops } = march;
-    if(march.kind==="ataque"){
-      if(order.traicion===true)this.betray(player,x,y,now);
+    if (march.kind === "ataque") {
+      if (order.traicion === true) {
+        this.betray(player, x, y, now);
+      }
       this.aim(player, "ataque", { hero: hero > 0, troops, x, y }, now);
     }
     const towns = this.townsOf(player.id).filter(
@@ -8340,7 +8366,7 @@ export class Mundo {
       lasts: Math.max(0, now - march.depart),
       route: backwards(march, now),
     };
-    if (sum(march.troops) + march.hero) {
+    if (sum(march.troops) + march.hero || march.trip.crew) {
       return this.goHome(
         player,
         { ...this.unpack(march, now), x, y },
@@ -9993,6 +10019,11 @@ export class Mundo {
     const { id } = march;
     if (march.trip.intercepted) {
       this.untrack(id);
+      const town = this.town(march.origin);
+      if (town?.owner === march.owner) {
+        town.riders = Math.max(0, town.riders - ridersIn(march));
+        this.store(town);
+      }
       const mind = this.mind(march.owner, now);
       mind.news = mind.news.filter((n) => n.with !== id);
       this.keepInMind(march.owner, mind);
@@ -10020,6 +10051,8 @@ export class Mundo {
     const player = this.player(march.owner);
     const target = this.townAt(march.x, march.y);
     this.crossing.unhitch(march, now);
+    this.crossing.storeRifles(march.owner, march.trip.rifles);
+    march.trip.rifles = undefined;
     if (march.kind === "venta") {
       this.deliver(march, target, now);
       return;
@@ -10033,6 +10066,16 @@ export class Mundo {
       return;
     }
     this.lag(player, march, now);
+    this.finishMarch(player, march, target, tale, now);
+  }
+
+  private finishMarch(
+    player: Player,
+    march: March,
+    target: Town | undefined,
+    tale: Finding[],
+    now: number
+  ) {
     const post = target ? undefined : this.postAt(march.x, march.y);
     if (isLent(march)) {
       this.lodge(player, march, target, now);
@@ -10213,7 +10256,6 @@ export class Mundo {
   }
 
   private receive(player: Player, march: March, town: Town, now: number) {
-    this.crossing.storeRifles(player.id, march.trip.rifles);
     this.settle(town, now);
     town.troops = add(town.troops, march.troops);
     if (march.trip.party) {
@@ -13849,6 +13891,7 @@ export class Mundo {
       .sort(soon)
       .map(({ foeplay: _, owner: __, trip, ...m }) => ({
         ...m,
+        comieron: trip.fedAt,
         volver: trip.flee,
         escolta: trip.guard,
         alcruce: this.crossing.label(trip),
@@ -13864,20 +13907,7 @@ export class Mundo {
         auxiliares: trip.allied,
         // Horses that some of the soldiers on foot ride.
         montados: trip.mounts,
-        mail: trip.mail,
-        // What some chasquis went to do. How it went is told when they are back.
-        jinetes: trip.riders,
-        mira: (trip.aim ?? trip.picture)?.manner,
-        carta: trip.carta && {
-          que: trip.carta.what,
-          user: this.player(trip.carta.who)?.user,
-        },
-        // The order that one of them takes to an army.
-        orden: trip.bid && {
-          x: trip.bid.x,
-          y: trip.bid.y,
-          to: label(trip.bid.x, trip.bid.y),
-        },
+        ...this.crossing.guards.sender(trip, label),
         // Animals that somebody sends or sells.
         animales: laden({ ...m, trip }) ? beasts(trip) : undefined,
         // What they carry to eat, how much of it an hour, and who with.

@@ -74,3 +74,16 @@ export function delay(march: March, now: number, added: number, halt = false) {
 // The goods branch adds this optional load to marches.
 export const wares = (trip: March["trip"]) =>
   (trip as { wares?: number[] }).wares;
+
+interface Rescue {
+  parte?: { afuera: number; cerrado: boolean; lealtad: number; comida: number };
+  what: string;
+}
+export function siegeMessage({ trip }: March) {
+  const letter: Rescue | undefined = trip.carta;
+  const report = letter?.parte;
+  if (letter?.what !== "auxilio" || !report) {
+    return;
+  }
+  return `Pide ayuda. Afuera hay ${report.afuera}. El cerco está ${report.cerrado ? "cerrado" : "abierto"}. Lealtad: ${Math.floor(report.lealtad)}. Comida: ${Math.floor(report.comida)}.`;
+}
