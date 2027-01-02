@@ -118,6 +118,7 @@ export function objection({
 
 /** What a chasqui takes to another caudillo. */
 const LETTERS = {
+  auxilio: (user) => `Lleva tu pedido de ayuda a ${user}`,
   denuncia: (user) => `Le avisa a ${user} que el pacto termina`,
   propuesta: (user) => `Lleva tu propuesta de pacto a ${user}`,
 };

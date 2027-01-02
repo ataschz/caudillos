@@ -201,6 +201,7 @@ export class Chart {
     this.camps = [];
     this.missions = [];
     this.troubles = [];
+    this.sieges = new Map(); // towns with somebody camping around, or with nobody
     this.ring = null; // what would be seen or stopped from a place
     this.preview = null; // the way of whoever is about to be sent
     this.pointers = new Map();
@@ -399,6 +400,7 @@ export class Chart {
     missions = [],
     ruins = [],
     troubles = [],
+    sieges = [],
     sight = null,
     storm,
   }) {
@@ -420,6 +422,7 @@ export class Chart {
       sight,
     });
     this.troubles = troubles;
+    this.sieges = new Map(sieges.map((s) => [s.town, s]));
     if (sight) this.mist.lift(sight);
     this.me = me;
     this.province = province;
@@ -1257,6 +1260,40 @@ export class Chart {
       }
     }
   }
+  /** Tents around a town that somebody besieges: the circle is whole once nobody
+   * gets through. */
+  besieged(x, y, r, closed) {
+    const { c } = this;
+    c.save();
+    for (const [width, colour] of [
+      [clamp(r * 0.2, 4, 7), "#1b1712"],
+      [clamp(r * 0.1, 2, 3.5), "#ff8a5c"],
+    ]) {
+      c.setLineDash(closed ? [] : [r * 0.42, r * 0.36]);
+      c.lineWidth = width;
+      c.strokeStyle = colour;
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.setLineDash([]);
+    const tent = clamp(r * 0.3, 4, 9);
+    c.lineWidth = 1.5;
+    c.strokeStyle = "#1b1712";
+    c.fillStyle = "#f3ead6";
+    for (const turn of [0.15, 0.85, 1.5]) {
+      const a = turn * Math.PI,
+        [px, py] = [x + Math.cos(a) * r, y + Math.sin(a) * r];
+      c.beginPath();
+      c.moveTo(px, py - tent);
+      c.lineTo(px + tent, py + tent * 0.6);
+      c.lineTo(px - tent, py + tent * 0.6);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+    c.restore();
+  }
   settlement(t, s) {
     const [x, y] = this.screen(t.x + 0.5, t.y + 0.5);
     if (x < -80 || y < -80 || x > innerWidth + 80 || y > innerHeight + 80)
@@ -1268,6 +1305,8 @@ export class Chart {
     const size = t.city
       ? clamp(s * (2 + weight * 0.35), 16 + weight * 2.4, upTo(74, s))
       : clamp(s * (1.75 + look * 0.22), 13 + look * 2, upTo(46 + look * 7, s));
+    const siege = this.sieges.get(t.id),
+      lonely = siege?.etapa === "libre";
     if (t.mine) this.halo(x, y, size, skin);
     // Places out of sight are drawn as they were, and paler.
     const { c } = this;
@@ -1275,15 +1314,20 @@ export class Chart {
     if (t.city) this.icon("comandancia", skin, x, y, size);
     else this.hamlet(look, skin, x, y, size);
     c.globalAlpha = 1;
+    if (siege && !lonely)
+      this.besieged(x, y, clamp(size * 0.62, 11, 52), siege.cerrado);
     if (t.friend)
       this.bond(x - size * 0.34, y - size * 0.34, clamp(size * 0.13, 3.5, 7));
     this.solid.push({
       of: t.id,
       box: [x - size * 0.4, y - size * 0.4, x + size * 0.4, y + size * 0.3],
     });
-    const label = t.city
-      ? s > 6 || (s > 4 && weight > 1) || weight > 3
-      : t.mine || s > 15 - look;
+    const label =
+      siege && s > 6
+        ? true
+        : t.city
+          ? s > 6 || (s > 4 && weight > 1) || weight > 3
+          : t.mine || s > 15 - look;
     // Without its name, the shield says whose it is.
     if (!label && (t.city || (isClear() && s > 5)))
       this.arms(skin, x + size * 0.3, y - size * 0.5, size * 0.3);
@@ -1292,7 +1336,9 @@ export class Chart {
         text:
           t.at > 0 && s > 15
             ? `${t.name}, ${ago(this.clock() - t.at)}`
-            : t.name,
+            : siege
+              ? `${t.name}, ${lonely ? "sin dueño" : siege.etapa === "alzado" ? "sublevado" : "sitiado"}`
+              : t.name,
         x,
         below: y + size * 0.33,
         above: y - size * 0.55 - 14,

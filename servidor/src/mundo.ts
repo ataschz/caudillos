@@ -13786,6 +13786,8 @@ export class Mundo {
         // Horses that some of the soldiers on foot ride.
         montados: trip.mounts,
         mail: trip.mail,
+        // What they were told to do about a siege.
+        cerco: trip.cerco?.hace,
         // What some chasquis went to do. How it went is told when they are back.
         jinetes: trip.riders,
         mira: (trip.aim ?? trip.picture)?.manner,
@@ -14044,7 +14046,12 @@ export class Mundo {
           acuerdos: this.sieges.parley.deals(player, now),
           cercos: this.sieges.parley.view(player, now),
           pactos: this.embassy.view(player, now, all),
-          revision: { abre: opensAt(this.env, now), desde: began },
+          revision: {
+            abre: opensAt(this.env, now),
+            desde: began,
+            // Only the worlds to try things have the clock of a siege in a rush.
+            prisa: this.rush === 1 ? undefined : this.rush,
+          },
         }
       : {};
   }

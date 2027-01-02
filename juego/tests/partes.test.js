@@ -29,6 +29,7 @@ const PARTS = {
   "poblacion.js": "household",
   "provisiones.js": "provisions",
   "pueblos.js": "peoples",
+  "sitio.js": "sieges",
   "vetas.js": "veins",
 };
 const parts = await Promise.all(
@@ -72,6 +73,7 @@ const SAMPLES = {
   parcela: { mission: 1 },
   partida: { gone: [1, 0, 0, 0] },
   peaje: { tolls: [{ place: "Paso" }] },
+  sitio: { que: "sitiado" },
   veta: { size: 1, what: 0 },
   visita: { nation: 1 },
 };
