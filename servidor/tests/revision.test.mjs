@@ -159,3 +159,62 @@ test("A mistake is forgotten, and only new proofs open it again", async (t) => {
     .first();
   assert.equal(n, 1);
 });
+
+test("Accounts on one network are seen together, and no mark leaves", async (t) => {
+  const { boss, db, robot } = await team(t);
+  const seen = async (n) => {
+    for (let tries = 0; tries < 60; tries++) {
+      const { data } = await boss.ask("sospechas");
+      if (data.together.length === n) {
+        return data.together;
+      }
+      await pause(50);
+    }
+    assert.fail(`Never ${n} together`);
+  };
+  await boss.ask("session");
+  await robot.ask("session");
+  // Both play from one address, each with its own cookie.
+  const together = await seen(1);
+  const [{ kind, people }] = together;
+  assert.equal(kind, "red");
+  assert.deepEqual(people.map((p) => p.name).sort(), ["jefa", "robot"]);
+  const one = people.find((p) => p.name === "robot");
+  assert.equal(one.caudillo, "Ana Paz");
+  assert.equal(one.faction, 2);
+  assert.ok(Math.abs(Date.now() - one.joined) < 600_000);
+  const { results } = await db.prepare("SELECT mark FROM vigia_lazo").all();
+  for (const secret of [robot.id, boss.id, ...results.map((r) => r.mark)]) {
+    assert.ok(!JSON.stringify(together).includes(secret));
+  }
+  // The same device, and then a crowd that says nothing.
+  await db
+    .prepare(
+      "INSERT INTO vigia_lazo SELECT ?1,kind,mark,first,last FROM vigia_lazo WHERE user_id=?2 AND kind='equipo'"
+    )
+    .bind(boss.id, robot.id)
+    .run();
+  assert.deepEqual(
+    (await seen(2)).map((g) => g.kind),
+    ["equipo", "red"]
+  );
+  await db.batch(
+    Array.from({ length: 12 }, (_, n) => [
+      db
+        .prepare(
+          'INSERT INTO "user" (id,name,email,emailVerified,createdAt,updatedAt) VALUES (?1,?1,?1,0,?2,?2)'
+        )
+        .bind(`vecino${n}`, new Date().toISOString()),
+      db
+        .prepare(
+          "INSERT INTO vigia_lazo SELECT ?1,kind,mark,first,last FROM vigia_lazo WHERE user_id=?2 AND kind='red'"
+        )
+        .bind(`vecino${n}`, robot.id),
+    ]).flat()
+  );
+  assert.equal((await seen(1))[0].kind, "equipo");
+  // Nobody lost anything for it, and it opens no case.
+  const { data } = await boss.ask("sospechas");
+  assert.deepEqual(data.cases, []);
+  assert.equal((await robot.ask("session")).data.user, "robot");
+});

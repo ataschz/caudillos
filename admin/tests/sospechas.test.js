@@ -129,3 +129,26 @@ test("Lo que espera una respuesta va primero, y lo que escribió no es HTML", ()
   assert.match(html, /Suspendida ahora/);
   assert.ok(!/data-who="robot"/.test(html));
 });
+
+test("Las cuentas que comparten se ven aunque no tengan un caso", () => {
+  const people = ["hermana", "<i>hermano"].map((name) => ({
+    name,
+    caudillo: name === "hermana" ? "Ana Paz" : null,
+    faction: name === "hermana" ? 1 : null,
+    joined: 0,
+    minutes: 90,
+    orders: 12,
+  }));
+  const html = suspectsPage({
+    cases: [],
+    on: true,
+    together: [{ kind: "red", people }],
+  });
+  assert.match(html, /La misma red: 1 grupo/);
+  assert.ok(!/El mismo equipo/.test(html));
+  assert.match(html, /Liga del Interior/);
+  assert.match(html, /sin caudillo/);
+  assert.match(html, /no es una falta/);
+  assert.ok(!/<i>hermano/.test(html));
+  assert.ok(!/comparten/.test(suspectsPage({ cases: [], on: true })));
+});

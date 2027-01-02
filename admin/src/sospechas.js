@@ -1,4 +1,5 @@
 // Accounts that may be run by a program, waiting for somebody to look at them.
+import { civs } from "../../juego/src/game.js";
 import { count, fmt, safe } from "./graficos.js";
 import { ORDERS } from "./nombres.js";
 
@@ -122,13 +123,24 @@ function one(c, all) {
       <div class="acts"><input data-note="${safe(c.name)}" maxlength="300" placeholder="Por qué" aria-label="Por qué, sobre ${safe(c.name)}">${closed && c.state === "confirmado" ? "" : '<button data-verdict="programa">Es un programa</button>'}${c.state === "descartado" ? "" : '<button data-verdict="persona">Juega a mano</button>'}</div>${r.active ? "<p><b>Suspendida ahora.</b></p>" : suspend(all.lengths, c.name, r.usual)}</article>`;
 }
 
+const person = (p) =>
+  `<li><b>${safe(p.caudillo ?? p.name)}</b> ${safe(p.name)} <small>${[civs[p.faction]?.[0] ?? "sin caudillo", `entró el ${when(p.joined)}`, `${fmt(p.minutes)} min y ${count(p.orders, "orden", "órdenes")} en la última semana`].map(safe).join(", ")}</small></li>`;
+
+/** Accounts behind one device or one network, whether there is a case or not. */
+function shared(kind, name, list) {
+  const groups = list.filter((g) => g.kind === kind);
+  return groups.length
+    ? `<details data-fold="comparten ${kind}"><summary>${name}: ${count(groups.length, "grupo", "grupos")}</summary>${groups.map((g) => `<article><ul>${g.people.map(person).join("")}</ul></article>`).join("")}</details>`
+    : "";
+}
+
 const fold = (id, name, list, write) =>
   list.length
     ? `<details data-fold="${id}"><summary>${name}: ${list.length}</summary>${list.map(write).join("")}</details>`
     : "";
 
 export function suspectsPage(all) {
-  const { alerts, bans, cases, lengths, on } = all;
+  const { alerts, bans, cases, lengths, on, together = [] } = all;
   const write = (c) => one(c, all),
     asks = alerts.filter((a) => a.state === "disputa"),
     others = alerts.filter((a) => a.state !== "disputa"),
@@ -144,5 +156,7 @@ export function suspectsPage(all) {
     ${todo ? `<h4>Esperan una respuesta</h4>${asks.map(alert).join("")}${appeals.map(ban).join("")}` : ""}
     ${waiting.length ? waiting.map(write).join("") : on ? '<p class="since">No hay nadie para revisar.</p>' : ""}
     ${fold("observados", "Con alguna señal, sin alcanzar para revisar", of("observacion"), write)}${fold("resueltos", "Ya revisados", of("confirmado", "descartado"), write)}${fold("suspendidas", "Suspendidas ahora", running, ban)}${fold("alertas", "Alertas mandadas", others, alert)}${fold("terminadas", "Suspensiones terminadas", over, ban)}
-    <details data-fold="suspender"><summary>Suspender otra cuenta</summary>${suspend(lengths)}</details>`;
+    <details data-fold="suspender"><summary>Suspender otra cuenta</summary>${suspend(lengths)}</details>
+    ${together.length ? `<h3>Cuentas que comparten</h3><p class="since">Por sí solo no es una falta: pueden ser hermanos, o vecinos con el mismo proveedor. Lo que dice algo es lo que hacen entre ellas en el juego. Una red con más de doce cuentas no aparece.</p>` : ""}
+    ${shared("equipo", "El mismo equipo", together)}${shared("red", "La misma red", together)}`;
 }
