@@ -579,8 +579,6 @@ export interface March {
     auto?: boolean;
     /** Where the army that a chasqui is after has to go. Only to tell it. */
     bid?: Bid;
-    /** What the sender still expects until the rider is due back. */
-    sent?: { aim?: Aim; bid?: Bid; carta?: Letter; mail?: boolean };
     /** What some chasquis are going to do in a town, and when they get there. */
     aim?: Aim & { at: number };
     /** What one of them says about a pact, and when he gets there. */
@@ -643,7 +641,7 @@ export interface March {
     /** What was paid on the way, to tell it at the end. */
     tolls?: { loot: Goods; place: string; user: string }[];
     /** Where a chasqui is telling them to go, and when he reaches them. */
-    word?: { at: number; way?: Way; x: number; y: number };
+    word?: { at: number; blocked?: boolean; way?: Way; x: number; y: number };
   };
   troops: Army;
   x: number;
@@ -825,6 +823,13 @@ interface Plan {
 
 /** A refusal the player can read. */
 export class Refusal extends Error {}
+class ExpiredEscort extends Refusal {
+  readonly offer: Happening;
+  constructor(offer: Happening) {
+    super("Ese trato ya no está.");
+    this.offer = offer;
+  }
+}
 const refuse = (text: string): never => {
   throw new Refusal(text);
 };
@@ -1448,6 +1453,12 @@ export class Mundo {
     } catch (cause) {
       // What was undone must not be remembered.
       this.forgetAll();
+      if (cause instanceof ExpiredEscort) {
+        // Refund the seller only after rolling back the buyer's entire order.
+        this.ctx.storage.transactionSync(() =>
+          this.expire(cause.offer, Date.now())
+        );
+      }
       if (cause instanceof Refusal) {
         return Response.json({ error: cause.message }, { status: 409 });
       }
@@ -2151,7 +2162,7 @@ export class Mundo {
       }
     }
     for (const [id, { trip }] of this.marches()) {
-      const { at } = trip.word ?? trip.aim ?? trip.carta ?? NEVER;
+      const { at } = this.crossing.guards.errand(trip) ?? NEVER;
       if (!first || at < first.t) {
         first = { id: String(id), kind: "word", t: at };
       }
@@ -4608,10 +4619,8 @@ export class Mundo {
         aid,
         // They get there halfway, and the other half is to come back.
         aim: halfway(back?.aim, now + lasts / 2),
-        cut: march.trip?.cut,
-        flee: march.trip?.flee,
-        rifles: march.trip?.rifles,
-        spoils: march.trip?.spoils,
+        ...this.crossing.carried(march.trip),
+        intercepted: march.trip?.intercepted,
         allied: allied || undefined,
         auto,
         bid: back?.bid,
@@ -4727,11 +4736,7 @@ export class Mundo {
       ...eyes,
       ...this.marchesOf(id)
         .filter(
-          (m) =>
-            m.kind === "chasqui" &&
-            !m.trip.intercepted &&
-            m.depart <= now &&
-            now < m.arrive
+          (m) => m.kind === "chasqui" && m.depart <= now && now < m.arrive
         )
         .map((m): Eye => {
           const { x, y } = position(m, now);
@@ -4779,22 +4784,18 @@ export class Mundo {
         }
       },
       message: siegeMessage,
-      revoke: (m) => {
-        const { aim, bid, carta, mail } = m.trip;
-        m.trip.sent = { aim, bid, carta, mail };
-        if (aim) {
-          this.glances.undo(m.owner, aim.who);
-        }
-        if (m.trip.carta) {
-          this.embassy.lost(m.owner, m.trip.carta);
-        }
+      blockOrder: (m) => {
         if (m.trip.bid) {
-          this.revoke(m, m.trip.bid);
+          this.revoke(m, m.trip.bid, true);
         }
-        m.trip.carta = undefined;
-        m.trip.aim = undefined;
-        m.trip.bid = undefined;
-        m.trip.mail = undefined;
+      },
+      townName: (x, y) => this.townAt(x, y)?.name,
+      hometown: (a, origin, t) => {
+        const home = this.homeFor(a, origin);
+        if (home) {
+          this.settle(home, t);
+        }
+        return home;
       },
       spare: this.spare.bind(this),
       muster: this.muster.bind(this),
@@ -4949,6 +4950,9 @@ export class Mundo {
   }
 
   private dropPost(post: Post, now: number) {
+    if (post.kind === OUTPOST) {
+      this.crossing.guards.remove(-post.id);
+    }
     this.witness(post.x, post.y, now);
     if (post.kind === CAMP) {
       this.veins.leave(post.id, post.food, now);
@@ -7072,9 +7076,6 @@ export class Mundo {
 
   /** A chasqui is called back, or stops doing his run. */
   private whistle(march: March, now: number) {
-    if (march.trip.intercepted) {
-      return refuse("No llegó la orden de volver.");
-    }
     const { arrive, depart, fx, fy, owner, trip, x, y } = march;
     // Whoever has an order may find the army still at the gates.
     if (x === fx && y === fy && !trip.bid) {
@@ -7094,15 +7095,7 @@ export class Mundo {
       this.track(march.id);
       return;
     }
-    if (trip.aim) {
-      this.glances.undo(owner, trip.aim.who);
-    }
-    if (trip.carta) {
-      this.embassy.lost(owner, trip.carta);
-    }
-    if (trip.bid) {
-      this.revoke(march, trip.bid);
-    }
+    this.cancelErrand(march);
     this.recount(march, now);
     this.untrack(march.id, now);
     if (now <= depart) {
@@ -7116,9 +7109,26 @@ export class Mundo {
     this.unload(owner, march.id, now, next);
   }
 
+  private cancelErrand(m: March) {
+    const { aim, carta, bid } = m.trip;
+    if (aim) {
+      this.glances.undo(m.owner, aim.who);
+    }
+    if (carta) {
+      this.embassy.lost(m.owner, carta);
+    }
+    if (bid) {
+      this.revoke(m, bid);
+    }
+  }
+
   /** An order goes back with whoever was taking it. An army waits for one at
    * most, so it is that one. */
-  private revoke({ arrive, depart, owner }: March, { march, x, y }: Bid) {
+  private revoke(
+    { arrive, depart, owner }: March,
+    { march, x, y }: Bid,
+    block = false
+  ) {
     // The first ones did not say whose they were: he gets there just in time.
     const off = ({ trip: { word } }: March) =>
       Math.abs((word?.at ?? 0) - (arrive + depart) / 2);
@@ -7132,7 +7142,10 @@ export class Mundo {
     }
     this.sql.exec(
       "UPDATE march SET trip=? WHERE id=?",
-      JSON.stringify({ ...army.trip, word: undefined }),
+      JSON.stringify({
+        ...army.trip,
+        word: block ? { ...army.trip.word, blocked: true } : undefined,
+      }),
       army.id
     );
     this.track(army.id);
@@ -8339,6 +8352,7 @@ export class Mundo {
       name,
       play,
       trip: {
+        ...this.crossing.carried(trip),
         fell: trip.fell,
         gift: trip.gift,
         pass,
@@ -9610,14 +9624,21 @@ export class Mundo {
       this.settle(from, now);
     }
     this.take(offer);
-    this.sell(
-      seller,
-      from,
-      town,
-      loadOf(give, given),
-      now,
-      this.crossing.escort(from, escort?.troops, now)
-    );
+    try {
+      this.sell(
+        seller,
+        from,
+        town,
+        loadOf(give, given),
+        now,
+        this.crossing.escort(from, escort?.troops, now)
+      );
+    } catch (error) {
+      if (escort && error instanceof Refusal) {
+        throw new ExpiredEscort(offer);
+      }
+      throw error;
+    }
     this.sell(
       player,
       town,
@@ -10054,6 +10075,7 @@ export class Mundo {
   private lostMessenger(march: March, now: number) {
     const { id } = march;
     if (march.trip.intercepted) {
+      this.cancelErrand(march);
       this.untrack(id);
       const town = this.town(march.origin);
       if (town?.owner === march.owner) {
@@ -10086,6 +10108,14 @@ export class Mundo {
     this.untrack(id);
     const player = this.player(march.owner);
     const target = this.townAt(march.x, march.y);
+    if (
+      player &&
+      target?.owner !== player.id &&
+      march.kind !== "vuelta" &&
+      march.kind !== "cruce"
+    ) {
+      this.crossing.unload(player, march, now);
+    }
     if (!march.trip.guard) {
       this.crossing.storeRifles(march.owner, march.trip.rifles);
       march.trip.rifles = undefined;
@@ -11456,6 +11486,7 @@ export class Mundo {
         this.picture = undefined;
       }
       const joins = [2, 3, 4].map((k) => crowd * rule(31, town.city, k));
+      this.crossing.guards.remove(town.id);
       town.owner = battle.owner;
       town.people = Math.floor(roomOf(town) / 2);
       town.hands = nothing();
@@ -13728,6 +13759,7 @@ export class Mundo {
     this.reroute(town, x, y, now);
     this.store(town);
     this.sql.exec("UPDATE town SET x=?, y=? WHERE id=?", x, y, town.id);
+    this.crossing.guards.move(town.id, x, y, now);
     this.sql.exec(
       "UPDATE happening SET x=?, y=? WHERE town=? AND kind='oferta'",
       x,
@@ -14013,7 +14045,10 @@ export class Mundo {
         route: trip.route,
         to: label(m.x, m.y) || m.name,
         word: trip.word && {
-          ...trip.word,
+          x: trip.word.x,
+          y: trip.word.y,
+          at: trip.word.at,
+          way: trip.word.way,
           to: label(trip.word.x, trip.word.y),
         },
       }));

@@ -39,3 +39,23 @@ test("Solo aparece para lo que se ve y al abrir el cruce", () => {
   assert.match(subject.answer({ id: 12, kind: "refuerzo" }), /Que vuelvan/);
   assert.equal(subject.answer({ id: 13, kind: "venta" }), "");
 });
+
+test("El recado nombra el pueblo y avisa que el dueño pierde el chasqui", () => {
+  state.cruce = {
+    places: [],
+    letters: [
+      {
+        id: 1,
+        to: "Los <Talas>",
+        user: "De lejos",
+        message: "Va a espiar.",
+        x: 20,
+        y: 10,
+      },
+    ],
+  };
+  assert.match(subject.letters(), /Va a Los &lt;Talas&gt; \(20, 10\)/);
+  assert.match(subject.letters(), /pierde el chasqui/);
+  delete state.cruce.letters[0].to;
+  assert.match(subject.letters(), /Va a \(20, 10\)/);
+});

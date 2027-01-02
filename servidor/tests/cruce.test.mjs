@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 import { intercept } from "../../reglas/alcance.js";
+import { WatchGrid } from "../src/cruce-guardias.ts";
 import { row, town } from "./niebla.mjs";
 import { past, rules } from "./past.mjs";
 
@@ -73,7 +74,11 @@ async function open(t, rows = [], hours = 73, extra = []) {
   };
   await ask(0);
   if (extra.length) {
-    await edit(extra);
+    await edit(
+      rows.some(([, m]) => m.id === 90)
+        ? [["UPDATE town SET x=x+15 WHERE id=1", []], ...extra]
+        : extra
+    );
   }
   return {
     ask,
@@ -156,7 +161,7 @@ test("Hostigar demora al viajero y cada vez saca menos", async (t) => {
   ]);
   let m = (await ask(1)).marches[0];
   for (const previous of [0, 1]) {
-    await ask(0, { ...attack, orden: "hostigar" });
+    await ask(0, { ...attack, orden: "hostigar", troops: [0, 0, 5] });
     await wait(1200);
     const next = (await ask(1)).marches[0];
     assert.ok(next.arrive > m.arrive);
@@ -167,6 +172,7 @@ test("Hostigar demora al viajero y cada vez saca menos", async (t) => {
     assert.deepEqual(next.troops, m.troops);
     m = next;
   }
+  await ask(0, attack, "agotaste");
 });
 
 test("La escolta sale con comida y la tropa puede dejar dicho que vuelva", async (t) => {
@@ -197,6 +203,7 @@ test("Una denuncia retenida no rompe el pacto y solo la lee la guardia", async (
   const deadline = Date.now() + hour / 2;
   await edit([
     ["UPDATE player SET shield=? WHERE id='persona-0'", [deadline]],
+    ["UPDATE town SET riders=2 WHERE id=2", []],
     ["INSERT INTO alianza VALUES ('persona-1','persona-2',1,'persona-1')", []],
     [
       "UPDATE march SET trip=? WHERE id=1",
@@ -217,10 +224,15 @@ test("Una denuncia retenida no rompe el pacto y solo la lee la guardia", async (
   await ask(2, hold, "siguió");
   const kept = await ask(0, hold);
   assert.ok(kept.shield <= kept.now);
+  const unaware = await ask(1);
+  assert.equal(unaware.pactos.vigentes[0].denunciado, true);
+  assert.equal(unaware.marches[0].carta.que, "denuncia");
   await ask(0, hold, "siguió");
   await edit([["UPDATE march SET arrive=? WHERE id=1", [Date.now() - 1]]]);
   const end = await ask(1);
   assert.ok(end.reports.some((r) => r.text?.includes("no volvió")));
+  assert.equal(end.towns[0].riders, unaware.towns[0].riders - 1);
+  assert.equal(end.pactos.vigentes[0].denunciado, undefined);
   assert.ok(JSON.stringify(end.pactos).includes("Persona2"));
 });
 
@@ -271,7 +283,7 @@ test("En un trato cada carreta se lleva su escolta", async (t) => {
 
 test("Dejar seguir el pedido de ayuda conserva la bienvenida y agota los intentos", async (t) => {
   const deadline = Date.now() + hour / 2;
-  const { ask } = await open(t, [ride(1, "chasqui")], 73, [
+  const { ask, saved } = await open(t, [ride(1, "chasqui")], 73, [
     ["UPDATE player SET shield=? WHERE id='persona-0'", [deadline]],
     [
       "UPDATE march SET trip=? WHERE id=1",
@@ -301,6 +313,10 @@ test("Dejar seguir el pedido de ayuda conserva la bienvenida y agota los intento
   assert.ok(released.shield > released.now);
   assert.equal((await ask(0)).cruce.letters.length, 0);
   assert.equal((await ask(1)).marches[0].carta.que, "auxilio");
+  assert.deepEqual(
+    JSON.parse((await saved()).march[0].trip).attempted,
+    [-3, -2]
+  );
   await ask(2, { op: "vigilar", town: 1, detener: true }, "tuyo");
 });
 
@@ -329,14 +345,440 @@ test("La guardia intenta una vez en ese lugar, aunque cambie la orden", async (t
   const { ask, saved } = await open(t, [ride(1, "chasqui")]);
   const watch = { op: "vigilar", town: 1, detener: true };
   await ask(0, watch);
+  await ask(0, { ...watch, detener: false }, "Esperá");
   const state = await ask(0);
   if (state.cruce.letters.length) {
     await ask(0, { op: "chasquidetenido", march: 1, retener: false });
   }
-  await ask(0, { ...watch, detener: false });
   await ask(0, watch);
   await ask(0);
   const trip = JSON.parse((await saved()).march[0].trip);
   assert.deepEqual(trip.attempted, [1]);
   assert.ok(!trip.stop);
+});
+
+const tripOf = (id, trip) => [
+  "UPDATE march SET trip=? WHERE id=?",
+  [JSON.stringify(trip), id],
+];
+const arm = (n) => [n, 0, 0, 0, 0];
+const horses = (n) => [0, 0, n, 0, 0];
+const pair = ["INSERT INTO alianza VALUES ('persona-1','persona-2',1,'')", []];
+const joining = { owner: "persona-2", origin: 4 };
+const stored = (tables, id) =>
+  JSON.parse(tables.march.find((m) => m.id === id).trip);
+const dispatch = (troops, more = {}) =>
+  ride(90, "cruce", {
+    troops,
+    owner: "persona-0",
+    origin: 1,
+    x: a[0],
+    y: a[1],
+    loot: empty,
+    ...more,
+  });
+const duel = (raid = false, extra = {}) => [
+  "UPDATE march SET trip=?,arrive=? WHERE id=90",
+  [JSON.stringify({ cut: { id: 1, raid }, ...extra }), Date.now() - 1],
+];
+const army = () =>
+  ride(8, "ataque", { owner: "persona-0", origin: 1, troops: arm(1) });
+
+test("El cruce se abre a las 72 horas, no un minuto antes", async (t) => {
+  const before = await open(t, [ride(1)], 72 - 1 / 60);
+  await before.ask(0, attack, "Todavía");
+  const after = await open(t, [ride(1)], 72);
+  assert.ok(
+    (await after.ask(0, attack)).marches.some((m) => m.kind === "cruce")
+  );
+});
+
+test("En un cruce mutuo cada aliado descuenta sus bajas y queda su hospital", async (t) => {
+  const { ask, saved } = await open(
+    t,
+    [
+      ride(1, "cruce", { troops: [0, 5, 0, 0, 0] }),
+      army(),
+      ride(2, "ataque", { ...joining, troops: arm(60) }),
+      dispatch(arm(1500)),
+    ],
+    73,
+    [pair, tripOf(1, { cut: { id: 8, raid: false } }), duel()]
+  );
+  const friend = await ask(2);
+  assert.ok(
+    friend.reports.some((r) => r.text?.includes("Bajas en el cruce: 60"))
+  );
+  assert.ok(!friend.marches.some((m) => m.troops[0] > 0));
+  const snapshot = await saved();
+  assert.ok(snapshot.herido.some((w) => w.town === 4));
+  assert.ok(!snapshot.march.some((m) => m.id === 2));
+});
+
+test("El que gana el cruce mutuo sigue buscando a su blanco y un jinete casi no lo demora", async (t) => {
+  const march = ride(1, "cruce", { troops: horses(300) });
+  const { ask, saved } = await open(
+    t,
+    [march, army(), dispatch(horses(1))],
+    73,
+    [tripOf(1, { cut: { id: 8, raid: false } }), duel()]
+  );
+  const end = await ask(1);
+  assert.ok(end.reports.some((r) => r.text?.includes("Ganó la columna")));
+  const winner = end.marches.find((m) => m.id === 1);
+  assert.equal(winner.kind, "cruce");
+  assert.equal(
+    winner.arrive - march[1].arrive,
+    Math.round((rule(587) * 60_000) / 300)
+  );
+  assert.equal(stored(await saved(), 1).cut.id, 8);
+});
+
+test("La tropa propia también defiende a la carreta y al lancero vecino", async (t) => {
+  const { ask } = await open(
+    t,
+    [
+      ride(1),
+      ride(2, "ataque", { troops: arm(1) }),
+      ride(3, "refuerzo", { troops: horses(500) }),
+      dispatch(arm(20)),
+    ],
+    73,
+    [duel()]
+  );
+  const state = await ask(1);
+  assert.ok(state.reports.some((r) => r.text?.includes("Ganó la columna")));
+  assert.ok(state.reports.some((r) => r.text?.includes("Peleaste junto")));
+  assert.equal(state.marches.find((m) => m.id === 1).loot[0], 1000);
+  assert.ok(
+    state.marches.find((m) => m.id === 3).arrive >
+      state.marches.find((m) => m.id === 3).depart + hour
+  );
+});
+
+test("La infantería responde, los sobrevivientes cargan lo que cabe y la demora depende de cuántos fueron", async (t) => {
+  const target = ride(1, "ataque", {
+    troops: arm(500),
+    loot: [10_000, 0, 0, 0, 0],
+  });
+  const { ask, saved } = await open(t, [target, dispatch(horses(20))], 73, [
+    duel(true),
+  ]);
+  const state = await ask(1);
+  const m = state.marches[0];
+  assert.equal(m.loot[0], 10_000 - 19 * rule(11, 4));
+  assert.ok(
+    m.arrive - target[1].arrive > 28_000 && m.arrive - target[1].arrive < 30_000
+  );
+  const home = (await ask(0)).marches.find((o) => o.kind === "vuelta");
+  assert.equal(home.troops[2], 19);
+  assert.equal(home.loot[0], 19 * rule(11, 4));
+  assert.equal(stored(await saved(), 1).delays, m.arrive - target[1].arrive);
+});
+
+test("Una misma marcha no acumula más de una hora de demora", async (t) => {
+  const target = ride(1, "ataque", { troops: arm(100) });
+  const { ask, saved } = await open(t, [target, dispatch(horses(30))], 73, [
+    tripOf(1, { delays: hour - 500 }),
+    duel(true),
+  ]);
+  const state = await ask(1);
+  assert.equal(state.marches[0].arrive - target[1].arrive, 500);
+  assert.equal(stored(await saved(), 1).delays, hour);
+});
+
+test("El botín se descarga en casa una sola vez, incluidos los fusiles recuperados", async (t) => {
+  const target = ride(1, "ataque", {
+    troops: [0, 20, 0, 0, 0],
+    loot: [0, 0, 0, 500, 0],
+  });
+  const { ask, edit, saved } = await open(
+    t,
+    [target, dispatch(arm(1500), { fx: b[0], fy: b[1], x: a[0], y: a[1] })],
+    73,
+    [["UPDATE town SET res=json_set(res,'$[3]',0) WHERE id=1", []], duel()]
+  );
+  const start = await ask(0);
+  const back = start.marches.find((m) => m.kind === "vuelta");
+  const rifles = stored(await saved(), back.id).rifles;
+  assert.ok(rifles > 0);
+  await edit([
+    ["UPDATE march SET arrive=? WHERE id=?", [Date.now() - 1, back.id]],
+  ]);
+  for (const _ of [1, 2]) {
+    const state = await ask(0);
+    assert.equal(state.cruce.rifles, rifles);
+    assert.equal(Math.floor(state.towns[0].res[3]), 500);
+  }
+});
+
+test("Los géneros de la carreta y del botín se pueden recuperar juntos", async (t) => {
+  const { ask, saved } = await open(
+    t,
+    [ride(1, "vuelta", { troops: arm(1), loot: empty }), dispatch(arm(100))],
+    73,
+    [tripOf(1, { wares: [7, 0, 3], spoils: [5, 9, 0] }), duel()]
+  );
+  const home = (await ask(0)).marches.find((m) => m.kind === "vuelta");
+  assert.deepEqual(stored(await saved(), home.id).spoils, [12, 9, 3]);
+});
+
+test("Al cambiar una guardia solo quedan cerca las que bordean el recorrido", () => {
+  const grid = new WatchGrid(
+    rule(580),
+    Array.from({ length: 400 }, (_, i) => ({
+      place: i + 1,
+      since: 0,
+      x: 10 * (i % 20),
+      y: 10 * Math.floor(i / 20),
+      owner: `persona-${i}`,
+    }))
+  );
+  const nearby = () =>
+    [...grid.near([0, 0, 0, 35, 0, 5000, 35, 19, 10_000])].map((g) => g.place);
+  assert.ok(nearby().includes(4));
+  assert.ok(nearby().length < 20);
+  grid.remove(4);
+  assert.ok(!nearby().includes(4));
+  grid.add({ place: 400, owner: "persona-399", x: 35, y: 20, since: 1 });
+  assert.ok(nearby().includes(400));
+  assert.deepEqual(grid.places("persona-399"), [400]);
+});
+
+test("Al alojarse los prestados, el botín y los caballos vuelven al pueblo de ellos", async (t) => {
+  const { ask, saved, edit } = await open(
+    t,
+    [
+      ride(1, "refuerzo", {
+        troops: arm(500),
+        loot: empty,
+        x: far[0],
+        y: far[1],
+      }),
+      dispatch(horses(100), { loot: [0, 0, 0, 250, 0] }),
+    ],
+    73,
+    [pair, tripOf(1, { gift: "persona-2" }), duel()]
+  );
+  const before = await ask(1);
+  const host = (await ask(2)).towns[0].herd;
+  const bounty = stored(await saved(), 1).bounty;
+  assert.ok(bounty.horses > 0);
+  assert.equal(bounty.goods[3], 250);
+  await edit([["UPDATE march SET arrive=? WHERE id=1", [Date.now() - 1]]]);
+  const end = await ask(1);
+  assert.equal(
+    end.towns[0].herd.horses,
+    before.towns[0].herd.horses + bounty.horses
+  );
+  assert.equal((await ask(2)).towns[0].herd.horses, host.horses);
+  assert.ok(!end.marches.length);
+});
+
+const fort = (owner = 1) => [
+  "INSERT INTO post (id,owner,kind,x,y,name,town,troops,food,at,due,warned,refill,rules) VALUES (9,?,2,?,?,'El Cerrojo',?,'[2,0,0]',2000,?,?,0,0,?)",
+  [
+    `persona-${owner}`,
+    a[0] + 4,
+    a[1] + 1,
+    owner + 1,
+    Date.now() - hour,
+    Date.now() + hour,
+    JSON.stringify({
+      faction: owner + 2,
+      friends: [-1, -1],
+      named: {},
+      rest: [-1, -1],
+      since: 0,
+    }),
+  ],
+];
+test("El refuerzo queda en el puesto y los animales tomados van al pueblo", async (t) => {
+  const { ask } = await open(
+    t,
+    [
+      ride(1, "refuerzo", {
+        troops: arm(2),
+        loot: empty,
+        x: a[0] + 4,
+        y: a[1] + 1,
+      }),
+    ],
+    73,
+    [
+      fort(),
+      tripOf(1, {
+        bounty: { goods: empty, horses: 6, mules: 2 },
+        horses: 6,
+        mules: 2,
+      }),
+      ["UPDATE march SET arrive=? WHERE id=1", [Date.now() - 1]],
+    ]
+  );
+  const end = await ask(1);
+  assert.equal(end.posts[0].troops[0], 4);
+  assert.equal(end.towns[0].herd.horses, end.towns[1].herd.horses + 6);
+  assert.equal(end.towns[0].herd.mules, end.towns[1].herd.mules + 2);
+});
+
+test("Si falta la escolta, el vendedor recupera la carga y al comprador no le cuentan por qué", async (t) => {
+  const { ask, edit } = await open(t);
+  const sold = await ask(0, {
+    op: "ofrecer",
+    town: 1,
+    give: 3,
+    given: 100,
+    ask: 1,
+    asked: 100,
+    escolta: [1, 0, 0],
+  });
+  await edit([["UPDATE town SET troops='[0,0,0,0,0]' WHERE id=1", []]]);
+  await ask(
+    1,
+    { op: "aceptar", offer: sold.offers[0].id, town: 2 },
+    "Ese trato ya no está"
+  );
+  const end = await ask(0);
+  assert.equal(end.offers.length, 0);
+  assert.ok(end.towns[0].res[3] >= sold.towns[0].res[3] + 100);
+  assert.equal((await ask(1)).marches.length, 0);
+});
+
+const hold = (march) => ({ op: "chasquidetenido", march, retener: true });
+test("La guardia sabe qué pueblo iba a espiar, el dueño puede llamarlo y ve la zona hasta la vuelta", async (t) => {
+  const from = { fx: far[0], fy: far[1], depart: Date.now() - 40_000 };
+  const { ask, edit, saved } = await open(
+    t,
+    [ride(1, "chasqui", from), ride(2, "venta", { ...joining, ...from })],
+    73,
+    [
+      tripOf(1, {
+        held: "persona-0",
+        aim: { manner: "espiar", who: "persona-1", at: Date.now() + hour / 2 },
+      }),
+    ]
+  );
+  const guard = await ask(0);
+  assert.equal(guard.cruce.letters[0].to, "Pueblo 3");
+  assert.ok(!guard.map.armies.some((m) => m[0] === 2));
+  const sees = async () =>
+    assert.ok((await ask(1)).map.armies.some((m) => m[0] === 2));
+  await sees();
+  await ask(0, hold(1));
+  await sees();
+  const back = await ask(1, { op: "volver", march: 1 });
+  assert.ok(!back.reports.some((r) => r.text?.includes("no volvió")));
+  const id = back.marches[0].id;
+  assert.ok(stored(await saved(), id).intercepted);
+  await ask(1, { op: "volver", march: id }, "Ya está volviendo");
+  await edit([["UPDATE march SET arrive=? WHERE id=?", [Date.now() - 1, id]]]);
+  assert.ok((await ask(1)).reports.some((r) => r.text?.includes("no volvió")));
+});
+
+test("Una propuesta y una orden retenidas parecen seguir en camino y nunca se entregan", async (t) => {
+  const at = Date.now() + hour / 2;
+  const { ask, edit, saved } = await open(
+    t,
+    [
+      ride(1, "chasqui"),
+      ride(2, "chasqui"),
+      ride(3, "ataque", { troops: arm(5) }),
+    ],
+    73,
+    [
+      [
+        "INSERT INTO propuesta(id,owner,who,share,at,until) VALUES(23,'persona-1','persona-2',0,1,0)",
+        [],
+      ],
+      tripOf(1, {
+        held: "persona-0",
+        carta: { what: "propuesta", id: 23, who: "persona-2", at },
+      }),
+      tripOf(2, { held: "persona-0", bid: { march: 3, x: b[0], y: b[1] } }),
+      tripOf(3, { word: { at, x: b[0], y: b[1] } }),
+    ]
+  );
+  const start = await ask(1);
+  await ask(0, hold(1));
+  await ask(0, hold(2));
+  const state = await ask(1);
+  assert.equal(state.pactos.mandadas[0].id, 23);
+  assert.deepEqual(
+    state.marches.find((m) => m.id === 3).word,
+    start.marches.find((m) => m.id === 3).word
+  );
+  assert.equal(stored(await saved(), 3).word.blocked, true);
+  await edit([
+    ["UPDATE march SET trip=json_set(trip,'$.word.at',0) WHERE id=3", []],
+    ["UPDATE march SET trip=json_set(trip,'$.carta.at',0) WHERE id=1", []],
+  ]);
+  assert.equal((await ask(1)).pactos.mandadas[0].until, 0);
+  assert.equal((await ask(2)).pactos.recibidas.length, 0);
+  assert.equal((await saved()).march.find((m) => m.id === 3).x, c[0]);
+  await edit([
+    ["UPDATE march SET arrive=? WHERE kind='chasqui'", [Date.now() - 1]],
+  ]);
+  const end = await ask(1);
+  assert.equal(end.pactos.mandadas.length, 0);
+  assert.ok(!end.marches.find((m) => m.id === 3).word);
+});
+
+test("Al abrirse paso por la fuerza se conservan el cruce, la retirada y los fusiles", async (t) => {
+  const cut = { id: 5, raid: true };
+  const { ask, saved } = await open(
+    t,
+    [
+      ride(1, "cruce", {
+        troops: arm(300),
+        loot: empty,
+        depart: Date.now() - hour * 0.26,
+      }),
+    ],
+    73,
+    [
+      fort(0),
+      tripOf(1, {
+        side: 3,
+        pass: "fuerza",
+        route: [...a, 0, ...c, 10_000],
+        cut,
+        flee: true,
+        rifles: 7,
+        sorties: ["persona-2"],
+        delays: 20,
+      }),
+    ]
+  );
+  const next = (await ask(1)).marches.find((m) => m.kind === "cruce");
+  assert.ok(next && next.id !== 1);
+  const onward = stored(await saved(), next.id);
+  assert.deepEqual(onward.cut, cut);
+  assert.equal(onward.flee, true);
+  assert.equal(onward.rifles, 7);
+  assert.deepEqual(onward.sorties, ["persona-2"]);
+  assert.equal(onward.delays, 20);
+});
+
+test("Si dispersan a los que iban sin pedido no pasan hambre en la vuelta", async (t) => {
+  const { ask, saved, edit } = await open(
+    t,
+    [
+      ride(1, "refuerzo", {
+        troops: arm(40),
+        loot: empty,
+        depart: Date.now() - 90_000,
+      }),
+      dispatch(horses(20)),
+    ],
+    73,
+    [tripOf(1, { food: 2, offered: true, gift: "persona-2" }), duel(true)]
+  );
+  const state = await ask(1);
+  const back = state.marches.find((m) => m.kind === "vuelta");
+  assert.ok(back);
+  assert.ok(!stored(await saved(), back.id).offered);
+  await edit([
+    ["UPDATE march SET depart=? WHERE id=?", [Date.now() - 13 * hour, back.id]],
+  ]);
+  assert.equal((await ask(1)).marches[0].troops[0], 40);
 });

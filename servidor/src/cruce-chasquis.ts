@@ -1,4 +1,5 @@
 import { position, road } from "./cruce-enganches";
+import { type Watch, WatchGrid } from "./cruce-guardias";
 import { rule } from "./motor";
 import type { March, Player } from "./mundo";
 import type { Host } from "./pueblos";
@@ -8,22 +9,19 @@ CREATE TABLE IF NOT EXISTS vigilar (owner TEXT NOT NULL, place INTEGER NOT NULL,
 CREATE TABLE IF NOT EXISTS escolta (offer INTEGER PRIMARY KEY, troops TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS fusiles (owner TEXT PRIMARY KEY, n INTEGER NOT NULL);`;
 
-interface Watch {
-  owner: string;
-  place: number;
-  since: number;
-}
-interface Stop extends Watch {
+interface Stop extends Pick<Watch, "owner" | "place" | "since"> {
   at: number;
 }
 export interface Mail {
   attempted?: number[];
   held?: string;
   intercepted?: boolean;
+  passedGuards?: number[];
   stop?: Stop;
 }
 
 export interface MailWorld extends Host {
+  blockOrder: (m: March) => void;
   forbidden: (a: Player, b: Player, now: number) => boolean;
   marches: () => Map<number, March>;
   message: (m: March) => string | undefined;
@@ -34,9 +32,9 @@ export interface MailWorld extends Host {
   player: (id: string) => Player | undefined;
   refuse: (why: string) => never;
   report: (id: string, now: number, text: string) => void;
-  revoke: (m: March) => void;
   save: (m: March) => void;
   shield: (player: Player, now: number) => void;
+  townName: (x: number, y: number) => string | undefined;
 }
 
 // The original delivery time is also the deadline to decide. A silent guard
@@ -81,7 +79,8 @@ function enters(m: March, x: number, y: number, now: number) {
 
 export class Guards {
   private readonly w: MailWorld;
-  private known?: Watch[];
+  private known?: WatchGrid;
+  private readonly changed = new Map<string, number>();
   constructor(w: MailWorld) {
     this.w = w;
   }
@@ -89,12 +88,17 @@ export class Guards {
     this.known = undefined;
   }
   private all() {
-    this.known ??= this.w.rows<Watch>(
-      "SELECT * FROM vigilar ORDER BY since,place"
+    this.known ??= new WatchGrid(
+      rule(580),
+      this.w.rows<Watch>(
+        `SELECT v.*,t.x,t.y FROM vigilar v JOIN town t ON t.id=v.place AND t.owner=v.owner
+      UNION ALL SELECT v.*,p.x,p.y FROM vigilar v JOIN post p ON p.id=-v.place AND p.owner=v.owner
+      ORDER BY since,place`
+      )
     );
     return this.known;
   }
-  private legal(m: March, guard: Watch, now: number) {
+  private legal(m: March, guard: Stop, now: number) {
     const a = this.w.player(guard.owner),
       b = this.w.player(m.owner);
     return (
@@ -106,65 +110,96 @@ export class Guards {
     );
   }
   set(player: Player, place: number, on: unknown, now: number) {
+    const p = this.w.place(place);
     if (
-      !(
-        this.w.open(now) &&
-        typeof on === "boolean" &&
-        this.w.place(place)?.owner === player.id
-      )
+      !(this.w.open(now) && typeof on === "boolean" && p?.owner === player.id)
     ) {
       return this.w.refuse("Elegí un pueblo o un puesto tuyo con guardia.");
     }
+    const grid = this.all();
+    if ((grid.get(place)?.owner === player.id) === on) {
+      return;
+    }
+    if (now - (this.changed.get(player.id) ?? 0) < rule(594) * 1000) {
+      return this.w.refuse("Esperá un momento antes de cambiar la guardia.");
+    }
+    this.changed.set(player.id, now);
     this.w.write(
       on
-        ? "INSERT OR IGNORE INTO vigilar VALUES (?,?,?)"
+        ? "INSERT OR REPLACE INTO vigilar VALUES (?,?,?)"
         : "DELETE FROM vigilar WHERE owner=? AND place=?",
       player.id,
       place,
       ...(on ? [now] : [])
     );
-    this.drop();
+    const guard = { owner: player.id, place, since: now, x: p.x, y: p.y };
+    if (on) {
+      grid.add(guard);
+    } else {
+      grid.remove(place);
+    }
+    this.adjust(guard, on, now);
+  }
+  private adjust(guard: Watch, on: boolean, now: number) {
     for (const m of this.w.marches().values()) {
-      if (m.kind === "chasqui") {
+      if (m.kind !== "chasqui") {
+        continue;
+      }
+      if (on) {
+        this.plan(m, now, guard);
+      } else if (m.trip.stop?.place === guard.place) {
         this.plan(m, now);
       }
     }
   }
-  plan(m: March, now: number) {
+  move(place: number, x: number, y: number, now: number) {
+    const grid = this.all();
+    const g = grid.get(place);
+    if (!g) {
+      return;
+    }
+    const relocated = { ...g, x, y, since: now };
+    grid.remove(place);
+    this.adjust(g, false, now);
+    this.w.write(
+      "UPDATE vigilar SET since=? WHERE owner=? AND place=?",
+      now,
+      g.owner,
+      place
+    );
+    grid.add(relocated);
+    this.adjust(relocated, true, now);
+  }
+  private candidate(m: March, g: Watch, now: number, until: number) {
+    if (
+      g.owner === m.owner ||
+      m.trip.attempted?.includes(g.place) ||
+      m.trip.passedGuards?.includes(g.place)
+    ) {
+      return;
+    }
+    const at = enters(m, g.x, g.y, Math.max(now, m.depart, g.since));
+    if (at !== undefined && at < until) {
+      return { at, place: g.place, owner: g.owner, since: g.since };
+    }
+  }
+  plan(m: March, now: number, added?: Watch) {
     if (
       m.kind !== "chasqui" ||
       m.trip.intercepted ||
       m.trip.held ||
       deadline(m) <= now ||
-      m.depart > now ||
-      !this.w.open(now)
+      !this.w.open(now) ||
+      (m.trip.attempted?.length ?? 0) >= rule(582)
     ) {
       return;
     }
-    const tried = m.trip.attempted ?? [];
-    if (tried.length >= rule(582)) {
-      return;
+    let best = added ? m.trip.stop : undefined;
+    const options = added ? [added] : this.all().near(road(m));
+    for (const g of options) {
+      best = this.candidate(m, g, now, best?.at ?? deadline(m)) ?? best;
     }
-    let best: Stop | undefined;
-    for (const g of this.all()) {
-      if (g.owner === m.owner || tried.includes(g.place)) {
-        continue;
-      }
-      const p = this.w.place(g.place);
-      if (!p || p.owner !== g.owner) {
-        continue;
-      }
-      const at = enters(m, p.x, p.y, Math.max(now, g.since));
-      if (
-        at !== undefined &&
-        at < deadline(m) &&
-        at < (best?.at ?? Number.POSITIVE_INFINITY) &&
-        this.legal(m, g, at)
-      ) {
-        best = { ...g, at };
-      }
-    }
-    if (best || m.trip.stop) {
+    if (best !== m.trip.stop) {
       m.trip.stop = best;
       this.w.save(m);
     }
@@ -176,25 +211,32 @@ export class Guards {
       return;
     }
     m.trip.stop = undefined;
+    const guard = this.all().get(g.place);
     if (
+      guard?.owner === g.owner &&
+      guard.since === g.since &&
       now < deadline(m) &&
-      this.legal(m, g, now) &&
-      this.all().some(
-        (w) => w.owner === g.owner && w.place === g.place && w.since === g.since
-      )
+      (m.trip.attempted?.length ?? 0) < rule(582)
     ) {
-      m.trip.attempted = [...(m.trip.attempted ?? []), g.place];
-      if (Math.random() < rule(581)) {
-        m.trip.held = g.owner;
-        this.w.report(
-          g.owner,
-          now,
-          "Detuviste un chasqui. Leé el mensaje y decidí si lo dejás seguir."
-        );
+      if (this.legal(m, g, now)) {
+        this.roll(m, g, now);
+      } else {
+        m.trip.passedGuards = [...(m.trip.passedGuards ?? []), g.place];
       }
     }
     this.w.save(m);
     this.plan(m, now);
+  }
+  private roll(m: March, g: Stop, now: number) {
+    m.trip.attempted = [...(m.trip.attempted ?? []), g.place];
+    if (Math.random() < rule(581)) {
+      m.trip.held = g.owner;
+      this.w.report(
+        g.owner,
+        now,
+        "Detuviste un chasqui. Leé el mensaje y decidí si lo dejás seguir."
+      );
+    }
   }
   decide(player: Player, id: number, keep: unknown, now: number) {
     const m = this.w.marches().get(id);
@@ -216,7 +258,7 @@ export class Guards {
       }
       this.w.shield(player, now);
       m.trip.intercepted = true;
-      this.w.revoke(m);
+      this.w.blockOrder(m);
     }
     m.trip.held = undefined;
     this.w.save(m);
@@ -247,11 +289,17 @@ export class Guards {
     }
     return "Va a mirar la zona.";
   }
+  errand(trip: March["trip"]) {
+    if (trip.intercepted || trip.word?.blocked) {
+      return;
+    }
+    return trip.word ?? trip.aim ?? trip.carta;
+  }
   sender(
     trip: March["trip"],
     label: (x: number, y: number) => string | undefined
   ) {
-    const { mail, aim, carta, bid } = trip.sent ?? trip;
+    const { mail, aim, carta, bid } = trip;
     return {
       mail,
       jinetes: trip.riders,
@@ -266,11 +314,7 @@ export class Guards {
     };
   }
   view(owner: string, now: number) {
-    const places = this.all()
-      .filter(
-        (g) => g.owner === owner && this.w.place(g.place)?.owner === owner
-      )
-      .map((g) => g.place);
+    const places = this.all().places(owner);
     const letters = [...this.w.marches().values()].flatMap((m) => {
       if (m.trip.held !== owner || now >= deadline(m)) {
         return [];
@@ -281,7 +325,9 @@ export class Guards {
         {
           id: m.id,
           user: this.w.player(m.owner)?.user,
-          to: carta ? this.w.player(carta.who)?.user : undefined,
+          to: carta
+            ? this.w.player(carta.who)?.user
+            : this.w.townName(m.x, m.y),
           x: m.x,
           y: m.y,
           message,
@@ -291,7 +337,12 @@ export class Guards {
     });
     return { places, letters };
   }
+  remove(place: number) {
+    this.w.write("DELETE FROM vigilar WHERE place=?", place);
+    this.known?.remove(place);
+  }
   forget(owner: string) {
+    this.changed.delete(owner);
     this.w.write("DELETE FROM vigilar WHERE owner=?", owner);
     this.w.write("DELETE FROM fusiles WHERE owner=?", owner);
     this.drop();

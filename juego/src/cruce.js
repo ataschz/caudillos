@@ -29,12 +29,12 @@ export function crossroads(on) {
     const t = on.town();
     const cart = row[10] === "carreta";
     return `<form class="army" data-form="cruce" data-march="${row[0]}"><h3>Salir al cruce desde ${safe(t.name)}</h3>
-      <p>Si no llegan a tiempo, se quedan en casa. Al salir perdés la protección de bienvenida.</p>
+      <p>Podés salir hasta ${on.rule(592)} veces contra el mismo viaje. Si no llegan a tiempo, se quedan en casa. Al salir perdés la protección de bienvenida.</p>
       ${cart ? `<p class="why">Es bandidaje. Perdés ${on.rule(588)} de respeto y ${on.rule(589)} de reputación con la ciudad. Si hay escolta, pelea.</p>` : ""}
       ${on.troops(t)}
       <p>Si peleás y ganás, te llevás el botín.</p>
       <button class="go" value="pelear">Pelear</button>
-      <p>Solo a caballo. Sacan víveres y animales. Si los persiguen, pelean.</p>
+      <p>Solo a caballo. Sacan víveres y animales. Si los persiguen, pelean. Aun sin caballería, la infantería puede causar bajas.</p>
       <button class="quiet" value="hostigar">Hostigar</button></form>`;
   }
   function guard(key) {
@@ -51,8 +51,8 @@ export function crossroads(on) {
           (
             m,
           ) => `<section class="guardia-cruce"><h3>Chasqui de ${safe(m.user ?? "otro caudillo")}</h3>
-    <p>Va a ${safe(m.to ?? "")} (${m.x}, ${m.y}). ${safe(m.message)}</p>
-    <p>Si no decidís en ${on.clock(m.until)}, sigue solo. Retenerlo te saca la protección de bienvenida.</p>
+    <p>Va a ${m.to ? safe(m.to) + " " : ""}(${m.x}, ${m.y}). ${safe(m.message)}</p>
+    <p>Si no decidís en ${on.clock(m.until)}, sigue solo. Si lo retenés, el dueño pierde el chasqui y vos perdés la protección de bienvenida.</p>
     <button class="go" data-leer="${m.id}">Dejarlo seguir</button>
     <button class="quiet" data-retener="${m.id}">Retenerlo</button></section>`,
         )

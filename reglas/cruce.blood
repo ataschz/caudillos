@@ -17,6 +17,11 @@ fn crossing(op: u32, a: f64) -> f64 {
     if op == 588 { return 2.0 }
     if op == 589 { return 5.0 }
     if op == 590 { return 0.5 }
+    // Total minutes lost, sorties per owner, infantry fire and guard switch interval.
+    if op == 591 { return 60.0 }
+    if op == 592 { return 2.0 }
+    if op == 593 { return 0.05 }
+    if op == 594 { return 2.0 }
     0.0
 }
 
