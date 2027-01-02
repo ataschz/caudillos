@@ -147,11 +147,22 @@ const fold = (id, name, list, write) =>
     ? `<details data-fold="${id}"><summary>${name}: ${list.length}</summary>${list.map(write).join("")}</details>`
     : "";
 
-const NONE = { alerts: [], bans: [], lengths: [], limit: 0, together: [] };
+/** Two people who took towns from each other more than once. */
+const swap = ({ between, towns }) =>
+  `<article><p class="said"><b>${between.map(safe).join(" y ")}</b></p><ul>${towns.map((t) => `<li>${safe(t.name)} pasó a ${safe(t.winner)} <small>el ${when(t.at)}</small></li>`).join("")}</ul></article>`;
+
+const NONE = {
+  alerts: [],
+  bans: [],
+  lengths: [],
+  limit: 0,
+  together: [],
+  traded: [],
+};
 export function suspectsPage(data) {
   // The page may be newer than the server.
   const all = { ...NONE, ...data };
-  const { alerts, bans, cases, lengths, on, together } = all;
+  const { alerts, bans, cases, lengths, on, together, traded } = all;
   const write = (c) => one(c, all),
     asks = alerts.filter((a) => a.state === "disputa"),
     others = alerts.filter((a) => a.state !== "disputa"),
@@ -169,5 +180,6 @@ export function suspectsPage(data) {
     ${fold("observados", "Con alguna señal, sin alcanzar para revisar", of("observacion"), write)}${fold("resueltos", "Ya revisados", of("confirmado", "descartado"), write)}${fold("suspendidas", "Suspendidas ahora", running, ban)}${fold("alertas", "Alertas mandadas", others, alert)}${fold("terminadas", "Suspensiones terminadas", over, ban)}
     <details data-fold="suspender"><summary>Suspender otra cuenta</summary>${suspend(lengths)}</details>
     ${together.length ? `<h3>Cuentas que comparten</h3><p class="since">Por sí solo no es una falta: pueden ser hermanos, o vecinos con el mismo proveedor. Lo que dice algo es lo que hacen entre ellas en el juego. Una red con más de doce cuentas no aparece.</p>` : ""}
+    ${traded.length ? `<h3>Pueblos que van y vienen</h3><p class="since">Las mismas dos personas se sacaron pueblos más de una vez. Puede ser una guerra larga, o alguien que se los pasa.</p>${fold("traspasos", "Entre quiénes", traded, swap)}` : ""}
     ${shared("equipo", "El mismo equipo", together)}${shared("red", "La misma red", together)}`;
 }

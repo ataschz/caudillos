@@ -4,7 +4,7 @@ import { type Army, army, barrage, GUNS, kept, teams } from "./artilleria";
 import { type Trip, travel, type Voyage } from "./camino";
 import { Guards, type Mail, type MailWorld } from "./cruce-chasquis";
 import { delay, position, remaining } from "./cruce-enganches";
-import { bringHerd, lendMules } from "./establo";
+import { bringHerd, type Drove, lendMules } from "./establo";
 import { credit } from "./generos";
 import { riding } from "./montados";
 import { type Allied, reckon, rule, type Troops, withMore } from "./motor";
@@ -63,6 +63,13 @@ interface World extends MailWorld {
   back: (a: Player, m: March, now: number) => void;
   bandit: (id: string, x: number, y: number, now: number) => void;
   camped: (t: Town) => number[];
+  cart: (
+    a: Player,
+    from: March,
+    town: Town,
+    load: { loot: March["loot"]; trip: Drove },
+    now: number
+  ) => void;
   challenge: (a: Player, b: Player, now: number) => void;
   cut: (m: March, left: Troops) => void;
   eyes: (owner: string, now: number) => Eye[];
@@ -76,6 +83,7 @@ interface World extends MailWorld {
   farewell: (m: March, n: number, now: number) => void;
   home: (a: Player, m: March, now: number) => void;
   hometown: (a: Player, origin: number, now: number) => Town | undefined;
+  isBesieged: (town: Town) => boolean;
   leave: (
     a: Player,
     t: Town,
@@ -806,25 +814,39 @@ export class Crossings {
     if (!town) {
       return;
     }
-    if (bounty) {
-      for (const [i, n] of bounty.goods.entries()) {
-        const give = Math.min(n, m.loot[i]);
-        town.res[i] += give;
-        m.loot[i] -= give;
-      }
-      const horses = Math.min(bounty.horses, m.trip.horses ?? 0);
-      const mules = Math.min(bounty.mules, m.trip.mules ?? 0);
-      bringHerd(town, { horses, mules });
-      if (horses) {
-        m.trip.horses = (m.trip.horses ?? 0) - horses;
-      }
-      if (mules) {
-        m.trip.mules = (m.trip.mules ?? 0) - mules;
-      }
-      m.trip.bounty = undefined;
+    const loot = m.loot.map((n, i) =>
+      Math.min(n, bounty?.goods[i] ?? 0)
+    ) as March["loot"];
+    const horses = Math.min(bounty?.horses ?? 0, m.trip.horses ?? 0);
+    const mules = Math.min(bounty?.mules ?? 0, m.trip.mules ?? 0);
+    for (const [i, n] of loot.entries()) {
+      m.loot[i] -= n;
     }
-    credit(town, spoils);
+    if (horses) {
+      m.trip.horses = (m.trip.horses ?? 0) - horses;
+    }
+    if (mules) {
+      m.trip.mules = (m.trip.mules ?? 0) - mules;
+    }
+    m.trip.bounty = undefined;
     m.trip.spoils = undefined;
+    if (this.w.isBesieged(town)) {
+      if (sum(loot) + horses + mules + sum(spoils ?? [])) {
+        this.w.cart(
+          player,
+          m,
+          town,
+          { loot, trip: { horses, mules, wares: spoils } },
+          now
+        );
+      }
+      return;
+    }
+    for (const [i, n] of loot.entries()) {
+      town.res[i] += n;
+    }
+    bringHerd(town, { horses, mules });
+    credit(town, spoils);
     this.w.saveTown(town);
   }
   private volley(a: March, group: March[], now: number) {
