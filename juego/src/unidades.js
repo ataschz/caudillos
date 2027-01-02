@@ -147,6 +147,11 @@ const SEALS = [
   "Ga",
 ];
 export const sealOf = (kind) => (isUnit(kind) ? SEALS[kind - NAMED] : "");
+/** Battles with the units of each land add this to their ground. In them every
+ * lancer but the neighbours rides, as in `reformed` of the rules. */
+const REFORMED = 640;
+export const reformed = (w) =>
+  w[31] === -1 && Math.floor((w[28] - 1) / REFORMED) % 2 === 1;
 /** How a battle writes the n of a unit in slot 11 of a soldier. */
 export const inField = (mark) => (mark <= -11 ? NAMED - 11 - mark : 0);
 

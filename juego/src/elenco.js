@@ -1,5 +1,6 @@
 // Which figure plays each part, and what it is told about what goes on.
 import { chance, chips, foresee, glide } from "./actuar.js";
+import { inField, isMilitia, reformed } from "./unidades.js";
 
 const TROOP = [
   null,
@@ -30,18 +31,45 @@ const pride = (civ, k) => {
 /** What a soldier wears: his faction, and the arms and clothing that the
  * smithies of his side made, or null for the plain figure. The rules keep those where a town game has its
  * goods, so they only mean this in a battle. */
-export function gala(w, o) {
+export function gala(w, o, rule) {
   if (!DRESSED.has(o.k) || (o.warrior && !o.leader)) return null;
   // Neighbours who took up arms fight without any of it, as in `regular` of the rules.
-  if (w[o.i + 11] === LEVY) return null;
+  const kind = inField(w[o.i + 11]);
+  if (w[o.i + 11] === LEVY || (rule && isMilitia(rule, kind))) return null;
   const at = o.team === 1 ? 16 : 4,
     level = (n) =>
       w[31] === -1 ? Math.max(0, Math.min(3, Math.floor(w[at + n]) || 0)) : 0;
   // A caudillo rides as the best of his men.
-  const own = !!o.leader || !!pride(o.civ, o.k),
+  // Nor do the militia and the units of each land look like the pride of a faction.
+  const own = !!o.leader || (!o.saddled && !kind && !!pride(o.civ, o.k)),
     armas = level(0),
     ropa = level(1);
   return own || armas || ropa ? { own, armas, ropa } : null;
+}
+/** A lancer on horseback: all of them in the battles of the world, except for the
+ * neighbours and for those of a battle from before. */
+export const saddled = (w, i) =>
+  w[i] === 2 && w[i + 11] !== LEVY && reformed(w);
+const SPEAR = { long: 2.7, hold: 0.95, high: 1.3, side: 0.27 };
+/** Where the lance of a rider goes, as two ends [x, y, z] and where its pennant
+ * begins. He carries it upright and lowers it on whoever is in front. */
+export function spear(o, w, dt) {
+  const j = w[o.i + 7],
+    near =
+      j &&
+      w[j] > 0 &&
+      Math.hypot(w[o.i + 2] - w[j + 2], w[o.i + 3] - w[j + 3]) < 6.5,
+    goal = near ? 1.45 : w[o.i + 18] === 1 ? 0.42 : 0.1;
+  o.couch =
+    (o.couch ?? goal) + (goal - (o.couch ?? goal)) * Math.min(1, dt * 5);
+  const [s, c] = [Math.sin(o.angle), Math.cos(o.angle)],
+    { long, hold, high, side } = SPEAR,
+    at = (d) => [
+      o.x - c * side + s * Math.sin(o.couch) * d,
+      (o.y ?? 0) + high + Math.cos(o.couch) * d,
+      o.z + s * side + c * Math.sin(o.couch) * d,
+    ];
+  return [at(-hold), at(long - hold - 0.42), at(long - hold)];
 }
 /** The kind of a field gun in the rules. */
 export const CANNON = 3.5;
@@ -144,6 +172,8 @@ const NIMBLE = {
 const ARM = 2,
   HORSE = 0.35;
 
+const rides = (w, i) => w[i] === 4 || saddled(w, i);
+
 /** What a unit steps back from the one in front, only to be seen. */
 export function room(o, w, i, dt) {
   const j = w[i + 7],
@@ -154,7 +184,7 @@ export function room(o, w, i, dt) {
     const dx = w[i + 2] - w[j + 2],
       dz = w[i + 3] - w[j + 3],
       far = Math.hypot(dx, dz) || 1,
-      apart = ARM + ((w[i] === 4) + (w[j] === 4)) * HORSE,
+      apart = ARM + (rides(w, i) + rides(w, j)) * HORSE,
       back = Math.min(0.6, Math.max(0, apart - far) / 2);
     bx = (dx / far) * back;
     bz = (dz / far) * back;
@@ -168,7 +198,7 @@ export function room(o, w, i, dt) {
 /** Is an enemy horse coming at this one, who stands and waits? */
 export function rushed(w, i, all) {
   return all.some((j) => {
-    if (w[j] !== 4 || w[j + 18] !== 1) return false;
+    if (!rides(w, j) || w[j + 18] !== 1) return false;
     if (w[j + 1] === w[i + 1] || w[j + 1] === 2) return false;
     const dx = w[i + 2] - w[j + 2],
       dz = w[i + 3] - w[j + 3],
@@ -186,7 +216,7 @@ export function facing(w, i) {
   const far = Math.hypot(w[i + 2] - w[j + 2], w[i + 3] - w[j + 3]),
     man = w[j] <= 4;
   return {
-    charge: w[i] === 4 && far < 9,
+    charge: rides(w, i) && far < 9,
     near: w[i] === 3 && man && far < 1.6,
   };
 }
@@ -201,7 +231,7 @@ export function march(o, x, z, w, i, dt) {
     dt,
     Math.atan2(w[i + 16], w[i + 17]) || 0,
     w[i + 18] === 1,
-    NIMBLE[o.k] ?? 13,
+    NIMBLE[o.saddled ? 4 : o.k] ?? 13,
   );
 }
 
@@ -209,7 +239,7 @@ export function march(o, x, z, w, i, dt) {
 export function soldier(figures, o, game, dt, lag, tint) {
   const { w } = game,
     { i, k } = o;
-  o.gala ??= gala(w, o);
+  o.gala ??= gala(w, o, game.rule);
   const state = w[i + 18],
     cooldown = w[i + 10],
     { due, engaged } = foresee(w, i, lag);
@@ -227,7 +257,12 @@ export function soldier(figures, o, game, dt, lag, tint) {
     (w[2] > 0 && w[2] - 1 === o.team) ||
     (o.fought > 0.7 && o.fought < 2.4 && o.seed < 0.5 && !w[i + 7]);
   // A look around now and then is enough.
-  if (k === 2 && !o.warrior && (o.looked = (o.looked ?? o.seed) - dt) <= 0) {
+  if (
+    k === 2 &&
+    !o.warrior &&
+    !o.saddled &&
+    (o.looked = (o.looked ?? o.seed) - dt) <= 0
+  ) {
     o.looked = 0.2;
     o.brace = state === 0 && rushed(w, i, game.shown());
   }
@@ -276,7 +311,7 @@ export function fallen(figures, o, dt, tint, alpha) {
 const dressed = (o, tint) =>
   o.warrior && !o.leader ? warrior(o, tint) : uniform(o, tint);
 const uniform = (o, tint) => ({
-  ...(o.leader ? LEADER : TROOP[o.k]),
+  ...(o.leader ? LEADER : TROOP[o.saddled ? 4 : o.k]),
   ...(!o.leader && o.gala?.own && { rider: pride(o.civ, o.k).rider }),
   gala: o.gala,
   team: tint,

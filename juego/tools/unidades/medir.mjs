@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
-import { ARM, setupOf } from "./batalla.mjs";
+import { ARM, setupOf } from "./armar.js";
 
 export const ENGINE =
   process.env.MOTOR ??
