@@ -2073,6 +2073,7 @@ const manual = handbook({
   leave: () => (!realm.on && (!game || w[2]) ? menu() : close()),
   ready: () => !!accounts.player?.caudillo && (realm.on || !!game) && !building,
   reading: async () => ({
+    homeless: realm.on && !realm.leaderLocked,
     mine: realm.on ? realm.standing : null,
     now: realm.on ? realm.now : undefined,
     pace: accounts.realm.haste || 1,
@@ -2087,6 +2088,10 @@ const manual = handbook({
       marcador: () => table.open(),
       menu: () => menu(),
       practica: () => configure(),
+      // Where the world lets them choose it is next to founding, and where it
+      // does not, it is the one of their leader.
+      faccion: () => (realm.choosing ? realm.go("mapa") : edit()),
+      fundar: () => realm.go("mapa"),
     }[where];
     if (open) open();
     else realm.go(where);
