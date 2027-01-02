@@ -2,7 +2,7 @@
 // was recruited, and what they all eat and are paid. The sums are the same the
 // server makes, in reglas/poblacion.blood, so that whoever is about to give an
 // order can be told first what will come of it.
-import { ask, points } from "./ayuda.js";
+import { ask, bookLink, points } from "./ayuda.js";
 import { less, more } from "./cuenta.js";
 import { start } from "./motor.js";
 import { herdSlots } from "./establo.js";
@@ -608,7 +608,7 @@ export function household({
           "Salen vecinos cuando reclutás tropa o mandás a fundar. Y con hambre, mueren.",
         ],
       ])}`,
-      { key: "crece", draft: draft?.() },
+      { key: "crece", draft: draft?.(), page: "gente" },
     );
   }
   /** The men of a town who are soldiers, with the wounded apart. */
@@ -786,7 +786,7 @@ export function household({
       // It is told once: with the peons who are missing, or by itself.
       closed = t.barred > now(),
       told = closed && first.includes(shut(t));
-    return `<header>${tile("casa")}<div><h2>La gente</h2><small>${plural(t.people + t.mouths, "habitante", "habitantes")} en ${safe(t.name)}. Hay lugar para ${fmt(t.room)}.</small></div></header>
+    return `<header>${tile("casa")}<div><h2>La gente${bookLink("gente")}</h2><small>${plural(t.people + t.mouths, "habitante", "habitantes")} en ${safe(t.name)}. Hay lugar para ${fmt(t.room)}.</small></div></header>
       ${first}
       ${defenders(t)}
       ${heart?.section(t) ?? ""}

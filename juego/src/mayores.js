@@ -2,6 +2,7 @@
 // for, before and while it is raised. One at a time for each caudillo, in any of
 // their towns. The numbers are in reglas/mayores.blood and the reasons in
 // docs/obras-mayores.md.
+import { bookLink } from "./ayuda.js";
 import { WARES as NAMED } from "../../reglas/generos.js";
 import {
   billOf,
@@ -140,7 +141,7 @@ export function greatworks(on) {
       : t.levels[0] < home
         ? `Necesitás la comandancia en nivel ${home}.`
         : "";
-    return `${today(t, place)}<section class="grand"><h3>Obra mayor: nivel ${level}</h3>
+    return `${today(t, place)}<section class="grand"><h3>Obra mayor: nivel ${level}${bookLink("obras-mayores")}</h3>
       <p>${tells(rule, work, n)}.</p>
       ${priceTag(t, goods)}
       ${wares.map(([which, v]) => row(WARES[which], `Tenés ${fmt(stock(t, which))}`, fmt(v), stock(t, which) < v ? "lack" : "")).join("")}

@@ -110,7 +110,7 @@ test("Dice cada causa con su signo, a dónde va y qué falta", () => {
     [5, 5],
   ];
   const text = words(heart().section(town({ loyalty: loyal(50, causes, 35) })));
-  assert.match(text, /Lealtad Las obras y los negocios rinden un 8 % menos/);
+  assert.match(text, /Lealtad \? Las obras y los negocios rinden un 8 % menos/);
   assert.match(text, /Baja hasta 35 en 900 min/);
   assert.match(text, /50 media/);
   assert.match(text, /De base 60 Pasan hambre Que no falte .* −30/);

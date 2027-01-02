@@ -6,6 +6,7 @@ import { defineConfig } from "vite";
 import { UPDATES } from "../src/novedades.js";
 import { BEFORE } from "./historia.js";
 import { changelog, latest } from "./cambios.js";
+import { library } from "./cartilla.js";
 
 /** What is written but not in the game yet. Turn it on the day it ships. */
 const LIVE = { tierras: true };
@@ -71,7 +72,7 @@ const inside = {
 export default defineConfig({
   root: at("."),
   publicDir: at("../public"),
-  plugins: [pages, inside],
+  plugins: [pages, inside, library()],
   build: {
     target: "es2020",
     outDir: at("../dist/portada"),
@@ -81,7 +82,9 @@ export default defineConfig({
     assetsInlineLimit: 0,
     modulePreload: { polyfill: false },
     rollupOptions: {
-      input: [at("index.html"), at("novedades.html"), at("sin-conexion.html")],
+      input: "index novedades cartilla sin-conexion"
+        .split(" ")
+        .map((name) => at(`${name}.html`)),
     },
   },
 });

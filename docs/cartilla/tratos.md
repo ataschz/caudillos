@@ -1,0 +1,46 @@
+---
+titulo: Tratos con otros jugadores
+grupo: comercio
+orden: 30
+resumen: Ofrecer algo y pedir otra cosa a cambio a quienes estén cerca.
+buscar: ofertas, comerciar, jugador, intercambio, vender caballos, mulas, trueque
+---
+
+## Qué es
+
+Ponés una oferta: doy esto, pido aquello. La ven los jugadores a los que llega tu mercado. Si alguien la acepta, salen las carretas de cada lado.
+
+La podés dejar solo para tu facción, que se entera desde más lejos.
+
+## Cómo hago
+
+### Cómo hacer un trato
+
+1. Necesitás el {pide mercado codigo(servidor/mundo, DEALER)}. {ir mercado}
+2. En **Tratos**, elegí qué das y qué pedís.
+3. Si nadie la acepta, vuelve sola. También la podés retirar.
+
+### Cómo vender caballos o mulas
+
+1. En **Tratos**, elegí animales en vez de recursos.
+2. Llegan más lejos que una oferta de recursos, y no ocupan carretas.
+
+## Números
+
+| Qué                                               | Cuánto                                                     |
+| ------------------------------------------------- | ---------------------------------------------------------- |
+| Ofertas a la vez                                  | {codigo(servidor/mundo, OFFERS)}                           |
+| Lo más que podés pedir                            | {regla(50) \| veces} de lo que das                         |
+| Vence a las                                       | {codigo(servidor/mundo, OPEN) \| ms}                       |
+| Llega, con el mercado en nivel {fijo 3}           | {regla(49, 3, 0)} leguas, y {regla(49, 3, 1)} a tu facción |
+| Con el mercado en nivel {fijo 10}                 | {regla(49, 10, 0)} leguas, y {regla(49, 10, 1)}            |
+| Cada [obra mayor](obras-mayores) del mercado suma | {regla(724, mercado, 1, 1)} leguas                         |
+| Una oferta de animales llega                      | {regla(332) \| letras} veces más lejos                     |
+| Para ese tope, un caballo cuenta como             | {regla(331, 5)}                                            |
+| Y una mula                                        | {regla(331, 6)}                                            |
+
+Para regalar hay otra manera: [pedir ayuda](ayuda) en un grupo.
+
+## Palabras
+
+- **Trato:** un cambio entre jugadores: das una cosa y recibís otra.
