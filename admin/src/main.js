@@ -461,6 +461,8 @@ async function open() {
     suspects.onclick = async (e) => {
       const given = e.target.closest("[data-punish]");
       if (given) return punish(given);
+      const seen = e.target.closest("[data-looked]");
+      if (seen) return look(seen);
       const b = e.target.closest("[data-verdict]");
       if (!b) return;
       const one = b.closest("[data-suspect]");
@@ -478,6 +480,22 @@ async function open() {
         b.disabled = false;
       }
     };
+  /** Says that a pact between two accounts was looked at. */
+  async function look(b) {
+    const box = b.closest("[data-pact]");
+    b.disabled = true;
+    try {
+      const data = await call("pacto", {
+        message: Number(box.dataset.pact),
+        nota: box.querySelector('[name="nota"]').value,
+      });
+      draw(suspects, suspectsPage(data));
+      status.textContent = "Listo.";
+    } catch (err) {
+      status.textContent = err.message;
+      b.disabled = false;
+    }
+  }
   /** Suspends, lifts or answers. Suspending asks twice. */
   async function punish(b) {
     const box = b.closest("[data-sanction]"),

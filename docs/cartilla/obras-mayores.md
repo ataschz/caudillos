@@ -13,6 +13,8 @@ Cuando un edificio llega al nivel {regla(725, 2)}, todavía puede crecer {regla(
 
 Hacés una a la vez entre todos tus pueblos. En una temporada no entran todas, así que elegís en qué se destaca el tuyo: el comercio, la defensa, la guerra o el campo.
 
+Las del campo y las minas se hacen en un solo lugar y suben a todas las iguales.
+
 Van aparte de tus cuadrillas. Mientras dura una, el pueblo sigue construyendo lo demás.
 
 ## Cómo hago

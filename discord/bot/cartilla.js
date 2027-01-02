@@ -32,7 +32,7 @@ const loose = (text) =>
 /** Words that are in any question and say nothing of what it is about. */
 const EMPTY = new Set(
   loose(
-    `a al algo alguien alguna alguno algun ahi ahora aca alla asi aun aunque bien buen buena buenas bueno buenos cada caso caudillos como con
+    `a al algo alguien alguna alguno algun ahi ahora aca alla asi aun aunque bien buen buena buenas bueno buenos cada caso caudillos cerca como con
     cosa cosas cual cuales cuando cuanta cuanto cuantas cuantos de deja dejan del desde dice dicen digo dime decime
     donde dos el ella ellos en entre era es existe existen esa ese eso esta estan estar este esto estoy fue gracias ha hace hacen hacer
     haces hago hay haya hola igual ir juego jugar jugador la las le les lo los mas me mi mio mia mis mucho muy
@@ -51,6 +51,7 @@ const ENGLISH = new Map(
     build: "construir",
     building: "edificio",
     city: "ciudad",
+    conquer: "conquistar",
     clan: "clan",
     defend: "defender",
     food: "alimento",
@@ -59,6 +60,9 @@ const ENGLISH = new Map(
     horse: "caballo",
     market: "mercado",
     password: "contraseña",
+    siege: "sitiar",
+    surrender: "rendir",
+    toll: "peaje",
     people: "gente",
     population: "poblacion",
     season: "temporada",
@@ -96,8 +100,11 @@ const GREETING =
   /\b(?:hola|buen(?:[oa]s?)? (?:dia|tarde|noche)s?|buenas)\b(?:[\s,!]*gente\b)?/g;
 /** "El sitio web" is not about a siege. */
 const PAGE = /\bsitio (?=web\b|de internet\b)/g;
+/** Nor is "¿qué pasó?" about a pass of the map. */
+const HAPPENED = /\bque (?:(?:me|te|se|le|les|nos) )?paso\b/g;
 const split = (text) =>
   loose(text)
+    .replace(HAPPENED, " ")
     .replace(GREETING, " ")
     .replace(PAGE, " ")
     .split(/[^\p{L}\p{N}]+/u)
@@ -421,7 +428,9 @@ const ruling = ({ off, on, stage }) =>
       ? `Las reglas nuevas ya rigen, aunque la guía diga otra cosa: ${on.join("; ")}.`
       : "Las reglas nuevas todavía no rigen.",
     off.length &&
-      `Hoy todavía no está en el juego, aunque alguna página lo nombre: ${off.join("; ")}.`,
+      `${stage === "no" ? "Hoy no está en el juego" : "Todavía no se abrió"}, aunque alguna página lo nombre: ${off.join("; ")}.`,
+    stage !== "abierta" &&
+      "Por ahora los pueblos se saquean y nadie pierde el suyo, y una ciudad histórica se toma ganándole a su guarnición, aunque una página diga que hay que sitiarla.",
     stage === "no" &&
       "Las metrópolis, como Buenos Aires, hoy son ciudades como las demás: se atacan y se gobiernan.",
     stage === "abierta"

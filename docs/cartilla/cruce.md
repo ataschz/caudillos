@@ -14,7 +14,7 @@ Podés atacar una columna si la ves y la alcanzás antes de que llegue. Si tiene
 
 ### Cómo cortar el camino
 
-1. Tocá la columna en el mapa y elegí tropa de tu pueblo, un puesto de avanzada o la guardia de un paso. Dejá a alguien de guardia con comida. Los que salieron vuelven al puesto si pueden y dejan el botín en el cofre. Tocá **Llevarlo a…** para traerlo en carreta. Si el puesto quedó vacío, en pelea, lleno o en manos ajenas, vuelven al pueblo.
+1. Tocá la columna en el mapa y elegí tropa de tu pueblo, un puesto de avanzada o la guardia de un paso. Dejá a alguien de guardia con comida. Los que salieron vuelven al puesto si pueden y dejan el botín en el cofre. Para traerlo en carreta, tocá el botón que dice **Llevarlo a** y el nombre de tu pueblo. Si el puesto quedó vacío, en pelea, lleno o en manos ajenas, vuelven al pueblo.
 2. Tocá **Pelear** para dar batalla. Se resuelve en el acto y nadie la dirige. Si ganás, el otro se vuelve y te quedás con el botín.
 3. Si vas a caballo, podés elegir **Hostigar**. Les sacás víveres y animales y los demorás. Si te persiguen a caballo, hay pelea. Si no llevan caballería, la infantería igual puede causar bajas. Te llevás lo que puedan cargar los que vuelven.
 
