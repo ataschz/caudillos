@@ -21,6 +21,14 @@ const before = value("antes", "origin/main"),
   name = value("nombre", "conjunto").replace(/[^\w-]/g, "-"),
   copy = args.includes("--copia") ? ["--copia", value("copia")] : [],
   out = join(RESULTS, `${name}.md`);
+const ECONOMY = {
+  hoy: ["--codigo", before],
+  revision: ["--revision"],
+  "sin-lealtad": ["--revision", "--sin-lealtad"],
+  "sin-sequias": ["--revision", "--sin-sequias"],
+  "sin-mayores": ["--revision", "--sin-mayores"],
+  abasto: ["--revision", "--abasto"],
+};
 /** Each part, with the tools that it runs. What the last one says is kept. */
 const PARTS = {
   generos: [["generos", "--antes", before, ...copy]],
@@ -41,39 +49,25 @@ const PARTS = {
     ],
     ["informe", `${name}-ritmo`],
   ],
+  // Somebody who plays a lot, somebody who plays quite a bit and a casual one,
+  // until the last day, and what each thing of the revision weighs in it.
   economia: [
-    ...[
-      ["hoy", "--codigo", before],
-      ["revision", "--revision"],
-      ["solos", "--revision", "--solos"],
-    ].map(([what, ...more]) => [
+    ...Object.entries(ECONOMY).map(([what, more]) => [
       "dedicado",
       "--antes",
       before,
       ...copy,
+      ..."--perfiles --parte 4 --cuantos 6".split(" "),
       ...more,
       "--nombre",
       `${name}-${what}`,
     ]),
-    ["dedicado", "--ver", `${name}-hoy,${name}-revision,${name}-solos`],
-  ],
-  mayores: [
-    ...[["con"], ["abasto", "--abasto"], ["sin", "--sin-mayores"]].map(
-      ([what, ...more]) => [
-        "dedicado",
-        "--antes",
-        before,
-        ...copy,
-        ..."--revision --perfiles --parte 4 --cuantos 6".split(" "),
-        ...more,
-        "--nombre",
-        `${name}-mayores-${what}`,
-      ],
-    ),
     [
       "dedicado",
       "--ver",
-      ["con", "abasto", "sin"].map((w) => `${name}-mayores-${w}`).join(),
+      Object.keys(ECONOMY)
+        .map((what) => `${name}-${what}`)
+        .join(),
     ],
   ],
 };
