@@ -38,14 +38,7 @@ import { bookLink, PAGE_OF } from "./ayuda.js";
 import { goods, most, swap } from "./cambio.js";
 import { boxes, listing } from "./casillas.js";
 import { banner, shield } from "./caudillo.js";
-import {
-  ANYWHERE,
-  FEET,
-  pathfinder,
-  stopAt,
-  stops,
-  WHEELS,
-} from "./caminos.js";
+import { ANYWHERE, FEET, pathfinder, stopAt, WHEELS } from "./caminos.js";
 import { Talk } from "./charla.js";
 import { civs, clamp, Game, safe, skills, unitName, wares } from "./game.js";
 import { dateOf, dayOf } from "./cronica.js";
@@ -66,6 +59,7 @@ import {
 import { LOTS } from "../../reglas/lugares.js";
 import { HOMELANDS, joins } from "../../reglas/tierras.js";
 import { decorated, merit } from "./insignia.js";
+import { isBarred, landmarks, notThere } from "./lugares.js";
 import { honour } from "./invitaciones.js";
 import {
   elective,
@@ -3342,7 +3336,7 @@ export function realm({
       user,
     })),
     ...parish.marks(),
-    ...stops.map(([x, y, , name]) => ({ x, y, name })),
+    ...landmarks(pacts.started()),
     ...provinces.flatMap((name, p) => {
       const at = name && chart.centres[p]?.map(Math.floor);
       return at ? [{ name, x: at[0], y: at[1], wide: true }] : [];
@@ -3558,9 +3552,7 @@ export function realm({
           ? "Tierra del Imperio. No se puede fundar, pero sus ciudades se conquistan."
           : wiped
             ? "Los bandoleros van a volver."
-            : rule(600, x, y)
-              ? "Encima de un paso no se puede fundar. Al lado, sí."
-              : "Territorio de las naciones indígenas. No se puede fundar.",
+            : notThere(rule, [x, y], pacts.started()),
       )}${halt}${choices([lookout(x, y), ...barrier(x, y), scouting(x, y)])}`;
     const t = town();
     const crowded = country.towns.some(
@@ -5640,12 +5632,12 @@ export function realm({
           faction: me().faction,
           mine: true,
           empty: !sum(p.troops),
-          shut: p.rules?.resto.includes(-1),
+          shut: isBarred(p.rules?.resto, pacts.started()),
         })),
         ...(country.posts ?? [])
           .filter((p) => !(state.posts ?? []).some((o) => o.id === p[0]))
           .map(([id, kind, x, y, faction, name, user, at, fee, shut]) => ({
-            shut: shut || fee?.includes(-1),
+            shut: isBarred(fee, pacts.started(), shut),
             id,
             kind,
             x,

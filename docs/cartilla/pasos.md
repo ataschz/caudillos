@@ -64,7 +64,7 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 
 **Siempre cruzan gratis** los recién llegados, quien vuelve a su casa, las carretas vacías y los chasquis.
 
-**Vale el trato de cuando salieron.** Si el dueño sube el peaje o cierra con tu gente en camino, pasan igual. Si lo baja, pagan menos. Lo que ya cruzaron no se cobra después.
+**Vale el trato de cuando salieron.** Si el dueño sube el peaje o cierra con tu gente en camino, pasan igual. Si lo baja, pagan menos. Lo que ya cruzaron no se cobra después. También vale si el dueño estaba suspendido: quien sale en esos días cruza gratis.
 
 **Nadie paga sin fin.** Lo que le dejás a una misma persona en un día, entre peajes y [ayuda](ayuda), tiene el tope de la ayuda. Pasado eso, cruzás gratis.
 

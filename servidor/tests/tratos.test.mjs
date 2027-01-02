@@ -206,6 +206,13 @@ test("Whoever takes back their help gives no room to another", async (t) => {
       seat: { ...seat(n, 3), ...friend },
     });
     assert.equal(given.status, 200, JSON.stringify(given.data).slice(0, 200));
+    // The first one got to the limit with that. The team reads it there and
+    // then, without waiting for them to cross, and the other has room to spare.
+    const { tolls } = (await raw("traspasos")).data;
+    assert.deepEqual(
+      tolls.map(({ days, payer }) => [payer, days.map((d) => d.n)]),
+      [["Persona0", [most]]]
+    );
   }
   // The very same moment, and nobody gets there for a while.
   const now = Date.now();
@@ -223,6 +230,38 @@ test("Whoever takes back their help gives no room to another", async (t) => {
   assert.ok(!told("peaje")(state), "they had already given all of it");
   const [post] = (await ask(1, { op: "estado" })).posts;
   assert.equal(post.pasaron[0].why, "tope");
+});
+
+test("The help from before the revision counts for nothing", async (t) => {
+  const world = await open(t, ford);
+  const { ask, edit, wait } = world;
+  await block(world, [20, 4]);
+  const { most } = (await ask(1, { op: "estado" })).apoyo;
+  const loads = [];
+  const go = async () => {
+    await ask(0, send());
+    const state = await wait(0, still);
+    loads.push(only(state, "peaje").map(({ tolls }) => sum(tolls[0].loot)));
+  };
+  const help = (at, giver) =>
+    edit("DELETE FROM apoyo", [
+      "INSERT INTO apoyo (owner,at,n,giver) VALUES ('persona-1',?,?,?)",
+      [at, most, giver],
+    ]);
+  await go();
+  const [[toll]] = loads;
+  assert.ok(toll > 0 && toll * 3 < most);
+  // It was the day before, whether or not it is known who sent it.
+  const eve = Date.now() - 60_000;
+  await help(eve, "persona-0");
+  await go();
+  await help(eve, null);
+  await go();
+  assert.deepEqual(loads.at(-1), [toll, toll, toll]);
+  // From that day on it does.
+  await help(Date.now(), "persona-0");
+  await go();
+  assert.equal(loads.at(-1).length, 3);
 });
 
 /** Carts on their way, about to go by the pass in some seconds. */
@@ -296,7 +335,7 @@ test("Nobody pays later for a pass that they have already crossed", async (t) =>
 
 test("Nobody collects while they are suspended", async (t) => {
   const world = await open(t, ford);
-  const { ask, raw, wait } = world;
+  const { ask, edit, raw, wait } = world;
   await block(world, [-1, -1]);
   const fee = async () =>
     shown(await ask(0, { mapa: true, op: "estado" }), ford)?.slice(7, 10);
@@ -313,6 +352,20 @@ test("Nobody collects while they are suspended", async (t) => {
   await ask(0, send({ ruta: { cierre: "volver", por: [ford.pass] } }));
   state = await wait(0, still);
   assert.ok(told("cerrado")(state));
+  // Whoever leaves in the meantime has a deal: they cross even if the owner is
+  // back before they get there.
+  const before = only(state, "comercio").length;
+  const shut = only(state, "cerrado").length;
+  await raw("apartados", { apartados: [{ id: "persona-1", until: LATER }] });
+  await ask(0, send({ ruta: { cierre: "volver", por: [ford.pass] } }));
+  await edit(again());
+  await raw("apartados", { apartados: [] });
+  const { marches } = await ask(0, { op: "estado" });
+  assert.equal(marches.length, 1, "they are still on their way");
+  state = await wait(0, still);
+  assert.equal(only(state, "comercio").length, before + 1);
+  assert.equal(only(state, "cerrado").length, shut);
+  assert.ok(!told("peaje")(state));
 });
 
 test("Who changes their faction opens the pass to the new one", async (t) => {

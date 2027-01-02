@@ -60,6 +60,8 @@ interface Place {
   y: number;
 }
 interface Host<T extends Place> {
+  /** Somebody has just given that to another: see cobros.ts. */
+  gave: (giver: string, owner: string, now: number) => void;
   haste: () => number;
   /** Whether somebody may help somebody else. */
   helps: (who: string, whom: string) => boolean;
@@ -294,6 +296,7 @@ export class Support<T extends Place> {
       n,
       player.id
     );
+    this.host.gave(player.id, other.id, now);
   }
 
   /** The carts turned round before they got there, so it is missing again. */

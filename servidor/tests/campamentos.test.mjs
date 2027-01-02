@@ -17,6 +17,7 @@ import {
 const TOMORROW = { DOMINIOS_REVISION: "" };
 /** Where there is a pass and, until that day, the weakest outlaws. */
 const CAMP = [137, 146];
+const sum = (list) => list.reduce((a, b) => a + b, 0);
 const live = (c) => rule(24, ...c) > 0;
 const [from] = ring(CAMP, 3).filter(live);
 const to = ring(CAMP, 4).find((c) => live(c) && reach(c, from) > 3);
@@ -171,6 +172,43 @@ test("Two attacks on the same outlaws take what they had once", async (t) => {
     ]);
     const state = await wait(0, (s) => only(s, "batalla").length === 2);
     assert.deepEqual(taken(state), [0, load]);
+  });
+  await t.test("and nothing else that was theirs either", async (u) => {
+    const { begin, wait } = await twice(u);
+    const foe = [14, 11, 6];
+    const now = Date.now();
+    // With food for everybody who gives themselves up. The second ones to win
+    // have a chief, whom nobody follows nor respects for it.
+    await begin(
+      [
+        "UPDATE battle SET since=?1, until=?1+id, foe=?2, trip=json_set(trip,'$.food',90000)",
+        [now, JSON.stringify(foe)],
+      ],
+      "UPDATE battle SET hero=1 WHERE id=(SELECT MAX(id) FROM battle)"
+    );
+    const state = await wait(0, (s) => only(s, "batalla").length === 2);
+    const all = only(state, "batalla");
+    const late = all.find((r) => r.hero);
+    const first = all.find((r) => !r.hero);
+    assert.ok(late.won && first.won);
+    const fallen = (r) => sum(foe) - sum(r.foeLeft);
+    assert.ok(rule(293, fallen(first)) > 1);
+    assert.deepEqual(
+      [first, late].map((r) => [r.yielded ?? 0, r.guests]),
+      [
+        [rule(293, fallen(first)), rule(293, fallen(first))],
+        [0, 0],
+      ]
+    );
+    /** Horses of their own who fell, and of the outlaws. */
+    const loose = (r, theirs) =>
+      rule(278, r.sent[2] - r.left[2] + theirs * (foe[2] - r.foeLeft[2]));
+    assert.ok(loose(first, 1) > loose(first, 0));
+    assert.deepEqual(
+      [first.horses, late.horses],
+      [loose(first, 1), loose(late, 0)]
+    );
+    assert.deepEqual([late.followers, late.respect], [undefined, undefined]);
   });
 });
 

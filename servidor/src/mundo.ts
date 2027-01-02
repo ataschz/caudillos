@@ -11650,6 +11650,7 @@ export class Mundo {
       most: (owner) => mostGiven(this.made(owner)),
       nameOf: (id) => this.player(id)?.user ?? "",
       rows: (query, ...values) => this.rows(query, ...values),
+      since: (now) => this.reformed(now) ?? Number.MAX_SAFE_INTEGER,
       write: (query, ...values) => {
         this.sql.exec(query, ...values);
       },
@@ -11716,6 +11717,11 @@ export class Mundo {
         );
       },
       space: (town) => this.space(town),
+      gave: (giver, owner, now) => {
+        if (this.isReformed) {
+          this.tolls.reckon(giver, owner, now);
+        }
+      },
       spare: (giver, owner, now) =>
         this.isReformed
           ? this.tolls.left(giver, owner, now)
@@ -12910,7 +12916,9 @@ export class Mundo {
   }
 
   /** Whether somebody else has already beaten the outlaws that they went
-   * against. Until the revision each of those who waited took the same. */
+   * against. Whoever fights them later gets nothing that was theirs: neither
+   * what they had, nor their horses, nor those who give themselves up or go along,
+   * nor respect. Until the revision each of them got it all again. */
   private isLate(battle: Battle, now: number) {
     return (
       !this.isOld(now) &&
@@ -13183,7 +13191,7 @@ export class Mundo {
       now
     );
     const rode = riding(battle.troops, battle.trip.mounts);
-    const horses = this.roundUp(battle, town, outcome, friends);
+    const horses = this.roundUp(battle, town, outcome, friends, now);
     const arms = this.salvage(
       alone.battle,
       { conquered, post, town, wares },
@@ -13312,7 +13320,9 @@ export class Mundo {
     ) {
       return;
     }
-    const taken = outcome.won && !(trip.prey || nationOf(foeowner));
+    const taken =
+      outcome.won &&
+      !(trip.prey || nationOf(foeowner) || this.isLate(battle, now));
     // The wounded are already in their town, and are not asked.
     const fallen = sum(foe) - sum(outcome.foe) - followers - hurt;
     const yielded = taken ? rule(293, Math.max(0, fallen)) : 0;
@@ -13395,7 +13405,11 @@ export class Mundo {
       this.renown.earn(id, feat, now) || undefined;
     const rival = foeowner && !outsider(foeowner);
     if (!rival) {
-      const fair = hero && this.player(owner) && rule(238, mine, theirs, +won);
+      const fair =
+        hero &&
+        this.player(owner) &&
+        !this.isLate(battle, now) &&
+        rule(238, mine, theirs, +won);
       return [fair ? earn(owner, "battle") : undefined];
     }
     if (town && !won && nationOf(owner)) {
@@ -13449,15 +13463,16 @@ export class Mundo {
     battle: Battle,
     town: Town | undefined,
     outcome: Outcome,
-    { horses: lent, riders: nursed }: { horses: number; riders: number }
+    { horses: lent, riders: nursed }: { horses: number; riders: number },
+    now: number
   ): [number?, number?] {
     const { foe, hero, left, won } = outcome;
     const { trip } = battle;
     const { kept, loose } = dismount(battle, outcome);
     trip.mounts = kept;
-    const horses = caught(
-      battle.troops[2] + battle.foe[2] - left[2] - foe[2] - nursed + loose
-    );
+    // Somebody else has already led away those of the outlaws.
+    const others = this.isLate(battle, now) ? 0 : battle.foe[2] - foe[2];
+    const horses = caught(battle.troops[2] - left[2] + others - nursed + loose);
     const taken = this.isConquest(battle, town, outcome, Date.now());
     if (won && !taken) {
       trip.horses = (trip.horses ?? 0) + horses;

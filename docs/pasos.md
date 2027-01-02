@@ -85,13 +85,14 @@ Un peaje también pasa recursos de una cuenta a otra. Por eso cuenta dentro del 
 - Se cuenta entre **las dos cuentas**: lo que una le dejó a la otra en peajes más lo que le mandó de ayuda. Así un dueño con mucho tránsito sigue cobrándoles a todos los demás, y cobrar no le saca lugar para pedir ayuda.
 - El último peaje cobra justo lo que entra, hasta la última bolsa. Pasado el tope, **ese pagador cruza gratis** hasta que pasen las 24 horas. En la lista del puesto dice «hoy ya te dejó todo lo que puede en un día».
 - Tampoco puede mandarle más ayuda que lo que falta para ese tope.
-- El equipo lo lee en el panel, en «Peajes que llegan al tope»: quién, a quién, cuánto y qué días, durante 30 días. Se anota apenas se llega al tope, aunque no se cruce más, una vez por día para cada dos personas. Lo de más de 30 días se borra. Nadie se sanciona solo.
+- **La ayuda mandada antes de la fecha no cuenta para esto:** ni hace cruzar gratis ni saca lugar. Solo cuenta la que sale desde ese momento.
+- El equipo lo lee en el panel, en «Peajes que llegan al tope»: quién, a quién, cuánto y qué días, durante 30 días. Se anota apenas se llega al tope, sea con un peaje o con una ayuda y aunque no se cruce más, una vez por día para cada dos personas. Si después hacen volver la ayuda, queda anotado igual. Lo de más de 30 días se borra. Nadie se sanciona solo.
 
 Está en `servidor/src/cobros.ts`.
 
 ### Cuentas suspendidas y cambios de facción
 
-- **Mientras una cuenta está suspendida, sus guardias no cierran ni cobran.** Cuando vuelve, sus reglas siguen como las dejó. Vale lo que pasaba en el momento de cruzar, aunque el servidor lo mire después.
+- **Mientras una cuenta está suspendida, sus guardias no cierran ni cobran.** Cuando vuelve, sus reglas siguen como las dejó. Quien salió durante la suspensión cruza gratis en ese viaje, aunque la cuenta vuelva antes de que llegue: es el trato de salida, y vale como cualquier otro. Quien ya venía en camino cruza gratis si pasa mientras dura.
 - **Quien cambia de facción** abre el paso a la nueva. Antes, el puesto seguía tratando como propia a la facción de cuando se guardaron las reglas.
 
 **Los pasos de las metrópolis nunca se cierran.** Son los que están a 10 celdas o menos de una de 14 ciudades. Tampoco puede cerrar un puesto que los alcance desde al lado. Sí se puede cobrar. Uno que ya estaba cerrado ahí pasa a cobrar el máximo.
@@ -116,15 +117,17 @@ Nada de esto existe hasta `DOMINIOS_REVISION`. Se publica antes y el juego sigue
 El parte que cuenta por dónde van los envíos sale una sola vez, cuando empieza la revisión.
 
 - Los 8 campamentos de bandoleros que están sobre un paso siguen ahí, se puede fundar o empezar encima de uno, y los malones y los contrabandistas salen de donde salían.
-- El mapa muestra las 71 paradas de siempre, con sus nombres.
+- El mapa y el buscador muestran las 71 paradas de siempre, con sus nombres. Un paso nuevo es una celda como cualquiera, y ningún puesto lleva el cartel de quién lo cerró. Lo que mira la fecha para eso está en `juego/src/lugares.js`.
 
 Celda por celda, los campamentos, los lugares para fundar, las vetas y los escondites dan lo mismo que con las reglas de `main`. Solo se empiezan a guardar tres datos que nadie ve: quién mandó cada ayuda, qué carretas están volviendo y cuándo salió quien se abre paso peleando.
+
+**Hay una sola diferencia, y vale siempre:** si dos personas mandaron la misma cantidad en el mismo momento y una hace volver sus carretas, en `main` se podía borrar la ayuda de la otra. Ahora se borra la propia.
 
 ### Lo que ya está sobre un paso ese día
 
 - **Un campamento de bandoleros** no está más: no se lo puede atacar de nuevo, y el paso se puede tomar. Las vetas del lugar no cambian.
 - **Quien ya había salido a atacarlo** lo encuentra, pelea y se lleva su botín. Una batalla que empezó o que espera sigue hasta el final. Si en el medio llegó una guardia, no se pelea con ella, estén o no los bandoleros: la tropa vuelve entera con el parte de que no había nadie. Tomar otro camino o abrirse paso no cambia nada. Mandarla a otro lado después de la fecha, sí.
-- **Un campamento se saquea una sola vez**, también en el resto del mapa. Desde la fecha se pelea de a una batalla por campamento, y cuando alguien gana, los demás que esperaban vuelven enteros.
+- **Un campamento se saquea una sola vez**, también en el resto del mapa. Desde la fecha se pelea de a una batalla por campamento, y cuando alguien gana, los demás que esperaban vuelven enteros. Si ya había dos batallas empezadas, las dos terminan, pero lo que daba el campamento es para la primera que gana: recursos, caballos, rendidos, bandoleros que se suman y respeto.
 - **Un pueblo** se queda, también si las familias salieron antes y llegan después. Mientras esté, nadie puede tomar ese paso, así que se cruza gratis.
 - **Un puesto** se queda con su gente y sus víveres, y desde ese día tiene el paso.
 - **Un malón en marcha** sigue: su lugar de salida no importa más. Los próximos salen de otro lado.

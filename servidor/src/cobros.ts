@@ -4,7 +4,8 @@ import type { SqlStorageValue } from "@cloudflare/workers-types";
 // caudillo leaves in the outposts of another counts within what the other one
 // may be given in a day, together with the help that came from the same person.
 // Past that they go by for free, and the team reads who they were. Nobody is
-// suspended for it. See docs/pasos.md.
+// suspended for it. None of this counts what was given before the general
+// revision began. See docs/pasos.md.
 export const DUES = `
 CREATE TABLE IF NOT EXISTS cobrado (payer TEXT NOT NULL, owner TEXT NOT NULL, at INTEGER NOT NULL, n INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS cobrado_payer ON cobrado (payer, owner, at);
@@ -21,6 +22,8 @@ interface Host {
   most: (owner: string) => number;
   nameOf: (id: string) => string;
   rows: <R>(query: string, ...values: SqlStorageValue[]) => R[];
+  /** When the revision began, or never. */
+  since: (now: number) => number;
   write: (query: string, ...values: SqlStorageValue[]) => void;
 }
 
@@ -55,14 +58,17 @@ export class Dues {
     return now - DAY / this.host.haste();
   }
 
-  /** What somebody gave to another in the last day, in tolls and in help. */
+  /** What somebody gave to another in the last day, in tolls and in help. The
+   * help from before the revision does not count, whether or not it was written
+   * down who sent it. */
   private given(payer: string, owner: string, now: number) {
     const [{ n }] = this.host.rows<{ n: number }>(
       `SELECT (SELECT COALESCE(SUM(n),0) FROM cobrado WHERE payer=?1 AND owner=?2 AND at>?3)
-       + (SELECT COALESCE(SUM(n),0) FROM apoyo WHERE giver=?1 AND owner=?2 AND at>?3) AS n`,
+       + (SELECT COALESCE(SUM(n),0) FROM apoyo WHERE giver=?1 AND owner=?2 AND at>?3 AND at>=?4) AS n`,
       payer,
       owner,
-      this.day(now)
+      this.day(now),
+      this.host.since(now)
     );
     return n;
   }
@@ -83,6 +89,13 @@ export class Dues {
       now,
       n
     );
+    this.reckon(payer, owner, now);
+  }
+
+  /** Right after somebody gave something to another, be it a toll or help: the
+   * team reads it if nothing else fits in the day. It stays there even if they
+   * take the help back, because in the meantime they went by for free. */
+  reckon(payer: string, owner: string, now: number) {
     if (!this.left(payer, owner, now)) {
       this.tell(payer, owner, now);
     }
