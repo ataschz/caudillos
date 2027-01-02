@@ -81,10 +81,13 @@ test("the day of the change is rehearsed on a copy", async () => {
 const twice = async (...more) => {
   const small = ["--previos", "2", "--dias", "0.5", "--llegan", "3"];
   const same = ["--antes", "HEAD", "--despues", "HEAD"];
-  // It ends with an error when something is different.
-  return await tool("igual", ...small, ...same, ...more).catch(
-    ({ stdout }) => stdout
-  );
+  // It ends with an error when something is different, and then it says what.
+  return await tool("igual", ...small, ...same, ...more).catch((cause) => {
+    if (cause.stdout) {
+      return cause.stdout;
+    }
+    throw cause;
+  });
 };
 test("the same orders are answered the same by the same code", async () => {
   const [same, dated] = await Promise.all([twice(), twice("--con-fecha")]);

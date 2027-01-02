@@ -81,6 +81,8 @@ export function seed(n) {
  * one thrown more in one of them changes all that come after. Here each one
  * depends on the hour, on the function that throws it and on how many it threw
  * before at that moment. */
+/** Which functions threw them. */
+export const throwers = new Set();
 function still(n) {
   let at = 0,
     thrown = new Map();
@@ -90,6 +92,7 @@ function still(n) {
       new Error("de dónde").stack,
     );
     const who = from?.[1] ?? "";
+    throwers.add(who);
     const times = (thrown.get(who) ?? 0) + 1;
     thrown.set(who, times);
     let h = 2166136261 ^ n;
@@ -112,6 +115,10 @@ globalThis.crypto.randomUUID = () =>
   "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () =>
     Math.floor(Math.random() * 16).toString(16),
   );
+
+// The chance of the cities is drawn once, when a world begins.
+globalThis.crypto.getRandomValues = (list) =>
+  list.map(() => Math.floor(Math.random() * 2 ** (8 * list.BYTES_PER_ELEMENT)));
 
 const from = (file) => import(new URL(file, `file://${REPO}`));
 globalThis.__PAGE__ = "";

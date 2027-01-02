@@ -63,7 +63,8 @@ const isNothing = (v) =>
   ["", "[]", "{}", "0", "false", 0, false].includes(v);
 
 if (value("repetir")) {
-  const { clock, REPO, stopwatch, world } = await import("./mundo.mjs");
+  const { clock, REPO, stopwatch, throwers, world } =
+    await import("./mundo.mjs");
   const { wordsOf } = await import("./sin-nombres.mjs");
   const base = value("repetir"),
     side = value("lado"),
@@ -177,7 +178,13 @@ if (value("repetir")) {
   }
   writeFileSync(
     `${base}-${side}-${step ? "tramos" : "todo"}.json`,
-    JSON.stringify({ faults, news, seconds: Math.round(took() / 1000), told }),
+    JSON.stringify({
+      dice: [...throwers],
+      faults,
+      news,
+      seconds: Math.round(took() / 1000),
+      told,
+    }),
     { mode: 0o600 },
   );
   process.exit();
@@ -201,7 +208,14 @@ const before = value("antes", "origin/main"),
   tool = (name) => fileURLToPath(new URL(`${name}.mjs`, import.meta.url));
 const within = (code, name, ...more) =>
   run(process.execPath, ["--no-warnings", tool(name), ...more], {
-    env: { ...process.env, DADOS: "quietos", REPO: code },
+    // Everything of its own: two of these at the same time do not meet.
+    env: {
+      ...process.env,
+      DADOS: "quietos",
+      MUNDOS: folder,
+      REPO: code,
+      RESULTADOS: folder,
+    },
     maxBuffer: 1e9,
   });
 process.on("exit", () => rmSync(folder, { force: true, recursive: true }));
@@ -216,6 +230,7 @@ await within(
   ...["--llegan", value("llegan", real ? "0" : "5")],
   ...["--dias", String(earlier + days), "--desde", String(earlier)],
   ...["--grabar", base, "--nombre", "igual"],
+  ...["--semilla", value("semilla", "1")],
 );
 const every = Number(value("tramo", real ? 12 : 6));
 const codeAt = (ref) => (ref === "." ? ROOT : codeOf(ref));
@@ -685,5 +700,30 @@ if (form.size) {
     );
   lines.push("");
 }
+const lonely = [
+  [one[0], one[1], before],
+  [one[1], one[0], after],
+].flatMap(([mine, other, ref]) =>
+  mine.dice
+    .filter((who) => who && !other.dice.includes(who))
+    .map((who) => `- \`${who}\`, solo en \`${ref}\``),
+);
+if (lonely.length)
+  lines.push(
+    "## Sorteos sin par",
+    "",
+    "Los tira una función que en el otro código no está, no se llamó o tiene otro nombre. No se pueden emparejar: lo que dependa de ellos puede salir distinto aunque la regla sea la misma.",
+    "",
+    ...lonely,
+    "",
+  );
+lines.push(
+  "## Lo que no se compara",
+  "",
+  "- **Las batallas y los duelos en vivo**: van turno a turno con el reloj de la máquina, no con el del mundo. Sí se compara cómo se resuelven solos.",
+  "- **El número de cada fila** en las respuestas: una fila de más corre a todas las que siguen, sin cambiar lo que dicen.",
+  "- **La página**: acá solo contesta el servidor.",
+  "",
+);
 console.log(lines.join("\n"));
 process.exit(isSame ? 0 : 1);
