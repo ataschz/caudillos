@@ -54,6 +54,7 @@ test("A handful who go out do not open the circle", async (t) => {
   const { ask, camp, until } = await open(t, { rows: TWO });
   const siege = await camp(0, besiege(2, [280, 0, 0]));
   assert.ok(siege.cerrado);
+  await ask(1, { op: "viveres", town: 2, march: 1, food: 20 }, "cerco cerrado");
   const held = await ask(1, sally([1, 0, 0], true));
   const [theirs] = held.cercos;
   assert.ok(theirs.cerrado && theirs.salen && !theirs.peleando);

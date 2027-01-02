@@ -206,6 +206,7 @@ import { homebound, isCart, recallable, stores } from "./reservas.js";
 import { faceOf, marks, sorted, wayOf } from "./rumbo.js";
 import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
+import { supplies } from "./viveres.js";
 import { crossroads } from "./cruce.js";
 import { encounters, strength } from "./encuentro.js";
 import { support } from "./apoyo.js";
@@ -4106,7 +4107,7 @@ export function realm({
           ? `Desde ${safe(m.from)}`
           : "",
       who = SOLDIERS.includes(m.kind) ? crew(m) : "";
-    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ${m.word.way ? "cambiar de camino" : `ir a ${nameOf(m.word.x, m.word.y)}`}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}${starving(m)}</span>${clockTag(m.arrive)}</div>${!bare && recallable(m, state.towns) ? marchOrders(m, what) : ""}${bare ? "" : cross.answer(m)}</div>`;
+    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ${m.word.way ? "cambiar de camino" : `ir a ${nameOf(m.word.x, m.word.y)}`}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}${starving(m)}</span>${clockTag(m.arrive)}</div>${!bare && recallable(m, state.towns) ? marchOrders(m, what) : ""}${bare ? "" : cross.answer(m) + supplies({ state, draft, cross, rule, town: town(), has, now: now(), ways, pace, clock: clockTag, cartMs: (t) => 1000 * slowness([0], false, t), weather: storm()?.until, seconds: (t, way) => walk({ t, kinds: [0] }, way).seconds }, m)}</div>`;
   };
   /** Those who will die of hunger before they get there. */
   const starving = ({ llegan, troops }) =>
@@ -4289,7 +4290,9 @@ export function realm({
     return [
       m.kind === "abasto" &&
         !carting(m) &&
-        "La guardia se queda sin esos víveres.",
+        (m.paraColumna
+          ? "La columna se queda sin esos víveres."
+          : "La guardia se queda sin esos víveres."),
       m.ayuda && "El pedido vuelve a contar lo que falta.",
       convoysOf(home).some((c) =>
         state.towns.some(
@@ -4503,6 +4506,11 @@ export function realm({
   }
   board.oninput = (e) => {
     const { name, value, checked, dataset } = e.target;
+    if (name === "desde") {
+      draft.desde = Number(value);
+      delete draft.carga;
+      return show();
+    }
     if (dataset.guardia) {
       const key = Number(dataset.guardia);
       return send(
@@ -4672,6 +4680,27 @@ export function realm({
     const kind = e.target.dataset.form,
       t = town(),
       [x, y] = focus?.cell ?? [];
+    if (kind === "viveres") {
+      const fields = new FormData(e.target),
+        from = Number(fields.get("desde"));
+      return send(
+        {
+          op: kind,
+          town: from,
+          march: Number(e.target.dataset.march),
+          food: Number(fields.get("carga")),
+          ...cross.chosen(
+            kind,
+            state.towns.find((o) => o.id === from),
+          ),
+        },
+        () => {
+          draft = nothing();
+          show();
+          notice("Salió la carreta con víveres.");
+        },
+      );
+    }
     if (kind === "fundacion")
       return send(
         {
@@ -4982,6 +5011,11 @@ export function realm({
     if (!b) return;
     const { dataset: d } = b,
       t = town();
+    if (d.reponer) {
+      draft.reponer = Number(d.reponer);
+      delete draft.carga;
+      return show();
+    }
     const action = cross.action(d);
     if (action) return send(action, () => notice("Orden recibida."));
     if (b.classList.contains("back")) look(null);

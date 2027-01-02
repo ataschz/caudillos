@@ -12,22 +12,22 @@ export function crossroads(on) {
           : "";
       })
       .join("");
-  const escort = (t, key) => {
-    if (!enabled()) return "";
+  const escort = (t, key, supply = false) => {
+    if (!supply && !enabled()) return "";
     const rows = soldiers(on.spare(t), key);
     return rows
       ? `<details class="escolta" data-fold="guard_${key}" ${on.draft()["guard_" + key] ? "open" : ""}><summary>Sumar escolta</summary><p>Comen del galpón al salir y vuelven con lo que sobra. Sin escolta, los carreteros entregan la carga sin pelear. Si programás el envío y falta tropa o comida, salen solos y te avisan.</p>${key === "oferta" ? "<p>Guardá esa tropa en el pueblo hasta que acepten el trato.</p>" : ""}${rows}</details>`
       : "";
   };
-  const chosen = (key) => {
+  const chosen = (key, supply) => {
     const spare = key.startsWith("salida")
       ? (on.state().posts.find((p) => p.id === Number(key.slice(6)))
           ?.troops ?? [0, 0, 0])
-      : on.spare(on.town());
+      : on.spare(supply ?? on.town());
     const escolta = [0, 1, 2].map((i) =>
       Math.min(spare[i], Number(on.draft()[key + "_" + i]) || 0),
     );
-    return enabled() && escolta.some(Boolean) ? { escolta } : {};
+    return (supply || enabled()) && escolta.some(Boolean) ? { escolta } : {};
   };
   function challenge(key) {
     const row = on.country().armies?.find((a) => String(a[0]) === key);
