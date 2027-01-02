@@ -39,20 +39,11 @@ const packed = () => [
   stock(1, bale(JERKY, 3000)),
   `UPDATE town SET at=${settled()}, res=json_set(res,'$[0]',40000), herd=json_set(herd,'$.mules',900) WHERE id=1`,
 ];
-/** The food that an army leaves in the store when it comes home. */
-async function bring(until) {
-  let last;
-  let more = 0;
-  const home = await until(
-    0,
-    (s) => {
-      more = food(s) - (last ?? food(s));
-      last = food(s);
-      return !s.marches.length;
-    },
-    60
-  );
-  return { home, more };
+/** The food that an army leaves in the store when it comes home, for whoever
+ * saw it leave. */
+async function bring(until, left) {
+  const home = await until(0, (s) => !s.marches.length, 60);
+  return { home, more: food(home) - food(left) };
 }
 /** What they take to stay, besides what they eat on the way. */
 const STAY = 150 * rule(7, 2) * 48;
@@ -68,8 +59,8 @@ test("An army brings back the dried meat and the food as they were", async (t) =
   assert.ok(taken > 50 && march.viveres.dried, `${taken}`);
   // The mules carry all of it, and dried meat weighs a third.
   assert.ok(march.viveres.food >= STAY + (taken - 1) * FILLING - 1);
-  await ask(0, { march: march.id, op: "volver" });
-  const { home, more: back } = await bring(until);
+  const left = await ask(0, { march: march.id, op: "volver" });
+  const { home, more: back } = await bring(until, left);
   // They ate food on the way, and nobody dried any of it.
   assert.ok(Math.abs(jerky(home) - jerky(before)) <= 1, `${jerky(home)}`);
   assert.ok(back > STAY / 2, `${back}`);
@@ -83,8 +74,8 @@ test("A camp keeps them apart too, and eats the dried meat last", async (t) => {
   const there = await until(0, (s) => s.cercos.length, 60);
   const { id, viveres } = mine(there);
   assert.ok(viveres.food > taken * FILLING);
-  await ask(0, { camp: id, op: "cerco", que: "levantar", town: 5 });
-  const { home, more } = await bring(until);
+  const order = { camp: id, op: "cerco", que: "levantar", town: 5 };
+  const { home, more } = await bring(until, await ask(0, order));
   assert.ok(Math.abs(jerky(home) - 3000) <= 1, `${jerky(home)}`);
   assert.ok(more > STAY / 4, `${more}`);
 });
@@ -94,9 +85,9 @@ test("A camp eats the dried meat that it took before anybody leaves", async (t) 
     rows: [town(1, 0, [200, 0, 0, 0], RICH), town(2, 1, [30, 0, 0, 0], BARE)],
   });
   // So many hours ago they were all there and had only this. A slow machine may
-  // have left them hungry before.
+  // have left them hungry before, and nobody is told twice.
   const load = (many, hours) => [
-    "UPDATE campamento SET troops='[180,0,0,0,0]', food=0, at=?, trip=json_set(trip,'$.wares',json(?))",
+    "UPDATE campamento SET troops='[180,0,0,0,0]', food=0, at=?, trip=json_remove(json_set(trip,'$.wares',json(?)),'$.told')",
     [Date.now() - hours * HOUR * RUSH, JSON.stringify(bale(JERKY, many))],
   ];
   await camp(0, besiege(2, [180, 0, 0]), still(2, 90));

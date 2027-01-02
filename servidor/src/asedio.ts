@@ -1253,7 +1253,7 @@ export class Asedio {
 
   /** Food an hour for a camp and for those who were lent to it. */
   appetite = (camp: Camp) =>
-    [camp, ...this.band(camp)].reduce(
+    [camp, ...this.band(camp), ...this.fights.outOf(camp)].reduce(
       (n, c) => n + appetite(c.troops, c.trip),
       0
     );
