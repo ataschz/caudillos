@@ -68,7 +68,7 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
   const won = ruled.towns.find((c) => c.city === city.k);
   const { guarnicion } = mine.cercos[0];
   assert.ok(
-    won.troops[0] > guarnicion && won.troops[1] > 0,
+    won.troops[1] > guarnicion && won.troops[0] > 0,
     JSON.stringify([won.troops, guarnicion])
   );
   // The first town is still the capital.
