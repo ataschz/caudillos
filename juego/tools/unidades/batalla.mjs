@@ -17,26 +17,44 @@ function close(w, side) {
   for (let i = 32; i < w[0]; i += 24)
     if (w[i] === 3 && w[i + 1] === side && w[i + 11] === 0) w[i + 13] = 7;
 }
+/** A single instance fights them all: to ask for new memory each time took longer
+ * than most battles. Everything it can touch begins empty, as if it were new. */
+const desks = new Map();
+function desk(module, bytes) {
+  let kept = desks.get(module);
+  if (!kept) {
+    const engine = new WebAssembly.Instance(module).exports;
+    const ptr = engine.memory.grow(1) * 65536;
+    const first = new Uint8Array(engine.memory.buffer, 0, ptr).slice();
+    kept = { engine, first, ptr };
+    desks.set(module, kept);
+  }
+  const { engine, first, ptr } = kept,
+    { memory } = engine;
+  const lacking = ptr + bytes - memory.buffer.byteLength;
+  if (lacking > 0) memory.grow(Math.ceil(lacking / 65536));
+  new Uint8Array(memory.buffer, 0, ptr).set(first);
+  new Uint8Array(memory.buffer, ptr, bytes).fill(0);
+  return kept;
+}
 /** Plays it to the end. The rules are those of the given engine. `closed` is the
  * side that fights with its ranks closed, if any does. */
 export function play(module, setup, closed = -1) {
-  const engine = new WebAssembly.Instance(module).exports;
-  const more = engine.rule(26, bodies(setup), 0, 0, 0, 0);
+  const more = desk(module, 0).engine.rule(26, bodies(setup), 0, 0, 0, 0);
   const world = more ? 11498 + 36 * more : 8192,
     aux = more ? 15848 + 25 * more : 9600;
-  const pages = (bytes) => engine.memory.grow(Math.ceil(bytes / 65536)) * 65536;
-  const ptr = pages((world + aux) * 8),
-    desk = ptr + world * 8;
-  new Float64Array(engine.memory.buffer, desk, aux).set(setup, SETUP);
-  engine.deploy(ptr, world, desk, aux);
   const slots = Math.min(248, Math.max(24, bodies(setup)));
-  const size = 20480 * (3 + slots) + 2 + 2 * slots,
-    ways = pages(size * 2);
+  const size = 20480 * (3 + slots) + 2 + 2 * slots;
+  const { engine, ptr } = desk(module, (world + aux + size * 2) * 8);
+  const from = ptr + world * 8,
+    ways = from + aux * 8;
+  new Float64Array(engine.memory.buffer, from, aux).set(setup, SETUP);
+  engine.deploy(ptr, world, from, aux);
   let w = new Float64Array(engine.memory.buffer, ptr, world);
   let steps = 0;
   while (!w[2] && steps < 9700) {
     if (closed >= 0) close(w, closed);
-    engine.advance(ptr, world, desk, aux, ways, size, 0.05);
+    engine.advance(ptr, world, from, aux, ways, size, 0.05);
     steps++;
   }
   const left = [0, 1].map(() => ({

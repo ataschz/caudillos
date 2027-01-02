@@ -145,3 +145,10 @@ export function enlist(
   };
 }
 export { ARM, setupOf };
+
+/** Whether nobody leads them: with the word `papel` everything is measured so. */
+let paper = process.argv.includes("papel");
+export const onPaper = (yes) => (paper = yes);
+export const isPaper = () => paper;
+export const fightOnce = async (list) =>
+  paper ? reckonAll(list) : playAll(list);

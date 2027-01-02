@@ -33,8 +33,8 @@ const ARM: [f64; 12] = [0.0, 2.0,3.0,4.0, 4.0,4.0,2.0,3.0,3.0,2.0,4.0,4.0]
 /// Whether they are militia: they scatter if they lose, and gather again.
 const LOOSELY: [f64; 12] = [0.0, 1.0,1.0,1.0, 0.0,1.0,0.0,0.0,0.0,1.0,0.0,1.0]
 /// Life, blows and pace on the field next to the common soldier of their arm.
-const BODY: [f64; 12] = [1.0, 0.57,0.5,0.54, 1.17,0.82,1.13,1.14,1.08,0.89,1.2,0.7]
-const BLOW: [f64; 12] = [1.0, 0.48,0.43,0.47, 1.17,0.72,1.13,1.14,1.08,0.78,1.2,0.65]
+const BODY: [f64; 12] = [1.0, 0.57,0.5,0.54, 1.17,0.82,1.16,1.17,1.08,0.89,1.32,0.7]
+const BLOW: [f64; 12] = [1.0, 0.48,0.43,0.47, 1.17,0.72,1.16,1.17,1.08,0.78,1.32,0.65]
 const QUICK: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.0,1.05,1.08,1.25,1.0,1.08,1.0,1.0]
 /// A lancer on horseback, next to 2.9 on foot and 4.6 of a rider.
 const SADDLED: f64 = 3.4
@@ -91,14 +91,17 @@ const UNTOUCHED: f64 = 1.02
 /// How much longer veterans of the line last, but not against the arm that beats
 /// theirs: as with the clothing of the smithy, the triangle stays as it is. And
 /// what a fresh horse adds to the first blow of whoever rides.
-const HARDENED: f64 = 1.13
+const HARDENED: f64 = 1.1
 const FRESH: f64 = 1.5
 /// What the riders of the first faction and the riflemen of the second hit harder,
 /// since before there were doctrines. It set the factions apart more than anything
 /// else, so the battles that begin with the units keep only a little of it.
 const OLD_GIFT: f64 = 1.35
-const GIFTED: f64 = 1.03
-fn birthright(w: [f64]) -> f64 { if reformed(w) { GIFTED } else { OLD_GIFT } }
+const GIFTED: f64 = 1.02
+/// The League lives far from every port and pays more for each rifle, so it keeps
+/// more of it.
+const DRILLED: f64 = 1.12
+fn birthright(w: [f64], k: f64) -> f64 { if !reformed(w) { OLD_GIFT } else if k == 3.0 { DRILLED } else { GIFTED } }
 /// The militia of a town that is attacked, when the town is theirs.
 /// With spare horses, how much faster they march. And how much less veterans of
 /// the line leave when they are not fed or paid.
@@ -253,8 +256,10 @@ fn arm_of(k: f64) -> f64 { let v = sort_of(k); if v > 0 { ARM[v] } else { k } }
 
 /// What a horseman costs for the land he is raised in: horses are plenty on the
 /// plains and the Litoral, and in the north and the mountains people ride mules.
-const HORSES_AT_HAND: f64 = 0.8
-const HORSES_DEAR: f64 = 1.5
+/// Armies as dear as these decide a whole campaign for a tenth of their price, so
+/// it is only told a little: with half as much again, the plains won eight of ten.
+const HORSES_AT_HAND: f64 = 0.9
+const HORSES_DEAR: f64 = 1.15
 fn horse_land(x: f64, y: f64) -> f64 {
     let p = tract(x,y)%32
     if p == 1 || p == 2 || p == 3 || p == 4 || p == 14 { HORSES_AT_HAND } else if p >= 7 && p <= 12 { HORSES_DEAR } else { 1.0 }
@@ -263,7 +268,7 @@ fn horse_land(x: f64, y: f64) -> f64 {
 const WHOLESALE: f64 = 0.85
 /// The Interior feeds its lancers for less. Now that they ride it is not for half
 /// as much, or nobody could stand before them.
-const PASTURED: f64 = 105.0
+const PASTURED: f64 = 95.0
 /// What one costs in a place, of each good, next to an open port and with cloth in
 /// the store. What is added for being far from it is the `surcharge` of
 /// generos.blood, and nothing of that is here. Whoever has no place is -1.
@@ -382,7 +387,7 @@ fn units(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 682 { return cloth_for(a) }
     if op == 684 { return march_of(a,b,c) }
     if op == 685 { return paid(a) }
-    if op == 686 { return if a == 0.0 { LEAGUE } else if a == 1.0 { UNTOUCHED } else if a == 2.0 { HARDENED } else if a == 3.0 { FRESH } else if a == 4.0 { WHOLESALE } else if a == 5.0 { TOGETHER } else if a == 6.0 { DOORSTEP } else if a == 7.0 { REMOUNTED } else if a == 8.0 { STAUNCH } else if a == 9.0 { GIFTED } else { -1.0 } }
+    if op == 686 { return if a == 0.0 { LEAGUE } else if a == 1.0 { UNTOUCHED } else if a == 2.0 { HARDENED } else if a == 3.0 { FRESH } else if a == 4.0 { WHOLESALE } else if a == 5.0 { TOGETHER } else if a == 6.0 { DOORSTEP } else if a == 7.0 { REMOUNTED } else if a == 8.0 { STAUNCH } else if a == 9.0 { GIFTED } else if a == 10.0 { DRILLED } else { -1.0 } }
     if op == 687 { return harries(a) }
     if op == 688 { return CHASE }
     if op == 689 { return rallied(a,b > 0.0,c) }

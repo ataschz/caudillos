@@ -52,7 +52,7 @@ A quién le gana y con quién pierde cada una:
 | -------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Milicia              | Sigue el triángulo y rinde en su pueblo                 | La tropa de línea en campo abierto                                                      |
 | Blandengues          | Malones, montoneros, gauchos y milicia a caballo        | Lanceros, y fusileros en fila cerrada                                                   |
-| Montoneros           | Fusileros sueltos en campo abierto                      | Lanceros, y quien los espera en fila cerrada. El monte, las lomas y la zanja los frenan |
+| Montoneros           | Fusileros sueltos en campo abierto                      | Lanceros, fila cerrada y fusileros detrás de una zanja. El monte y las lomas los frenan |
 | Lanceros correntinos | Jinetes, más en el monte, en las lomas y en la zanja    | Fusileros                                                                               |
 | Infantes montados    | Montoneros, gauchos y milicia a caballo                 | Jinetes de línea. No le sacan ventaja a quien cierra filas                              |
 | Cazadores            | Aguantan de frente a los jinetes                        | Montoneros, granaderos y quien los ataca por la espalda                                 |

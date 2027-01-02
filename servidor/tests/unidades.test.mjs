@@ -501,7 +501,9 @@ test("Each unit leaves its share behind, and the party nobody", async () => {
 });
 
 test("Whoever leaves for hunger takes his own horse, and only the line are veterans", async (t) => {
-  // Two towns with the same people and nothing to eat, an hour later.
+  // Two towns with the same people and nothing to eat. Hunger comes when the clock
+  // strikes the hour, and it has struck twice for all of them: if it does it once
+  // more before looking at one, that one begins again.
   const hungry = async (faction, troops) => {
     const world = await open(t, {
       factions: [faction, 4],
@@ -511,13 +513,21 @@ test("Whoever leaves for hunger takes his own horse, and only the line are veter
         }),
       ],
     });
-    const at = (Math.floor(Date.now() / HOUR) - 1) * HOUR - 1000;
-    await world.edit([
-      "UPDATE town SET troops=?, res='[0,9000,9000,9000,9000]', at=?, calm=0, barred=0, riders=0, folk=?, people=40, herd=json_set(herd,'$.horses',0,'$.mares',0,'$.mules',0)",
-      [JSON.stringify(troops), at, JSON.stringify(men(40))],
-    ]);
     await world.edit("UPDATE player SET shield=0");
-    const now = here(await world.look());
+    const striking = () => Math.floor(Date.now() / HOUR);
+    let hour, now;
+    do {
+      hour = striking();
+      await world.edit([
+        "UPDATE town SET troops=?, res='[0,9000,9000,9000,9000]', at=?, calm=0, barred=0, riders=0, folk=?, people=40, herd=json_set(herd,'$.horses',0,'$.mares',0,'$.mules',0)",
+        [
+          JSON.stringify(troops),
+          (hour - 1) * HOUR - 1000,
+          JSON.stringify(men(40)),
+        ],
+      ]);
+      now = here(await world.look());
+    } while (striking() !== hour);
     const gone = groups(troops).map((n, k) => n - groups(now.troops)[k]);
     return { gone, left: sum(gone), horses: now.herd.horses };
   };

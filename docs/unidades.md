@@ -39,7 +39,7 @@ La recluta quien tenga un pueblo en esa provincia, de la facción que sea. Al to
 | Unidad               | Familia  | Calidad | Tierra                                  | Le gana a                                                                             | Pierde con                                                                         |
 | -------------------- | -------- | ------- | --------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Blandengues          | Jinete   | Línea   | Buenos Aires                            | Caballería ligera y malones                                                           | Lanceros, y fusileros en fila cerrada                                              |
-| Montoneros           | Jinete   | Milicia | Santa Fe y Entre Ríos                   | Infantería suelta en campo abierto                                                    | Lanceros y fila cerrada. El monte, las lomas y la zanja los frenan                 |
+| Montoneros           | Jinete   | Milicia | Santa Fe y Entre Ríos                   | Infantería suelta en campo abierto                                                    | Lanceros, fila cerrada y fusileros detrás de una zanja. El monte y las lomas los frenan                 |
 | Lanceros correntinos | Lancero  | Línea   | Corrientes                              | Jinetes, más en terreno difícil                                                       | Fusileros                                                                          |
 | Infantes montados    | Fusilero | Línea   | Banda Oriental                          | Jinetes ligeros: montoneros, gauchos y milicia a caballo. Marchan casi como un jinete | Jinetes de línea. No pueden cerrar filas, y no le sacan ventaja a quien las cierra |
 | Cazadores            | Fusilero | Línea   | Córdoba, Santiago del Estero y San Luis | Aguantan a los jinetes de frente                                                      | Montoneros, granaderos y quien los ataca por la espalda                            |
@@ -57,7 +57,7 @@ Valen para todo el ejército de esa facción y salen de quien manda el ejército
 | ---------------------- | ------------------- | --------------------------------------------------------------------------------------- |
 | Unitarios porteños     | El puerto           | Quien lleva fusil o carabina, y los cañones, un 15 % más baratos                        |
 | Liga del Interior      | Las tres armas      | Con un 15 % de cada familia, todos pegan un 2 % más, y los que siguen intactos otro 2 % |
-| Federales bonaerenses  | Veteranos           | La línea aguanta un 13 % más, salvo contra quien le gana, y deserta la mitad            |
+| Federales bonaerenses  | Veteranos           | La línea aguanta un 10 % más, salvo contra quien le gana, y deserta la mitad            |
 | Federales del Litoral  | La montonera        | Se vuelve a juntar el 65 % de la milicia y el 16 % de la línea                          |
 | Federales del Interior | Caballos de remonta | La tropa montada marcha un 10 % más rápido, y la carga descansada pega un 50 % más      |
 
@@ -69,9 +69,9 @@ Valen para todo el ejército de esa facción y salen de quien manda el ejército
 
 **La remonta** vale para todos los que van montados, también los infantes montados. La carga descansada pide 3 segundos sin pegar, así que retirarse y volver a cargar no la repite. Llaneros y granaderos ya cargan más fuerte por su cuenta: no se suma, vale la mayor.
 
-**Lo que ya había y desparejaba.** Los jinetes porteños y los fusileros de la Liga pegaban un 35 % más desde antes de las doctrinas. Era lo que más separaba a las facciones. Con la revisión queda en un 3 %. Por lo mismo, en la batalla la tropa del Litoral va un 4 % más rápido y no un 15 %. En el mapa sigue marchando un 15 % más rápido.
+**Lo que ya había y desparejaba.** Los jinetes porteños y los fusileros de la Liga pegaban un 35 % más desde antes de las doctrinas. Era lo que más separaba a las facciones. Con la revisión queda en un 2 % para los porteños y en un 12 % para la Liga, que vive lejos de los puertos y paga más cada fusil. En la batalla la tropa del Litoral va un 6 % más rápido y no un 15 %. En el mapa sigue marchando un 15 % más rápido.
 
-**Los lanceros del Interior** costaban 70 de alimento y los demás pagan 110. A pie era una ventaja chica. A caballo no había con qué pararlos: con ese precio, el Interior ganaba 80 de cada 100 campañas si nadie dirigía la batalla. Con la revisión cuestan 105. El resto del precio no cambia (regla 673).
+**Los lanceros del Interior** costaban 70 de alimento y los demás pagan 110. A pie era una ventaja chica. A caballo no había con qué pararlos: con ese precio, el Interior ganaba 80 de cada 100 campañas si nadie dirigía la batalla. Con la revisión cuestan 95. El resto del precio no cambia (regla 673).
 
 **Cerrar filas** es solo para la infantería formada. No la cierran los montados, la tropa suelta ni los infantes montados.
 
@@ -85,7 +85,7 @@ Una guardia en un [paso](pasos.md) lleva unidades como cualquier puesto, y caben
 
 Hay **una sola lista de precios**: `outfit(k, r, civ, x, y)`, la regla 673. El servidor la lee desde `recruitPrice` y el navegador desde `priceOf`. Dice lo que cuesta cada uno al lado de un puerto abierto y con tejidos en el galpón.
 
-- **Jinetes:** un 20 % menos **en madera, oro y cueros** en Buenos Aires, Santa Fe, Entre Ríos, Corrientes y la Banda Oriental. Un 50 % más en lo mismo de Tucumán a Mendoza. El alimento no cambia, así que el total se mueve menos: un jinete de línea pide 290 recursos en todos lados, 266 en la pampa (un 8 % menos) y 350 en Cuyo (un 21 % más). Es la regla 678.
+- **Jinetes:** un 10 % menos **en madera, oro y cueros** en Buenos Aires, Santa Fe, Entre Ríos, Corrientes y la Banda Oriental. Un 15 % más en lo mismo de Tucumán a Mendoza. El alimento no cambia, así que el total se mueve menos: un jinete de línea pide 290 recursos en Córdoba, 278 en la pampa (un 4 % menos) y 308 en Cuyo (un 6 % más). Es la regla 678. Antes era 20 % menos y 50 % más, y esa diferencia sola decidía las campañas: ver [cómo se niveló](#cómo-se-niveló).
 - **Lo demás:** igual en todos lados.
 
 La distancia al puerto **no está en la lista**. La suman los [géneros](generos.md) al cobrar, una sola vez: nada hasta 25 leguas, el doble desde 95, y 50 puntos más con el puerto bloqueado. El cobro entero sale de `recruits`, en `servidor/src/regiones.ts`, y el navegador hace la misma cuenta con `kit`, en `juego/src/generos.js`. La regla 677, que sumaba la distancia por su cuenta, se sacó.
@@ -234,7 +234,7 @@ Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando l
 | granaderos a caballo               | 58     |
 | gauchos                            | 65     |
 
-**Lo que dice cada ficha.** La última columna es cuánto gana ahí la tropa común de la misma familia, para ver qué agrega la unidad. «Fila cerrada» es la orden dada a mano:
+**Lo que dice cada ficha.** Cada promesa se pelea con el mismo gasto, en el llano o en el monte según lo que diga, desde una escaramuza hasta un ejército de cien, y con la lista de precios de la tierra donde se recluta esa unidad. «Le gana» es 60 o más de cada 100, «pierde con» es 40 o menos y «aguanta» es 40 o más. Lo mira `servidor/tests/unidades-cruces.test.mjs`, y lo medido queda en `juego/tools/unidades/fichas.json`. La última columna es cuánto gana ahí la tropa común de la misma familia. «Fila cerrada» es la orden dada a mano:
 
 | Unidad               | Qué dice la ficha | Contra                        | Gana % | La común de su familia |
 | -------------------- | ----------------- | ----------------------------- | ------ | ---------------------- |
@@ -268,6 +268,12 @@ Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando l
 | gauchos              | pierde con        | lanceros                      | 0      | 0                      |
 | gauchos              | pierde con        | jinetes a campo abierto       | 17     | 50                     |
 | gauchos              | pierde con        | las tres armas                | 0      | 0                      |
+
+**Atacar una zanja y defenderla** son dos cosas distintas, y antes se contaban juntas. Contra los mismos fusileros, con el mismo gasto y una zanja de nivel 4:
+
+| contra fusileros, zanja 4 | ataca la zanja | la defiende |
+| - | - | - |
+| x | 0 | 0 |
 
 **Las unidades contra las tres de línea**, en el llano y en el monte:
 
@@ -353,11 +359,13 @@ Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando l
 
 La marcha más rápida de la remonta no entra en la cuenta, ni que el puerto paga menos los cañones.
 
-**Las facciones enteras**, en campañas de cuatro batallas, con la mitad de las veces atacando, en los ocho campos. Lo de siempre, lo mismo con doctrina, y con las unidades de su tierra en lugar de las comunes.
+**Las facciones enteras, cada una en su tierra**, en campañas de cuatro batallas, la mitad de las veces atacando y en los ocho campos. Primero sin doctrina, después con ella y por último con la unidad de cada provincia en lugar de la común de su familia.
 
-- **Todas gastan lo mismo.** La plata de cada refuerzo se gasta entera: lo que no alcanza para un soldado más pasa al siguiente. Antes, redondear dejaba a algunas con menos ejército que a otras.
-- **Son 512 batallas por cruce.** Con 128, como antes, el azar movía un cruce unos 6 puntos para cada lado. Con 512 son unos 3. `AMPLIO=1` vuelve a las 128, para tener una idea rápido, y `COLUMNA=tierra` mide una sola tabla.
-- **Ningún cruce se sale de 40 a 60.** Lo mira `servidor/tests/unidades-cruces.test.mjs`. Medir los 30 tarda varios minutos, así que lo medido queda en `juego/tools/unidades/cruces.json`. La prueba pelea una muestra y, si algo cambió, vuelve a medir todo. Después de tocar un número: `node juego/tools/unidades/nivelar.mjs facciones guardar`.
+- **Cada una paga lo que el juego cobra ahí.** La cuenta es la de `recruits`, en `servidor/src/regiones.ts`: la lista de precios del lugar, el tejido que se lleva cada uno, y por las armas lo más barato entre el recargo por la distancia al puerto y los efectos de ultramar. Los géneros cuentan por lo que valen (regla 633). Sale de 24 lugares de cada provincia, que están en `juego/tools/unidades/provincias.json` con su camino al puerto.
+- **Pelean todas las provincias de una contra todas las de la otra**, y el cruce es el promedio.
+- **Todas gastan lo mismo.** La plata de cada refuerzo se gasta entera: lo que no alcanza para un soldado más pasa al siguiente.
+- **Son unas mil batallas por cruce**, y 512 en los que tienen pocas provincias. El azar mueve un cruce unos 3 puntos. `PARTE=4` pelea una de cada cuatro, para tener una idea rápido, y `COLUMNA=tierra` mide una sola tabla.
+- **Ningún cruce se sale de 40 a 60.** Lo mira la misma prueba. Medir todo tarda unos diez minutos, así que queda guardado en `juego/tools/unidades/cruces.json` con la huella del motor y del medidor. Si cualquiera de los dos cambia, la prueba falla hasta que se mida de nuevo: `node juego/tools/unidades/nivelar.mjs facciones contras guardar`.
 
 | sin doctrina       | Unitarios porteños | Liga | Bonaerenses | Litoral | Interior | promedio |
 | ------------------ | ------------------ | ---- | ----------- | ------- | -------- | -------- |
@@ -382,6 +390,20 @@ La marcha más rápida de la remonta no entra en la cuenta, ni que el puerto pag
 | Bonaerenses         | 55                 | 43   | -           | 44      | 49       | 48       |
 | Litoral             | 46                 | 45   | 56          | -       | 48       | 49       |
 | Interior            | 59                 | 43   | 51          | 52      | -        | 51       |
+
+**Cada provincia contra las demás facciones.** Es cuánto se abre adentro de cada una, con la unidad de la provincia:
+
+@@PROV@@
+
+**Qué decidía.** Lo que cuesta ese ejército en cada provincia, al lado de un puerto abierto y con tejidos en el galpón:
+
+| provincia | ejército | lancero | fusilero | jinete | su unidad |
+| - | - | - | - | - | - |
+| x | | | | | |
+
+Una diferencia de un décimo en el precio da vuelta una campaña, porque quien pierde menos en la primera batalla llega con más a la segunda. Con los caballos un 20 % más baratos en la pampa y un 50 % más caros en la cordillera, las facciones de la pampa les ganaban al Interior y a la Liga entre 79 y 90 de cada 100. Sin esa diferencia casi todos los cruces quedaban entre 42 y 58. Sacar, en cambio, el recargo por la distancia al puerto no lo arreglaba. Por eso se achicó la diferencia de los caballos y no se torcieron las unidades.
+
+@@SIN@@
 
 **Lo mismo si nadie dirige la batalla:**
 
@@ -414,11 +436,11 @@ Al lado de la tropa común de su familia, que es 1. «Lo suyo» es por cuánto m
 | Milicia a caballo    | 0,54    | 0,47 | 1    | 1       | 1         | 1             | 120      | 0      | 20  | 30     | 3       | 110      |
 | Blandengues          | 1,17    | 1,17 | 1    | 1,4     | 1,4       | 1             | 170      | 15     | 60  | 55     | 5       | 220      |
 | Montoneros           | 0,82    | 0,72 | 1,05 | 1,3     | 0,7       | 1             | 170      | 0      | 30  | 50     | 4       | 150      |
-| Lanceros correntinos | 1,13    | 1,13 | 1,08 | 1,5     | 1,25      | 1             | 120      | 0      | 40  | 0      | 3       | 95       |
-| Infantes montados    | 1,14    | 1,14 | 1,25 | 2,3     | 0,7       | 1             | 95       | 80     | 25  | 0      | 4       | 140      |
+| Lanceros correntinos | 1,16    | 1,16 | 1,08 | 1,5     | 1,25      | 1             | 120      | 0      | 40  | 0      | 3       | 95       |
+| Infantes montados    | 1,17    | 1,17 | 1,25 | 2,3     | 0,7       | 1             | 95       | 80     | 25  | 0      | 4       | 140      |
 | Cazadores            | 1,08    | 1,08 | 1    | 1,55    | 1,7       | 1             | 95       | 90     | 0   | 0      | 4       | 120      |
 | Llaneros             | 0,89    | 0,78 | 1,08 | 1,2     | 1,25      | 1,35          | 95       | 0      | 25  | 0      | 3       | 75       |
-| Granaderos a caballo | 1,2     | 1,2  | 1    | 2       | 1,35      | 1,5           | 200      | 0      | 110 | 80     | 6       | 260      |
+| Granaderos a caballo | 1,32    | 1,32 | 1    | 2       | 1,35      | 1,5           | 200      | 0      | 110 | 80     | 6       | 260      |
 | Gauchos de Güemes    | 0,7     | 0,65 | 1    | 2,1     | 0,8       | 1             | 140      | 0      | 20  | 40     | 4       | 130      |
 
 | Qué                                                      | Cuánto                                                                                                             |
@@ -432,14 +454,14 @@ Al lado de la tropa común de su familia, que es 1. «Lo suyo» es por cuánto m
 | Lancero montado en el monte                              | va al 55 % de su paso                                                                                              |
 | Puerto                                                   | armas de fuego y cañones 15 % más baratos                                                                          |
 | Las tres armas                                           | 2 % más con un 15 % de cada familia, y otro 2 % los que siguen intactos                                            |
-| Veteranos                                                | la línea aguanta 13 % más, salvo contra quien le gana, y deserta la mitad                                          |
+| Veteranos                                                | la línea aguanta 10 % más, salvo contra quien le gana, y deserta la mitad                                          |
 | Remonta                                                  | marcha 10 % más rápida y carga descansada 50 % más fuerte. No se suma a la de llaneros y granaderos: vale la mayor |
-| Ventaja vieja de jinetes porteños y fusileros de la Liga | pegan 3 % más. Hasta la fecha, 35 %                                                                                |
-| Litoral en la batalla                                    | 4 % más rápido. Hasta la fecha, 15 %                                                                               |
-| Alimento del lancero del Interior                        | 105; las otras facciones, 110. Hasta la fecha, 70                                                                  |
+| Ventaja vieja de jinetes porteños y fusileros de la Liga | pegan 2 y 12 % más. Hasta la fecha, 35 %                                                                              |
+| Litoral en la batalla                                    | 6 % más rápido. Hasta la fecha, 15 %                                                                               |
+| Alimento del lancero del Interior                        | 95; las otras facciones, 110. Hasta la fecha, 70                                                                  |
 | Armas de fuego y cañones según la distancia              | el recargo de [géneros](generos.md), una sola vez                                                                  |
 | Efectos y tejidos por recluta                            | los de la tabla de arriba                                                                                          |
-| Caballería según la tierra                               | 20 % menos en la pampa, el Litoral y la Banda Oriental; 50 % más del norte a Cuyo                                  |
+| Caballería según la tierra                               | 10 % menos en la pampa, el Litoral y la Banda Oriental; 15 % más del norte a Cuyo                                  |
 | Marcha del infante montado                               | 110 segundos por casilla; un fusilero, 150, y un jinete, 95                                                        |
 | Hostigar (solo el enganche)                              | gauchos 2, montoneros 1,5, milicia a caballo y llaneros 1,25, jinetes 1, lanceros 0,5                              |
 

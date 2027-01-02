@@ -421,7 +421,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
                 }
             } else if !job && w[i+10] <= 0.0 {
                 let power: f64 = if k == 1.0 { 4.0 } else if k == 2.0 { 17.0 } else if k == 3.0 { 13.0 } else if k == 4.0 { 26.0 } else if k == 8.0 { 21.0 } else { 9.0 }
-                if (k == 4.0 && civ == 0.0) || (k == 3.0 && civ == 1.0) { power *= birthright(w) }
+                if (k == 4.0 && civ == 0.0) || (k == 3.0 && civ == 1.0) { power *= birthright(w,k) }
                 if w[h+5] == 2.0 { power *= 1.2 }
                 if k == 2.0 && militia(w,i) { power *= FIERCE }
                 if light(w,i) { power *= LANCE }

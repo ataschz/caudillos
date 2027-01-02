@@ -197,7 +197,7 @@ const CARDS = [
   },
   {
     prey: "Les gana a los fusileros sueltos en campo abierto.",
-    bane: "Pierde con los lanceros y con quien lo espera en fila cerrada. Detrás de una zanja, en el monte o en una loma también lo frenan.",
+    bane: "Pierde con los lanceros, con los fusileros en fila cerrada y cuando ataca una zanja con fusileros adentro. El monte y las lomas lo frenan.",
   },
   {
     prey: "Les gana a los jinetes en terreno difícil: monte, lomas y zanja.",
@@ -256,16 +256,16 @@ export const DOCTRINES = [
 ];
 const part = (n) => `${Math.round(n * 100)} %`;
 /** What a faction gives, in words, with `before` as what was said of it until
- * there were units. Two of them hit much harder then, and the Interior fed its
- * lancers for less. */
+ * there were units, which is what is still said without them. Two of them hit much
+ * harder then, and the Interior fed its lancers for less. */
 export const edgeOf = (faction, rule, before) => {
+  if (!begun) return before;
   if (faction === 4) {
-    const food = (who) =>
-      begun ? rule(673, 2, 0, who, -1, -1) : rule(8, 2, 0, who);
+    const food = (who) => rule(673, 2, 0, who, -1, -1);
     return before.replace(/cuestan \d+/, `cuestan ${food(-1) - food(faction)}`);
   }
-  return begun && faction < 2
-    ? `${["Caballería", "Fusileros"][faction]} con un ${part(rule(686, 9) - 1)} más de ataque.`
+  return faction < 2
+    ? `${["Caballería", "Fusileros"][faction]} con un ${part(rule(686, 9 + faction) - 1)} más de ataque.`
     : before;
 };
 

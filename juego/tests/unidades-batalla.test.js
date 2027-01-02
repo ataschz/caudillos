@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { NAMED, UNITS } from "../../reglas/unidades.js";
 import { cardOf } from "../src/unidades.js";
 import { PLAIN, WOODED } from "../tools/unidades/medir.mjs";
-import { odds, onPaper, only } from "../tools/unidades/nivelar.mjs";
+import { onPaper } from "../tools/unidades/medir.mjs";
+import { odds, only } from "../tools/unidades/nivelar.mjs";
 import { ALL } from "../tools/unidades/papel.mjs";
 
 // What the units are said to do, fought out with the engine of the game: armies

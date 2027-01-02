@@ -94,7 +94,7 @@ fn settled(mut w: [f64], i: u64) {
     w[i+22] = 0.0
 }
 /// What the riders of the Litoral taught the others: less since there are units.
-const LITORAL: f64 = 1.04
+const LITORAL: f64 = 1.06
 /// How fast a soldier goes on open ground.
 fn stride(w: [f64], i: u64) -> f64 {
     let k = w[i]

@@ -6,13 +6,14 @@
 import {
   ARM,
   GROUNDS,
+  onPaper,
   PLAIN,
   playAll,
   recruits,
   setupOf,
   WOODED,
 } from "./medir.mjs";
-import { costs, NAMES, odds, only, onPaper } from "./nivelar.mjs";
+import { costs, NAMES, odds, only } from "./nivelar.mjs";
 
 const LINE = ["lanceros", "fusileros", "jinetes"];
 const arm = (n) => ({ mix: [0, 1, 2].map((k) => Number(k === n)) });
@@ -123,11 +124,19 @@ if (process.argv[1]?.endsWith("papel.mjs")) {
       const at = (x, y) => pairs.findIndex(([m, n]) => m === x && n === y);
       return a > b ? got[at(a, b)] : 1 / got[at(b, a)];
     };
-    table(rate).forEach((row, v) =>
+    const rows = table(rate);
+    rows.forEach((row, v) =>
       console.log(
         `${row.map((n) => n.toFixed(2)).join(",")}, // ${ALL[v].name}`,
       ),
     );
+    // And in a crowd, as much more than the line of its arm as against the three.
+    const bulk = rows.map((row, v) => {
+      const plain = rows[arms[v]];
+      const more = [0, 1, 2].reduce((n, k) => (n * row[k]) / plain[k], 1);
+      return [1, 0.57, 1.24][arms[v]] * Math.cbrt(more);
+    });
+    console.log(`BULK ${bulk.map((n) => n.toFixed(2)).join(",")}`);
   } else {
     const armies = {
       ...Object.fromEntries(ALL.map(({ name, army }) => [name, army])),

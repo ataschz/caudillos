@@ -246,16 +246,20 @@ test("Lo que da cada facción dice el golpe de hoy, y el nuevo desde la revisió
     lancers = "Los lanceros cuestan 20 alimentos menos.";
   keep({});
   assert.equal(edgeOf(0, rule, before), before);
-  assert.equal(
-    edgeOf(4, rule, lancers),
-    "Los lanceros cuestan 40 alimentos menos.",
-  );
+  assert.equal(edgeOf(4, rule, lancers), lancers);
   keep({ revision: {} });
-  assert.equal(edgeOf(0, rule, before), "Caballería con un 3 % más de ataque.");
-  assert.match(edgeOf(1, rule, ""), /^Fusileros con un 3 %/);
+  const more = (n) => `${Math.round((rule(686, n) - 1) * 100)} %`;
+  assert.equal(
+    edgeOf(0, rule, before),
+    `Caballería con un ${more(9)} más de ataque.`,
+  );
+  assert.equal(
+    edgeOf(1, rule, ""),
+    `Fusileros con un ${more(10)} más de ataque.`,
+  );
   assert.equal(edgeOf(3, rule, "Marcha +15 %."), "Marcha +15 %.");
   assert.equal(
     edgeOf(4, rule, lancers),
-    "Los lanceros cuestan 5 alimentos menos.",
+    `Los lanceros cuestan ${110 - rule(673, 2, 0, 4, -1, -1)} alimentos menos.`,
   );
 });
