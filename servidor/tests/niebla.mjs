@@ -38,11 +38,11 @@ export const town = (id, owner, [x, y], more = {}) => [
   },
 ];
 
-export async function open(t, { factions, haste, riders = 0, rows }) {
+export async function open(t, { env = {}, factions, haste, riders = 0, rows }) {
   const { alive, write } = await past(t, { factions, rows, world: NEW });
   let world;
   const wake = async (speed = haste) => {
-    world = await alive({ DOMINIOS_PRISA: String(speed) });
+    world = await alive({ ...env, DOMINIOS_PRISA: String(speed) });
   };
   const ask = async (n, order, refused) => {
     const { data, status } = await world.play(n, order);
