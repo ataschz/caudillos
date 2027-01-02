@@ -363,4 +363,41 @@ describe("In the world", { concurrency: 2 }, () => {
     assert.deepEqual(at(before, 1).wares.stock, noWares());
     assert.equal(at(before, 1).wares.stock[CLOTH], 0);
   });
+
+  test("One hurries the council and the smith, and another its wounded", async (t) => {
+    const [hurried, healed] = [5, 16];
+    const [x, y] = around(healed, 1)[0];
+    const { ask, edit } = await open(t, [
+      row(1, 0, around(hurried, 1)[0]),
+      row(2, 1, [x, y], { troops: [40, 0, 0, 0] }),
+    ]);
+    const now = Date.now();
+    await edit(
+      fame(0, hurried, 100),
+      fame(1, healed, 100),
+      `UPDATE asunto SET at=${now}`,
+      "UPDATE town SET levels=json_set(levels,'$[17]',4,'$[18]',5)",
+      [
+        "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (7,'~p1.0','ataque',0,?,?,?,?,'[6,0,14,0]',0,'[0,0,0,0,0]','',0,0,?,?)",
+        [x, y, x, y + 6, now - 9000, now],
+      ]
+    );
+    const state = await ask(0, { count: 1, op: "lanzas", town: 1 });
+    const { help } = at(state, 1).region;
+    assert.equal(help.city, hurried);
+    // Part of what it can, in the time that it goes through.
+    const { share } = timeOf(rule, hurried, 0);
+    near(help.part, rule(644, 2) * share, 0.001);
+    near(state.cabildo.next, now + rule(289, 0) * HOUR * (1 - help.part), 5);
+    const [job] = at(state, 1).jobs;
+    near(job.each, rule(252, 4) * 1000 * (1 - help.part), 5);
+
+    const other = await ask(1);
+    const sooner = at(other, 2).region.help;
+    assert.equal(sooner.city, healed);
+    near(sooner.part, rule(644, 7) * timeOf(rule, healed, 0).share, 0.001);
+    const { at: when, hurt } = other.reports.find((r) => r.kind === "batalla");
+    assert.ok(hurt.n > 0);
+    near(hurt.until - when, rule(267, 5) * 1000 * (1 - sooner.part), 5000);
+  });
 });
