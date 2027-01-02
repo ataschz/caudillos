@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2027-01-02-2.
+Novedades incluidas hasta: 2027-01-02-3.
 
 # Qué es Caudillos
 
@@ -6,7 +6,7 @@ Juego de estrategia gratis, por navegador (compu o teléfono), en https://caudil
 
 # Empezar
 
-- Creás la cuenta con nombre (3 a 20 letras) y contraseña (8 a 128), o con Google. Pide un correo no temporal, uno por cuenta. Las viejas sin correo se suspenden a la semana, hasta agregarlo. Te muestra una sola vez un código de recuperación: guardalo. El nombre no se cambia. Se borra desde Mi cuenta.
+- Creás la cuenta con nombre (3 a 20 letras) y contraseña (8 a 128), o con Google. Pide un correo no temporal, uno por cuenta. Una cuenta por persona: en tu casa, cada uno con la suya; compartir compu o internet no es falta. Las viejas sin correo se suspenden a la semana, hasta agregarlo. Te muestra una vez un código de recuperación: guardalo. El nombre no se cambia. Se borra desde Mi cuenta.
 - Elegís facción (dice cuántos tiene cada una), caudillo y habilidad, y fundás: ahí la facción queda fija.
 - Arrancás con 750 de alimento, 750 de madera, 600 de oro, 750 de piedra, 200 de cueros, comandancia y chacra nivel 1, 6 lanceros y 2 fusileros.
 - Protección: 72 horas nadie te puede atacar. La perdés si atacás a otro jugador, no a bandoleros.
@@ -174,7 +174,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - Casi una vez por día pasa algo en un pueblo tuyo: malón o bandoleros (avisan 8 horas antes o más), contrabandistas (se quedan 12 horas) o sequía (la chacra rinde la mitad durante un día; con pozos, 85 %). Los primeros 3 días, solo contrabandistas. Si no entrás por 10 días, no pasa nada.
 - Lluvia: por provincia, según zona y época, igual para todos. Se oye un minuto (se saca en Ambiente). Con gráficos Mínimos no hay gotas.
 - Temporal: cada tanto cae uno, 18 horas en una provincia; se avisa al empezar. Quien sale tarda hasta 20 % más en carreta, 25 % con cañones, 10 % a pie y 5 % a caballo; chasquis, igual. El campo da 10 % más de alimento.
-- Malón: sale de una nación a 50 leguas o menos, sin tratado ni amistad con vos. Podés pagarles para que se vuelvan, firmar un tratado (da paz) o defenderte. Si ganan, se llevan lo que el galpón no esconde, nunca el pueblo, y los podés perseguir. Se explica en el aviso y en la ficha de cada nación.
+- Malón: sale de una nación a 50 leguas o menos, sin tratado ni amistad con vos. Podés pagarles para que se vuelvan, firmar un tratado (da paz) o defenderte. Si ganan, se llevan lo que el galpón no esconde, nunca el pueblo, y los podés perseguir.
 - Hay 15 naciones originarias. El trato mejora con obsequios, trueques y tratados (duran 5 días) y empeora si fundás en su tierra. Las tolderías no se atacan.
 - Auxiliares: con tratado y 50 de trato, algunas naciones mandan de 2 a 8 jinetes, a 25 de alimento cada uno. Se piden en su ficha, un grupo por jugador. No cobran, comen como un jinete, defienden y salen con cualquier ejército; para atacar hacen falta al menos tantos soldados tuyos. Se van si vence o se rompe el tratado, si falta comida o si queda la mitad. Cada caído baja 2 el trato.
 - La Iglesia tiene 15 lugares en el mapa. El trato va de 0 a 100 y arranca en 50: una visita suma 6 (cada 12 horas) y una limosna, 8 (cada 24). Desde 60 podés levantar una capilla por pueblo: 200 de alimento, 500 de madera, 150 de oro y 400 de piedra, 12 horas. Además de curar, avisa los malones 4 horas antes.
@@ -188,7 +188,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 # Hablar con otros y ajustes
 
-- La charla tiene Mundo, Facción (se abre al fundar), privados y grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Los mensajes se borran a los 30 días. Tocá un mensaje para silenciar o denunciar. Los enlaces se abren. Cerrar chat esconde un privado sin borrarlo: vuelve si te escriben o desde Ajustes.
+- La charla tiene Mundo, Facción (se abre al fundar), privados y grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Los mensajes se borran a los 30 días. Tocá un mensaje para silenciar o denunciar. Cerrar chat esconde un privado sin borrarlo: vuelve si te escriben o desde Ajustes.
 - Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee el equipo, sin respuesta.
 - Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo; la ve solo tu facción. Mandan en carretas. Dura 2 días, uno de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante solo podés pedir.
 - Pedir soldados: también ahí. Los que quieras. Sin caudillo, partida ni cañones. Les paga quien los manda; comen donde están; los dirige el dueño del pueblo, solo para defender. Quedan hasta que uno de los dos los haga volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en casa.
@@ -204,6 +204,6 @@ Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene resp
 
 # El Discord
 
-- #ideas para proponer, #errores para avisar fallas, #novedades con lo publicado, #hoja-de-ruta con lo hecho y lo que se mira, #votaciones.
+- #ideas, #errores para fallas, #novedades con lo publicado, #hoja-de-ruta con lo hecho y lo que se mira, #votaciones.
 - Para un error: qué hacías, aparato, navegador y una captura.
 - El código es abierto: https://github.com/ataschz/caudillos
