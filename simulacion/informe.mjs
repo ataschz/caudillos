@@ -213,6 +213,43 @@ if (loyal.some((l) => l.length)) {
       ]),
     ),
   );
+  const share = (v, k) => `${show((100 * v[k]) / (v.pueblos || 1))} %`;
+  for (const { name, seeds } of runs) {
+    const weeks = seeds[0].dias.filter((d) => d.lealtad?.ahora);
+    if (!weeks.length) continue;
+    section(
+      many ? `La lealtad con el tiempo: ${name}` : "La lealtad con el tiempo",
+      "De los que siguen jugando. Cada día, como está en ese momento y no la última vez que alguien miró.",
+      table(
+        [
+          "Día de la simulación",
+          "Pueblos",
+          "Promedio",
+          "Bajo 60",
+          "Bajo 30",
+          "Rinden",
+          "Primer pueblo: bajo 60 · 30",
+          "Pueblos de más: bajo 60 · 30",
+          "Entran menos de una vez por día",
+          "De ellos, con algún pueblo bajo 30",
+          "Del resto, con algún pueblo bajo 30",
+        ],
+        weeks.map(({ dia, lealtad: { ahora: a } }) => [
+          dia,
+          show(a.juegan.pueblos),
+          show(a.juegan.promedio),
+          share(a.juegan, "bajo60"),
+          share(a.juegan, "bajo30"),
+          `${show(100 * (a.juegan.rinde - 1))} %`,
+          `${share(a.primeros, "bajo60")} · ${share(a.primeros, "bajo30")}`,
+          `${share(a.deMas, "bajo60")} · ${share(a.deMas, "bajo30")}`,
+          show(a.menosDeUnaVez.caudillos),
+          show(a.menosDeUnaVez.conAlgunoBajo30),
+          show(a.unaVezOMas.conAlgunoBajo30),
+        ]),
+      ),
+    );
+  }
 } else section("Lealtad", "Este servidor todavía no la tiene.");
 
 const goods = [
@@ -244,6 +281,49 @@ section(
     ["Recursos que dejaron", ...total((d) => d.comercio.cobrado)],
   ]),
 );
+const crafts = runs.map(({ seeds }) =>
+  seeds.map((s) => s.dias.at(-1).generos).filter(Boolean),
+);
+if (crafts.some((l) => l.length)) {
+  const of = (read) =>
+    crafts.map((l) => (l.length ? show(mean(l.map(read))) : "–"));
+  const part = (read) =>
+    of((g) => (100 * read(g)) / (g.pueblos || 1)).map((n) => `${n} %`);
+  const NAMES =
+    "tabaco, aguardiente, yerba, coca, tejidos, tasajo, efectos".split(", ");
+  section(
+    "Géneros y oficios, el último día",
+    table(columns, [
+      ["Pueblos activos que se miraron", ...of((g) => g.pueblos)],
+      ["Con oficio de la tierra", ...part((g) => g.conOficio)],
+      ["Su nivel", ...of((g) => g.niveles / (g.conOficio || 1))],
+      [
+        "Lo que da cada oficio por hora, con todo a favor",
+        ...of((g) => g.daPorHora / (g.conOficio || 1)),
+      ],
+      ["Sin ningún vicio", ...part((g) => g.vicios[0])],
+      ["Con tres", ...part((g) => g.vicios[3])],
+      [
+        "Con la mitad de la tropa sin ropa, o más",
+        ...of((g) => (100 * g.sinRopa) / (g.conTropa || 1)).map(
+          (n) => `${n} %`,
+        ),
+      ],
+      [
+        "Oro de más en sueldos, por hora y pueblo",
+        ...of((g) => g.oroDeMas / g.pueblos),
+      ],
+      [
+        "Armas más caras, en promedio",
+        ...of((g) => 100 * g.recargo).map((n) => `${n} %`),
+      ],
+      ...NAMES.map((n, w) => [
+        `Guardado por pueblo: ${n}`,
+        ...of((g) => g.guardado[w] / g.pueblos),
+      ]),
+    ]),
+  );
+}
 section(
   "Sequías",
   table(columns, [

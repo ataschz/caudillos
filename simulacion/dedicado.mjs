@@ -6,6 +6,8 @@
 //   node simulacion/dedicado.mjs --ver hoy,revision
 //
 // --cuantos N  how many of each kind (8)
+// --revision   with the general revision begun when the copy was made
+// --solos      they do not buy any wares from other regions
 // --dias N     the rest of the season unless told otherwise
 //
 // The people of the copy who still play only come in every other day and do
@@ -47,8 +49,10 @@ if (value("codigo")) {
 
 const { clock, DAY, HOUR, PLACES, province, rule, seed, STALLS, stopwatch } =
   await import("./mundo.mjs");
-const { world, workAt } = await import("./mundo.mjs");
+const { masterOf, world, workAt } = await import("./mundo.mjs");
 const { CLASSES, Player, sum, sums } = await import("./jugadores.mjs");
+const { default: wares } = await import("./conductas/generos.mjs");
+const { default: great, PROFILES } = await import("./conductas/mayores.mjs");
 const copy = readCopy(lastCopy(value("copia"))),
   many = Number(value("cuantos", 8)),
   number = Number(value("semilla", 1)),
@@ -62,12 +66,22 @@ clock.now = copy.at;
 for (const table of ["convoy", "faena", "march", "post", "veta"])
   copy.tables[table] = [];
 settle(copy, file, value("antes", "b5b761fb"));
-const w = world({ brisk: true, file, random: number });
+const w = world({
+  brisk: true,
+  env: args.includes("--revision")
+    ? { DOMINIOS_REVISION: new Date(copy.at).toISOString() }
+    : {},
+  file,
+  random: number,
+});
 await w.ask("caudillos");
 
 const visits = new Map(copy.visits.map((v) => [v.id, v]));
 const people = w.all("SELECT * FROM player"),
-  plays = (p) => (visits.get(p.id)?.last ?? 0) > copy.at - 2 * DAY;
+  played = (p) => (visits.get(p.id)?.last ?? 0) > copy.at - 2 * DAY,
+  part = Number(value("parte", 1)),
+  stay = new Set(people.filter(played).filter((_, n) => n % part === 0)),
+  plays = (p) => stay.has(p);
 await w.without(people.filter((p) => !plays(p)));
 /** Whoever is going to do something, and when. */
 const turns = people.filter(plays).map((row) => {
@@ -102,6 +116,11 @@ const lands = w
 const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
   Array.from({ length: many }, (_, n) => {
     const p = new Player(w, `sim-${kind}-${n}`, {
+      conducts: args.includes("--solos")
+        ? []
+        : args.includes("--sin-mayores")
+          ? [wares]
+          : [great, wares],
       kind: "fuerte",
       leader: {
         emblem: 0,
@@ -120,6 +139,17 @@ const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
     );
     p.home = lands[Math.floor(rnd() * lands.length)];
     Object.assign(p, { label: kind, log: [], made: 0, seen: clock.now });
+    Object.assign(p, { gold: 0, waits: {} });
+    if (args.includes("--perfiles")) {
+      // Who plays for that raises it as soon as they can.
+      p.profile = Object.keys(PROFILES)[n % 3];
+      p.supplied = args.includes("--abasto");
+      const [first] = PROFILES[p.profile];
+      PLACES.forEach((place, k) => {
+        const work = place && !STALLS.includes(k) ? workAt(k, [1]) : -1;
+        if (work === 0 || work === first) p.wants[k] *= 2.5;
+      });
+    }
     const turn = { at: p.next(copy.at) };
     turn.go = async () => {
       await p.visit();
@@ -128,9 +158,26 @@ const dedicated = Object.entries(KINDS).flatMap(([kind, times]) =>
         const all = sums(t);
         p.made += (sum(all.gross) * (clock.now - p.seen)) / HOUR;
         p.gross = sum(all.gross);
+        p.goldNow = all.gross[2];
+        p.gold += (all.gross[2] * (clock.now - p.seen)) / HOUR;
+        const halted = t.jobs.some((j) => j.kind === "mayor")
+          ? undefined
+          : p.memo.waits;
+        if (halted !== undefined)
+          p.waits[halted] = (p.waits[halted] ?? 0) + (clock.now - p.seen) / DAY;
         p.land ??= province(t.x, t.y);
         p.cost = costOf(t);
         p.levels = sum(t.levels);
+        p.men = p.now.tropa.used;
+        p.mood = t.loyalty?.value;
+        p.hasGreat = Boolean(t.grand) && !args.includes("--solos");
+        const raised = PLACES.map((_, n) => t.grand?.[n] ?? 0);
+        p.great = sum(raised);
+        p.whole = raised.filter((n) => n >= 5).length;
+        if (t.jobs.some((j) => j.kind === "mayor")) p.first ??= clock.now;
+        // The last that somebody could do: none of the great works is left.
+        if (PLACES.every((l, n) => !l || raised[n] >= 5 || masterOf(t, n) >= 0))
+          p.all ??= clock.now;
         const busy = t.espera || t.jobs.some((j) => j.kind === "obra");
         if (!(busy || p.options(t).length)) p.end ??= clock.now;
       }
@@ -174,8 +221,19 @@ for (let d = 1; d <= days; d++) {
   clock.now = end;
   w.save();
   for (const p of dedicated)
-    p.log.push([p.levels ?? 0, p.cost ?? 0, p.gross ?? 0, p.made]);
-  const done = dedicated.every((p) => p.end);
+    p.log.push([
+      p.levels ?? 0,
+      p.cost ?? 0,
+      p.gross ?? 0,
+      p.made,
+      p.men ?? 0,
+      p.mood ?? 0,
+      p.great ?? 0,
+      p.whole ?? 0,
+      p.gold,
+    ]);
+  // With great works there is something to do until the last day.
+  const done = dedicated.every((p) => p.end && (p.all || !p.hasGreat));
   if (d % 5 === 0 || d === days || done) {
     const out = {
       desde: (copy.at - start) / DAY,
@@ -186,6 +244,12 @@ for (let d = 1; d <= days; d++) {
         clase: p.label,
         dias: p.log,
         fin: p.end && (p.end - copy.at) / DAY,
+        espera: p.waits,
+        gasto: p.memo.spent,
+        oro: p.goldNow,
+        perfil: p.profile,
+        mayor: p.first && (p.first - copy.at) / DAY,
+        todo: p.all && (p.all - copy.at) / DAY,
       })),
       seco: dry / hours,
       segundos: Math.round(took() / 1000),
@@ -207,6 +271,8 @@ function show(names) {
   const mean = (l) => l.reduce((a, b) => a + b, 0) / (l.length || 1);
   const text = (n, more = 0) =>
     n.toLocaleString("es-AR", { maximumFractionDigits: more });
+  // The oldest ones did not write everything down.
+  const told = (l) => (l.includes(undefined) ? "–" : text(mean(l)));
   const row = (label, of) =>
     console.log(`| ${label} | ${runs.map(of).join(" | ")} |`);
   row("", (_, n) => names[n]);
@@ -239,10 +305,83 @@ function show(names) {
       row(`${label}: da por hora, día ${d}`, (r) =>
         r.dias < d ? "–" : text(mean(of(r).map((p) => p.dias[d - 1][2]))),
       );
+    for (const d of [20, 40])
+      row(`${label}: soldados, día ${d}`, (r) =>
+        r.dias < d ? "–" : told(of(r).map((p) => p.dias[d - 1][4])),
+      );
+    if (runs.some((r) => r.jugadores[0].dias[0].length > 6)) {
+      row(`${label}: empiezan la primera obra mayor, día`, (r) => {
+        const l = of(r).flatMap((p) => p.mayor ?? []);
+        return l.length ? `${text(mean(l), 1)} (${l.length})` : "–";
+      });
+      row(`${label}: edificios completos hasta el nivel 15, al final`, (r) => {
+        const l = of(r).map((p) => p.dias.at(-1)[7] ?? 0);
+        return `${text(mean(l), 1)}; el que más, ${Math.max(...l)}`;
+      });
+      for (const d of [20, 40, 60, 85])
+        row(`${label}: obras mayores hechas, día ${d}`, (r) =>
+          r.dias < d
+            ? "–"
+            : text(mean(of(r).map((p) => p.dias[d - 1][6] ?? 0)), 1),
+        );
+    }
+    row(`${label}: lealtad, día 20`, (r) =>
+      r.dias < 20 ? "–" : told(of(r).map((p) => p.dias[19][5])),
+    );
     const until = Math.min(...runs.map((r) => r.dias));
     row(`${label}: juntó hasta el día ${until}`, (r) =>
       text(mean(of(r).map((p) => p.dias[until - 1][3]))),
     );
   }
+  const WARES =
+    "tabaco,aguardiente,yerba,coca,tejidos,tasajo,efectos de ultramar".split(
+      ",",
+    );
+  const profiles = [
+    ...new Set(runs.flatMap((r) => r.jugadores.flatMap((p) => p.perfil ?? []))),
+  ];
+  for (const [kind, times] of Object.entries(KINDS))
+    for (const profile of profiles.sort()) {
+      const of = (r) =>
+        r.jugadores.filter((p) => p.clase === kind && p.perfil === profile);
+      const line = (what, tell) =>
+        row(`${profile}, ${times} visitas: ${what}`, (r) =>
+          of(r).length ? tell(of(r), r) : "–",
+        );
+      line("empieza la primera, día de su partida", (l) => {
+        const first = l.flatMap((p) => p.mayor ?? []);
+        return first.length
+          ? `${text(mean(first), 1)} (${first.length} de ${l.length})`
+          : `ninguno de ${l.length}`;
+      });
+      line("obras mayores al final", (l) =>
+        text(mean(l.map((p) => p.dias.at(-1)[6])), 1),
+      );
+      line("edificios completos al final", (l) =>
+        l.map((p) => p.dias.at(-1)[7]).join(" y "),
+      );
+      line("oro que da por hora al final", (l) =>
+        text(mean(l.map((p) => p.oro))),
+      );
+      line("oro juntado en total", (l) =>
+        text(mean(l.map((p) => p.dias.at(-1)[8]))),
+      );
+      line("oro gastado en géneros", (l) =>
+        text(mean(l.map((p) => p.gasto ?? 0))),
+      );
+      line("días esperando géneros", (l) => {
+        const all = {};
+        for (const p of l)
+          for (const [w, d] of Object.entries(p.espera ?? {}))
+            all[w] = (all[w] ?? 0) + d / l.length;
+        return (
+          Object.entries(all)
+            .filter(([, d]) => d >= 1)
+            .sort(([, a], [, b]) => b - a)
+            .map(([w, d]) => `${text(d)} por ${WARES[w]}`)
+            .join(", ") || "0"
+        );
+      });
+    }
   row("Errores del servidor", (r) => r.fallas);
 }

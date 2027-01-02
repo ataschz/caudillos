@@ -5,6 +5,12 @@
 //   node simulacion/cambio.mjs --copia <file>      with another one
 //   node simulacion/cambio.mjs --antes origin/main  the code that made it
 //
+// The revision begins with the copy. With --horas 76 the three days that everybody
+// has to get ready are over too, and a faction is not a shield any more.
+//
+// With --sin-fecha the revision has no date yet: nothing new should work, and it
+// says what does.
+//
 // The same copy also goes on with the code of before, to tell what the change
 // does from what would have happened anyway. Only totals come out.
 import { execFile } from "node:child_process";
@@ -20,6 +26,7 @@ const value = (name, other) =>
 const before = value("antes", "origin/main"),
   hours = Number(value("horas", 48)),
   alone = args.includes("--solo"),
+  dateless = args.includes("--sin-fecha"),
   path = lastCopy(value("copia")),
   file = join(
     WORLDS,
@@ -49,7 +56,8 @@ const other = alone
       );
     });
 
-const { clock, HOUR, stopwatch, world } = await import("./mundo.mjs");
+const { clock, HOUR, rule, stopwatch, world } = await import("./mundo.mjs");
+const { plain } = await import("./jugadores.mjs");
 const copy = readCopy(path),
   took = stopwatch(),
   checks = [];
@@ -103,6 +111,9 @@ function account(all) {
     "ciudades con dueño": count("town WHERE city>0 AND owner IS NOT NULL"),
     "niveles de las obras": sum(towns.map((t) => sum(JSON.parse(t.levels)))),
     vecinos: sum(towns.map((t) => t.people)),
+    "recursos guardados": Math.round(
+      sum(towns.map((t) => sum(JSON.parse(t.res)))),
+    ),
     "soldados en los pueblos": men("town WHERE owner IS NOT NULL"),
     "soldados en camino": men("march"),
     "soldados en puestos": men("post"),
@@ -130,10 +141,25 @@ const loose = (all) => {
   }
   return found;
 };
+/** The same of every town that is not a great city. */
+function plainly(all) {
+  const towns = all(
+    "SELECT id, city, levels FROM town WHERE owner IS NOT NULL",
+  ).filter((t) => !(t.city && rule(640, t.city) === 1));
+  const mine = new Set(towns.map((t) => t.id));
+  return {
+    obras: all("SELECT id, town FROM job")
+      .filter((j) => mine.has(j.town))
+      .map((j) => j.id),
+    niveles: sum(towns.map((t) => sum(JSON.parse(t.levels)))),
+    pueblos: towns.length,
+  };
+}
 const raw = new DatabaseSync(file);
 const was = (query) => raw.prepare(query).all();
 const start = account(was),
   hung = loose(was),
+  quiet = plainly(was),
   going = {
     battle: was("SELECT id FROM battle").map((r) => r.id),
     job: was("SELECT id FROM job").map((r) => r.id),
@@ -147,7 +173,7 @@ raw.close();
 clock.now = copy.at;
 const opening = stopwatch();
 const w = world({
-  env: { DOMINIOS_REVISION: new Date(copy.at).toISOString() },
+  env: dateless ? {} : { DOMINIOS_REVISION: new Date(copy.at).toISOString() },
   file,
   random: 1,
 });
@@ -155,10 +181,23 @@ await w.ask("caudillos");
 check("El mundo abre", w.faults.total === 0, `${Math.round(opening())} ms`);
 const open = account(w.all);
 const moved = Object.keys(start).filter((k) => start[k] !== open[k]);
+// The great cities are set free that day, with all that was going on in them.
+// A recruit under way there goes to another town of whoever ruled it, so what
+// counts is that nobody else lost a job, not how many each has.
+const apart = plainly(w.all);
+const kept = new Set(apart.obras);
+apart.obras = quiet.obras.filter((id) => kept.has(id)).length;
+quiet.obras = quiet.obras.length;
 check(
-  "Al abrir no cambia ninguna cuenta",
-  !moved.length,
-  moved.map((k) => `${k}: ${start[k]} → ${open[k]}`).join("; "),
+  "Al abrir no cambia nada de los demás pueblos",
+  Object.keys(apart).every((k) => apart[k] === quiet[k]),
+  Object.keys(apart)
+    .filter((k) => apart[k] !== quiet[k])
+    .map((k) => `${k}: ${quiet[k]} → ${apart[k]}`)
+    .join("; ") ||
+    (moved.length
+      ? `con las metrópolis, sí: ${moved.map((k) => `${k} ${start[k]} → ${open[k]}`).join("; ")}`
+      : ""),
 );
 
 const seats = w.all("SELECT * FROM player").map((p) => ({
@@ -210,6 +249,60 @@ for (const [n, t] of rich.entries()) {
   }
 }
 
+/** Without a date everything new is tried by somebody who could do it. */
+async function leaks() {
+  const { mundo } = w;
+  const has = w.all(
+    "SELECT id, owner, x, y, levels, shops, wares, grand, mood FROM town WHERE owner IS NOT NULL AND city=0",
+  );
+  const shut = (what, n, more) => check(`Sin fecha: ${what}`, !n, more);
+  const stocks = has
+    .map((t) => JSON.parse(t.wares).stock)
+    .filter((stock) => sum(stock) > 0);
+  const kinds = (stocks[0] ?? []).map((_, k) => sum(stocks.map((l) => l[k])));
+  shut(
+    "nadie junta géneros",
+    stocks.length,
+    `${stocks.length} pueblos tienen: ${kinds.map(Math.round).join(", ")}`,
+  );
+  const TOP = 10;
+  const able = has.filter((t) => {
+    const l = JSON.parse(t.levels);
+    return l[0] >= TOP;
+  });
+  // Nobody may be that far in the copy, so one is taken there.
+  const t = able[0] ?? has[0];
+  const go = seats.find((s) => s.id === t.owner).go;
+  const town = mundo.town(t.id);
+  town.levels = town.levels.map((v, n) => (n === 0 || n === 9 ? TOP : v));
+  town.res = town.res.map(() => 30_000);
+  town.wares = { ...town.wares, stock: town.wares.stock.map(() => 5000) };
+  mundo.store(town);
+  const seen = (await go("estado", { mapa: true })).data;
+  const known = seats.find((s) => s.id !== t.owner);
+  const user = w.all("SELECT user FROM player WHERE id=?", known.id)[0].user;
+  const tells = ["metropolis", "pactos"].filter((k) => seen[k]);
+  if (seen.towns?.some((t) => t.grand)) tells.push("obras mayores");
+  shut("la página no recibe nada nuevo", tells.length, tells.join(", "));
+  const city = Array.from({ length: 40 }, (_, n) => n + 1).find(
+    (c) => rule(640, c) === 1 && rule(645, c, 0, 0, 0) > 0,
+  );
+  for (const [what, op, rest] of [
+    ["no se empieza una obra mayor", "mayor", { what: 9, nivel: 11 }],
+    ["no se seca tasajo ni se cierra un oficio", "oficio", { que: "tasajo" }],
+    ["no se vende en una metrópoli", "comerciar", { city, ware: 0, count: 50 }],
+    [
+      "no se ofrecen géneros",
+      "ofrecer",
+      { give: 7, given: 100, ask: 2, asked: 10, to: 0 },
+    ],
+    ["no se pacta", "pactar", { que: "proponer", user, parte: 0 }],
+  ]) {
+    const { data, status } = await go(op, { town: t.id, ...rest });
+    shut(what, status === 200, status === 200 ? "se pudo" : plain(data.error));
+  }
+}
+
 // What was under way ----------------------------------------------------------
 
 const left = (table, ids) => {
@@ -255,6 +348,7 @@ check(
   [...w.faults.seen].map(([k, n]) => `${k} ×${n}`).join("; "),
 );
 const end = account(w.all);
+if (dateless && !alone) await leaks();
 w.close();
 for (const more of ["", "-journal"]) rmSync(file + more, { force: true });
 

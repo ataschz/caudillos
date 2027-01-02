@@ -105,7 +105,9 @@ test("Los lugares se abren con el mercado, y se avisa cuál sigue", () => {
   assert.deepEqual([some.open, some.shut], [[STALLS[0]], [STALLS[2]]]);
   assert.equal(some.next, 6);
   // The last three ask for the great works of the mercado.
-  const full = pitches(rule, town());
+  const before = pitches(rule, town());
+  assert.deepEqual([before.open.length, before.shut, before.next], [4, [], 0]);
+  const full = pitches(rule, town({}, { town: { grand: {} } }));
   assert.equal(full.open.length, 4);
   assert.deepEqual([full.shut, full.next], [[STALLS[4]], 11]);
   const great = (n) => pitches(rule, town({}, { town: { grand: { 9: n } } }));
