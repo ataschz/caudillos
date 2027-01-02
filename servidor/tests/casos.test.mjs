@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
+import { together } from "../src/conjuntos.ts";
 import { endpoint } from "./panel.mjs";
 import { RULES } from "./reglas-vigia.mjs";
 import { site } from "./site.mjs";
 
+const SECRETS = /"(a|b|c|d|x|y)"/;
 const SCRIPT = { "user-agent": "curl/8.5" };
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -185,8 +187,9 @@ test("Accounts on one network are seen together, and no mark leaves", async (t) 
   await boss.ask("session");
   await robot.ask("session");
   // Both play from one address, each with its own cookie.
-  const together = await seen(1);
-  const [{ kind, people }] = together;
+  const groups = await seen(1);
+  const [{ kind, pacts, people }] = groups;
+  assert.deepEqual(pacts, []);
   assert.equal(kind, "red");
   assert.deepEqual(people.map((p) => p.name).sort(), ["jefa", "robot"]);
   const one = people.find((p) => p.name === "robot");
@@ -195,7 +198,7 @@ test("Accounts on one network are seen together, and no mark leaves", async (t) 
   assert.ok(Math.abs(Date.now() - one.joined) < 600_000);
   const { results } = await db.prepare("SELECT mark FROM vigia_lazo").all();
   for (const secret of [robot.id, boss.id, ...results.map((r) => r.mark)]) {
-    assert.ok(!JSON.stringify(together).includes(secret));
+    assert.ok(!JSON.stringify(groups).includes(secret));
   }
   // The same device, and then a crowd that says nothing.
   await db
@@ -227,4 +230,29 @@ test("Accounts on one network are seen together, and no mark leaves", async (t) 
   const { data } = await boss.ask("sospechas");
   assert.deepEqual(data.cases, []);
   assert.equal((await robot.ask("session")).data.user, "robot");
+});
+
+test("A pact shows inside the group that shares something, without accounts", () => {
+  const one = (id, mark) => ({ id, kind: "red", mark, name: `n${id}` });
+  const groups = together(
+    [one("a", "x"), one("b", "x"), one("c", "y"), one("d", "y")],
+    [
+      {
+        a: "a",
+        b: "b",
+        since: 5,
+        tribute: { payer: "b", share: 0.3, took: 9 },
+      },
+      { a: "b", b: "c", since: 6 },
+    ]
+  );
+  assert.deepEqual(groups[0].pacts, [
+    {
+      between: ["na", "nb"],
+      since: 5,
+      tribute: { payer: "nb", share: 0.3, took: 9 },
+    },
+  ]);
+  assert.deepEqual(groups[1].pacts, []);
+  assert.ok(!SECRETS.test(JSON.stringify(groups)));
 });
