@@ -8,7 +8,7 @@ buscar: peaje, camino, fuerte, cerrar paso, cobrar, carretas, retén, pagar
 
 ## Qué es
 
-Va sobre un camino y vos decidís qué hace: **deja pasar**, **cobra peaje** o **cierra el paso**. Quien no quiere pagar lo puede rodear, y tarda más, o atacarlo.
+Va sobre un camino o en un paso, y vos decidís qué hace: **deja pasar**, **cobra peaje** o **cierra el paso**. Quien no quiere pagar lo puede rodear, y tarda más, o atacarlo.
 
 ## Cómo hago
 
@@ -36,6 +36,8 @@ Va sobre un camino y vos decidís qué hace: **deja pasar**, **cobra peaje** o *
 | A un ejército le cobra   | Hasta {regla(60, 1)} de oro por soldado                                                                        |
 | Lejos de otro puesto     | {regla(60, 2)} casilleros                                                                                      |
 | Lejos de un pueblo ajeno | {regla(60, 3)}                                                                                                 |
+
+**Los animales y los géneros pagan en oro** del pueblo de donde salieron, según lo que valen. Si no alcanza, dejan lo que haya y siguen.
 
 **No pagan:** los chasquis, quien vuelve a su casa, las carretas vacías, los malones, los bandoleros, los recién llegados y quien ya pagó {regla(60, 5) | letras} en el mismo viaje. El puesto muestra los últimos que pasaron y qué pagaron.
 

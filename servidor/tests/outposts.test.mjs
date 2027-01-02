@@ -182,7 +182,12 @@ test("An outpost charges whoever goes by", async (t) => {
   assert.deepEqual(paid.tolls[0].loot, [0, 0, 30, 0, 0]);
   const chest = (await ask(1, { op: "estado" })).posts[0];
   assert.deepEqual(chest.chest, [100, 0, 30, 40, 0]);
-  assert.deepEqual(chest.rules, { faccion: [0, 0], resto: [10, 2], salvo: [] });
+  assert.deepEqual(chest.rules, {
+    aliados: [0, 0],
+    faccion: [0, 0],
+    resto: [10, 2],
+    salvo: [],
+  });
 
   // The chest goes home by cart.
   await ask(0, { op: "recaudar", post, town: 1 }, "ya no es tuyo");

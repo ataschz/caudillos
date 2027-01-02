@@ -167,7 +167,7 @@ export class Game {
     // Saves from before the rival moved to Blood keep these outside the buffer.
     // Those from before the fog go on without it.
     const ground = data[28] - 1,
-      whole = ground > 9 && ground < 640 && ground % 10 === map;
+      whole = ground > 9 && ground < 2560 && ground % 10 === map;
     game.w.set([(whole ? ground : map) + 1, ai.aiTime, ai.raid, ai.round], 28);
     // Initial rosters can differ between releases. Resolve entity IDs from the save.
     game.bases = game.findBases();

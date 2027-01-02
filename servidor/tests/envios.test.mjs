@@ -82,6 +82,11 @@ const LATER = [
   `UPDATE convoy SET at=at-${4 * HOUR}`,
 ];
 
+/** One that leaves in an hour, and then once a day. */
+const late = (more = {}) =>
+  plan({ every: 24, first: Date.now() + HOUR, ...more });
+const DUE = `UPDATE convoy SET at=at-${1.1 * HOUR} WHERE sent<0`;
+
 test("Goods leave again and again until somebody says no", async (t) => {
   const { ask, edit } = await open(t);
   await ask(0, plan({ to: 3 }), "otro asentamiento");
@@ -171,16 +176,18 @@ test("They take what there is, and what fits", async (t) => {
   const { ask, edit } = await open(t);
   const all = Math.floor(CARTS / 2);
   const half = [0, all, all, 0, 0];
-  await ask(0, plan({ goods: half }));
-  // The carts are still on the road.
-  let state = await edit(LATER[1]);
+  // The carts are on the road with something else.
+  await ask(0, { goods: half, op: "enviar", to: 2, town: 1 });
+  await ask(0, late({ goods: half }));
+  let state = await edit(DUE);
   assert.equal(state.marches.length, 1);
   assert.equal(state.convoys[0].why, "carretas");
   assert.ok(state.convoys[0].sent <= 1);
   assert.ok(state.convoys[0].at > Date.now());
   // Now there is little left of one of them.
   state = await edit(
-    ...LATER,
+    LATER[0],
+    `UPDATE convoy SET at=at-${24 * HOUR}`,
     "UPDATE town SET res='[9000,40,9000,9000,9000]' WHERE id=1"
   );
   const [{ sent, why }] = state.convoys;
@@ -219,13 +226,79 @@ test("Nothing is sent to where it does not fit", async (t) => {
     [500, "lleno"]
   );
   // What is on its way takes room too.
-  state = await edit(LATER[1]);
+  await ask(0, late());
+  state = await edit(DUE);
   assert.equal(state.marches.length, 2);
-  const { sent, why } = state.convoys[0];
+  const { sent, why } = state.convoys[1];
   assert.ok(sent > 190 && sent <= 200, `${sent}`);
   assert.equal(why, "lleno");
+  await ask(0, late());
+  state = await edit(DUE);
+  assert.ok(state.convoys[2].sent <= 1);
+});
+
+test("One does not leave until the last one got there", async (t) => {
+  const { ask, edit } = await open(t);
+  let state = await ask(0, plan());
+  const [first] = state.marches;
   state = await edit(LATER[1]);
-  assert.ok(state.convoys[0].sent <= 1);
+  // It waits for its next time, with everything still in the store.
+  assert.deepEqual(
+    state.marches.map((m) => m.id),
+    [first.id]
+  );
+  const [{ at, why }] = state.convoys;
+  assert.equal(why, "demora");
+  assert.ok(at > Date.now());
+  const late = (s) => s.reports.filter((r) => r.kind === "demora");
+  assert.equal(late(state).length, 1);
+  const { every, from, place } = late(state)[0];
+  assert.deepEqual([every, from, place], [4, "Pueblo 1", "Pueblo 2"]);
+  // And they are told only once, also if it leaves and is late again.
+  state = await edit(LATER[1]);
+  assert.equal(late(state).length, 1);
+  state = await edit(...LATER);
+  assert.equal(state.marches.length, 1);
+  assert.notEqual(state.marches[0].id, first.id);
+  assert.deepEqual([state.convoys[0].why, state.convoys[0].sent], ["", 600]);
+  state = await edit(LATER[1]);
+  assert.equal(state.convoys[0].why, "demora");
+  assert.equal(late(state).length, 1);
+  // The ones from before did not say of which schedule they were.
+  state = await edit(
+    "UPDATE march SET trip=json_remove(trip,'$.run')",
+    LATER[1]
+  );
+  assert.equal(state.marches.length, 1);
+});
+
+test("The day rivers get passes, whoever has loads is told by where", async (t) => {
+  const { ask, edit } = await open(t);
+  await ask(0, plan());
+  await ask(0, plan({ every: 24, to: 1, town: 2 }));
+  const before = [
+    "ALTER TABLE convoy DROP COLUMN way",
+    "ALTER TABLE convoy DROP COLUMN warned",
+  ];
+  const told = ({ reports }) => reports.filter((r) => r.kind === "envios");
+  let state = await edit(...before);
+  assert.equal(told(state).length, 1);
+  const { lista } = told(state)[0];
+  assert.deepEqual(
+    lista.map(({ every, from, to }) => [every, from, to]),
+    [
+      [4, "Pueblo 1", "Pueblo 2"],
+      [24, "Pueblo 2", "Pueblo 1"],
+    ]
+  );
+  const [{ arrive, depart }] = state.marches;
+  assert.ok(Math.abs(lista[0].lasts - (arrive - depart)) <= 1);
+  assert.equal(lista[0].late, lista[0].lasts > 4 * HOUR);
+  assert.ok(lista.every(({ over }) => Array.isArray(over)));
+  // Only that day, and only whoever has any.
+  state = await edit("UPDATE convoy SET sent=sent");
+  assert.equal(told(state).length, 1);
+  assert.equal(told(await ask(1, { op: "estado" })).length, 0);
 });
 
 test("A town that is lost takes its loads with it", async (t) => {

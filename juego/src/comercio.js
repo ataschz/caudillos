@@ -23,6 +23,7 @@ const WHY = {
   cerrada:
     "La ciudad está cerrada en estos años. Las carretas esperan a que abra.",
   carretas: "La última vez faltaron carretas libres para traer todo.",
+  demora: "Las anteriores todavía están en viaje. Salen en la próxima vuelta.",
   destino: "El pueblo que la recibía ya no es tuyo. Elegí otro.",
   lleno: "La última vez no entraba todo en tu galpón.",
   poco: "La última vez no salieron: había muy poco para traer.",
@@ -143,12 +144,14 @@ export function commerce(on) {
       return "<p>Hay feria: cambiá ahí, que pagan mejor. También suma reputación.</p>";
     const { amount, give, list, t } = barter(city),
       stop = unsold(city),
+      // Which ways there are to choose from comes out of this trip.
+      far = span(seconds(city)),
       rate = rateOf(city),
       some = counts(city);
     return `<form data-form="comerciar" class="army"><h3>Mandar carretas desde ${safe(t.name)}</h3>
       <div class="swap"><input name="amount" type="number" min="1" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${pick(on.wares, give, { hint: "Das…", only: list })}</select><span class="wide">por <output data-rate="${rate}">${fmt(amount * rate)}</output> de ${asGood(city)}</span></div>
       ${on.passage(true)}<p class="why" data-check="comerciar">${stop}</p>
-      <button class="go" ${stop ? "disabled" : ""}><span data-words="comerciar">${deal(city)}</span> <small>${span(seconds(city))} de ida</small></button>
+      <button class="go" ${stop ? "disabled" : ""}><span data-words="comerciar">${deal(city)}</span> <small>${far} de ida</small></button>
       <p class="why">${some > 1 ? `Hoy suman reputación los próximos ${fmt(some)}. Lo que mandes de más se cambia igual.` : "Por hoy ya no suma más reputación. Se cambia igual."}</p></form>`;
   }
   const gives = (city, rung) =>
@@ -238,7 +241,8 @@ export function commerce(on) {
   function yard(city) {
     if (on.over()) return "<p>La temporada terminó: ya no se comercia.</p>";
     const { count, gold, kind, kinds, sells, t } = herding(city),
-      stop = unherded(city);
+      stop = unherded(city),
+      far = span(seconds(city));
     const what =
       kinds.length > 1
         ? `<select name="beast" aria-label="Animal">${kinds.map((k) => `<option value="${k}" ${k === kind ? "selected" : ""}>${beast(k).name}: ${fmt(on.has(t, k))}</option>`).join("")}</select>`
@@ -246,7 +250,7 @@ export function commerce(on) {
     return `<form data-form="arrear" class="army"><h3>${sells ? "Comprar para" : "Vender desde"} ${safe(t.name)}</h3>
       <div class="swap"><input name="heads" type="number" min="1" value="${count}" aria-label="Cuántos">${what}<span class="wide">${sells ? "Pagás" : "Te pagan"} ${fmt(gold)} de oro</span></div>
       ${on.passage(true)}<p class="why" data-check="arrear">${stop}</p>
-      <button class="go" ${stop ? "disabled" : ""}>${sells ? "Mandar a comprar" : "Mandar el arreo"} <small>${span(seconds(city))} de ida</small></button>
+      <button class="go" ${stop ? "disabled" : ""}>${sells ? "Mandar a comprar" : "Mandar el arreo"} <small>${far} de ida</small></button>
       <p class="why">${sells ? "Vuelven caminando con tus carretas. Otro caudillo te los puede dejar más baratos." : "Van caminando y no ocupan carretas. A otro caudillo se los podés vender más caros."}</p></form>`;
   }
   /** The part of a city where animals change hands, if there is one. */
@@ -332,6 +336,7 @@ export function commerce(on) {
   function fetching(h) {
     const t = on.town(),
       stop = unfetched(h.city),
+      far = span(seconds(h.city)),
       every = EVERY.includes(on.draft.every) ? on.draft.every : 0;
     const from = on.state.towns.find((o) => o.id === h.town);
     const plan = h.every
@@ -346,7 +351,7 @@ export function commerce(on) {
       ).join("")}</select></div>
       ${every ? "<p>Las primeras salen ahora, y siguen yendo aunque cierres el juego.</p>" : ""}
       ${on.passage(true)}<p class="why" data-check="acopiar">${stop}</p>
-      <button class="go" ${stop ? "disabled" : ""}>${every ? "Programar" : `Traer ${fmt(Math.min(waiting(h), on.carts(t)))}`} <small>${span(seconds(h.city))} de ida</small></button></form>`;
+      <button class="go" ${stop ? "disabled" : ""}>${every ? "Programar" : `Traer ${fmt(Math.min(waiting(h), on.carts(t)))}`} <small>${far} de ida</small></button></form>`;
   }
   function trouble(city) {
     const e = on.state.ciudades?.find((c) => c.city === city);

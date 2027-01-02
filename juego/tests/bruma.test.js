@@ -81,6 +81,16 @@ test("Una práctica con niebla se guarda y sigue igual; una vieja sigue sin nieb
     assert.deepEqual([g.w[28], g.foggy], [2, false], String(junk));
   }
 });
+test("El campo de un paso se guarda entero, con la marca que sigue o sin ella", () => {
+  // 640 is for whoever forces a pass. The one that comes after is 1280.
+  const old = new Game(engine, 1, battleground(rule, 0), 3, 1);
+  for (const ground of [1150, 1150 + 1280]) {
+    const data = [...old.w];
+    data[28] = ground + 1;
+    const g = Game.restore(engine, saved(old, data));
+    assert.deepEqual([g.w[28], g.foggy], [ground + 1, true]);
+  }
+});
 test("Los dos lados ven cosas distintas en la misma batalla", () => {
   const field = setup(FIELD, [12, 4, 3], [9, 6, 2]);
   const [a, b] = [0, 1].map((me) => Game.battle(engine, field, me));
