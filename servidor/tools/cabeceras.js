@@ -2,7 +2,7 @@
 // keep. Cloudflare reads it from public/_headers.
 import { createHash } from "node:crypto";
 
-const HOME = "caudillos.xyz";
+export const HOME = "caudillos.xyz";
 /** Cloudflare adds its own counter of visits to each page. */
 const COUNTER = "https://static.cloudflareinsights.com";
 const COUNTS = "https://cloudflareinsights.com";

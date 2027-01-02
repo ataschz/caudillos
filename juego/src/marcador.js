@@ -1,7 +1,7 @@
 // The score of the season: how many points each faction gathered with its cities,
 // how long is left and who gave the most. The server counts and Blood says what
 // each city is worth. It is only asked for when somebody opens it.
-import { ask, points as list } from "./ayuda.js";
+import { ask, bookLink, points as list } from "./ayuda.js";
 import { REIGN, THEM } from "./epoca.js";
 import { civs, safe } from "./game.js";
 import { insignia } from "./insignia.js";
@@ -102,6 +102,7 @@ function pact(c, pace, rule) {
         "No se sale mientras esa facción siga primera. Si pasa a ir primera otra, hay que sumarse de nuevo.",
       ],
     ])}`,
+    { page: "restaurador" },
   );
 }
 const GIFTS = [
@@ -154,7 +155,7 @@ export function scoreSheet(
     .join("");
   return `${left}
     <table><thead><tr><th scope="col"><span class="unseen">Puesto</span></th><th scope="col">Facción</th><th scope="col">Puntos</th><th scope="col">Ciudades</th><th scope="col">Por día</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="how">Cada ciudad histórica le da a la facción que la gobierna de ${few.format(c.least)} a ${few.format(c.most)} puntos por día, según su importancia. ${c.final === 1 ? "El último día" : `Los últimos ${plural(c.final, "día", "días")}`}, desde Caseros, ${c.final === 1 ? "vale" : "valen"} ${times}.</p>
+    <p class="how">Cada ciudad histórica le da a la facción que la gobierna de ${few.format(c.least)} a ${few.format(c.most)} puntos por día, según su importancia. ${c.final === 1 ? "El último día" : `Los últimos ${plural(c.final, "día", "días")}`}, desde Caseros, ${c.final === 1 ? "vale" : "valen"} ${times}. ${bookLink("marcador", "Más en la cartilla")}</p>
     ${gains(mine, boosts)}
     ${restorer(restaurador, c, mine, allies)}
     ${pact(c, pace, era.rule)}

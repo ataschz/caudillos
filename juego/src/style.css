@@ -7160,6 +7160,34 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   border: 0;
   line-height: inherit;
 }
+/* To a page of the Cartilla. The finger has more room than what is seen. */
+.book {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  margin-left: 8px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--apagado);
+  font: 700 13px/1 var(--texto);
+  text-decoration: none;
+  vertical-align: 2px;
+}
+.book::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}
+.book:hover {
+  color: var(--hueso);
+  background: var(--toque);
+}
+.more {
+  color: inherit;
+  font-weight: 700;
+}
 .upgrade {
   margin-top: 10px;
 }

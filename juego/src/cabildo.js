@@ -1,6 +1,8 @@
 // The matters that the neighbours bring to the first town of a caudillo: what
 // each one is about and what comes of either answer. The numbers come from the
 // world, and what they are is in servidor/src/cabildo.ts, in the same order.
+import { bookLink } from "./ayuda.js";
+
 export const MATTERS = [
   {
     title: "Hacienda sin marca",
@@ -76,7 +78,7 @@ export function council({
     const matter = now?.waiting && MATTERS[now.kind];
     if (!matter) return "";
     const place = state().towns.find((o) => o.id === now.town);
-    return `<section class="alarm event council">${icon}<div><h3>${matter.title}</h3>
+    return `<section class="alarm event council">${icon}<div><h3>${matter.title}${bookLink("cabildo")}</h3>
       <small>${place && place !== t ? `En ${safe(place.name)}. ` : ""}${matter.text}${now.waiting > 1 ? ` ${now.waiting === 2 ? "Espera otro asunto más." : `Esperan ${now.waiting - 1} asuntos más.`}` : ""}</small>
       ${matter.say.map((words, n) => `<button data-verdict="${n}" data-matter="${now.kind}"><b>${words}</b><span class="party">${favour(now.answers[n])}</span></button>`).join("")}</div></section>`;
   }
