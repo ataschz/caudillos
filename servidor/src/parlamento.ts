@@ -719,7 +719,7 @@ export class Parley {
       m.refuse("No tenés tanto alimento en ese pueblo.");
     }
     if (camp.owner !== player.id) {
-      m["support"].grant(camp.owner, food, now);
+      m["support"].grant(player.id, camp.owner, food, now);
     }
     m["pay"](town, [food, 0, 0, 0, 0]);
     m["store"](town);

@@ -167,6 +167,10 @@ const fold = (id, name, list, write) =>
 const swap = ({ between, towns }) =>
   `<article><p class="said"><b>${between.map(safe).join(" y ")}</b></p><ul>${towns.map((t) => `<li>${safe(t.name)} pasó a ${safe(t.winner)} <small>el ${when(t.at)}</small></li>`).join("")}</ul></article>`;
 
+/** Somebody who left in the outposts of another all that one may in a day. */
+const toll = ({ days, owner, payer }) =>
+  `<article><p class="said"><b>${safe(payer)}</b> le pagó a <b>${safe(owner)}</b></p><ul>${days.map(({ at, n }) => `<li>${fmt(n)} recursos <small>el ${when(at)}</small></li>`).join("")}</ul></article>`;
+
 const NONE = {
   alerts: [],
   bans: [],
@@ -174,12 +178,14 @@ const NONE = {
   limit: 0,
   pacts: [],
   together: [],
+  tolled: [],
   traded: [],
 };
 export function suspectsPage(data) {
   // The page may be newer than the server.
   const all = { ...NONE, ...data };
-  const { alerts, bans, cases, lengths, on, pacts, together, traded } = all;
+  const { alerts, bans, cases, lengths, on, pacts, together, tolled, traded } =
+    all;
   const write = (c) => one(c, all),
     asks = alerts.filter((a) => a.state === "disputa"),
     others = alerts.filter((a) => a.state !== "disputa"),
@@ -206,5 +212,6 @@ export function suspectsPage(data) {
     <details data-fold="suspender"><summary>Suspender otra cuenta</summary>${suspend(lengths)}</details>
     ${together.length ? `<h3>Cuentas que comparten</h3><p class="since">Por sí solo no es una falta: pueden ser hermanos, o vecinos con el mismo proveedor. Lo que dice algo es lo que hacen entre ellas en el juego. Una red con más de doce cuentas no aparece.</p>` : ""}
     ${traded.length ? `<h3>Pueblos que van y vienen</h3><p class="since">Las mismas personas se sacaron pueblos más de una vez, entre dos o en ronda entre tres. Puede ser una guerra larga, o alguien que se los pasa.</p>${fold("traspasos", "Entre quiénes", traded, swap)}` : ""}
+    ${tolled.length ? `<h3>Peajes que llegan al tope</h3><p class="since">Alguien le dejó a otra persona, en un día, todo lo que se puede entre peajes y ayuda. Desde ahí cruza gratis hasta el otro día. Puede ser un comerciante con mucho viaje, o alguien que le pasa recursos. Son los últimos 30 días.</p>${fold("peajes", "Quién a quién", tolled, toll)}` : ""}
     ${shared("equipo", "El mismo equipo", together)}${shared("red", "La misma red", together)}`;
 }

@@ -80,6 +80,30 @@ test("What somebody asked for is not sent to their camp besides", async (t) => {
   assert.equal(await given(), most);
 });
 
+test("Food for a camp counts with the tolls of whoever sends it", async (t) => {
+  const { ask, edit, given, id, most, peek } = await short(t);
+  await edit([
+    "INSERT INTO cobrado (payer,owner,at,n) VALUES ('persona-2','persona-0',?,?)",
+    [Date.now(), most - N / 2],
+  ]);
+  await ask(2, feed(id), `le podés dar hasta ${N / 2} más`);
+  const half = { ...feed(id), food: N / 2 };
+  const { marches } = await ask(2, half);
+  // With that they got to the limit, and the team reads it.
+  const [{ days }] = (await peek("traspasos")).data.tolls;
+  assert.deepEqual(
+    days.map((d) => d.n),
+    [most]
+  );
+  await ask(2, half, "le podés dar hasta 0 más");
+  // What they call back leaves room again.
+  const { id: cart } = marches.find((m) => m.kind === "abasto");
+  await ask(2, { march: cart, op: "volver" });
+  assert.equal(await given(), 0);
+  await ask(2, half);
+  assert.equal(await given(), N / 2);
+});
+
 test("Food for a camp that is not there any more goes home", async (t) => {
   const { ask, edit, given, id, most } = await short(t);
   await edit(

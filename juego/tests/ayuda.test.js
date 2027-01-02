@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ask, points } from "../src/ayuda.js";
-import { stops } from "../src/caminos.js";
+import { formerStops, stopAt, stops } from "../src/caminos.js";
 import { rulebook } from "../src/game.js";
 import { scoreSheet } from "../src/marcador.js";
 import { NATIONS, raids } from "../src/naciones.js";
@@ -168,33 +168,35 @@ test("Cada parada del camino dice qué es y lo que pide un puesto", () => {
       state: {},
     });
   const [old, camp] = [on(false), on(true)];
-  for (const stop of stops) {
-    const [x, y, , name] = stop;
-    // What is promised can be done there, and nobody camps on it.
-    const paved = rule(58, x, y) === 1;
-    assert(paved || rule(600, x, y) > 0, name);
-    assert.equal(rule(15, x, y), 0, name);
-    for (const at of [old, camp]) {
-      const html = at.stop(stop),
-        isPass = at === camp && rule(600, x, y) > 0;
+  for (const [at, list] of [
+    [old, formerStops],
+    [camp, stops],
+  ])
+    for (const stop of list) {
+      const [x, y, , name] = stop;
+      assert.equal(stopAt(x, y, at === old), stop);
+      // What is promised can be done there, and nobody camps on it. Until the
+      // revision there are outposts on the roads and nowhere else.
+      const isPass = at === camp && rule(600, x, y) > 0;
+      assert(rule(58, x, y) === 1 || isPass, name);
+      assert.equal(rule(15, x, y, Number(at === old)), 0, name);
+      const html = at.stop(stop);
       assert.match(words(html), /^ ?Es una? .+\./);
-      // Until the revision there are outposts on the roads and nowhere else.
-      assert.equal(
-        /Acá podés levantar un puesto/.test(words(html)),
-        paved || isPass,
-        name,
-      );
+      assert.match(words(html), /Acá podés levantar un puesto/);
       assert.equal(/apostar tropa/.test(html), isPass);
       const text = answer(html, "¿Para qué sirve este lugar?");
       assert.match(text, /a 2 leguas o menos.*nivel 4.*de 8 a 45 soldados/);
       assert.match(text, /500 de madera, 100 de oro y 350 de piedra/);
     }
-  }
   assert.equal(rule(55, PUESTO, 4), 45);
   const [posta, ford] = [0, 1].map((k) => stops.find((s) => s[2] === k));
   assert.match(camp.stop(posta), /Es una posta/);
   assert.match(camp.stop(ford), /Es un vado.*se cruzan solo por/);
-  assert.doesNotMatch(old.stop(ford), /solo por|apostar/);
+  const river = formerStops.find((s) => s[2] === 1);
+  assert.match(
+    words(old.stop(river)),
+    /^ ?Es un cruce de río de los caminos viejos\. Acá podés/,
+  );
   const bare = stops.find((s) => !rule(600, s[0], s[1]));
   assert.doesNotMatch(camp.stop(bare), /solo por/);
 });

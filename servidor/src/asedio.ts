@@ -743,7 +743,7 @@ export class Asedio {
     if (crew) {
       this.back(player, there, now);
     } else {
-      this.m["turnBack"](player, there, now);
+      this.m["turnBack"](player, there, now, refuge.id === march.origin);
     }
     return true;
   }

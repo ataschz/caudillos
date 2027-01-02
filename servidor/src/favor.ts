@@ -148,6 +148,7 @@ export class Favour {
   /** All that are suspended, every time, with until when. Gives the ones about
    * whom something changed. */
   setAside(all: { id: string; until: number }[]) {
+    this.aside = undefined;
     const before = new Map(
       this.host
         .rows<{ owner: string; until: number }>("SELECT * FROM apartado")
@@ -172,7 +173,19 @@ export class Favour {
     return changed;
   }
 
+  /** Whether somebody is suspended now. */
+  isAside(owner: string, now: number) {
+    this.aside ??= new Map(
+      this.host
+        .rows<{ owner: string; until: number }>("SELECT * FROM apartado")
+        .map((row) => [row.owner, row.until])
+    );
+    return (this.aside.get(owner) ?? 0) > now;
+  }
+  private aside?: Map<string, number>;
+
   forget(owner: string) {
+    this.aside = undefined;
     this.host.write("DELETE FROM apartado WHERE owner=?", owner);
   }
 

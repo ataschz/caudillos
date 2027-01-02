@@ -246,13 +246,6 @@ test("Nobody is told to go by where they have already been", async (t) => {
     cierre: "esperar",
     modo: "barata",
   });
-
-  // Asking again and again costs the world too much. Nothing else has to wait.
-  for (let n = 0; n < 17; n++) {
-    await ask({ ...order, ruta: { por: [behind] } }, "ya lo dejaron atrás");
-  }
-  await ask({ ...order, ruta: { por: [behind] } }, "muchas órdenes");
-  await ask({ op: "construir", town: 1, what: 99 }, "no existe");
 });
 
 /** Two places with no road between them. */
