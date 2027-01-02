@@ -56,18 +56,22 @@ Valen para todo el ejército de esa facción y salen de quien manda el ejército
 | Facción                | Doctrina            | Qué hace                                                                                |
 | ---------------------- | ------------------- | --------------------------------------------------------------------------------------- |
 | Unitarios porteños     | El puerto           | Quien lleva fusil o carabina, y los cañones, un 14 % más baratos                        |
-| Liga del Interior      | Las tres armas      | Con un 15 % de cada familia, todos pegan un 2 % más, y los que siguen intactos otro 3 % |
+| Liga del Interior      | Las tres armas      | Con un 15 % de cada familia, todos pegan un 2 % más, y los que siguen intactos otro 2 % |
 | Federales bonaerenses  | Veteranos           | La línea aguanta un 12 % más, salvo contra quien le gana, y deserta la mitad            |
 | Federales del Litoral  | La montonera        | Se vuelve a juntar el 65 % de la milicia y el 12 % de la línea                          |
-| Federales del Interior | Caballos de remonta | La tropa montada marcha un 10 % más rápido, y la carga descansada pega un 80 % más      |
+| Federales del Interior | Caballos de remonta | La tropa montada marcha un 10 % más rápido, y la carga descansada pega un 50 % más      |
 
 **El puerto** rebaja madera, oro, piedra y cueros de quien lleva un arma de fuego: fusileros, infantes montados, cazadores, blandengues, granaderos y cañones. Es la misma lista que usan los [géneros](generos.md) (regla 636). El alimento no cambia, y la milicia con fusil trae armas viejas.
+
+**Los que se van** por hambre o por sueldo salen en este orden: los comunes, las unidades que pelean con caballo del Estado, la línea que trajo el suyo y, al final, la tropa suelta. Con los veteranos se va la mitad solo de la línea: a la milicia no le toca la ventaja. El caballo vuelve al establo cuando se va alguien que lo tenía prestado, y no cuando era suyo.
 
 **Los veteranos** no dan vuelta el triángulo: el aguante de más no cuenta contra la familia que le gana a cada uno, igual que la ropa de la herrería. Tampoco les toca a la tropa suelta ni a los jinetes de un aliado.
 
 **La remonta** vale para todos los que van montados, también los infantes montados. La carga descansada pide 3 segundos sin pegar, así que retirarse y volver a cargar no la repite. Llaneros y granaderos ya cargan más fuerte por su cuenta: no se suma, vale la mayor.
 
 **Lo que ya había y desparejaba.** Los jinetes porteños y los fusileros de la Liga pegaban un 35 % más desde antes de las doctrinas. Era lo que más separaba a las facciones. Con la revisión queda en un 5 %. Por lo mismo, en la batalla la tropa del Litoral va un 7 % más rápido y no un 15 %. En el mapa sigue marchando un 15 % más rápido.
+
+**Los lanceros del Interior** costaban 70 de alimento y los demás pagan 110. A pie era una ventaja chica. A caballo no había con qué pararlos: con ese precio, el Interior ganaba 80 de cada 100 campañas si nadie dirigía la batalla. Con la revisión cuestan 100. El resto del precio no cambia (regla 673).
 
 **Cerrar filas** es solo para la infantería formada. No la cierran los montados, la tropa suelta ni los infantes montados.
 
@@ -139,7 +143,7 @@ Lo hace [salir al cruce](cruce.md), con sus propios números. Ahí va montado el
 Un ejército es una lista. Hasta ahora tenía tres o cinco lugares: lanceros, fusileros, jinetes, carretas y cañones. Cuando lleva unidades tiene 16: los once últimos dicen **cuántos de los de arriba** son de cada una, en el orden de `reglas/unidades.js`.
 
 - Quien no mira esos lugares ve la misma cantidad de gente de siempre. Por eso no hizo falta migrar nada: una lista corta es toda de línea común.
-- **No sumar la lista entera.** Está `sum` en `unidades.ts`, que ya lo sabe. Para restar y sumar ejércitos, `less` y `add`. Para guardarlos, `written`. Una prueba falla si alguien los suma a mano.
+- **No sumar la lista entera.** Está `count` en `unidades.ts`, que ya lo sabe. `sum` es para cualquier otra lista de números, mida lo que mida. Para restar y sumar ejércitos, `less` y `add`. Para guardarlos, `written`. Una prueba falla si alguien los suma a mano.
 - En el navegador llega distinto: `unpack` la deja de tres o cinco lugares con las unidades en `.units`.
 - Las órdenes que mandan gente aceptan `unidades`, una lista de once. Sin ella van primero los comunes.
 
@@ -153,7 +157,7 @@ El código anterior a esta pieza suma la lista entera: con un ejército que llev
 
 1. Copiar el mundo.
 2. Sacar la fecha (`DOMINIOS_REVISION`) y publicar **esta misma versión** con `DOMINIOS_VOLVER=unidades`. Con las dos variables puestas no hace nada.
-3. Entrar a cada mundo, para que despierte. Ahí cada soldado de una unidad pasa a ser un soldado común de su familia. No se pierde nadie. El registro dice cuántas filas cambió.
+3. Entrar a cada mundo, para que despierte. Ahí cada soldado de una unidad pasa a ser un soldado común de su familia. No se pierde nadie. Cada lista queda del largo que escribe la versión anterior, tres o cinco lugares según la tabla, porque en una batalla abierta un lugar de más la rompe. El registro dice cuántas filas cambió.
 4. Comprobar que no quede ninguno, con las consultas de abajo.
 5. Recién ahí publicar la versión anterior.
 
@@ -168,7 +172,7 @@ Cómo saber si en un mundo hay algo nuevo. Cada consulta tiene que dar cero:
 | `march` y `battle`                                                              | `json_extract(trip, '$.era')` que no sea nulo                          |
 | `herido`                                                                        | Filas con `loose = 1`                                                  |
 
-Está en `servidor/src/unidades-atras.ts` y probado en `servidor/tests/unidades-fecha.test.mjs`.
+Está en `servidor/src/unidades-atras.ts` y probado en `servidor/tests/unidades-fecha.test.mjs`. Con `ANTES=<carpeta>/servidor/dist`, la misma prueba abre después el mundo con el servidor anterior de verdad y sigue jugando.
 
 ## Cómo se ven
 
@@ -182,7 +186,7 @@ Para verlo: `node juego/tools/unidades/fotos.mjs` (pide `PUPPETEER` y `CHROME`, 
 
 ## Cómo se niveló
 
-`node juego/tools/unidades/nivelar.mjs [cuadro]` cruza ejércitos que gastaron lo mismo, atacando la mitad de las veces, en los cuatro campos con y sin monte. Con `MOTOR=otro.wasm` mide otro motor. Los cuadros son `triangulo`, `region`, `contras`, `milicia`, `zanja`, `mezclas`, `doctrinas` y `facciones`. En el gasto se cuentan todos los recursos y 60 de oro por el caballo del establo.
+`node juego/tools/unidades/nivelar.mjs [cuadro]` cruza ejércitos que gastaron lo mismo, atacando la mitad de las veces, en los cuatro campos con y sin monte. Con `MOTOR=otro.wasm` mide otro motor. Los cuadros son `triangulo`, `region`, `contras`, `milicia`, `zanja`, `mezclas`, `doctrinas` y `facciones`. En el gasto se cuentan todos los recursos y 60 de oro por el caballo del establo. Los precios salen de la regla 673 para cada facción, con su descuento, y lo que se recupera entre una batalla y otra, de la 689, que es la que usa el servidor para juntar a los dispersos. `servidor/tests/unidades-medidor.test.mjs` falla si el medidor y el servidor cobran o devuelven distinto.
 
 Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando lo mismo. Las de siempre:
 
@@ -392,6 +396,7 @@ Una batalla que nadie dirige no se pelea: se cuenta. Ahí cada soldado vale dist
 - Con la tabla, `node juego/tools/unidades/papel.mjs` compara 210 cruces, 91 de una unidad contra otra y el resto con mezclas: 12 dan otro ganador, casi todos entre mezclas que en el campo ya eran parejas. La diferencia promedio es de 11 puntos de cada 100.
 - `juego/tests/unidades-batalla.test.js` falla si un par que en el campo es claro (88 de 100 o más) se da vuelta en el papel.
 - **Lo que el papel no ve:** el terreno, el orden en que llegan, la fila cerrada a mano y quién carga primero. Donde más se aparta es en ejércitos de dos o tres familias: fusileros contra fusileros y jinetes juntos da 88 en el campo y 33 en el papel.
+- **Contra un pueblo sin nadie adentro** cada soldado vale como contra un lancero, así que se toma aunque nadie dirija la batalla.
 - **Las batallas de antes de la fecha** se cuentan con la cuenta vieja, idéntica.
 
 ## Números a confirmar
@@ -422,9 +427,10 @@ Al lado de la tropa común de su familia, que es 1. «Lo suyo» es por cuánto m
 | Blanco que ofrece el lancero montado a los fusiles | 30 % más                                                                                                                                                                    |
 | Lancero montado en el monte                        | va al 55 % de su paso                                                                                                                                                       |
 | Puerto                                             | armas de fuego y cañones 14 % más baratos                                                                                                                                   |
-| Las tres armas                                     | 2 % más con un 15 % de cada familia, y otro 3 % los que siguen intactos                                                                                                     |
+| Las tres armas                                     | 2 % más con un 15 % de cada familia, y otro 2 % los que siguen intactos                                                                                                     |
 | Veteranos                                          | la línea aguanta 12 % más, salvo contra quien le gana, y deserta la mitad                                                                                                   |
-| Remonta                                            | marcha 10 % más rápida y carga descansada 80 % más fuerte. No se suma a la de llaneros y granaderos: vale la mayor. No se suma a la de llaneros y granaderos: vale la mayor |
+| Remonta                                            | marcha 10 % más rápida y carga descansada 50 % más fuerte. No se suma a la de llaneros y granaderos: vale la mayor |
+| Alimento del lancero del Interior | 100; las otras facciones, 110. Hasta la fecha, 70 |
 | Armas de fuego y cañones según la distancia        | el recargo de [géneros](generos.md), una sola vez                                                                                                                           |
 | Efectos y tejidos por recluta                      | los de la tabla de arriba                                                                                                                                                   |
 | Caballería según la tierra                         | 20 % menos en la pampa, el Litoral y la Banda Oriental; 50 % más del norte a Cuyo                                                                                           |

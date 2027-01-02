@@ -8,7 +8,7 @@ Un ejército es una lista: `[lanceros, fusileros, jinetes, carretas, cañones]` 
 
 | Función                          | Qué hace                                                                                                 |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `sum(troops)`                    | Cuánta gente es                                                                                          |
+| `count(troops)`                  | Cuánta gente es                                                                                          |
 | `add(a, b)` y `less(a, b)`       | Suma y resta, con las unidades de los dos                                                                |
 | `spared(a, b)`                   | Lo mismo que `less`, sin bajar de cero                                                                   |
 | `fighters(troops)`               | Los soldados, sin carretas ni cañones                                                                    |

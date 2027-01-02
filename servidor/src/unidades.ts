@@ -197,7 +197,7 @@ export function regroup<T extends number[]>(now: T, before: number[]): T {
   }
   return remade(now, here);
 }
-/** Of each arm, how many are militia. */
+/** Of each arm, how many are irregulars, that no drill reached. */
 export const rough = (troops: number[]) =>
   (unitsOf(troops) ?? []).reduce(
     (all, n, unit) => {
