@@ -3,9 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { bound, compile } from "../../juego/tools/cartilla.mjs";
+import { clean, compile } from "../../juego/tools/cartilla.mjs";
 import { rulebook } from "../../juego/src/game.js";
-import { leaves } from "../../juego/portada/cartilla.js";
 import { figure } from "../../juego/src/hojas.js";
 import {
   HOME,
@@ -34,7 +33,7 @@ const listed = JSON.parse(
 const here = site();
 const find = library({ get: here });
 /** The real pages, and some more. */
-const among = (...more) => [...bound(), ...more];
+const among = (...more) => [...clean(), ...more];
 
 test("Las preguntas encuentran su página, y un saludo ninguna", async (t) => {
   const lost = [];
@@ -111,10 +110,14 @@ test("No adelanta nada: ni una página, ni una parte, ni que falta", async () =>
     ),
     written("secreta", "El cometa asusta.", "cometa", "desde: 12\n"),
   );
-  const places = [{ name: "Mundo 1", pace: 1, rest: 7, since: 0 }];
-  const get = site({ pages, places });
-  const on = (day) =>
-    library({ get, clock: () => (day + 0.5) * DAY })("¿el poncho y el cometa?");
+  const places = [{ id: "uno", name: "Mundo 1", pace: 1, rest: 7, since: 0 }];
+  let today = 0;
+  const clock = () => (today + 0.5) * DAY,
+    get = site({ clock, pages, places });
+  const on = (day) => {
+    today = day;
+    return library({ get, clock })("¿el poncho y el cometa?");
+  };
   const early = sheets(await on(3));
   assert.match(early, /abriga/);
   assert.doesNotMatch(early, /rojo|cometa|secreta/);
@@ -126,8 +129,8 @@ test("No adelanta nada: ni una página, ni una parte, ni que falta", async () =>
 
 test("Los tiempos son los del mundo que nombran, si está abierto", async () => {
   const places = [
-    { name: "Mundo 1", pace: 1, rest: 7, since: 0 },
-    { name: "Mundo 2", pace: 2, rest: 7, since: 10 * DAY },
+    { id: "uno", name: "Mundo 1", pace: 1, rest: 7, since: 0 },
+    { id: "doble", name: "Mundo 2", pace: 2, rest: 7, since: 10 * DAY },
   ];
   const get = site({ places });
   const on = (day) => library({ get, clock: () => day * DAY });
@@ -154,6 +157,40 @@ test("Los tiempos son los del mundo que nombran, si está abierto", async () => 
     sheets(await on(12)("¿hola?")),
     /Mundo 1, en el día 13 de 90 [^;]+; Mundo 2, en el día 3 de 45/,
   );
+});
+
+test("Lo que se da por hora es el del mundo que nombran", async () => {
+  const places = [
+    { id: "uno", name: "Mundo 1", pace: 1, rest: 7, since: 0 },
+    { id: "doble", name: "Mundo 2", pace: 2, rest: 7, since: 0 },
+  ];
+  const look = library({ get: site({ places }), clock: () => DAY });
+  const first = async (asked) => {
+    const { pages } = await look(asked),
+      { text } = pages.find((p) => p.id === "campo");
+    return /\n1 \| ([\d.,]+)/.exec(text)[1];
+  };
+  const asked = "¿cuánto producen la chacra y el aserradero?";
+  assert.equal(await first(asked), figure(rule(3, 0, 1)));
+  assert.equal(
+    await first(`en el mundo 2, ${asked}`),
+    figure(2 * rule(3, 0, 1)),
+  );
+  // However they call it, and a sum is not a world.
+  for (const [said, pace] of [
+    ["en el mundo rápido,", 2],
+    ["en el segundo mundo,", 2],
+    ["en mundo2,", 2],
+    ["en el x2,", 2],
+    ["con 10 x 2 peones,", 1],
+    ["con 10x2 peones,", 1],
+    ["en el primer mundo,", 1],
+  ])
+    assert.equal(
+      await first(`${said} ${asked}`),
+      figure(pace * rule(3, 0, 1)),
+      said,
+    );
 });
 
 test("Solo pide la cartilla, diga lo que diga la pregunta", async () => {
@@ -224,11 +261,16 @@ test("Un verbo es el mismo en todas sus formas, y una partida no es un parte", (
 });
 
 test("Ninguna página es tan larga que haya que cortarla", async () => {
-  for (const { id } of JSON.parse(leaves().search.now)) {
-    const html = await (await here(`${HOME}/cartilla/${id}`)).text();
+  // As they are when everything has begun.
+  const places = [{ id: "uno", name: "Mundo 1", pace: 1, rest: 7, since: 0 }];
+  const get = site({ clock: () => 89 * DAY, places });
+  for (const { id } of clean()) {
+    const late = `${HOME}/api/dominios/cartilla?mundo=uno&ver=hoja&pagina=${id}`;
+    const html = await (await get(`${HOME}/cartilla/${id}`)).text();
     const leaf = html.slice(html.indexOf('<div class="lectura">'));
-    const { length } = plain(leaf.slice(0, leaf.indexOf("</main>")));
-    assert.ok(length < 5000, `${id}: ${length} letras. Partila en dos.`);
+    const now = await (await get(late)).text();
+    const { length } = plain(now || leaf.slice(0, leaf.indexOf("</main>")));
+    assert.ok(length > 100 && length < 5000, `${id}: ${length} letras.`);
   }
 });
 
@@ -283,6 +325,32 @@ test("Si se cae una página que acompaña, contesta con las demás", async () =>
     assert.equal(calls.filter((url) => url === `${HOME}/cartilla`).length, 1);
     await assert.rejects(without(all[0])(asked));
   }
+});
+
+test("Si no llega lo que ya empezó, no contesta con lo de antes", async () => {
+  const places = [{ id: "uno", name: "Mundo 1", pace: 1, rest: 7, since: 0 }];
+  const get = site({
+    clock: () => 20 * DAY,
+    pages: among(
+      written(
+        "boleadora",
+        "Frena al jinete.\n\n::: desde 10\nAhora también al lancero.\n:::",
+        "boleadora",
+      ),
+    ),
+    places,
+  });
+  const look = (down) =>
+    library({
+      clock: () => 20 * DAY,
+      get: async (url) =>
+        down && url.includes(down)
+          ? new Response("", { status: 503 })
+          : get(url),
+    })("¿qué es una boleadora?");
+  assert.match((await look()).pages[0].text, /también al lancero/);
+  await assert.rejects(look("ver=hoja"));
+  await assert.rejects(look("ver=buscar"));
 });
 
 test("Si borraron una página y el índice era viejo, lo lee de nuevo", async () => {

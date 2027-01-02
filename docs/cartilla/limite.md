@@ -8,7 +8,7 @@ buscar: máximo, tope, cuántos soldados, no me deja entrenar
 
 ## Qué es
 
-Con un solo pueblo, tu tropa la limita la gente que tenés. Con más pueblos o ciudades aparece un límite para todos juntos, así fundar otro no es la forma de duplicar el ejército.
+Con un solo pueblo, tu tropa la limita la gente que tenés. Con más pueblos o ciudades aparece un límite para todos juntos, así fundar otro no es la forma de tener otro ejército igual.
 
 Si lo pasás **no perdés a nadie**. Podés mover, pelear, prestar y especializar, pero no entrenar hasta bajar.
 

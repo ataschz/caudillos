@@ -22,7 +22,7 @@ Una página que no entra se corta por partes, primero conserva los números, y a
 
 Del que nombre la pregunta («mundo 2», «el x2», «el mundo rápido», «el segundo mundo»), si está abierto. «10 x 2» es una cuenta, no un mundo. Si no, del Mundo 1. Con más de un mundo abierto tiene que decir de cuál habla. Qué mundos hay y en qué día van sale de la misma página pública. De un mundo que no abrió no dice nada, tampoco la fecha.
 
-Lo que empieza más adelante en la temporada no está en lo que lee hasta ese día.
+Lo que empieza más adelante en la temporada no está en lo que lee hasta ese día. Lo tiene solo el servidor del juego: cuando la cartilla avisa que puede haber algo más, el bot le pregunta por ese mundo.
 
 ## Qué queda de la guía
 
@@ -32,7 +32,7 @@ De `discord/bot/guia.md` se mandan solo tres partes: «Qué es Caudillos», «Lo
 
 - Lo que escribe la gente viaja aparte, como datos entre comillas. Las instrucciones y las páginas van en otros mensajes, y las pruebas controlan que no cambien ni una letra con mensajes tramposos.
 - Los signos `<` y `>` de la charla se cambian por `‹` y `›`: nadie puede escribir algo que parezca una página.
-- El bot no tiene cómo ver cuentas, pueblos ni jugadores. Del juego solo pide `/cartilla`, sus páginas y sus archivos. Lo que alguien escribe nunca forma parte de una dirección.
+- El bot no tiene cómo ver cuentas, pueblos ni jugadores. Del juego solo pide `/cartilla`, sus páginas, sus archivos y `/api/dominios/cartilla`, que da lo que ya empezó. Lo que alguien escribe nunca forma parte de una dirección.
 - Los enlaces a otros sitios se borran de la respuesta. Uno a la cartilla en medio de una frase queda como «la cartilla», y el enlace va al final.
 
 Eso limita lo que puede pasar. Que el modelo no se deje convencer se mira leyendo el ensayo.
@@ -43,7 +43,7 @@ Medido sin llamar al modelo: la guía con las 27 preguntas que tenía `preguntas
 
 | Por pregunta                        | Con la guía  | Con la cartilla |
 | ----------------------------------- | ------------ | --------------- |
-| Letras que lee el modelo            | 32.254       | 9.115           |
+| Letras que lee el modelo            | 32.254       | 9.109           |
 | Lo más que puede costar             | 407 neuronas | 154 neuronas    |
 | De eso, letras que cambian cada vez | unas 250     | unas 5.300      |
 
@@ -98,9 +98,11 @@ Hay que mirar que «sitio» no traiga esa página cuando alguien habla del sitio
 
 Hoy no lo sabe. Las reglas de la revisión empiezan en la fecha de `DOMINIOS_REVISION`, que está vacía, y las páginas las explican como si ya rigieran.
 
-Lo más simple es que `juego/portada/cartilla.js` lea esa fecha al armar el sitio, como ya hace con `DOMINIOS_DOBLE`, y la publique con los demás datos de la página. El bot agrega un renglón con lo que corresponda: «las reglas nuevas todavía no rigen» o «rigen desde tal día». También tiene que decir que la facción deja de proteger 72 horas después.
+Lo más seguro es preguntárselo al servidor, que es el que decide. `/api/dominios/cartilla`, la dirección que ya da lo que empieza durante la temporada, puede sumar una respuesta con esa fecha y con la de 72 horas después, cuando la facción deja de proteger. El bot agrega un renglón con lo que corresponda: «las reglas nuevas todavía no rigen» o «rigen desde tal día». Así vale también si la fecha se cambia solo en el panel de Cloudflare.
 
-El límite: la fecha tiene que cambiarse en `servidor/wrangler.jsonc` y publicarse junto con el sitio. Si se cambia solo en el panel de Cloudflare, ni la cartilla ni el bot se enteran. Se decide al final, antes de publicar la revisión.
+La otra forma es que el sitio lea la fecha de `servidor/wrangler.jsonc` al armarse, como hace con `DOMINIOS_DOBLE`. Es menos trabajo, pero si se cambia solo en Cloudflare nadie se entera.
+
+En las dos hay que pensar también qué dice la cartilla a quien la lee sin el bot. Se decide al final, antes de publicar la revisión.
 
 ## Para reescribir la guía
 

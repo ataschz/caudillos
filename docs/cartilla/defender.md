@@ -37,6 +37,6 @@ Si no estás, la batalla se resuelve sola con lo que dejaste.
 La [zanja](zanja) y una [capilla](iglesia) también ayudan.
 
 ::: tuyo
-Hoy, si te saquean, {regla(5, nivel(galpon))} de cada recurso quedan escondidos.
+Hoy, si te saquean, quedan escondidos {entero(regla(5, nivel(galpon)) * regla(306, negocios))} de oro y {regla(5, nivel(galpon))} de cada uno de los demás recursos.
 
 :::

@@ -31,7 +31,7 @@ Lo que se escribe no comparte la vista del mapa: si viste algo, contalo.
 
 ### Cómo pasarle una página de la Cartilla a otro
 
-1. Abrí la página y tocá **Compartir**.
+1. Abrí la página y tocá **Copiar enlace**.
 2. Pegá el enlace en la charla. Quien lo toca la abre sin salir del juego.
 
 ## Números
