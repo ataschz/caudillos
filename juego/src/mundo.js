@@ -5673,6 +5673,9 @@ export function realm({
     get pacts() {
       return pacts.started();
     },
+    get sieges() {
+      return siege.open();
+    },
     /** Which part of the world is on screen. */
     get tab() {
       return tab;

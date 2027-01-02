@@ -43,8 +43,6 @@ export const hostile = (act: string, words: string) => {
 export interface Letter {
   /** The proposal. */
   id?: number;
-  /** When the pact that is over was signed: there may already be another. */
-  since?: number;
   /** How the besieged were when it left: see parlamento.ts. */
   parte?: {
     afuera: number;
@@ -52,6 +50,8 @@ export interface Letter {
     comida: number;
     lealtad: number;
   };
+  /** When the pact that is over was signed: there may already be another. */
+  since?: number;
   /** The town that is besieged. */
   town?: number;
   what: "auxilio" | "denuncia" | "propuesta";
