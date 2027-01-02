@@ -211,6 +211,15 @@ import {
   worthTelling,
 } from "./niebla";
 import {
+  due,
+  GUARD,
+  groundOf,
+  isBeside,
+  isPass,
+  isPublic,
+  isShut,
+} from "./pasos";
+import {
   CLOSED,
   DEALS,
   doorstep,
@@ -393,7 +402,7 @@ const EVERY = [1, 2, 3, 4, 6, 8, 12, 24];
 /** Kinds of post, as in rules 53 to 56. */
 const LOOKOUT = 1;
 const OUTPOST = 2;
-const POST_KINDS = ["", "mangrullo", "puesto"];
+const POST_KINDS = ["", "mangrullo", "puesto", "", "guardia"];
 /** Those who work a rich place, and whoever looks after them. They eat from their
  * town. Of these posts, `food` is what the ground still has, `chest` what is
  * ready to go home and `warned` when the next cart leaves. */
@@ -462,6 +471,7 @@ const ARMED = new Set<string>(["ataque", "persecucion", "refuerzo"]);
 const HAULS = new Set<string>([
   "abasto",
   "comercio",
+  "guardia",
   "mangrullo",
   "puesto",
   "venta",
@@ -540,6 +550,7 @@ type Errand =
   | "chasqui"
   | "comercio"
   | "fundar"
+  | "guardia"
   | "mangrullo"
   | "persecucion"
   | "puesto"
@@ -2961,12 +2972,13 @@ export class Mundo {
   /** Somebody set out against a town or a post, or turned towards it. */
   private alert(id: number) {
     const march = this.marches().get(id);
-    if (march?.kind !== "ataque") {
+    if (!(march?.kind === "ataque" || march?.kind === "guardia")) {
       return;
     }
     const { arrive, owner, x, y } = march;
     const place = this.townAt(x, y) ?? this.postAt(x, y);
-    if (!place?.owner || place.owner === owner) {
+    const isHeld = place && ("rules" in place ? place.rules : true);
+    if (!place?.owner || place.owner === owner || !isHeld) {
       return;
     }
     // Sending an army and calling it back must not keep a phone ringing.
@@ -3557,7 +3569,9 @@ export class Mundo {
     return (
       this.postAt(x, y) !== undefined ||
       this.church.near(x, y) !== undefined ||
-      this.outposts().some((p) => within(x, y, p.x, p.y)) ||
+      this.outposts().some(
+        (p) => p.kind === OUTPOST && within(x, y, p.x, p.y)
+      ) ||
       this.rows(
         "SELECT 1 FROM town WHERE x BETWEEN ?1 AND ?2 AND y BETWEEN ?3 AND ?4",
         x - 1,
@@ -4817,7 +4831,7 @@ export class Mundo {
       post.id
     );
     this.watches?.set(post.id, post);
-    if (post.kind === OUTPOST) {
+    if (post.rules) {
       this.gates = undefined;
     }
   }
@@ -5152,7 +5166,10 @@ export class Mundo {
     ];
     const guest = post.rules && this.player(viewer);
     if (post.rules && guest) {
-      row.push(feeFor(post.rules, viewer, guest.leader.faction));
+      row.push(
+        this.dues(post, post.rules, viewer, guest.leader.faction),
+        Number(isShut(post.rules, post))
+      );
     }
     return row;
   }
@@ -6992,11 +7009,19 @@ export class Mundo {
 
   /** How many of a kind they have, on their way or with somebody inside. */
   private standing(owner: string, kind: number) {
+    const towns = this.townsOf(owner);
+    // Those who hold a pass count as an outpost, unless they live next to it.
+    const counts = (what: number, place: Pick<Post, "x" | "y">) =>
+      what === kind ||
+      (kind === OUTPOST &&
+        what === GUARD &&
+        !towns.some((t) => isBeside(t, place)));
     return (
       this.postsOf(owner).filter(
-        (p) => p.kind === kind && (sum(p.troops) || this.besieged(p))
+        (p) => counts(p.kind, p) && (sum(p.troops) || this.besieged(p))
       ).length +
-      this.marchesOf(owner).filter((m) => m.kind === POST_KINDS[kind]).length
+      this.marchesOf(owner).filter((m) => counts(POST_KINDS.indexOf(m.kind), m))
+        .length
     );
   }
 
@@ -7009,6 +7034,65 @@ export class Mundo {
 
   private besieged(post: Post) {
     return this.rows("SELECT 1 FROM battle WHERE post=?", post.id).length > 0;
+  }
+
+  /** Whether a town can keep something on the map, far from it. */
+  private affords(
+    player: Player,
+    town: Town,
+    kind: number,
+    { x, y }: Pick<Post, "x" | "y">
+  ) {
+    const like = kind === GUARD ? OUTPOST : kind;
+    if (town.levels[HOME] < rule(55, kind, 2)) {
+      refuse(`Necesitás la comandancia en nivel ${rule(55, kind, 2)}.`);
+    }
+    if (!town.levels[SHOP]) {
+      refuse("Necesitás un mercado: sin carretas no hay cómo llevar víveres.");
+    }
+    if (
+      this.standing(player.id, like) >=
+      this.limit(like, this.townsOf(player.id))
+    ) {
+      refuse("No podés mantener otro. Subí una comandancia para tener más.");
+    }
+    if (Math.hypot(x - town.x, y - town.y) > rule(55, kind, 4)) {
+      refuse(`Queda demasiado lejos de ${town.name} para llevarles víveres.`);
+    }
+  }
+
+  /** Whether something can be raised on a cell, as far as they know. True when
+   * it is their own, that somebody left empty. */
+  private allows(
+    player: Player,
+    kind: number,
+    { x, y }: Pick<Post, "x" | "y">,
+    now: number
+  ) {
+    const ruin = this.postAt(x, y);
+    const again =
+      ruin?.owner === player.id && ruin.kind === kind && !sum(ruin.troops);
+    const known = this.spot(player, x, y, now);
+    if (this.veins.at(x, y)) {
+      refuse("Ahí hay un lugar rico: se manda gente a trabajarlo.");
+    }
+    const clear =
+      again ||
+      known === "" ||
+      (known === "live" && this.empty(x, y)) ||
+      // Whoever holds a pass can be thrown out of it.
+      (kind === GUARD && !(known === "live" && this.townAt(x, y)));
+    this.respect(player, this.church.at(x, y), now);
+    if (!(this.firm(x, y) && clear)) {
+      refuse("Ahí no hay lugar.");
+    }
+    if (kind === OUTPOST) {
+      this.lawful(player, x, y, now);
+    }
+    if (kind === GUARD) {
+      this.contested(player, x, y, now);
+    }
+    return again;
   }
 
   /** Soldiers, wood and provisions leave to raise something on the map. */
@@ -7031,51 +7115,29 @@ export class Mundo {
     }
     const troops = army(order.troops as Troops);
     const name = readName(order.name);
-    if (town.levels[HOME] < rule(55, kind, 2)) {
-      refuse(`Necesitás la comandancia en nivel ${rule(55, kind, 2)}.`);
+    // Whoever lives next to a pass holds it from home, and eats there.
+    const close = kind === GUARD && isBeside(town, { x, y });
+    if (!close) {
+      this.affords(player, town, kind, { x, y });
     }
-    if (!town.levels[SHOP]) {
-      refuse("Necesitás un mercado: sin carretas no hay cómo llevar víveres.");
-    }
-    if (
-      this.standing(player.id, kind) >=
-      this.limit(kind, this.townsOf(player.id))
-    ) {
-      refuse("No podés mantener otro. Subí una comandancia para tener más.");
-    }
-    if (Math.hypot(x - town.x, y - town.y) > rule(55, kind, 4)) {
-      refuse(`Queda demasiado lejos de ${town.name} para llevarles víveres.`);
-    }
-    const ruin = this.postAt(x, y);
-    const again =
-      ruin?.owner === player.id && ruin.kind === kind && !sum(ruin.troops);
-    const known = this.spot(player, x, y, now);
+    const again = this.allows(player, kind, { x, y }, now);
     const [least, most] = [rule(55, kind, 0), rule(55, kind, 1)];
-    if (this.veins.at(x, y)) {
-      refuse("Ahí hay un lugar rico: se manda gente a trabajarlo.");
-    }
-    const clear =
-      again || known === "" || (known === "live" && this.empty(x, y));
-    this.respect(player, this.church.at(x, y), now);
-    if (!(this.firm(x, y) && clear)) {
-      refuse("Ahí no hay lugar.");
-    }
-    if (kind === OUTPOST) {
-      this.lawful(player, x, y, now);
-    }
     this.spare(town, troops);
     if (sum(troops) < least || sum(troops) > most) {
       refuse(`Tienen que ir entre ${least} y ${most} soldados.`);
     }
     const day = Math.ceil(this.appetite(order.troops as Troops) * 24);
-    if (!natural(food, rule(55, kind, 3)) || food < day) {
+    const packed = close ? day : food;
+    if (!natural(packed, rule(55, kind, 3)) || packed < day) {
       return refuse(
         `Mandales víveres para un día por lo menos: ${day} de alimento, y hasta ${rule(55, kind, 3)}.`
       );
     }
     const price = goods((r) => (again ? 0 : rule(54, kind, r)));
-    price[0] += food;
-    this.haul(town, sum(price));
+    price[0] += packed;
+    if (!close) {
+      this.haul(town, sum(price));
+    }
     town.troops = town.troops.map((n, i) => n - troops[i]) as Army;
     this.pay(town, price);
     this.depart(
@@ -7100,11 +7162,39 @@ export class Mundo {
     this.note(`puesto:${POST_KINDS[kind]}`, now);
   }
 
+  /** Those who watch a pass already, from there or from close by. */
+  private holder(x: number, y: number) {
+    return this.outposts().find(
+      (p) => within(x, y, p.x, p.y) && (sum(p.troops) || this.besieged(p))
+    );
+  }
+
+  private isSafe(foe: Player, player: Player, now: number) {
+    return foe.shield > now || this.reign.friends(foe, player, now);
+  }
+
+  /** Whether soldiers can be sent to hold a pass, as far as anybody knows. */
+  private contested(player: Player, x: number, y: number, now: number) {
+    if (!isPass({ x, y })) {
+      refuse("La tropa se aposta en un paso.");
+    }
+    const held = this.holder(x, y);
+    if (held?.owner === player.id) {
+      refuse("Ese paso ya lo tenés vos.");
+    }
+    if (held && this.spot(player, held.x, held.y, now) === "live") {
+      const foe = this.player(held.owner);
+      if (foe && this.isSafe(foe, player, now)) {
+        refuse(`Ese paso ya lo tiene ${foe.user}, y no lo podés atacar.`);
+      }
+    }
+  }
+
   /** Outposts go on a road, away from each other and from where people live.
    * Those that nobody has seen are found on arrival. */
   private lawful(player: Player, x: number, y: number, now: number) {
-    if (!rule(58, x, y)) {
-      refuse("Un puesto va sobre un camino.");
+    if (!(rule(58, x, y) || isPass({ x, y }))) {
+      refuse("Un puesto va sobre un camino o en un paso.");
     }
     if (this.cities().some(([a, b]) => reachOf(a - x, b - y) < rule(60, 4))) {
       refuse("Queda demasiado cerca de una ciudad histórica.");
@@ -7158,6 +7248,9 @@ export class Mundo {
 
   private raise(player: Player, march: March, now: number) {
     const kind = POST_KINDS.indexOf(march.kind);
+    if (kind === GUARD && this.throwOut(player, march, now)) {
+      return;
+    }
     const there = this.postAt(march.x, march.y);
     // While they are out there fighting for it, it is not one.
     const ruin =
@@ -7190,9 +7283,15 @@ export class Mundo {
       now,
       now,
       JSON.stringify(
-        kind === OUTPOST ? plainRules(player.leader.faction, now) : null
+        kind === LOOKOUT ? null : plainRules(player.leader.faction, now)
       )
     );
+    if (kind === GUARD) {
+      // What they took from whoever was there before, besides the food.
+      const cap = rule(55, kind, 3);
+      post.food = Math.min(cap, march.loot[0]);
+      post.chest = [march.loot[0] - post.food, ...march.loot.slice(1)] as Goods;
+    }
     this.watches?.set(post.id, post);
     this.choices.clear(post.x, post.y);
     this.ration(post);
@@ -7204,6 +7303,50 @@ export class Mundo {
       x: march.x,
       y: march.y,
     });
+  }
+
+  /** The first to arrive holds a pass, and whoever comes later has to throw them
+   * out. Nobody fights their own, nor those who cannot be attacked. */
+  private throwOut(player: Player, march: March, now: number) {
+    const held = this.holder(march.x, march.y);
+    const foe = held && this.player(held.owner);
+    if (!(held && foe) || foe.id === player.id) {
+      return false;
+    }
+    if (this.reign.over(now) || this.isSafe(foe, player, now)) {
+      this.report(player.id, now, { kind: "ocupado", place: march.name });
+      this.goHome(player, march, march.troops, march.loot, now);
+      return true;
+    }
+    if (player.shield > now) {
+      this.storeHero({ ...player, shield: now });
+    }
+    const { kind, name, play, trip, x, y } = march;
+    this.besiege({ ...march, x: held.x, y: held.y }, undefined, now, {
+      kind,
+      name,
+      play,
+      trip: { way: trip.way },
+      x,
+      y,
+    });
+    return true;
+  }
+
+  /** Those who hold a pass from home take another day of food from there. */
+  private lunch(post: Post, now: number) {
+    const town = post.kind === GUARD ? this.town(post.town) : undefined;
+    if (!(town?.owner === post.owner && isBeside(town, post))) {
+      return false;
+    }
+    this.settle(town, now);
+    const day = Math.ceil(this.appetite(post.troops) * 24);
+    if (town.res[0] < day) {
+      return false;
+    }
+    this.pay(town, only(0, day));
+    this.stock(post, day, now);
+    return true;
   }
 
   /** The provisions are about to end, or they have. */
@@ -7221,6 +7364,9 @@ export class Mundo {
         return;
       }
       this.dropPost(post, now);
+      return;
+    }
+    if (this.lunch(post, now)) {
       return;
     }
     if (post.warned) {
@@ -7298,6 +7444,9 @@ export class Mundo {
     if (post.kind === CAMP) {
       refuse("Comen del galpón de su pueblo.");
     }
+    if (post.kind === GUARD) {
+      refuse("Comen de lo que llevaron, y después se vuelven.");
+    }
     if (!natural(food, rule(55, post.kind, 3))) {
       return refuse(`Entran hasta ${rule(55, post.kind, 3)} de alimento.`);
     }
@@ -7322,7 +7471,8 @@ export class Mundo {
     this.ration(kept);
   }
 
-  /** They pack what is left and go home. The mangrullo stays there, empty. */
+  /** They pack what is left and go home. The mangrullo stays there, empty, but
+   * of those who only stood on a pass nothing stays. */
   private leave(post: Post, now: number, order = false) {
     const player = this.player(post.owner);
     this.lookBack(post.owner, [post.x, post.y, rule(53, post.kind)], now);
@@ -7338,7 +7488,7 @@ export class Mundo {
         this.report(post.owner, now, { kind: "abandono", place: post.name });
       }
     }
-    if (order) {
+    if (order || post.kind === GUARD) {
       this.dropPost(post, now);
       return;
     }
@@ -7745,7 +7895,7 @@ export class Mundo {
   // Outposts ------------------------------------------------------------------
 
   private outposts() {
-    return [...this.posts().values()].filter((p) => p.kind === OUTPOST);
+    return [...this.posts().values()].filter((p) => p.rules);
   }
 
   /** The next outpost of every march. */
@@ -7768,8 +7918,14 @@ export class Mundo {
     );
   }
 
+  /** What an outpost asks from somebody of a faction. */
+  private dues(post: Post, rules: Rules, id: string, faction: number) {
+    return due(feeFor(rules, id, faction, alliesOf(post.owner)), post);
+  }
+
   /** What an outpost asks from a march, 0 if nothing. */
-  private asked(march: March, { id, owner, rules, troops }: Post) {
+  private asked(march: March, post: Post) {
+    const { id, owner, rules, troops } = post;
     const { paid, side, tolls } = march.trip;
     if (
       !(rules && sum(troops)) ||
@@ -7780,19 +7936,23 @@ export class Mundo {
     ) {
       return 0;
     }
-    const fee = feeFor(rules, march.owner, side)[Number(!laden(march))];
+    // Empty carts have nothing to leave.
+    if (laden(march) && !(sum(march.loot) + priceOf(march.trip))) {
+      return 0;
+    }
+    const dues = this.dues(post, rules, march.owner, side);
+    const fee = dues[Number(!laden(march))];
     // Two tolls are enough for one trip, and what was sold always gets there.
     const enough = (tolls?.length ?? 0) >= rule(60, 5);
     if (march.kind === "venta" && fee === CLOSED) {
       return enough ? 0 : rule(60, 0);
     }
-    // Empty carts have nothing to leave.
-    const isEmpty = laden(march) && !(sum(march.loot) + priceOf(march.trip));
-    return fee > 0 && (enough || isEmpty) ? 0 : fee;
+    return fee > 0 && enough ? 0 : fee;
   }
 
   /** Why an outpost asks nothing from a march. */
-  private excuse(march: March, { id, rules }: Post): Excuse {
+  private excuse(march: March, post: Post): Excuse {
+    const { id, rules } = post;
     const { paid, side } = march.trip;
     if (FREE.has(march.kind)) {
       return "vuelve";
@@ -7805,7 +7965,9 @@ export class Mundo {
     }
     const trade = laden(march);
     const fee =
-      rules && side !== undefined ? feeFor(rules, march.owner, side) : [0, 0];
+      rules && side !== undefined
+        ? this.dues(post, rules, march.owner, side)
+        : [0, 0];
     if (!fee[Number(!trade)]) {
       return "reglas";
     }
@@ -8234,6 +8396,11 @@ export class Mundo {
     const wrong = () => refuse("Elegí cuánto cobrar.");
     const friends = readFee(order.faccion) ?? wrong();
     const rest = readFee(order.resto) ?? wrong();
+    // Old pages say nothing about those who have a pact.
+    const allies =
+      order.aliados === undefined
+        ? post.rules.allies
+        : (readFee(order.aliados) ?? wrong());
     const named: Rules["named"] = {};
     const deals = Array.isArray(order.salvo) ? order.salvo : [];
     if (deals.length > DEALS) {
@@ -8249,10 +8416,14 @@ export class Mundo {
       }
       named[guest.id] = readFee(deal.pago) ?? wrong();
     }
+    const all = [friends, rest, allies ?? friends, ...Object.values(named)];
+    if (all.some((fee) => fee.includes(CLOSED)) && isPublic(post)) {
+      refuse("Los pasos de las metrópolis no se cierran. Cobrar, sí.");
+    }
     const { faction } = player.leader;
     this.storePost({
       ...post,
-      rules: { faction, friends, named, rest, since: now },
+      rules: { allies, faction, friends, named, rest, since: now },
     });
   }
 
@@ -10157,7 +10328,7 @@ export class Mundo {
     const play = Number(order.play === true);
     if (natural(order.march, 1e12)) {
       const [march] = this.rows<March>(
-        "SELECT * FROM march WHERE id=? AND kind='ataque'",
+        "SELECT * FROM march WHERE id=? AND kind IN ('ataque','guardia')",
         order.march
       );
       const mine = march?.owner === id;
@@ -10362,7 +10533,7 @@ export class Mundo {
       setup: withMore(
         [
           // The map, and what the land of that cell has. See niebla.blood.
-          rule(361, battle.x, battle.y),
+          groundOf(battle, battle.post > 0),
           // Without a caudillo they fight like the outlaws of the country.
           attacker?.leader.faction ?? 4,
           attacker?.leader.skill ?? 0,
@@ -13531,7 +13702,11 @@ export class Mundo {
     // The same, for those who go after a post.
     const alarms = posts.flatMap((post) =>
       this.heading(post.x, post.y)
-        .filter((m) => m.owner !== id && m.kind === "ataque")
+        .filter(
+          (m) =>
+            m.owner !== id &&
+            (m.kind === "ataque" || (m.kind === "guardia" && post.rules))
+        )
         .sort(soon)
         .map((m) => {
           const seen = approach(m);
@@ -13792,6 +13967,7 @@ export class Mundo {
         return user ? [{ cart, loot, user, why }] : [];
       }),
       rules: {
+        aliados: post.rules.allies ?? post.rules.friends,
         faccion: post.rules.friends,
         resto: post.rules.rest,
         salvo: Object.entries(post.rules.named).flatMap(([guest, pago]) => {

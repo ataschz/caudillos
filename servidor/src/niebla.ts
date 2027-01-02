@@ -19,7 +19,8 @@ export type Place = [
   sheltered: number,
 ];
 /** A mangrullo or an outpost of somebody: id, kind, column, row, faction, name
- * and player. Of an outpost, also what it asks from whoever is looking. */
+ * and player. Of an outpost, also what it asks from whoever is looking, and 1 if
+ * it is closed to those who have no deal. */
 export type Watch = [
   id: number,
   kind: number,
@@ -29,6 +30,7 @@ export type Watch = [
   name: string,
   user: string,
   fee?: Fee,
+  shut?: number,
 ];
 export interface Seen<T> {
   at: number;
