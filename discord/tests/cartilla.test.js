@@ -629,7 +629,7 @@ test("La guía va siempre entera, y vale antes y después de la revisión", asyn
   assert.doesNotMatch(guide.replace("WebGL 2", ""), /\d/);
   assert.doesNotMatch(
     guide,
-    /alianza|pacto|conquist|saque|siti[ao]|lealtad|yerba|poncho|pólvora|metrópoli|sequía|víveres|milicia|peaje|facción/i,
+    /alianza|pacto|conquist|saque|siti[ao]|lealtad|yerba|poncho|pólvora|metrópoli|sequía|víveres|provision|tropa|unidad|milicia|peaje|facción/i,
   );
 });
 

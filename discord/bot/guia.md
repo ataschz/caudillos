@@ -20,9 +20,9 @@ Menú, Practicar una batalla. Es contra la máquina o, con Jugar contra otra per
 # Lo que no está en el juego
 
 - Comprar ventajas con plata: no se vende nada.
-- Barcos para mover tropa o pelear.
+- Barcos para viajar o pelear.
 - Niveles del caudillo: no se hace más fuerte con el tiempo.
-- Demoler un edificio o abandonar un pueblo.
+- Abandonar un pueblo.
 
 # El Discord
 
