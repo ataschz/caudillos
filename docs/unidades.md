@@ -336,20 +336,20 @@ Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando l
 | ninguna        | -       | 38        | 47             | 38        | 50        | 38      | 42                     |
 | el puerto      | 62      | -         | 56             | 44        | 63        | 47      | 53                     |
 | las tres armas | 53      | 44        | -              | 38        | 53        | 47      | 46                     |
-| veteranos      | 62      | 56        | 62             | -         | 63        | 53      | 59                     |
+| veteranos      | 62      | 56        | 62             | -         | 63        | 56      | 59                     |
 | montonera      | 50      | 37        | 47             | 37        | -         | 38      | 40                     |
-| remonta        | 62      | 53        | 53             | 47        | 62        | -       | 54                     |
+| remonta        | 62      | 53        | 53             | 44        | 62        | -       | 53                     |
 
 **Y en una campaña de cuatro batallas**, con refuerzos iguales entre una y otra, que es donde cuentan juntarse de nuevo y pagar menos:
 
 | campaña de cuatro | ninguna | el puerto | las tres armas | veteranos | montonera | remonta | promedio sin «ninguna» |
 | ----------------- | ------- | --------- | -------------- | --------- | --------- | ------- | ---------------------- |
-| ninguna           | -       | 44        | 47             | 38        | 48        | 41      | 44                     |
-| el puerto         | 56      | -         | 51             | 44        | 52        | 47      | 49                     |
-| las tres armas    | 53      | 49        | -              | 47        | 53        | 47      | 49                     |
-| veteranos         | 62      | 56        | 53             | -         | 60        | 53      | 56                     |
-| montonera         | 52      | 48        | 47             | 40        | -         | 45      | 45                     |
-| remonta           | 59      | 53        | 53             | 47        | 55        | -       | 52                     |
+| ninguna           | -       | 35        | 38             | 34        | 41        | 41      | 38                     |
+| el puerto         | 65      | -         | 56             | 46        | 59        | 54      | 54                     |
+| las tres armas    | 62      | 44        | -              | 41        | 52        | 49      | 47                     |
+| veteranos         | 66      | 54        | 59             | -         | 59        | 58      | 58                     |
+| montonera         | 59      | 41        | 48             | 41        | -         | 51      | 45                     |
+| remonta           | 59      | 46        | 51             | 42        | 49        | -       | 47                     |
 
 La marcha más rápida de la remonta no entra en la cuenta, ni que el puerto paga menos los cañones.
 
@@ -361,37 +361,37 @@ La marcha más rápida de la remonta no entra en la cuenta, ni que el puerto pag
 
 | sin doctrina       | Unitarios porteños | Liga | Bonaerenses | Litoral | Interior | promedio |
 | ------------------ | ------------------ | ---- | ----------- | ------- | -------- | -------- |
-| Unitarios porteños | -                  | 47   | 50          | 46      | 44       | 47       |
-| Liga               | 53                 | -    | 57          | 46      | 50       | 52       |
-| Bonaerenses        | 50                 | 43   | -           | 44      | 44       | 45       |
-| Litoral            | 54                 | 54   | 56          | -       | 54       | 55       |
-| Interior           | 56                 | 50   | 56          | 46      | -        | 52       |
+| Unitarios porteños | -                  | 48   | 52          | 50      | 48       | 50       |
+| Liga               | 52                 | -    | 55          | 50      | 49       | 52       |
+| Bonaerenses        | 48                 | 45   | -           | 48      | 45       | 47       |
+| Litoral            | 50                 | 50   | 52          | -       | 54       | 52       |
+| Interior           | 52                 | 51   | 55          | 46      | -        | 51       |
 
 | con doctrina       | Unitarios porteños | Liga | Bonaerenses | Litoral | Interior | promedio |
 | ------------------ | ------------------ | ---- | ----------- | ------- | -------- | -------- |
-| Unitarios porteños | -                  | 44   | 49          | 51      | 38       | 46       |
-| Liga               | 56                 | -    | 59          | 52      | 60       | 57       |
-| Bonaerenses        | 51                 | 41   | -           | 47      | 47       | 47       |
-| Litoral            | 49                 | 48   | 53          | -       | 47       | 49       |
-| Interior           | 62                 | 40   | 53          | 53      | -        | 52       |
+| Unitarios porteños | -                  | 51   | 47          | 49      | 48       | 49       |
+| Liga               | 49                 | -    | 50          | 52      | 49       | 50       |
+| Bonaerenses        | 53                 | 50   | -           | 52      | 54       | 52       |
+| Litoral            | 51                 | 48   | 48          | -       | 53       | 50       |
+| Interior           | 52                 | 51   | 46          | 47      | -        | 49       |
 
 | con lo de su tierra | Unitarios porteños | Liga | Bonaerenses | Litoral | Interior | promedio |
 | ------------------- | ------------------ | ---- | ----------- | ------- | -------- | -------- |
-| Unitarios porteños  | -                  | 48   | 41          | 71      | 55       | 54       |
-| Liga                | 52                 | -    | 58          | 64      | 55       | 57       |
-| Bonaerenses         | 59                 | 42   | -           | 38      | 41       | 45       |
-| Litoral             | 29                 | 36   | 62          | -       | 50       | 44       |
-| Interior            | 45                 | 45   | 59          | 50      | -        | 50       |
+| Unitarios porteños  | -                  | 57   | 45          | 54      | 41       | 49       |
+| Liga                | 43                 | -    | 57          | 55      | 57       | 53       |
+| Bonaerenses         | 55                 | 43   | -           | 44      | 49       | 48       |
+| Litoral             | 46                 | 45   | 56          | -       | 48       | 49       |
+| Interior            | 59                 | 43   | 51          | 52      | -        | 51       |
 
 **Lo mismo si nadie dirige la batalla:**
 
 | Facción            | Sin doctrina | Con doctrina | Con lo de su tierra |
 | ------------------ | ------------ | ------------ | ------------------- |
-| Unitarios porteños | 51           | 52           | 46                  |
-| Liga               | 51           | 50           | 52                  |
-| Bonaerenses        | 46           | 48           | 55                  |
-| Litoral            | 52           | 46           | 46                  |
-| Interior           | 51           | 55           | 52                  |
+| Unitarios porteños | 50           | 50           | 46                  |
+| Liga               | 50           | 49           | 51                  |
+| Bonaerenses        | 49           | 51           | 56                  |
+| Litoral            | 49           | 44           | 46                  |
+| Interior           | 53           | 57           | 51                  |
 
 ## El papel y el campo
 
