@@ -5,12 +5,10 @@ import test from "node:test";
 import {
   MODEL,
   MODELS,
-  STAYS,
   briefing,
   clean,
   cost,
   guess,
-  handbook,
   request,
   understand,
 } from "../bot/pensar.js";
@@ -28,7 +26,7 @@ const QUIET = {
   pagina: "",
   pregunta: "",
 };
-const GUIDE = "Nota.\n\n# Recursos\n\nViejo.\n\n# El Discord\n\nCanales.\n";
+const GUIDE = "# El Discord\n\nCanales.\n";
 
 /** A Discord, a model and a clock that only move when they are told to. */
 function town({ cap, said = QUIET } = {}) {
@@ -424,7 +422,6 @@ test("Al modelo le llegan datos, sin nombres ni números de nadie", async () => 
     messages.map((m) => m.role),
     ["system", "user", "user"],
   );
-  // Of the guide, only what the Cartilla does not tell.
   assert.ok(messages[0].content.endsWith("GUÍA\n\n# El Discord\n\nCanales."));
   assert.equal(messages[0].content, it.asked[0].messages[0].content);
   assert.match(
@@ -622,19 +619,6 @@ test("La cuenta de neuronas sale del uso real y nunca queda corta", async () => 
     prompt_tokens_details: { cached_tokens: 1e6 },
   };
   assert.equal(cost("@cf/deepseek-ai/deepseek-v4.1-flash-1214", cached), 545);
-});
-
-test("De la guía se usa solo lo que la cartilla no cuenta", async () => {
-  const guide = await readFile(
-    new URL("../bot/guia.md", import.meta.url),
-    "utf8",
-  );
-  const used = handbook(guide);
-  // If a title changes, what it says would be lost without a word.
-  for (const title of STAYS) assert.ok(used.includes(`# ${title}\n`), title);
-  // It goes in every question.
-  assert.ok(used.length < 3000, String(used.length));
-  assert.doesNotMatch(used, /[—–]/);
 });
 
 test("Sin paciencia, el cliente no espera: avisa cuánto falta", async () => {

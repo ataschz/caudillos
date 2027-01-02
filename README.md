@@ -518,7 +518,7 @@ node discord/ensayo.js paginas "¿cómo fundo?"  # qué páginas leería el bot,
 
 **Respuestas en Discord.** Caudillos · Comunidad responde a los jugadores con la cuenta de caudi-bot. El [Worker del mismo nombre](discord/bot/worker.js) quedó sin cron. Aunque se publique con `CAUDI_PRENDIDO=si`, no lee Discord, no consulta Workers AI ni envía respuestas pendientes o avisos de preguntas a #moderación. Se conserva el Durable Object `Memoria` con sus datos.
 
-Los avisos de «Mandar al equipo» a #moderación y las publicaciones en #novedades funcionan por separado. Las dudas se contestan con la [Cartilla](docs/cartilla.md): para cada pregunta se eligen unas pocas páginas públicas. De [guia.md](discord/bot/guia.md) se usa solo lo que la cartilla no cuenta. Está en [docs/bot-cartilla.md](docs/bot-cartilla.md).
+Los avisos de «Mandar al equipo» a #moderación y las publicaciones en #novedades funcionan por separado. Las dudas se contestan con la [Cartilla](docs/cartilla.md): para cada pregunta se eligen unas pocas páginas públicas. En [guia.md](discord/bot/guia.md) está solo lo que la cartilla no cuenta. Está en [docs/bot-cartilla.md](docs/bot-cartilla.md).
 
 ## Cómo está hecho
 

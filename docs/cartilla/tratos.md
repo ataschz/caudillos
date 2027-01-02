@@ -2,7 +2,7 @@
 titulo: Tratos con otros jugadores
 grupo: comercio
 orden: 30
-resumen: Ofrecer algo y pedir otra cosa a cambio a quienes estén cerca.
+resumen: Vender o cambiar recursos, caballos y mulas con quienes estén cerca.
 buscar: ofertas, géneros, yerba, tabaco, comerciar, jugador, intercambio, vender caballos, mulas, trueque
 ---
 
