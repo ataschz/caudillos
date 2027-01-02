@@ -81,6 +81,18 @@ test("Newcomers read about the game and players go straight to it", async (t) =>
   for (const path of ["/privacidad", "/robots.txt", "/sitemap.xml"]) {
     assert.equal((await open(path)).status, 200, path);
   }
+  // The Cartilla is read without an account, and looks the same with one.
+  for (const [path, says] of [
+    ["/cartilla", "<h1>Cartilla del caudillo</h1>"],
+    ["/cartilla/fundar", "<h1>Fundar otro pueblo</h1>"],
+    ["/cartilla/fundar?x=1", 'href="https://caudillos.xyz/cartilla/fundar"'],
+  ]) {
+    await shows(path, says);
+    await shows(path, says, MARK);
+  }
+  const nowhere = await open("/cartilla/no-existe");
+  assert.equal(nowhere.status, 404);
+  assert.ok((await open("/sitemap.xml")).text.includes("/cartilla/fundar<"));
   const moved = await mf.dispatchFetch(
     "https://www.caudillos.xyz/jugar?sala=ABCDE",
     { redirect: "manual" }

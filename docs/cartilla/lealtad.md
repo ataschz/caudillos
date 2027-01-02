@@ -1,7 +1,7 @@
 ---
 titulo: La lealtad
 grupo: pueblo
-orden: 50
+orden: 55
 resumen: Si cuidás a tu gente, trabaja con ganas y sale a defenderte.
 buscar: lealtad, ganas, descuido, atender, producción, contentos, hambre, sueldos
 ---
@@ -50,7 +50,7 @@ Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al p
 | Hay [sequía](sequias)                             | −{0 - regla(500, 10, 1)}                                                    |
 | Cada pueblo que tenés antes que ese               | −{0 - regla(500, 12, 2)}, hasta −{0 - regla(500, 12, 99)}                   |
 | Cada {regla(509, 2) \| horas fijos} sin atenderlo | −{0 - regla(500, 13, regla(509, 2))}, hasta −{0 - regla(500, 13, 9999)}     |
-| Cuánto se mueve                                   | {regla(508)} por hora                                                       |
+| Cuánto se mueve                                   | {fijo 1} punto cada {1 / regla(508) \| horas}                               |
 | Con {fijo 100}, rinde                             | {regla(501, 100) - 1 \| %} más                                              |
 | Con {fijo 0}, rinde                               | {1 - regla(501, 0) \| %} menos                                              |
 | Con menos de {regla(509, 1)}, llega               | {regla(503, 0) \| parte} de la gente                                        |
