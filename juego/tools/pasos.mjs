@@ -6,7 +6,7 @@
 // the map draws and the roads, and writes reglas/rios.blood and src/pasos.js.
 // A river runs through the cells, so each of its cells belongs to one of the
 // banks and what is closed is the step between two of them.
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { read } from "../src/lineas.js";
 import { lines as roads, stops as postas } from "../src/postas.js";
 import { HISTORY, RAISED, RIVERS, RIDGE } from "./pasos-historia.mjs";
@@ -618,10 +618,11 @@ ${sorted.map(([i, { kind, name, river: on }]) => "  " + JSON.stringify([X(i), Y(
 );
 const count = (fits) => sorted.filter(([i, p]) => fits(p, i)).length;
 console.log(
-  `${passes.size} pasos: ${[2, 3, 4].map((s) => `${count((p, i) => size[i] === s && p.kind < 3)} en ríos de clase ${s}`).join(", ")}, ${count((p) => p.kind === BRIDGE)} puentes y ${count((p) => p.kind === PASS)} de montaña. ${count((p) => p.old)} con nombre de la historia, ${count((p) => p.needed)} para que nadie quede encerrado, ${crossings.length} cruces de caminos. ${parts().all.length} parte(s) de tierra, ${islands.length} isla(s).`,
+  `${passes.size} pasos: ${[2, 3, 4].map((s) => `${count((p, i) => size[i] === s && p.kind < 3)} en ríos de clase ${s}`).join(", ")}, ${count((p, i) => !(size[i] > 1) && p.kind < 3)} en la celda de al lado, ${count((p) => p.kind === BRIDGE)} puentes y ${count((p) => p.kind === PASS)} de montaña. ${count((p) => p.old)} con nombre de la historia, ${count((p) => p.needed)} para que nadie quede encerrado, ${crossings.length} cruces de caminos. ${parts().all.length} parte(s) de tierra, ${islands.length} isla(s).`,
 );
 const folder = process.argv[2];
 if (folder) {
+  mkdirSync(folder, { recursive: true });
   writeFileSync(
     `${folder}/dudosos.txt`,
     doubts.map((d) => d.join(": ")).join("\n"),
