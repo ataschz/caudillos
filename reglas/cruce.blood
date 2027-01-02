@@ -1,0 +1,30 @@
+/// Orders on the road. See docs/cruce.md.
+namespace dominios
+
+/// 580 distance from the road, 581 chance of catching a messenger, 582 tries.
+/// 583 hours before a raid is forgotten, 584 share after a previous raids.
+/// 585 chance of pursuit, 586 added travel time after a raid, 587 minutes lost
+/// in battle. 588 respect, 589 city reputation, 590 rifles recovered.
+fn crossing(op: u32, a: f64) -> f64 {
+    if op == 580 { return 2.0 }
+    if op == 581 { return 0.5 }
+    if op == 582 { return 2.0 }
+    if op == 583 { return 12.0 }
+    if op == 584 { return 0.25/(1.0+std.num.max(0.0,a)) }
+    if op == 585 { return 0.5 }
+    if op == 586 { return 0.2 }
+    if op == 587 { return 10.0 }
+    if op == 588 { return 2.0 }
+    if op == 589 { return 5.0 }
+    if op == 590 { return 0.5 }
+    0.0
+}
+
+test "Each raid takes a smaller part" {
+    let previous = 1.0
+    for i in 0..50u64 {
+        let share = crossing(584,i.to_f64())
+        assert share > 0.0 && share < previous
+        previous = share
+    }
+}
