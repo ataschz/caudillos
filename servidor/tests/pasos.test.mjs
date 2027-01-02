@@ -1,0 +1,281 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { past, rules, ways } from "./past.mjs";
+
+const rule = await rules();
+const way = await ways();
+const HASTE = 700;
+const GUARD = 4;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const reach = ([a, b], [x, y]) => Math.max(Math.abs(a - x), Math.abs(b - y));
+const cities = Array.from({ length: 36 }, (_, n) => [
+  rule(22, n + 1, 0),
+  rule(22, n + 1, 1),
+]);
+const [cols, rows] = [rule(23, 0), rule(23, 1)];
+const free = (cell) => rule(24, ...cell) > 0;
+
+/** A pass with a place to live on each bank and another for whoever holds it. */
+function crossing(wanted) {
+  for (let n = 0; n < cols * rows; n++) {
+    const pass = [n % cols, Math.floor(n / cols)];
+    const [x, y] = pass;
+    if (
+      !(rule(600, x, y) && wanted(pass)) ||
+      rule(15, x, y) ||
+      cities.some((c) => reach(c, pass) < 4)
+    ) {
+      continue;
+    }
+    const around = (far) =>
+      Array.from({ length: (2 * far + 1) ** 2 }, (_, i) => [
+        x + (i % (2 * far + 1)) - far,
+        y + Math.floor(i / (2 * far + 1)) - far,
+      ]).filter((cell) => reach(cell, pass) === far && free(cell));
+    const beside = around(1)[0];
+    const ends = [...around(4), ...around(5)];
+    for (const from of beside ? ends : []) {
+      const to = ends.find((cell) => {
+        const { cells = [] } =
+          reach(cell, from) > 6 ? way(from, cell, [], 2) : {};
+        return cells.some((c) => reach(c, pass) === 0);
+      });
+      const lair =
+        to &&
+        [7, 8, 9]
+          .flatMap(around)
+          .find((c) => reach(c, from) > 3 && reach(c, to) > 3);
+      if (lair) {
+        return { beside, from, lair, pass, to };
+      }
+    }
+  }
+  return assert.fail("There is no such pass");
+}
+const ford = crossing((cell) => !rule(611, ...cell));
+const gate = crossing((cell) => rule(611, ...cell));
+
+const town = (id, owner, [x, y], more = {}) => [
+  "town",
+  {
+    at: Date.now(),
+    city: 0,
+    id,
+    levels: [8, 1, 1, 1, 1, 6, 6, 0, 0, 6],
+    name: `Pueblo ${id}`,
+    owner: `persona-${owner}`,
+    res: new Array(5).fill(8000),
+    rest: 0,
+    troops: [60, 40, 20, 1],
+    x,
+    y,
+    ...more,
+  },
+];
+
+/** 0 has a town on each side of the pass. 1 and 2 are of the same faction, and
+ * 1 lives near. */
+async function open(t, { from, lair, to }, { more = [], near } = {}) {
+  const { alive, write } = await past(t, {
+    factions: [2, 3, 3],
+    rows: [town(1, 0, from), town(2, 0, to), near ?? town(3, 1, lair), ...more],
+    world: "virreinato-2",
+  });
+  const how = { DOMINIOS_PRISA: String(HASTE) };
+  let world = await alive(how);
+  const ask = async (n, order, refused) => {
+    const { data, status } = await world.play(n, order);
+    assert.equal(status, refused ? 409 : 200, JSON.stringify([order, data]));
+    if (refused) {
+      assert.ok(data.error.includes(refused), data.error);
+    }
+    return data;
+  };
+  const wait = async (n, what) => {
+    for (const end = Date.now() + 25_000; Date.now() < end; ) {
+      const state = await ask(n, { mapa: true, op: "estado" });
+      if (what(state)) {
+        return state;
+      }
+      await sleep(50);
+    }
+    return assert.fail(`Waited too long for ${what}`);
+  };
+  const edit = async (...queries) => {
+    await world.close();
+    await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
+    world = await alive(how);
+  };
+  await ask(0, { op: "estado" });
+  return { ask, edit, wait };
+}
+const hold = ([x, y], at, troops, more = {}) => ({
+  food: 3000,
+  kind: "guardia",
+  name: `Guardia ${at}`,
+  op: "levantar",
+  town: at,
+  troops,
+  x,
+  y,
+  ...more,
+});
+const decree = (post, more = {}) => ({
+  faccion: [0, 0],
+  op: "reglas",
+  post,
+  resto: [-1, -1],
+  salvo: [],
+  ...more,
+});
+const send = (more = {}) => ({
+  goods: [1000, 0, 0, 400, 0],
+  op: "enviar",
+  to: 2,
+  town: 1,
+  ...more,
+});
+const told = (kind) => (s) => s.reports.some((r) => r.kind === kind);
+const still = (s) => !s.marches.length;
+const shown = (s, { pass }) =>
+  s.map.posts.find(([, , x, y]) => x === pass[0] && y === pass[1]);
+
+test("Whoever arrives first holds a pass, and closes it", async (t) => {
+  const { ask, wait } = await open(t, ford);
+  const { pass } = ford;
+  await ask(1, hold([pass[0], pass[1] + 30], 3, [10, 0, 0]), "en un paso");
+  await ask(1, hold(pass, 3, [2, 0, 0]), "entre");
+  await ask(1, hold(pass, 3, [10, 0, 0]));
+  let state = await wait(1, (s) => s.posts.length);
+  const [post] = state.posts;
+  assert.deepEqual([post.kind, post.food > 1000], [GUARD, true]);
+  assert.deepEqual(post.rules.resto, [10, 2]);
+  assert.equal(state.limits.puesto[0], 1, "it counts as an outpost");
+  await ask(1, hold(pass, 3, [10, 0, 0]), "ya lo tenés");
+  await ask(1, { food: 500, op: "abastecer", post: post.id, town: 3 }, "Comen");
+
+  // It charges like any other, and then lets nobody through.
+  await ask(0, send());
+  state = await wait(0, told("peaje"));
+  await wait(0, still);
+  await ask(1, decree(post.id));
+  await ask(0, send());
+  state = await ask(0, { mapa: true, op: "estado" });
+  // Whoever sees it knows who closed it, and goes by another one.
+  const row = shown(state, ford);
+  assert.ok(row[6]);
+  assert.deepEqual(row.slice(8), [[-1, -1], 1]);
+  const { route } = state.marches[0];
+  for (let n = 0; n < route.length; n += 3) {
+    assert.ok(reach([route[n], route[n + 1]], pass) > 0);
+  }
+  state = await wait(0, still);
+  assert.equal(state.towns[1].res[3] > 8000, true);
+  // A deal of one's own counts for more than the rest.
+  await ask(1, decree(post.id, { aliados: [5, 1] }));
+  state = await ask(1, { op: "estado" });
+  assert.deepEqual(state.posts[0].rules.aliados, [5, 1]);
+});
+
+test("Whoever comes later takes it by fighting, and stays", async (t) => {
+  const { ask, wait } = await open(t, ford, {
+    more: [town(4, 2, ford.beside)],
+  });
+  const { pass } = ford;
+  await ask(1, hold(pass, 3, [5, 0, 0]));
+  await wait(1, (s) => s.posts.length);
+  // Nobody throws out their own people.
+  await ask(2, hold(pass, 4, [10, 0, 0]), "no lo podés atacar");
+  await ask(0, hold(pass, 1, [20, 15, 10]));
+  let state = await wait(0, (s) => s.posts.length);
+  assert.equal(state.posts[0].kind, GUARD);
+  const fight = state.reports.find((r) => r.kind === "batalla");
+  assert.equal(fight.won, true);
+  assert.deepEqual(state.posts[0].troops, fight.left);
+  assert.ok(state.posts[0].food > 1000, "what they took and what they won");
+  state = await wait(1, told("batalla"));
+  assert.deepEqual(state.posts, []);
+
+  // Those who fight for it and lose go home.
+  await ask(1, hold(pass, 3, [4, 0, 0]));
+  state = await wait(
+    1,
+    (s) =>
+      s.reports.filter((r) => r.kind === "batalla" && r.side === 0).length &&
+      still(s)
+  );
+  assert.deepEqual(state.posts, []);
+});
+
+test("When they run out of food they leave, and the pass is free", async (t) => {
+  const { ask, edit, wait } = await open(t, ford);
+  await ask(1, hold(ford.pass, 3, [10, 0, 0]));
+  const { posts } = await wait(1, (s) => s.posts.length);
+  await ask(1, decree(posts[0].id));
+  await edit([
+    "UPDATE post SET food=0, warned=1, due=?, at=?",
+    [Date.now(), Date.now()],
+  ]);
+  const state = await wait(1, (s) => !s.posts.length && still(s));
+  assert.ok(told("abandono")(state));
+  assert.equal(state.towns[0].troops[0], 60);
+  await ask(0, send());
+  const after = await wait(0, still);
+  assert.ok(!(told("peaje")(after) || told("cerrado")(after)));
+});
+
+test("Whoever lives next to it holds it from home", async (t) => {
+  const near = town(3, 1, ford.beside, {
+    levels: [1, 1, 1, 1, 1, 6, 6, 0, 0, 0],
+  });
+  const { ask, edit, wait } = await open(t, ford, { near });
+  // Without a market, without food to choose, and it is no outpost.
+  await ask(1, hold(ford.pass, 3, [10, 0, 0], { food: undefined }));
+  let state = await wait(1, (s) => s.posts.length);
+  assert.equal(state.limits.puesto[0], 0);
+  const day = state.posts[0].eats * 24;
+  await edit([
+    "UPDATE post SET food=0, warned=1, due=?, at=?",
+    [Date.now(), Date.now()],
+  ]);
+  state = await wait(1, (s) => s.posts[0]?.food > day / 2);
+  assert.ok(!(told("escasez")(state) || told("abandono")(state)));
+  // With nothing at home either, they go back.
+  await edit(
+    ["UPDATE post SET food=0, warned=1, due=?, at=?", [Date.now(), Date.now()]],
+    ["UPDATE town SET res='[0,0,0,0,0]', at=? WHERE id=3", [Date.now()]]
+  );
+  state = await wait(1, (s) => !s.posts.length);
+  assert.ok(told("abandono")(state));
+});
+
+test("Nobody closes the passes of the great cities", async (t) => {
+  const { ask, edit, wait } = await open(t, gate);
+  await ask(1, hold(gate.pass, 3, [10, 0, 0]));
+  const { posts } = await wait(1, (s) => s.posts.length);
+  const [{ id }] = posts;
+  await ask(1, decree(id), "no se cierran");
+  await ask(
+    1,
+    decree(id, { aliados: [-1, 0], resto: [0, 0] }),
+    "no se cierran"
+  );
+  await ask(1, decree(id, { resto: [20, 4] }));
+  // One that was closed before nobody could pays the most, and goes through.
+  const old = {
+    faction: 3,
+    friends: [0, 0],
+    named: {},
+    rest: [-1, -1],
+    since: 0,
+  };
+  await edit(["UPDATE post SET rules=?", [JSON.stringify(old)]]);
+  await ask(0, send());
+  const state = await wait(0, (s) => told("peaje")(s) && still(s));
+  const { tolls } = state.reports.find((r) => r.kind === "peaje");
+  assert.equal(tolls[0].loot[0], (1000 * rule(60, 0)) / 100);
+  assert.deepEqual(shown(state, gate).slice(8), [
+    [rule(60, 0), rule(60, 1)],
+    0,
+  ]);
+});

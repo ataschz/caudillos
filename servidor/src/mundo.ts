@@ -1247,9 +1247,9 @@ type Told = Report & {
 
 /** What is known of a post and since when, 0 if it is in sight. */
 const dated = (
-  [id, kind, x, y, faction, name, user, fee]: Watch,
+  [id, kind, x, y, faction, name, user, fee, shut]: Watch,
   at: number
-) => [id, kind, x, y, faction, name, user, at, fee];
+) => [id, kind, x, y, faction, name, user, at, fee, shut];
 
 /** A city whose ruler is not known. Everybody knows where they stand. */
 const veiled = ([id, x, y, city, , name]: Place) => [
@@ -7261,7 +7261,11 @@ export class Mundo {
       (there && !ruin) ||
       (kind === OUTPOST && this.neighbour(player.id, march.x, march.y))
     ) {
-      this.report(player.id, now, { kind: "ocupado", place: march.name });
+      this.report(player.id, now, {
+        kind: "ocupado",
+        place: march.name,
+        post: kind,
+      });
       this.goHome(player, march, march.troops, march.loot, now);
       return;
     }
@@ -7314,7 +7318,11 @@ export class Mundo {
       return false;
     }
     if (this.reign.over(now) || this.isSafe(foe, player, now)) {
-      this.report(player.id, now, { kind: "ocupado", place: march.name });
+      this.report(player.id, now, {
+        kind: "ocupado",
+        place: march.name,
+        post: GUARD,
+      });
       this.goHome(player, march, march.troops, march.loot, now);
       return true;
     }

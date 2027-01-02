@@ -136,7 +136,14 @@ import {
   stable,
 } from "./establo.js";
 import { reports } from "./partes.js";
-import { MANGRULLO, outposts, POSTA, PUESTO, toll as fee } from "./puestos.js";
+import {
+  GUARDIA,
+  MANGRULLO,
+  outposts,
+  POSTA,
+  PUESTO,
+  toll as fee,
+} from "./puestos.js";
 import { routes, strayed } from "./rutas.js";
 import { glances } from "./miradas.js";
 import { findings } from "./hallazgos.js";
@@ -1039,9 +1046,10 @@ export function realm({
     fmt,
     going,
     heading: () => heading,
+    choices: (...a) => choices(...a),
     known: () =>
       (country.posts ?? []).map(
-        ([id, kind, x, y, faction, name, user, at, fee]) => ({
+        ([id, kind, x, y, faction, name, user, at, fee, shut]) => ({
           id,
           kind,
           x,
@@ -1051,6 +1059,7 @@ export function realm({
           user,
           at,
           fee,
+          shut,
         }),
       ),
     loot: (goods) => loot(goods),
@@ -2957,10 +2966,14 @@ export function realm({
     "Mangrullo",
     () => camp.raise(MANGRULLO, x, y),
   ];
-  const barrier = (x, y) =>
-    rule(58, x, y)
+  const barrier = (x, y) => [
+    ...(rule(600, x, y)
+      ? [["guardia", "Guardia", () => camp.raise(GUARDIA, x, y)]]
+      : []),
+    ...(rule(58, x, y) || rule(600, x, y)
       ? [["puesto", "Puesto", () => camp.raise(PUESTO, x, y)]]
-      : [];
+      : []),
+  ];
   const scouting = (x, y) => ["chasqui", "Chasqui", () => camp.scout(x, y)];
   /** Nobody of mine is looking at this place. */
   const misty = (x, y) => country.sight && !clear(country.sight, x, y);
@@ -2974,8 +2987,8 @@ export function realm({
     if (own) return own.kind === CAMP ? lodes.working(own) : camp.mine(own);
     const post = (country.posts ?? []).find((p) => p[2] === x && p[3] === y);
     if (post) {
-      const [id, kind, , , faction, name, user, at, fee] = post;
-      const seen = { id, kind, x, y, faction, name, user, at, fee };
+      const [id, kind, , , faction, name, user, at, fee, shut] = post;
+      const seen = { id, kind, x, y, faction, name, user, at, fee, shut };
       return kind === CAMP ? lodes.theirs(seen) : camp.theirs(seen);
     }
     const vein = state.towns.length ? lodes.at(x, y) : null;
@@ -3595,6 +3608,7 @@ export function realm({
     const what = {
       mangrullo: "A levantar " + m.name,
       puesto: "A levantar " + m.name,
+      guardia: "A cuidar un paso: " + m.name,
       abasto: carting(m) || "Víveres a " + m.name,
       ataque:
         "Ataque a " +
@@ -4972,10 +4986,12 @@ export function realm({
           faction: me().faction,
           mine: true,
           empty: !sum(p.troops),
+          shut: p.rules?.resto.includes(-1),
         })),
         ...(country.posts ?? [])
           .filter((p) => !(state.posts ?? []).some((o) => o.id === p[0]))
-          .map(([id, kind, x, y, faction, name, user, at]) => ({
+          .map(([id, kind, x, y, faction, name, user, at, fee, shut]) => ({
+            shut: shut || fee?.includes(-1),
             id,
             kind,
             x,
