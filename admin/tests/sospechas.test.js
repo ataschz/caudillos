@@ -39,6 +39,33 @@ const one = {
   verdicts: [],
 };
 
+test("Un pacto entre cuentas que comparten se ve primero, con lo que pagó", () => {
+  const person = (name) => ({ joined: 0, minutes: 1, name, orders: 1 });
+  const html = suspectsPage({
+    ...none,
+    cases: [],
+    on: true,
+    together: [
+      { kind: "red", people: [person("ana"), person("eva")] },
+      {
+        kind: "red",
+        pacts: [
+          {
+            between: ["<b>uno", "dos"],
+            since: 0,
+            tribute: { payer: "dos", share: 0.3, took: 4200 },
+          },
+        ],
+        people: [person("<b>uno"), person("dos")],
+      },
+    ],
+  });
+  assert.match(html, /2 grupos, 1 con un pacto adentro/);
+  assert.match(html, /dos paga el 30 % de su producción: 4\.200 recursos/);
+  assert.ok(!html.includes("<b>uno"));
+  assert.ok(html.indexOf("Pacto entre") < html.indexOf(">ana<"));
+});
+
 test("Un caso se entiende sin saber cómo se llaman las señales", () => {
   const html = suspectsPage({ ...none, cases: [one], on: true });
   assert.ok(!/<img/.test(html));

@@ -194,7 +194,7 @@ test("What one gives is what the other gets, and the rest stays", () => {
 
 describe("What comes with a pact", { concurrency: 3 }, () => {
   test("Protection is paid by the hour, and nothing comes from nowhere", async (t) => {
-    const { edit, look, sign, wait } = await country(t, {
+    const { edit, look, raw, sign, wait } = await country(t, {
       haste: 2000,
     });
     const state = await sign(1, 0.3);
@@ -211,6 +211,14 @@ describe("What comes with a pact", { concurrency: 3 }, () => {
     );
     // Nobody is worse off than with nothing to eat.
     assert.ok(paid.pactos.vigentes[0].tributo.dio.every((n) => n >= 0));
+    // The team sees it between accounts that share something, and no others.
+    const ids = ["persona-0", "persona-1", "persona-2"];
+    const [found, ...more] = (await raw("pactos", { ids })).data.pacts;
+    assert.deepEqual([found.a, found.b, more.length], [...ids.slice(0, 2), 0]);
+    assert.equal(found.tribute.payer, "persona-0");
+    assert.ok(found.tribute.took > 50);
+    const apart = await raw("pactos", { ids: ids.slice(1) });
+    assert.deepEqual(apart.data.pacts, []);
     // With a full store nothing leaves the town that pays.
     const cap = rule(4, WIDE[5]);
     await edit(

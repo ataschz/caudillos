@@ -33,7 +33,8 @@ Llegás con seis lanceros y dos fusileros, elegís una provincia de la tierra de
 - **Ciudades históricas.** Tienen guarnición y se conquistan. Le dan recursos y voluntarios a quien las tiene, y una ventaja a toda su facción.
 - **El Cabildo.** Desde la comandancia en nivel 3, los vecinos del primer pueblo traen asuntos con dos respuestas, y cada una deja algo distinto: recursos, gente, tropa, tiempo de obra o respeto. Llega uno cada 20 horas, esperan hasta tres y nadie pierde nada por no contestar ([docs/cabildo.md](docs/cabildo.md)).
 - **Invitar amigos.** Cada jugador tiene un link, en el menú. Quien crea su cuenta con él puede elegir la misma facción y fundar en el lugar libre más cercano al pueblo de quien lo invitó, hasta diez casilleros. Si elige otra facción, arranca en la tierra de esa. Una invitación cuenta cuando el amigo sigue jugando a la semana y ya tiene una comandancia en nivel 5; se revisa cada noche. Da un título y laureles en el escudo y en la charla, nunca recursos ni tropa. El servidor lo lleva en [servidor/src/invitaciones.ts](servidor/src/invitaciones.ts).
-- **Pueblos.** Se saquean, pero nadie te puede quitar uno. Los primeros tres días nadie puede atacarte, salvo que ataques vos a otra persona. No se puede atacar a alguien de la misma facción.
+- **Pueblos.** Se saquean, pero nadie te puede quitar uno. Los primeros tres días nadie puede atacarte, salvo que ataques vos a otra persona. No se puede atacar a alguien de la misma facción hasta 72 horas después de que empiece la revisión general: desde ahí, lo que une a dos caudillos es un pacto.
+- **Pactos.** Dos caudillos de cualquier facción acuerdan no atacarse, no saquearse ni espiarse, y se ayudan. Se propone con un chasqui, lo saben solo los dos y se puede romper. También se puede pagar un tributo a cambio de protección ([docs/pactos.md](docs/pactos.md)).
 
 ### Lo que se sabe y lo que no
 
@@ -429,12 +430,12 @@ El propietario y los administradores pueden escribir `@todos` o `@all` en Mundo,
 
 El repositorio tiene cuatro partes, con una sola instalación:
 
-| Carpeta              | Qué hay                                                                                               |
-| -------------------- | ----------------------------------------------------------------------------------------------------- |
-| [reglas](reglas)     | Todas las reglas, en Blood. Compilan a `reglas/engine.wasm`, que usan igual el juego y el servidor.   |
-| [juego](juego)       | Lo que descargan los jugadores: interfaz, dibujo, sonido y arte.                                      |
-| [admin](admin)       | Aplicación independiente de panel.caudillos.xyz para administración y moderación. |
-| [servidor](servidor) | Cuentas, mundo, batallas, charla y métricas en Cloudflare Workers, con D1 y Durable Objects.          |
+| Carpeta              | Qué hay                                                                                             |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| [reglas](reglas)     | Todas las reglas, en Blood. Compilan a `reglas/engine.wasm`, que usan igual el juego y el servidor. |
+| [juego](juego)       | Lo que descargan los jugadores: interfaz, dibujo, sonido y arte.                                    |
+| [admin](admin)       | Aplicación independiente de panel.caudillos.xyz para administración y moderación.                   |
+| [servidor](servidor) | Cuentas, mundo, batallas, charla y métricas en Cloudflare Workers, con D1 y Durable Objects.        |
 
 Se ha probado con [Bun 1.3](https://bun.sh), Node.js 22 y [Blood 0.0.23](https://github.com/anomalyco/blood). El módulo WebAssembly está en el repositorio, así que solo necesitás Blood para modificar las reglas.
 
