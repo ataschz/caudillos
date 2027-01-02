@@ -130,6 +130,13 @@ test("Lo que no se entiende dice en qué renglón está", () => {
   says("::: arbol\n- Algo", /falta cerrar el bloque/);
   says("Algo — algo.", /guiones largos/);
 });
+test("Una página que espera a la revisión dice a qué, y no cualquier cosa", () => {
+  const waits = (rige) =>
+    compile("prueba", sheet("Algo.", "", `rige: ${rige}\n`));
+  for (const rige of ["revision", "pelea"])
+    assert.deepEqual(waits(rige).wrong, []);
+  assert.match(waits("mañana").wrong[0], /«rige» es revision o pelea/);
+});
 test("Los números del código salen del código", () => {
   assert.equal(constant("servidor/mundos", "DAY"), 86_400_000);
   assert.equal(constant("servidor/mundos", "REST"), 7 * 86_400_000);

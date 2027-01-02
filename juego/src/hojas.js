@@ -363,6 +363,7 @@ export function reader({ pages, rule, paces = [1], mine = null }) {
         resumen: p.resumen,
         buscar: [p.buscar, ...p.recipes.map((r) => r.title)].join(" "),
         texto: text(p),
+        rige: p.rige,
       })),
   };
 }

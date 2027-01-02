@@ -135,6 +135,13 @@ Si la página entera tiene que esperar, va arriba: `desde: regla(72, 12)`.
 
 Hasta ese día no viaja en el juego ni en las páginas públicas: lo tiene solo el servidor, que responde como si no existiera. Otra página no la puede enlazar si no es adentro de un `desde`, porque el enlace ya la nombra. Ojo con lo que no se puede tapar: esta carpeta está en un repositorio público.
 
+**Lo que espera a la revisión general** se marca arriba, y se puede leer igual:
+
+- `rige: revision` si vale desde la fecha de `DOMINIOS_REVISION`, como los pactos o los géneros.
+- `rige: pelea` si vale desde las 72 horas siguientes, cuando se abre la pelea dentro de la facción, como salir al cruce.
+
+Hasta entonces el bot de Discord no lee esa página, y si le preguntan dice que hoy no está. Lo que no espera a esa fecha no lleva nada.
+
 **Tampoco se adelanta la Crónica.** «De dónde sale» no nombra un hecho que es el título de un capítulo, ni su fecha: se cuenta en general. Hay una prueba que mira los títulos.
 
 ## Desde el juego
