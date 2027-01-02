@@ -93,13 +93,14 @@ test("A camp eats the dried meat that it took before anybody leaves", async (t) 
   const { ask, camp, jump } = await open(t, {
     rows: [town(1, 0, [200, 0, 0, 0], RICH), town(2, 1, [30, 0, 0, 0], BARE)],
   });
-  // So many hours ago they had only this.
+  // So many hours ago they were all there and had only this. A slow machine may
+  // have left them hungry before.
   const load = (many, hours) => [
-    "UPDATE campamento SET food=0, at=?, trip=json_set(trip,'$.wares',json(?))",
+    "UPDATE campamento SET troops='[180,0,0,0,0]', food=0, at=?, trip=json_set(trip,'$.wares',json(?))",
     [Date.now() - hours * HOUR * RUSH, JSON.stringify(bale(JERKY, many))],
   ];
   await camp(0, besiege(2, [180, 0, 0]), still(2, 90));
-  await jump(6, load(5000, 6), still(2, 90));
+  await jump(6, "DELETE FROM report", load(5000, 6), still(2, 90));
   const fed = mine(await ask(0));
   const eaten = 5000 - fed.loot[5 + 2 + JERKY];
   assert.equal(fed.troops[0], 180);
