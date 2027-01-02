@@ -11,6 +11,7 @@ import {
   open,
   pact,
   RICH,
+  RUSH,
   rule,
   still,
   told,
@@ -185,6 +186,8 @@ test("Soldiers do not go from a town that rose to another that did", async (t) =
       PAIR[1],
       town(3, 1, [30, 0, 0, 0], RICH),
     ],
+    // Whoever besieges goes in after a day, and it has to be seen before.
+    rush: RUSH / 5,
   });
   await ask(0, besiege(3, [300, 0, 0]));
   await camp(0, besiege(2, [300, 0, 0]));
