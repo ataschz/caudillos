@@ -4,18 +4,20 @@ import { PLACES } from "../../reglas/lugares.js";
 import { billOf, CHAPEL, greatAt } from "../../reglas/mayores.js";
 import { PUB, STALLS } from "../../reglas/negocios.js";
 import { past, rules } from "./past.mjs";
+import "./workers.mjs";
 
 // The great works, levels 11 to 15, on the compiled worker: what they ask for,
 // one at a time for each caudillo, half back for who regrets it, and that each
 // one is felt in the town.
 
+const { wallsOf } = await import("../src/mayores.ts");
 const rule = await rules();
 const WORLD = "virreinato-2";
 const HOUR = 3_600_000;
 /** Causes of loyalty, as reglas/lealtad.blood numbers them. */
 const [BLESSED, CHURCH] = [3, 15];
 const [HOME, FARM, SAW, STORE, HOUSES, BARRACKS] = [0, 1, 2, 5, 6, 7];
-const [TOWER, MARKET, POSTA, FORGE, STABLE] = [8, 9, 16, 17, 32];
+const [TOWER, MARKET, POSTA, FORGE, STABLE, DITCH] = [8, 9, 16, 17, 32, 33];
 const [OUT, SECOND] = [20, 2];
 const GOODS = [0, 1, 2, 3, 4];
 /** Everything at level 10 but the outskirts and the shops. */
@@ -123,6 +125,19 @@ const ready = [
   "UPDATE job SET start=?1-each, done=?1 WHERE kind='mayor'",
   [Date.now()],
 ];
+
+test("The walls ask whoever lays a siege for more soldiers", () => {
+  const more = (n, level = 10) =>
+    wallsOf({
+      grand: { [DITCH]: n },
+      land: LAND,
+      levels: LEVELS.with(DITCH, level),
+    });
+  assert.equal(more(0), 0);
+  assert.ok(more(1) > 0 && more(5) > more(1) && more(5) < 1);
+  // Guns that bring the ditch down leave it without walls until it is mended.
+  assert.equal(more(5, 9), 0);
+});
 
 test("It is paid for, takes days and raises the building", async (t) => {
   const { begin, later, look, put } = await country(t);

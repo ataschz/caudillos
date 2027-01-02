@@ -23,7 +23,7 @@ const loose = (text) =>
 /** Words that are in any question and say nothing of what it is about. */
 const EMPTY = new Set(
   loose(
-    `a al algo alguien alguna alguno algun ahi ahora aca alla asi aun aunque bien buenas bueno buenisima buenisimo cada caudillos como con
+    `a al algo alguien alguna alguno algun ahi ahora aca alla asi aun aunque bien buen buena buenas bueno buenos cada caudillos como con
     cosa cosas cual cuales cuando cuanta cuanto cuantas cuantos de deja dejan del desde dice dicen digo dime decime
     donde dos el ella ellos en entre era es esa ese eso esta estan estar este esto estoy fue gracias ha hace hacen hacer
     haces hago hay haya hola igual ir juego jugar jugador la las le les lo los mas me mi mio mia mis mucho muy

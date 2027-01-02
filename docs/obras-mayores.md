@@ -285,8 +285,15 @@ Ata no eligió estos números. Cada uno está en una sola regla y se cambia ahí
 
 En `servidor/src/mayores.ts`, tres funciones que reciben el pueblo y no leen la base:
 
-| Función                 | Qué devuelve                                                                         | Para qué                        |
-| ----------------------- | ------------------------------------------------------------------------------------ | ------------------------------- |
-| `wallsOf(town)`         | Por cuánto se multiplica la tropa que hace falta para cerrar el cerco. 1 sin muralla | Sitio                           |
-| `vaultOf(town)`         | Unidades de cada recurso que nadie puede sacar del galpón                            | Sitio. Los saqueos ya lo usan   |
-| `churchOf(town, enPie)` | Puntos de lealtad de la iglesia, 0 si la capilla no ayuda                            | Ya es la causa 15 de la lealtad |
+| Función                 | Qué devuelve                                                                        | Para qué                           |
+| ----------------------- | ----------------------------------------------------------------------------------- | ---------------------------------- |
+| `wallsOf(town)`         | Qué parte más de tropa hace falta para cerrar el cerco: de 0,2 a 0,6. 0 sin muralla | Sitio, en `Conquest.moreFor(town)` |
+| `vaultOf(town)`         | Unidades de cada recurso que nadie puede sacar del galpón                           | Sitio. Los saqueos ya lo usan      |
+| `churchOf(town, enPie)` | Puntos de lealtad de la iglesia, 0 si la capilla no ayuda                           | Ya es la causa 15 de la lealtad    |
+
+Lo que tiene que llamar la pieza del sitio:
+
+- **Zanja:** `moreFor = (town: Town) => wallsOf(town);` en `conquista.ts`. Devuelve la parte de más, que es lo que espera la regla 551. Si los cañones bajan la zanja del nivel 10, la muralla deja de contar hasta que se arregle. Las obras mayores no se pierden.
+- **Galpón:** un asalto que saquea con `plunder()` ya respeta `vaultOf(town)`. Si el sitio saca recursos del galpón por otro lado sin un trato, tiene que dejar eso. Cuando el pueblo cambia de dueño, todo queda en el galpón y no hace falta llamar nada.
+- **Capilla:** donde se pierde la capilla (`church.lose(id)`), también `raze(town, CHAPEL)` y guardar el pueblo. Sin eso, la próxima capilla empezaría ya como iglesia.
+- **Obra en marcha:** es un trabajo más de la tabla `job`, con `kind='mayor'`. Se va con `DELETE FROM job WHERE town=?`, sin devolver nada, igual que las demás.

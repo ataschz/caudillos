@@ -51,9 +51,9 @@ export const giftOf = (
  * of lealtad.ts: nothing if its chapel does not help. */
 export const churchOf = (town: Settled, isStanding: boolean) =>
   isStanding ? giftOf(town, WORK.chapel) : 0;
-/** How many times more soldiers it takes to close the siege of a town, for its
- * walls of adobe. 1 without them. */
-export const wallsOf = (town: Settled) => 1 + giftOf(town, WORK.ditch);
+/** Soldiers that the walls of adobe of a town make a siege ask for, as a part
+ * more: 0.2 is a fifth more. Nothing while its ditch is under level 10. */
+export const wallsOf = (town: Settled) => giftOf(town, WORK.ditch);
 /** Units of each good that nobody takes out of a store, by force or by siege. */
 export const vaultOf = (town: Settled) => giftOf(town, WORK.depot);
 
