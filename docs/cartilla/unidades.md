@@ -2,20 +2,22 @@
 titulo: Milicia, línea y unidades de cada tierra
 grupo: tropa
 resumen: Cada tierra tiene su unidad, y la milicia sale barata.
-buscar: lancero, fusilero, jinete, blandengues, montoneros, correntinos, infantes montados, cazadores, llaneros, granaderos, gauchos, milicia, triángulo, contra
+buscar: blandengues, montoneros, correntinos, infantes montados, cazadores, llaneros, granaderos, gauchos, milicia, unidad de mi región
 rige: revision
 ---
 
 ## Qué es
 
-El triángulo manda: el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. El lancero pelea a caballo, y por eso los lanceros solos no cierran el cerco de una [ciudad](ciudades) ni la asaltan. Los infantes montados sí: se bajan para pelear. El que pelea a pie con una lanza es el vecino que defiende su pueblo.
+El triángulo manda: el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. El lancero pelea a caballo. El que pelea a pie con una lanza es el vecino que defiende su pueblo.
+
+{rige pelea} Por eso los lanceros solos no cierran el cerco de una [ciudad](ciudades) ni la asaltan. Los infantes montados sí: se bajan para pelear.
 
 Hay {fijo dos} calidades de tropa:
 
-- **La línea** cobra sueldo, pelea formada y aguanta. El que cae o se dispersa no vuelve, salvo que lo cure el hospital.
+- **La línea** cobra sueldo, pelea formada y aguanta. El que cae no vuelve, salvo que lo cure el hospital.
 - **La milicia** cuesta poco y no cobra. Pelea suelta y pierde una batalla formal. Pero muchos de los que caen solo se dispersan, y a las horas se juntan de nuevo en su pueblo.
 
-Además, **cada tierra tiene su unidad**. La recluta cualquiera que tenga un pueblo ahí, sea de la facción que sea. Si tomás un pueblo en otra tierra, ahí podés reclutar la de esa tierra.
+Además, **cada tierra tiene su unidad**. La recluta cualquiera que tenga un pueblo ahí, sea de la facción que sea.
 
 Y cada facción pelea [a su manera](doctrinas).
 
@@ -31,14 +33,12 @@ Y cada facción pelea [a su manera](doctrinas).
 ### Cómo elegir quiénes van a una salida
 
 1. Elegí el destino en el mapa. {ir mapa}
-2. Cada clase de tropa tiene su renglón: poné cuántos van de cada una.
-3. Mandalos. Los que no nombraste se quedan en casa.
+2. Cada clase tiene su renglón: poné cuántos van. Los demás se quedan en casa.
 
 ### Cómo saber qué unidad tengo enfrente
 
-1. En la batalla, cada unidad lleva encima un cartel con sus letras y cuántos quedan. Por ejemplo, Bl son blandengues.
-2. Un cuadrado es tuyo. Un rombo es del otro lado.
-3. Tocá uno de los tuyos para darle una orden a toda esa unidad.
+1. En la [batalla](batalla), cada unidad lleva un cartel con sus letras y cuántos quedan: Bl son blandengues. {ir practica}
+2. El cuadrado es tuyo y el rombo, del otro.
 
 ### Cómo defender un pueblo con poca plata
 

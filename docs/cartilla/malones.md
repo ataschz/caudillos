@@ -10,20 +10,23 @@ buscar: malón, ataque indígena, frontera, perseguir, pagar, invasión
 
 Un grupo de guerreros a caballo sale de una nación que no tiene tratado ni amistad con vos y viene a uno de tus pueblos. Si ganan se llevan lo que el galpón no esconde. **Nunca toman el pueblo.**
 
-Quien recién empieza no los recibe, tampoco un pueblo [sitiado](sitio), y quien hace mucho que no entra tampoco. Donde no hay naciones cerca, quienes vienen son bandoleros.
+Quien recién empieza no los recibe, y quien hace mucho que no entra, tampoco. Donde no hay naciones cerca, quienes vienen son bandoleros.
+
+{rige pelea} A un pueblo [sitiado](sitio) tampoco van.
 
 ## Cómo hago
 
 ### Cómo frenar un malón sin pelear
 
-1. Tocá el aviso apenas llega. Dice cuándo llegan y de dónde salieron.
+1. Tocá el aviso apenas llega. Dice cuándo llegan y de dónde salieron. {ir pueblo}
 2. Pagales para que se vuelvan, o firmá un [tratado](naciones): también sirve si ya salieron.
 
 ### Cómo defenderme de un malón
 
-1. Son casi todos jinetes: poné lanceros, aunque sean de [milicia](unidades). {ir cuartel}
-2. Gastá lo que tengas de más antes de que lleguen.
-3. Si se llevan algo, podés **perseguirlos** y recuperarlo.
+1. Son casi todos jinetes: poné lanceros. {ir cuartel}
+2. {rige revision} Si no te alcanza, sirven los de [milicia](unidades), que salen baratos.
+3. Gastá lo que tengas de más antes de que lleguen.
+4. Si se llevan algo, podés **perseguirlos** y recuperarlo.
 
 ## Números
 

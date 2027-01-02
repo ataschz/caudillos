@@ -96,11 +96,11 @@ test("After the last battle of the season every siege is lifted", async (t) => {
 test("Ante una ciudad cerrada el sitiador se queda con la carga y la escolta vuelve entera al pueblo", async (t) => {
   const city = nearest();
   const { ask, camp, until } = await open(t, {
-    rows: [town(1, 0, [900, 0, 0, 0], RICH), town(2, 1, [30, 0, 0, 0], RICH)],
+    rows: [town(1, 0, [0, 900, 0, 0], RICH), town(2, 1, [30, 0, 0, 0], RICH)],
     since: LATER,
   });
   const siege = await camp(0, {
-    ...besiege(2, [850, 0, 0]),
+    ...besiege(2, [0, 850, 0]),
     x: city.x,
     y: city.y,
   });

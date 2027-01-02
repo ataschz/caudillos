@@ -22,11 +22,11 @@ Si cae en una batalla no se muere. Deja de pelear y se repone en tu pueblo.
 
 ## Números
 
-| Habilidad | Qué da                                                                                                           |
-| --------- | ---------------------------------------------------------------------------------------------------------------- |
-| Logística | {regla(3, madera, 10, 0, 1) / regla(3, madera, 10) - 1 \| %} más de madera en tus pueblos                        |
-| Veteranía | Tu tropa aguanta más en la batalla                                                                               |
-| Baqueano  | El ejército donde va el caudillo marcha {regla(684, lancero, 0) / regla(684, lancero, 0, 3) - 1 \| %} más rápido |
+| Habilidad | Qué da                                                                                                         |
+| --------- | -------------------------------------------------------------------------------------------------------------- |
+| Logística | {regla(3, madera, 10, 0, 1) / regla(3, madera, 10) - 1 \| %} más de madera en tus pueblos                      |
+| Veteranía | Tu tropa aguanta más en la batalla                                                                             |
+| Baqueano  | El ejército donde va el caudillo marcha {regla(12, lancero, 0) / regla(12, lancero, 0, 3) - 1 \| %} más rápido |
 
 | Qué                                  | Cuánto                                                |
 | ------------------------------------ | ----------------------------------------------------- |

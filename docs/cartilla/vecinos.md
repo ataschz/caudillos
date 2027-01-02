@@ -8,9 +8,11 @@ buscar: lanzas, defensa, defender solo, herrería
 
 ## Qué es
 
-En la herrería se guardan lanzas. Si atacan tu pueblo, cada hombre que está en casa toma una y pelea, **estés o no**. No cobran, no comen de más y no marchan: siguen siendo vecinos y siguen trabajando. Si el pueblo te tiene poca [lealtad](lealtad), salen menos.
+En la herrería se guardan lanzas. Si atacan tu pueblo, cada hombre que está en casa toma una y pelea, **estés o no**. No cobran, no comen de más y no marchan: siguen siendo vecinos y siguen trabajando.
 
-Son los únicos que pelean a pie con una lanza. No son la [milicia](unidades), que se recluta en el cuartel y puede salir.
+{rige revision} Si el pueblo te tiene poca [lealtad](lealtad), salen menos.
+
+{rige revision} Son los únicos que pelean a pie con una lanza. No son la [milicia](unidades), que se recluta en el cuartel y puede salir.
 
 ## Cómo hago
 

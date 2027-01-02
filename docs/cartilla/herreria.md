@@ -12,7 +12,7 @@ Mejora al pueblo entero, no a cada soldado. Se hace **una mejora a la vez**: ele
 
 La tropa pelea con lo que tenía su pueblo **cuando salió**. El equipo ayuda, pero no da vuelta quién le gana a quién.
 
-También **recompone** una parte de los fusiles de tus caídos, y te los deja como [efectos de ultramar](generos). Armas nuevas no hace.
+{rige revision} También **recompone** una parte de los fusiles de tus caídos, y te los deja como [efectos de ultramar](generos). Armas nuevas no hace.
 
 ## Cómo hago
 
@@ -32,9 +32,11 @@ También **recompone** una parte de los fusiles de tus caídos, y te los deja co
 | Hachas y sierras | {regla(264, madera, 3, 1) \| %} más de madera       | {regla(260, 3, 1, alimento)} de alimento, {regla(260, 3, 1, oro)} de oro y {regla(260, 3, 1, piedra)} de piedra       |
 | Picos            | {regla(264, oro, 4, 1) \| %} más de oro y de piedra | {regla(260, 4, 1, alimento)} de alimento, {regla(260, 4, 1, madera)} de madera y {regla(260, 4, 1, piedra)} de piedra |
 
-Cada nivel cuesta {codigo(reglas/herreria, STEEPER) | letras} veces el anterior. Lejos de un puerto, además, pide oro de más o efectos de ultramar: está en [Los géneros](generos).
+Cada nivel cuesta {codigo(reglas/herreria, STEEPER) | letras} veces el anterior.
 
-Recompone un {regla(638, 1) | %} de los fusiles de tus caídos por cada nivel de la herrería.
+{rige revision} Lejos de un puerto, además, pide oro de más o efectos de ultramar: está en [Los géneros](generos).
+
+{rige revision} Recompone un {regla(638, 1) | %} de los fusiles de tus caídos por cada nivel de la herrería.
 
 ::: niveles 1 3
 
@@ -46,17 +48,17 @@ Recompone un {regla(638, 1) | %} de los fusiles de tus caídos por cada nivel de
 
 Ahí también se forjan las lanzas de [los vecinos](vecinos).
 
-Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Cada uno deja que una mejora más llegue al nivel {regla(263, 1)}. Para otra, hay que subir la herrería de nuevo. Sirve a la línea y a las [unidades](unidades) que no son milicia, montoneros, llaneros ni gauchos:
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Cada uno deja que una mejora más llegue al nivel {regla(263, 1)}. Para otra, hay que subir la herrería de nuevo. Sirve a la línea y a las [unidades](unidades) que no son milicia, montoneros, llaneros ni gauchos:
 
 ::: niveles 1 5
 
-| Nivel               | Mejoras que pueden llegar    |
-| ------------------- | ---------------------------- |
-| {regla(725, 2) + n} | {regla(724, herreria, n, 0)} |
+| {rige revision} Nivel | Mejoras que pueden llegar    |
+| --------------------- | ---------------------------- |
+| {regla(725, 2) + n}   | {regla(724, herreria, n, 0)} |
 
 :::
 
-Ese último nivel puede pedir hasta {regla(637, 4)} [efectos de ultramar](generos). Si tu pueblo está a menos de {codigo(reglas/generos, AT_HAND)} leguas de un puerto abierto, no pide ninguno.
+{rige revision} Ese último nivel puede pedir hasta {regla(637, 4)} [efectos de ultramar](generos). Si tu pueblo está a menos de {codigo(reglas/generos, AT_HAND)} leguas de un puerto abierto, no pide ninguno.
 
 ## De dónde sale
 

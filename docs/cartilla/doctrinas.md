@@ -15,7 +15,7 @@ Cada facción pelea a su manera. Vale para toda su tropa, también para la [mili
 ### Cómo aprovechar la mía
 
 1. Buscá tu facción en la tabla.
-2. Armá el ejército para eso. Por ejemplo, con las {fijo tres} armas llevá las {fijo tres} familias juntas, y con la remonta, gente a caballo.
+2. Armá el ejército para eso. Por ejemplo, con las {fijo tres} armas llevá las {fijo tres} familias juntas, y con la remonta, gente a caballo. {ir cuartel}
 3. Si peleás contra otra facción, mirá también la suya.
 
 ## Números

@@ -21,15 +21,14 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 
 1. Tocalo en el mapa, elegí **Atacar** y después **Sitiar**. {ir mapa}
 2. Mandá {regla(550, 0)} soldados o más, y toda la comida que puedas.
-3. A una [ciudad histórica](ciudades) llevá fusileros o cañones. Los jinetes y los lanceros van a caballo, y solos no cierran el cerco ni asaltan. Los [infantes montados](unidades) cuentan como infantería, porque se bajan para pelear.
-4. Abrí **Ver el sitio**: dice cuántos faltan para cerrar el cerco.
-5. Mandales comida y refuerzos. Sin comida se van.
-6. Si querés apurarlo, asaltá. Si querés cobrar e irte, pedí la rendición.
+3. Abrí **Ver el sitio**: dice cuántos faltan para cerrar el cerco.
+4. Mandales comida y refuerzos. Sin comida se van.
+5. Si querés apurarlo, asaltá. Si querés cobrar e irte, pedí la rendición.
 
 ### Cómo resistir un sitio
 
 1. Pedí ayuda a tus amigos desde **Ver el sitio**.
-2. Cuidá la comida del galpón: cuando se termina, la lealtad cae más rápido.
+2. Cuidá la comida del galpón: cuando se termina, la lealtad cae más rápido. {ir galpon}
 3. Salí a pelear si los de afuera son menos.
 4. Ofrecé un trato: una parte de tu producción, un pago, o las {fijo dos} cosas.
 5. Si te vas, dejá dicho si tu guarnición aguanta o sale.

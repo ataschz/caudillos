@@ -16,7 +16,7 @@ Cada mapa tiene sus lomas, las mismas de cada lado. El monte aparece en el norte
 
 ### Cómo preparar una emboscada
 
-1. Meté fusileros en el monte, que son los árboles oscuros, y dejalos en **Mantener**.
+1. Meté fusileros en el monte, que son los árboles oscuros, y dejalos en **Mantener**. {ir mapa}
 2. Esperá a que el otro pase cerca. Mientras no tiren, no los ven.
 3. Apenas tiran se delatan: tené lanceros al lado para cuidarlos.
 

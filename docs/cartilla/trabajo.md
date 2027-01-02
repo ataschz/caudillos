@@ -22,19 +22,19 @@ A todos se les paga en oro, también a los soldados. Los vecinos, a su vez, gast
 
 ### Cómo conchabar gente
 
-1. Tocá una obra del campo.
+1. Tocá una obra del campo. {ir pueblo}
 2. En **Conchabados**, sumá de a uno. Ahí dice cuánto cobran y cuánto más rinde.
 
 ## Números
 
-| Quién                   | Cobra por hora                             |
-| ----------------------- | ------------------------------------------ |
-| Peón                    | {regla(87, 0) \| por hora} de oro          |
-| Conchabado              | {regla(87, 1) \| por hora}                 |
-| Lancero o fusilero      | {regla(87, lancero) \| por hora}           |
-| Jinete                  | {regla(87, jinete) \| por hora}            |
-| [Milicia](unidades)     | Nada                                       |
-| Los que sirven un cañón | {regla(87, canon) \| por hora} entre todos |
+| Quién                               | Cobra por hora                             |
+| ----------------------------------- | ------------------------------------------ |
+| Peón                                | {regla(87, 0) \| por hora} de oro          |
+| Conchabado                          | {regla(87, 1) \| por hora}                 |
+| Lancero o fusilero                  | {regla(87, lancero) \| por hora}           |
+| Jinete                              | {regla(87, jinete) \| por hora}            |
+| {rige revision} [Milicia](unidades) | Nada                                       |
+| Los que sirven un cañón             | {regla(87, canon) \| por hora} entre todos |
 
 | Qué                                      | Cuánto                                     |
 | ---------------------------------------- | ------------------------------------------ |
@@ -45,11 +45,11 @@ A todos se les paga en oro, también a los soldados. Los vecinos, a su vez, gast
 | Una obra sin nadie rinde                 | {codigo(reglas/poblacion, ALONE) \| %}     |
 | Lo que deja cada vecino                  | {regla(130) \| por hora} de oro por hora   |
 
-Todo eso sube o baja con la [lealtad](lealtad) del pueblo.
+{rige revision} Todo eso sube o baja con la [lealtad](lealtad) del pueblo.
 
 **Si se acaba el oro**, primero paran los conchabados. Después los peones rinden {regla(132) | parte}, y la tropa se va de a {codigo(reglas/poblacion, LEAVE) | % por hora} por hora.
 
-Sin [tejidos](generos), los soldados cobran {regla(639, 2) | %} más.
+{rige revision} Sin [tejidos](generos), los soldados cobran {regla(639, 2) | %} más.
 
 ## Palabras
 

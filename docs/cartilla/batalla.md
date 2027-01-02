@@ -16,20 +16,20 @@ Para probar sin arriesgar nada: menú, **Practicar una batalla**.
 
 ### Cómo mandar la tropa en el teléfono
 
-1. Hay un botón por cada tropa. Tocá uno y después el lugar o el enemigo.
+1. Hay un botón por cada tropa. Tocá uno y después el lugar o el enemigo. {ir practica}
 2. **Atacar** manda a todos, **Aguantar** los frena y **Retirarse** los saca.
 3. Los {fijo tres} puntos abren posturas y formaciones.
-4. Cada [unidad](unidades) lleva un cartel con sus letras: tocalo y elegís a todos los de esa unidad.
+4. {rige revision} Cada [unidad](unidades) lleva un cartel con sus letras: tocalo y elegís a todos los de esa unidad.
 
 ### Cómo mandar la tropa en la compu
 
-1. Con **Q** elegís lanceros, **W** cañones, **E** fusileros, **R** jinetes y **G** todos.
+1. Con **Q** elegís lanceros, **W** cañones, **E** fusileros, **R** jinetes y **G** todos. {ir practica}
 2. Clic derecho manda. Con **Mayús** le dejás órdenes en espera.
 3. El mapa se mueve con las flechas o llevando el mouse al borde.
 
 ### Cómo ganar más seguido
 
-1. Poné lanceros adelante, fusileros atrás y jinetes a los costados. Si marchan en grupo lo hacen solos.
+1. Poné lanceros adelante, fusileros atrás y jinetes a los costados. Si marchan en grupo lo hacen solos. {ir practica}
 2. Usá **Avanzar** para marchar peleando, en vez de correr hasta el lugar.
 3. Buscá [una loma](terreno) para los fusileros.
 
@@ -48,7 +48,9 @@ Para probar sin arriesgar nada: menú, **Practicar una batalla**.
 | Abierta   | Fusiles y torres | {codigo(reglas/formaciones, OPEN_RIFLE) \| %} del daño a los fusileros   | Los jinetes                 |
 | Cerrada   | Jinetes          | {codigo(reglas/formaciones, CLOSED_LANCER) \| %} del daño a los lanceros | Los fusiles, y marcha lento |
 
-Solo cierran filas los lanceros y los fusileros de línea. La milicia, los infantes montados y los jinetes no.
+{hasta revision} Solo cierran filas los que van a pie.
+
+{rige revision} Solo cierran filas los lanceros y los fusileros de línea. La milicia, los infantes montados y los jinetes no.
 
 La formación equivocada suma un {codigo(reglas/formaciones, AMISS) | %} de daño. Con un enemigo a menos de {codigo(reglas/filas, PRESSED)} pasos, cada uno va a lo suyo.
 

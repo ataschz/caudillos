@@ -177,7 +177,8 @@
   .hojas .arbol li > span {
     flex: 0 0 auto;
     width: fit-content;
-    max-width: 220px;
+    /* Four of them fit in a row, with their lines. */
+    max-width: 200px;
     margin: 4px 0;
     padding: 6px 11px;
     border: 1px solid var(--linea);
@@ -209,6 +210,10 @@
     left: 0;
     width: 18px;
   }
+  /* A branch that waits is hidden: no line goes to it. */
+  .hojas .arbol ul ul:not(:has(> li:not([hidden])))::before {
+    display: none;
+  }
   /* The trunk, from the first branch to the last. */
   .hojas .arbol ul ul > li::after {
     content: "";
@@ -218,13 +223,19 @@
     left: 0;
     border-left: 2px solid var(--linea);
   }
-  .hojas .arbol ul ul > li:first-child::after {
+  .hojas .arbol ul ul > li:nth-child(1 of :not([hidden]))::after {
     top: 50%;
   }
-  .hojas .arbol ul ul > li:last-child::after {
+  .hojas .arbol ul ul > li:nth-last-child(1 of :not([hidden]))::after {
     bottom: 50%;
   }
-  .hojas .arbol ul ul > li:only-child::after {
+  .hojas
+    .arbol
+    ul
+    ul
+    > li:nth-child(1 of :not([hidden])):nth-last-child(
+      1 of :not([hidden])
+    )::after {
     display: none;
   }
 }
@@ -301,4 +312,67 @@
 }
 .hojas .fuente {
   margin-top: 22px;
+}
+
+/* What is not in the game yet. Words say it, and a line around them. */
+.hojas [hidden] {
+  display: none !important;
+}
+.hojas p.aun {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 2px dashed currentColor;
+  background: var(--alto);
+}
+.hojas .temas small.aun,
+.hojas small.aun {
+  display: inline-block;
+  margin: 4px 0 0;
+  padding: 0 7px;
+  border: 1px dashed currentColor;
+  color: inherit;
+  font-size: 13px;
+}
+
+/* What each land makes. The word is over the land: the colour only helps. */
+.hojas .regiones {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  margin: 4px 0 14px;
+  fill: currentColor;
+}
+.hojas .regiones path {
+  fill-opacity: 0.4;
+  stroke: currentColor;
+  stroke-width: 0.4;
+  stroke-linejoin: round;
+}
+.hojas .regiones .nada {
+  fill-opacity: 0.06;
+  stroke-opacity: 0.45;
+  stroke-width: 0.25;
+}
+.hojas .regiones .g0 {
+  fill: #8c5a2b;
+}
+.hojas .regiones .g1 {
+  fill: #b0304f;
+}
+.hojas .regiones .g2 {
+  fill: #3f8f3a;
+}
+.hojas .regiones .g3 {
+  fill: #1f9c9a;
+}
+.hojas .regiones .g4 {
+  fill: #3e62b8;
+}
+.hojas .regiones .g5 {
+  fill: #d9952b;
+}
+.hojas .regiones text {
+  font-size: 3.1px;
+  font-weight: 700;
+  text-anchor: middle;
 }

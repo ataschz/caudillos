@@ -2,13 +2,13 @@
 titulo: Cuánto cuesta cada unidad
 grupo: tropa
 resumen: Dónde se recluta cada unidad, qué cuesta y por qué el precio cambia según la tierra.
-buscar: precio de los blandengues, precio de los granaderos, precio de la milicia, precio de los gauchos, precio de los montoneros, precio de los cazadores, precio de los llaneros, dónde se recluta, tropa más cara, caballería más cara, más barata
+buscar: precio de los blandengues, precio de los granaderos, precio de la milicia, precio de los gauchos, dónde se recluta, caballería más cara en el norte
 rige: revision
 ---
 
 ## Qué es
 
-Lo que pide cada clase de [milicia y cada unidad de una tierra](unidades). El precio cambia de un pueblo a otro.
+Lo que pide cada clase de [milicia y cada unidad de una tierra](unidades).
 
 ## Cómo hago
 
@@ -21,7 +21,7 @@ Lo que pide cada clase de [milicia y cada unidad de una tierra](unidades). El pr
 
 1. Reclutá la caballería en un pueblo del llano.
 2. Reclutá a los que llevan fusil cerca de un puerto.
-3. Tené [tejidos](generos) en el galpón.
+3. Tené [tejidos](generos) en el galpón. {ir galpon}
 
 ## Números
 
@@ -41,7 +41,7 @@ Lo que cuesta cada uno cerca del puerto, sin contar la facción:
 | Granaderos a caballo | Mendoza y San Juan                      | {regla(673, 29, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 29, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 29, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 29)} |
 | Gauchos              | Salta y Tucumán                         | {regla(673, 30, alimento, 2, 0 - 1, 0 - 1)} | nada                                      | {regla(673, 30, oro, 2, 0 - 1, 0 - 1)} | {regla(673, 30, cueros, 2, 0 - 1, 0 - 1)} | {regla(675, 30)} |
 
-**El precio cambia según dónde estás.** Los de la tabla son cerca de un puerto y con tejidos en el galpón. Lejos, los que llevan fusil o carabina cuestan más o piden [efectos de ultramar](generos): blandengues, infantes montados, cazadores y granaderos. Esos mismos y los correntinos se llevan además un [tejido](generos) cada uno, y los granaderos {regla(682, 29)}. La milicia, los montoneros, los llaneros y los gauchos traen lo suyo y no piden nada de eso.
+**El precio cambia según dónde estás.** Los de la tabla son cerca de un puerto y con tejidos en el galpón. Lejos, blandengues, infantes montados, cazadores y granaderos cuestan más o piden [efectos de ultramar](armas), porque llevan arma de fuego. Ellos y los correntinos gastan además un [tejido](generos) cada uno, y los granaderos {regla(682, 29)}. Los demás traen lo suyo.
 
 La tropa a caballo pide un {1 - regla(678, 129, 185) | %} menos de madera, oro y cueros en la pampa, el Litoral y la Banda Oriental, y un {regla(678, 73, 96) - 1 | %} más en el norte y la cordillera. El alimento no cambia. La lanza sale lo mismo en todos lados.
 

@@ -10,7 +10,7 @@ buscar: curar, muertos, bajas, heridos, sanar, recuperar, enfermos, murieron, so
 
 No todos los que caen mueren. Una parte vuelve herida a su pueblo y se repone sola. Mientras tanto come, pero no cobra, no pelea ni trabaja. **Nunca se salva más de {regla(268) | parte}**: la guerra siempre cuesta gente.
 
-La [milicia](unidades) es distinta: muchos de los que caen solo se dispersan. Esos no ocupan lugar en el hospital y vuelven solos.
+{rige revision} La [milicia](unidades) es distinta: muchos de los que caen solo se dispersan. Esos no ocupan lugar en el hospital y vuelven solos.
 
 ## Cómo hago
 
@@ -30,15 +30,17 @@ La [milicia](unidades) es distinta: muchos de los que caen solo se dispersan. Es
 | Lejos, y pierden      | {regla(266, 0, 0, 2) \| %}      | {regla(266, 10, 0, 2) \| %}      |
 | Tardan en reponerse   | {regla(267, 0) / 3600 \| horas} | {regla(267, 10) / 3600 \| horas} |
 
-El primer nivel cuesta {precio(hospital, 1)}. Algunas [metrópolis](metropolis) lo hacen curar antes, si tu pueblo está cerca.
+El primer nivel cuesta {precio(hospital, 1)}.
 
-Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Salvan cada vez a más, y de a poco dejan de quedar atrás los que pierden lejos:
+{rige revision} Algunas [metrópolis](metropolis) lo hacen curar antes, si tu pueblo está cerca.
+
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Salvan cada vez a más, y de a poco dejan de quedar atrás los que pierden lejos:
 
 ::: niveles 1 5
 
-| Nivel               | Defendiendo su pueblo           | Lo mismo, con capilla           | Lejos, y ganan                  | Lejos, y pierden                |
-| ------------------- | ------------------------------- | ------------------------------- | ------------------------------- | ------------------------------- |
-| {regla(725, 2) + n} | {regla(266, 10 + n, 0, 0) \| %} | {regla(266, 10 + n, 1, 0) \| %} | {regla(266, 10 + n, 0, 1) \| %} | {regla(266, 10 + n, 0, 2) \| %} |
+| {rige revision} Nivel | Defendiendo su pueblo           | Lo mismo, con capilla           | Lejos, y ganan                  | Lejos, y pierden                |
+| --------------------- | ------------------------------- | ------------------------------- | ------------------------------- | ------------------------------- |
+| {regla(725, 2) + n}   | {regla(266, 10 + n, 0, 0) \| %} | {regla(266, 10 + n, 1, 0) \| %} | {regla(266, 10 + n, 0, 1) \| %} | {regla(266, 10 + n, 0, 2) \| %} |
 
 :::
 

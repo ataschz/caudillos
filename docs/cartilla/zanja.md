@@ -20,7 +20,7 @@ Sirve más con fusileros adentro. Sola no para a nadie.
 2. Tené fusileros en casa: son los que más la aprovechan.
 3. Si dirigís la defensa, cuidá los portones con lanceros.
 
-### Cómo cerrar las brechas de la muralla
+### {rige pelea} Cómo cerrar las brechas de la muralla
 
 1. Esperá a que se vaya el ejército que te sitia.
 2. Tocá la zanja. Ahí dice cuántas brechas hay y qué pide cerrarlas. {ir zanja}
@@ -28,7 +28,7 @@ Sirve más con fusileros adentro. Sola no para a nadie.
 
 ### Cómo atacar un pueblo con zanja
 
-1. Entrá por los portones, o llevá [cañones](canones) para abrir una brecha.
+1. Entrá por los portones, o llevá [cañones](canones) para abrir una brecha. {ir mapa}
 2. No mandes a los jinetes de frente: son los que más la sufren.
 
 ## Números
@@ -48,27 +48,26 @@ Sirve más con fusileros adentro. Sola no para a nadie.
 
 En los duelos y en la práctica no hay zanja.
 
-Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). La zanja pasa a ser una muralla de adobe. En la batalla frena igual que en el nivel {regla(725, 2)}. Sirve contra un sitio:
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). La zanja pasa a ser una muralla de adobe. En la batalla frena igual que en el nivel {regla(725, 2)}. Sirve contra un sitio:
 
 ::: niveles 1 5
 
-| Nivel               | Soldados de más que hacen falta para cercarte |
-| ------------------- | --------------------------------------------- |
-| {regla(725, 2) + n} | {regla(724, zanja, n, 0) \| %}                |
+| {rige revision} Nivel | Soldados de más que hacen falta para cercarte |
+| --------------------- | --------------------------------------------- |
+| {regla(725, 2) + n}   | {regla(724, zanja, n, 0) \| %}                |
 
 :::
 
-Los cañones de un sitio le pegan primero a la muralla. Cada golpe le abre una **brecha**, que le saca un nivel de efecto. Recién cuando la muralla ya no cuenta, empieza a bajar la zanja. Lo construido no se pierde: las brechas se cierran.
+{rige pelea} Los cañones de un sitio le pegan primero a la muralla. Cada golpe le abre una **brecha**, que le saca un nivel de efecto. Recién cuando la muralla ya no cuenta, empieza a bajar la zanja. Lo construido no se pierde: las brechas se cierran.
 
-| Cerrar una brecha     | Cuánto                                                                                              |
-| --------------------- | --------------------------------------------------------------------------------------------------- |
-| Pide                  | {regla(726, alimento)} de alimento, {regla(726, madera)} de madera y {regla(726, cueros)} de cueros |
-| Tarda                 | {regla(727) / 3600 \| horas}                                                                        |
-| Con el pueblo sitiado | No se puede                                                                                         |
+| {rige pelea} Cerrar una brecha | Cuánto                                                                                              |
+| ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Pide                           | {regla(726, alimento)} de alimento, {regla(726, madera)} de madera y {regla(726, cueros)} de cueros |
+| Tarda                          | {regla(727) / 3600 \| horas}                                                                        |
+| Con el pueblo sitiado          | No se puede                                                                                         |
 
 ## Palabras
 
-- **Brecha:** el agujero que dejan los cañones en la muralla.
 - **Palo a pique:** una pared de troncos clavados uno al lado del otro.
 
 ## De dónde sale
