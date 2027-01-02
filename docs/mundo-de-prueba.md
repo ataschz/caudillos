@@ -5,9 +5,11 @@ rama que tengas abierta, con una copia del Mundo 1 o con un país inventado,
 adelanta el reloj y lo llena de caudillos simulados que juegan con las mismas
 órdenes que la gente. Es una herramienta nuestra: nada de esto cambia el juego.
 
-Hay tres formas de usarlo:
+Hay cuatro formas de usarlo:
 
 - **Una temporada simulada**, para medir: `simulacion/temporada.mjs`.
+- **Cuándo termina todo un jugador dedicado**, con un código y con otro:
+  `simulacion/dedicado.mjs`.
 - **El ensayo del día del cambio**, para saber qué se rompe: `simulacion/cambio.mjs`.
 - **Abrirlo en el navegador**, para jugarlo: `simulacion/servir.mjs`.
 
@@ -173,6 +175,25 @@ no un cero.
 Los números absolutos salen de gente inventada. Sirven para ver si algo se va de
 escala y para comparar un cambio con la corrida base, no para predecir qué va a
 pasar.
+
+## Cuándo termina todo quien juega mucho
+
+```sh
+node simulacion/dedicado.mjs --codigo origin/main --nombre hoy
+node simulacion/dedicado.mjs --nombre revision
+node simulacion/dedicado.mjs --ver hoy,revision
+```
+
+Mide la economía sola: si un cambio hace el juego más fácil o más difícil. Pone a unos
+caudillos nuevos que entran 12 o 5 veces por día, no faltan nunca y construyen todo lo que
+se puede, en las mismas provincias que la gente de la copia. Dice qué día se quedan sin nada
+para hacer, cuándo llegan a la mitad y cuánto da su pueblo por hora.
+
+La gente de la copia que sigue jugando está, porque lo que le toca a una provincia puede
+depender de cuántos viven ahí, pero no hace nada y nadie ataca a nadie. Por eso terminan
+antes que una persona: sirve la diferencia entre dos códigos, no el día exacto. `--codigo`
+corre con el código de cualquier commit; la misma copia, los mismos caudillos y las mismas
+horas.
 
 ## El ensayo del día del cambio
 

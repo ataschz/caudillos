@@ -1,11 +1,7 @@
-// The loyalty of each class of town, once the server keeps it. `leer` is the
-// only thing to change if it ends up in another place.
+// The loyalty of each class of town, as the server left it the last time it
+// looked at it. Before that it is -1.
 import { sum } from "../jugadores.mjs";
 
-const read = (row) => {
-  const mood = JSON.parse(row.mood || "{}");
-  return typeof mood === "number" ? mood : (mood.value ?? mood.v);
-};
 export default {
   id: "lealtad",
   what: "Lealtad según la clase del pueblo",
@@ -21,8 +17,8 @@ export default {
       "SELECT t.id, t.owner, t.city, t.mood, p.home FROM town t JOIN player p ON p.id=t.owner",
     )) {
       const p = players.get(row.owner);
-      const value = read(row);
-      if (!p || !Number.isFinite(value)) continue;
+      const { value = -1 } = JSON.parse(row.mood);
+      if (!p || value < 0) continue;
       const what = p.gone
         ? "de gente que se fue"
         : row.city
