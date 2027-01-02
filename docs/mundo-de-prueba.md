@@ -219,6 +219,27 @@ También lleva las cuentas de cada uno (`simulacion/cuentas.mjs`): de cada 100 q
 cuánto se va en comida, sueldos, leña, obras, tropa y géneros, y cuánto se pierde porque el
 galpón está lleno. Al final dice cuánto más produciría su pueblo con cada obra mayor
 terminada. `--dos` les hace fundar un segundo pueblo apenas pueden, para saber si conviene.
+`--gasta` les hace gastar todo lo que sobra en tropa, cañones y géneros: separa lo que se
+pierde por no comprar de lo que se pierde porque no hay qué comprar.
+
+### Otras formas de pagar las obras mayores
+
+`simulacion/obras.mjs` cambia los números de las obras mayores en el camino, solo adentro de la
+simulación. Sirve para saber qué pasaría antes de tocar una regla:
+
+| Opción | Qué prueba |
+| --- | --- |
+| `--dos-mayores K` | Dos a la vez; la segunda cuesta K veces más recursos |
+| `--por-hora K` | Se paga lo de siempre al empezar y el resto por hora, hasta K veces. Si falta, se detiene |
+| `--por-hora K --apuro S` | Lo que se paga por hora es solo para que vaya S veces más rápido. Si falta, sigue a su ritmo |
+| `--cortas K` | K veces más cortas y K veces más caras, hasta casi un galpón lleno de cada recurso |
+
+```sh
+node simulacion/dedicado.mjs --revision --perfiles --parte 8 --por-hora 6 --nombre hora6
+node simulacion/dedicado.mjs --salidas revision,hora6
+```
+
+`--salidas` muestra solo lo que cambia de una a otra entre los días 41 y 85.
 
 ## Cuánto aguanta un pueblo sitiado
 
