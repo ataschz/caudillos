@@ -33,8 +33,8 @@ const ARM: [f64; 12] = [0.0, 2.0,3.0,4.0, 4.0,4.0,2.0,3.0,3.0,2.0,4.0,4.0]
 /// Whether they are militia: they scatter if they lose, and gather again.
 const LOOSELY: [f64; 12] = [0.0, 1.0,1.0,1.0, 0.0,1.0,0.0,0.0,0.0,1.0,0.0,1.0]
 /// Life, blows and pace on the field next to the common soldier of their arm.
-const BODY: [f64; 12] = [1.0, 0.57,0.5,0.54, 1.13,0.82,1.1,1.04,1.1,0.89,1.22,0.7]
-const BLOW: [f64; 12] = [1.0, 0.48,0.43,0.47, 1.13,0.72,1.1,1.04,1.1,0.78,1.22,0.65]
+const BODY: [f64; 12] = [1.0, 0.57,0.5,0.54, 1.17,0.82,1.13,1.14,1.08,0.89,1.2,0.7]
+const BLOW: [f64; 12] = [1.0, 0.48,0.43,0.47, 1.17,0.72,1.13,1.14,1.08,0.78,1.2,0.65]
 const QUICK: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.0,1.05,1.08,1.25,1.0,1.08,1.0,1.0]
 /// A lancer on horseback, next to 2.9 on foot and 4.6 of a rider.
 const SADDLED: f64 = 3.4
@@ -91,13 +91,13 @@ const UNTOUCHED: f64 = 1.02
 /// How much longer veterans of the line last, but not against the arm that beats
 /// theirs: as with the clothing of the smithy, the triangle stays as it is. And
 /// what a fresh horse adds to the first blow of whoever rides.
-const HARDENED: f64 = 1.12
+const HARDENED: f64 = 1.13
 const FRESH: f64 = 1.5
 /// What the riders of the first faction and the riflemen of the second hit harder,
 /// since before there were doctrines. It set the factions apart more than anything
 /// else, so the battles that begin with the units keep only a little of it.
 const OLD_GIFT: f64 = 1.35
-const GIFTED: f64 = 1.05
+const GIFTED: f64 = 1.03
 fn birthright(w: [f64]) -> f64 { if reformed(w) { GIFTED } else { OLD_GIFT } }
 /// The militia of a town that is attacked, when the town is theirs.
 /// With spare horses, how much faster they march. And how much less veterans of
@@ -180,7 +180,7 @@ fn light_horse(w: [f64], j: u64) -> bool { on_horse(w,j) && (raw(w,j) || creed(w
 const BREATHER: f64 = 3.0
 fn rested(w: [f64], i: u64) -> bool { w[i+10] < -BREATHER }
 
-const PREY: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.4,1.3,1.5,3.0,1.5,1.4,1.8,2.1]
+const PREY: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.4,1.3,1.5,2.3,1.55,1.2,2.0,2.1]
 const BANE: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.4,0.7,1.25,0.7,1.7,1.25,1.35,0.8]
 /// Lancers beat riders as it is, and blandengues only a little more.
 const SPEARED: f64 = 1.1
@@ -214,7 +214,8 @@ fn against(w: [f64], a: u64, i: u64, j: u64) -> f64 {
     }
     if a == CORRENTINO { return if on_horse(w,j) && rough(w,j) { PREY[a] } else { 1.0 } }
     if a == INFANTE {
-        if light_horse(w,j) { return PREY[a] }
+        // Not lancers, even those who scatter: they beat riders as it is.
+        if w[j] == 4.0 && light_horse(w,j) { return PREY[a] }
         return if !on_horse(w,j) && tight(w,j) { BANE[a] } else { 1.0 }
     }
     if a == CAZADOR { return if on_horse(w,j) && !behind(w,j,i) { PREY[a] } else { 1.0 } }
@@ -259,10 +260,10 @@ fn horse_land(x: f64, y: f64) -> f64 {
     if p == 1 || p == 2 || p == 3 || p == 4 || p == 14 { HORSES_AT_HAND } else if p >= 7 && p <= 12 { HORSES_DEAR } else { 1.0 }
 }
 /// What the doctrine of the port leaves of the price of firearms.
-const WHOLESALE: f64 = 0.86
+const WHOLESALE: f64 = 0.85
 /// The Interior feeds its lancers for less. Now that they ride it is not for half
 /// as much, or nobody could stand before them.
-const PASTURED: f64 = 100.0
+const PASTURED: f64 = 105.0
 /// What one costs in a place, of each good, next to an open port and with cloth in
 /// the store. What is added for being far from it is the `surcharge` of
 /// generos.blood, and nothing of that is here. Whoever has no place is -1.
@@ -286,7 +287,7 @@ fn native(p: f64) -> f64 { if p >= 1.0 && p < 15.0 { NATIVE[p.to_u64()] } else {
 /// line back. It takes them some hours.
 const RALLY: f64 = 0.5
 const RALLY_MORE: f64 = 0.65
-const RALLY_LINE: f64 = 0.12
+const RALLY_LINE: f64 = 0.16
 const REGROUP: f64 = 6.0
 /// What part of those who harass a column its riders have to be to chase them.
 const CHASE: f64 = 0.5

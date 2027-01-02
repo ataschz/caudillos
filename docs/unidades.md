@@ -36,16 +36,16 @@ La que se dispersa espera en la tabla `herido` con `loose = 1`. No ocupa camas n
 
 La recluta quien tenga un pueblo en esa provincia, de la facción que sea. Al tomar un pueblo en otra tierra se puede reclutar la de ahí. Las que ya se tienen no se pierden si se pierde el pueblo de origen.
 
-| Unidad               | Familia  | Calidad | Tierra                                  | Le gana a                                                                      | Pierde con                                                                                    |
-| -------------------- | -------- | ------- | --------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Blandengues          | Jinete   | Línea   | Buenos Aires                            | Caballería ligera y malones                                                    | Lanceros, y fusileros en fila cerrada                                                         |
-| Montoneros           | Jinete   | Milicia | Santa Fe y Entre Ríos                   | Infantería suelta en campo abierto                                             | Lanceros y fila cerrada. El monte, las lomas y la zanja los frenan                            |
-| Lanceros correntinos | Lancero  | Línea   | Corrientes                              | Jinetes, más en terreno difícil                                                | Fusileros                                                                                     |
-| Infantes montados    | Fusilero | Línea   | Banda Oriental                          | Caballería ligera. Marchan casi como un jinete                                 | Jinetes y lanceros de línea. No pueden cerrar filas, y no le sacan ventaja a quien las cierra |
-| Cazadores            | Fusilero | Línea   | Córdoba, Santiago del Estero y San Luis | Aguantan a los jinetes de frente                                               | Montoneros, granaderos y quien los ataca por la espalda                                       |
-| Llaneros             | Lancero  | Milicia | La Rioja y Catamarca                    | Jinetes, milicia y vecinos                                                     | Fusileros                                                                                     |
-| Granaderos a caballo | Jinete   | Línea   | Mendoza y San Juan                      | Infantería que no cerró filas                                                  | Lanceros y fila cerrada. Cargan peor en el monte                                              |
-| Gauchos de Güemes    | Jinete   | Milicia | Salta y Tucumán                         | Fusileros en el monte, y ahí no les ceden a los jinetes. El monte no los frena | Lanceros y, en campo abierto, jinetes de línea                                                |
+| Unidad               | Familia  | Calidad | Tierra                                  | Le gana a                                                                             | Pierde con                                                                         |
+| -------------------- | -------- | ------- | --------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Blandengues          | Jinete   | Línea   | Buenos Aires                            | Caballería ligera y malones                                                           | Lanceros, y fusileros en fila cerrada                                              |
+| Montoneros           | Jinete   | Milicia | Santa Fe y Entre Ríos                   | Infantería suelta en campo abierto                                                    | Lanceros y fila cerrada. El monte, las lomas y la zanja los frenan                 |
+| Lanceros correntinos | Lancero  | Línea   | Corrientes                              | Jinetes, más en terreno difícil                                                       | Fusileros                                                                          |
+| Infantes montados    | Fusilero | Línea   | Banda Oriental                          | Jinetes ligeros: montoneros, gauchos y milicia a caballo. Marchan casi como un jinete | Jinetes de línea. No pueden cerrar filas, y no le sacan ventaja a quien las cierra |
+| Cazadores            | Fusilero | Línea   | Córdoba, Santiago del Estero y San Luis | Aguantan a los jinetes de frente                                                      | Montoneros, granaderos y quien los ataca por la espalda                            |
+| Llaneros             | Lancero  | Milicia | La Rioja y Catamarca                    | Jinetes, milicia y vecinos                                                            | Fusileros                                                                          |
+| Granaderos a caballo | Jinete   | Línea   | Mendoza y San Juan                      | Infantería que no cerró filas                                                         | Lanceros y fila cerrada. Cargan peor en el monte                                   |
+| Gauchos de Güemes    | Jinete   | Milicia | Salta y Tucumán                         | Fusileros en el monte, y ahí no les ceden a los jinetes. El monte no los frena        | Lanceros y, en campo abierto, jinetes de línea                                     |
 
 **Tierras sin unidad.** Paraguay, el Alto Perú y Chile no están en la lista aprobada. Ahí se reclutan la línea y la milicia.
 
@@ -55,10 +55,10 @@ Valen para todo el ejército de esa facción y salen de quien manda el ejército
 
 | Facción                | Doctrina            | Qué hace                                                                                |
 | ---------------------- | ------------------- | --------------------------------------------------------------------------------------- |
-| Unitarios porteños     | El puerto           | Quien lleva fusil o carabina, y los cañones, un 14 % más baratos                        |
+| Unitarios porteños     | El puerto           | Quien lleva fusil o carabina, y los cañones, un 15 % más baratos                        |
 | Liga del Interior      | Las tres armas      | Con un 15 % de cada familia, todos pegan un 2 % más, y los que siguen intactos otro 2 % |
-| Federales bonaerenses  | Veteranos           | La línea aguanta un 12 % más, salvo contra quien le gana, y deserta la mitad            |
-| Federales del Litoral  | La montonera        | Se vuelve a juntar el 65 % de la milicia y el 12 % de la línea                          |
+| Federales bonaerenses  | Veteranos           | La línea aguanta un 13 % más, salvo contra quien le gana, y deserta la mitad            |
+| Federales del Litoral  | La montonera        | Se vuelve a juntar el 65 % de la milicia y el 16 % de la línea                          |
 | Federales del Interior | Caballos de remonta | La tropa montada marcha un 10 % más rápido, y la carga descansada pega un 50 % más      |
 
 **El puerto** rebaja madera, oro, piedra y cueros de quien lleva un arma de fuego: fusileros, infantes montados, cazadores, blandengues, granaderos y cañones. Es la misma lista que usan los [géneros](generos.md) (regla 636). El alimento no cambia, y la milicia con fusil trae armas viejas.
@@ -69,9 +69,9 @@ Valen para todo el ejército de esa facción y salen de quien manda el ejército
 
 **La remonta** vale para todos los que van montados, también los infantes montados. La carga descansada pide 3 segundos sin pegar, así que retirarse y volver a cargar no la repite. Llaneros y granaderos ya cargan más fuerte por su cuenta: no se suma, vale la mayor.
 
-**Lo que ya había y desparejaba.** Los jinetes porteños y los fusileros de la Liga pegaban un 35 % más desde antes de las doctrinas. Era lo que más separaba a las facciones. Con la revisión queda en un 5 %. Por lo mismo, en la batalla la tropa del Litoral va un 7 % más rápido y no un 15 %. En el mapa sigue marchando un 15 % más rápido.
+**Lo que ya había y desparejaba.** Los jinetes porteños y los fusileros de la Liga pegaban un 35 % más desde antes de las doctrinas. Era lo que más separaba a las facciones. Con la revisión queda en un 3 %. Por lo mismo, en la batalla la tropa del Litoral va un 4 % más rápido y no un 15 %. En el mapa sigue marchando un 15 % más rápido.
 
-**Los lanceros del Interior** costaban 70 de alimento y los demás pagan 110. A pie era una ventaja chica. A caballo no había con qué pararlos: con ese precio, el Interior ganaba 80 de cada 100 campañas si nadie dirigía la batalla. Con la revisión cuestan 100. El resto del precio no cambia (regla 673).
+**Los lanceros del Interior** costaban 70 de alimento y los demás pagan 110. A pie era una ventaja chica. A caballo no había con qué pararlos: con ese precio, el Interior ganaba 80 de cada 100 campañas si nadie dirigía la batalla. Con la revisión cuestan 105. El resto del precio no cambia (regla 673).
 
 **Cerrar filas** es solo para la infantería formada. No la cierran los montados, la tropa suelta ni los infantes montados.
 
@@ -186,7 +186,7 @@ Para verlo: `node juego/tools/unidades/fotos.mjs` (pide `PUPPETEER` y `CHROME`, 
 
 ## Cómo se niveló
 
-`node juego/tools/unidades/nivelar.mjs [cuadro]` cruza ejércitos que gastaron lo mismo, atacando la mitad de las veces, en los cuatro campos con y sin monte. Con `MOTOR=otro.wasm` mide otro motor. Los cuadros son `triangulo`, `region`, `contras`, `milicia`, `zanja`, `mezclas`, `doctrinas` y `facciones`. En el gasto se cuentan todos los recursos y 60 de oro por el caballo del establo. Los precios salen de la regla 673 para cada facción, con su descuento, y lo que se recupera entre una batalla y otra, de la 689, que es la que usa el servidor para juntar a los dispersos. `servidor/tests/unidades-medidor.test.mjs` falla si el medidor y el servidor cobran o devuelven distinto.
+`node juego/tools/unidades/nivelar.mjs [cuadro]` cruza ejércitos que gastaron lo mismo, atacando la mitad de las veces, en los cuatro campos con y sin monte. Con `MOTOR=otro.wasm` mide otro motor. Los cuadros son `triangulo`, `giros`, `region`, `contras`, `milicia`, `zanja`, `mezclas`, `doctrinas` y `facciones`. En el gasto se cuentan todos los recursos y 60 de oro por el caballo del establo. Los precios salen de la regla 673 para cada facción, con su descuento, y lo que se recupera entre una batalla y otra, de la 689, que es la que usa el servidor para juntar a los dispersos. `servidor/tests/unidades-medidor.test.mjs` falla si el medidor y el servidor cobran o devuelven distinto.
 
 Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando lo mismo. Las de siempre:
 
@@ -203,22 +203,22 @@ Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando l
 | ------------------ | ---------------- | ----------------- | ------------------ |
 | ninguna            | 100              | 94                | 100                |
 | el puerto          | 100              | 67                | 100                |
-| las tres armas     | 100              | 81                | 100                |
+| las tres armas     | 100              | 88                | 100                |
 | veteranos          | 100              | 94                | 100                |
-| montonera          | 100              | 92                | 90                 |
+| montonera          | 100              | 94                | 92                 |
 | remonta            | 100              | 94                | 90                 |
 
 **Cada unidad contra la común de su familia**, las dos solas y gastando lo mismo. Una sola contra otra sola da números extremos: un infante montado o un cazador cuesta más que un fusilero y su ventaja es contra otros. Por eso lo que manda es la tabla que sigue:
 
 | Unidad               | Contra la común de su familia | Llano | Monte | Promedio |
 | -------------------- | ----------------------------- | ----- | ----- | -------- |
-| blandengues          | jinetes                       | 96    | 96    | 96       |
+| blandengues          | jinetes                       | 96    | 100   | 98       |
 | montoneros           | jinetes                       | 50    | 46    | 48       |
-| lanceros correntinos | lanceros                      | 38    | 63    | 51       |
+| lanceros correntinos | lanceros                      | 63    | 71    | 67       |
 | infantes montados    | fusileros                     | 0     | 0     | 0        |
 | cazadores            | fusileros                     | 0     | 0     | 0        |
 | llaneros             | lanceros                      | 33    | 38    | 36       |
-| granaderos a caballo | jinetes                       | 46    | 42    | 44       |
+| granaderos a caballo | jinetes                       | 13    | 17    | 15       |
 | gauchos              | jinetes                       | 17    | 54    | 36       |
 
 **En un ejército completo**, la unidad en lugar de la común de su familia, contra el mismo ejército sin ella. Es lo que más se parece a jugar:
@@ -227,10 +227,10 @@ Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando l
 | ---------------------------------- | ------ |
 | blandengues                        | 63     |
 | montoneros                         | 63     |
-| lanceros correntinos               | 46     |
-| infantes montados                  | 52     |
-| cazadores                          | 69     |
-| llaneros                           | 42     |
+| lanceros correntinos               | 44     |
+| infantes montados                  | 63     |
+| cazadores                          | 65     |
+| llaneros                           | 33     |
 | granaderos a caballo               | 58     |
 | gauchos                            | 65     |
 
@@ -242,20 +242,20 @@ Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando l
 | blandengues          | le gana           | montoneros                    | 100    | 50                     |
 | blandengues          | le gana           | malón                         | 100    | 50                     |
 | blandengues          | pierde con        | lanceros                      | 0      | 0                      |
-| blandengues          | pierde con        | fusileros en fila cerrada     | 8      | 92                     |
+| blandengues          | pierde con        | fusileros en fila cerrada     | 13     | 92                     |
 | montoneros           | le gana           | fusileros sueltos             | 100    | 100                    |
 | montoneros           | pierde con        | fusileros detrás de una zanja | 63     | 94                     |
 | montoneros           | pierde con        | fusileros en fila cerrada     | 4      | 92                     |
 | montoneros           | pierde con        | lanceros                      | 0      | 0                      |
 | lanceros correntinos | le gana           | jinetes en el monte           | 100    | 100                    |
-| lanceros correntinos | pierde con        | fusileros                     | 0      | 0                      |
+| lanceros correntinos | pierde con        | fusileros                     | 13     | 0                      |
 | infantes montados    | le gana           | milicia a caballo             | 100    | 29                     |
 | infantes montados    | le gana           | montoneros                    | 83     | 0                      |
 | infantes montados    | pierde con        | fusileros en fila cerrada     | 0      | 100                    |
 | infantes montados    | pierde con        | jinetes de línea              | 0      | 0                      |
-| cazadores            | le gana           | jinetes                       | 67     | 0                      |
-| cazadores            | pierde con        | montoneros                    | 13     | 0                      |
-| cazadores            | pierde con        | granaderos a caballo          | 25     | 0                      |
+| cazadores            | le gana           | jinetes                       | 58     | 0                      |
+| cazadores            | pierde con        | montoneros                    | 8      | 0                      |
+| cazadores            | pierde con        | granaderos a caballo          | 17     | 0                      |
 | llaneros             | le gana           | milicia a pie                 | 100    | 42                     |
 | llaneros             | le gana           | jinetes                       | 100    | 100                    |
 | llaneros             | pierde con        | fusileros                     | 0      | 0                      |
@@ -276,13 +276,13 @@ Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando l
 | milicia con lanza    | 75     | 0/4      | 4/8       | 100/100 |
 | milicia con fusil    | 80     | 25/33    | 0/0       | 0/0     |
 | milicia a caballo    | 170    | 0/0      | 71/46     | 0/0     |
-| blandengues          | 360    | 0/0      | 92/75     | 96/96   |
+| blandengues          | 360    | 0/0      | 92/79     | 96/100  |
 | montoneros           | 250    | 0/0      | 100/83    | 50/46   |
-| lanceros correntinos | 160    | 38/63    | 0/4       | 100/100 |
-| infantes montados    | 200    | 8/4      | 0/0       | 0/0     |
-| cazadores            | 185    | 100/100  | 0/0       | 67/79   |
+| lanceros correntinos | 160    | 63/71    | 13/13     | 100/100 |
+| infantes montados    | 200    | 63/63    | 0/0       | 0/0     |
+| cazadores            | 185    | 100/100  | 0/0       | 58/75   |
 | llaneros             | 120    | 33/38    | 0/0       | 100/100 |
-| granaderos a caballo | 450    | 0/0      | 100/96    | 46/42   |
+| granaderos a caballo | 450    | 0/0      | 100/96    | 13/17   |
 | gauchos              | 200    | 0/0      | 100/100   | 17/54   |
 
 **La milicia.** Gastando lo mismo pierde la batalla formal y se defiende bien en su casa:
@@ -309,25 +309,25 @@ Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando l
 
 | Mezcla     | Promedio | Pierde con                                                                      |
 | ---------- | -------- | ------------------------------------------------------------------------------- |
-| L          | 61       | F LF F+mil caz corr+caz                                                         |
-| F          | 70       | J gran mont caz+gran                                                            |
-| J          | 32       | L LF LJ LFJ mil F+mil corr gran corr+caz caz+gran caz+blan llan+gau+F           |
-| LF         | 64       | F F+mil caz corr+caz caz+gran caz+blan                                          |
+| L          | 56       | F LF F+mil corr caz corr+caz                                                    |
+| F          | 66       | J gran mont caz+gran inf+mont                                                   |
+| J          | 33       | L LF LJ LFJ mil F+mil corr corr+caz caz+gran caz+blan llan+gau+F                |
+| LF         | 62       | F F+mil caz caz+gran caz+blan                                                   |
 | FJ         | 42       | L F J LJ LFJ corr gran mont caz+gran caz+blan llan+gau+F                        |
-| LJ         | 40       | L F LF LFJ F+mil corr caz corr+caz caz+gran caz+blan llan+gau+F                 |
-| LFJ        | 60       | F caz corr+caz caz+gran caz+blan                                                |
-| mil        | 24       | L F LF FJ LFJ F+mil corr inf caz corr+caz caz+gran caz+blan inf+mont llan+gau+F |
-| F+mil      | 62       | F FJ inf caz caz+gran caz+blan inf+mont                                         |
-| corr       | 60       | F LF F+mil caz corr+caz                                                         |
-| inf        | 29       | L F J LF FJ LJ LFJ corr caz gran corr+caz caz+gran caz+blan                     |
-| caz        | 64       | F J FJ gran mont caz+gran caz+blan inf+mont                                     |
-| gran       | 40       | L LF LJ LFJ mil F+mil corr mont corr+caz llan+gau+F                             |
+| LJ         | 39       | L F LF LFJ F+mil corr caz corr+caz caz+blan llan+gau+F                          |
+| LFJ        | 57       | F corr caz corr+caz caz+gran caz+blan                                           |
+| mil        | 26       | L F LF FJ LFJ F+mil corr inf caz corr+caz caz+gran caz+blan inf+mont llan+gau+F |
+| F+mil      | 68       | F FJ caz caz+gran caz+blan                                                      |
+| corr       | 65       | F LF F+mil caz corr+caz                                                         |
+| inf        | 39       | F J FJ LJ LFJ F+mil corr caz gran caz+gran caz+blan                             |
+| caz        | 58       | F J FJ gran mont caz+gran caz+blan inf+mont                                     |
+| gran       | 38       | L J LF LJ LFJ mil F+mil corr mont corr+caz llan+gau+F                           |
 | mont       | 30       | L LF LJ LFJ mil F+mil corr inf corr+caz caz+blan inf+mont llan+gau+F            |
-| corr+caz   | 63       | F FJ F+mil caz caz+gran caz+blan                                                |
-| caz+gran   | 65       | L corr gran mont                                                                |
-| caz+blan   | 68       | L F corr gran caz+gran                                                          |
-| inf+mont   | 32       | L F J LF FJ LJ LFJ corr inf gran corr+caz caz+gran caz+blan                     |
-| llan+gau+F | 46       | F LF LFJ F+mil corr inf caz corr+caz caz+gran caz+blan inf+mont                 |
+| corr+caz   | 60       | F FJ F+mil inf caz caz+gran caz+blan                                            |
+| caz+gran   | 61       | L corr gran mont                                                                |
+| caz+blan   | 69       | L F corr gran caz+gran                                                          |
+| inf+mont   | 34       | L J LF FJ LJ LFJ F+mil corr inf gran corr+caz caz+gran caz+blan                 |
+| llan+gau+F | 48       | F LF LFJ F+mil corr inf caz corr+caz caz+gran caz+blan inf+mont                 |
 
 **Las doctrinas en una batalla sola:**
 
@@ -353,7 +353,11 @@ Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando l
 
 La marcha más rápida de la remonta no entra en la cuenta, ni que el puerto paga menos los cañones.
 
-**Las facciones enteras**, en campañas de cuatro batallas, con la mitad de las veces atacando, los ocho campos y dieciséis tamaños de ejército. Lo de siempre, lo mismo con doctrina, y con las unidades de su tierra en lugar de las comunes:
+**Las facciones enteras**, en campañas de cuatro batallas, con la mitad de las veces atacando, en los ocho campos. Lo de siempre, lo mismo con doctrina, y con las unidades de su tierra en lugar de las comunes.
+
+- **Todas gastan lo mismo.** La plata de cada refuerzo se gasta entera: lo que no alcanza para un soldado más pasa al siguiente. Antes, redondear dejaba a algunas con menos ejército que a otras.
+- **Son 512 batallas por cruce.** Con 128, como antes, el azar movía un cruce unos 6 puntos para cada lado. Con 512 son unos 3. `AMPLIO=1` vuelve a las 128, para tener una idea rápido, y `COLUMNA=tierra` mide una sola tabla.
+- **Ningún cruce se sale de 40 a 60.** Lo mira `servidor/tests/unidades-cruces.test.mjs`. Medir los 30 tarda varios minutos, así que lo medido queda en `juego/tools/unidades/cruces.json`. La prueba pelea una muestra y, si algo cambió, vuelve a medir todo. Después de tocar un número: `node juego/tools/unidades/nivelar.mjs facciones guardar`.
 
 | sin doctrina       | Unitarios porteños | Liga | Bonaerenses | Litoral | Interior | promedio |
 | ------------------ | ------------------ | ---- | ----------- | ------- | -------- | -------- |
@@ -408,34 +412,36 @@ Al lado de la tropa común de su familia, que es 1. «Lo suyo» es por cuánto m
 | Milicia con lanza    | 0,57    | 0,48 | 1    | 1       | 1         | 1             | 65       | 0      | 10  | 0      | 1       | 45       |
 | Milicia con fusil    | 0,5     | 0,43 | 1    | 1       | 1         | 1             | 50       | 30     | 0   | 0      | 1       | 55       |
 | Milicia a caballo    | 0,54    | 0,47 | 1    | 1       | 1         | 1             | 120      | 0      | 20  | 30     | 3       | 110      |
-| Blandengues          | 1,13    | 1,13 | 1    | 1,4     | 1,4       | 1             | 170      | 15     | 60  | 55     | 5       | 220      |
+| Blandengues          | 1,17    | 1,17 | 1    | 1,4     | 1,4       | 1             | 170      | 15     | 60  | 55     | 5       | 220      |
 | Montoneros           | 0,82    | 0,72 | 1,05 | 1,3     | 0,7       | 1             | 170      | 0      | 30  | 50     | 4       | 150      |
-| Lanceros correntinos | 1,1     | 1,1  | 1,08 | 1,5     | 1,25      | 1             | 120      | 0      | 40  | 0      | 3       | 95       |
-| Infantes montados    | 1,04    | 1,04 | 1,25 | 3       | 0,7       | 1             | 95       | 80     | 25  | 0      | 4       | 140      |
-| Cazadores            | 1,1     | 1,1  | 1    | 1,5     | 1,7       | 1             | 95       | 90     | 0   | 0      | 4       | 120      |
-| Llaneros             | 0,89    | 0,78 | 1,08 | 1,4     | 1,25      | 1,35          | 95       | 0      | 25  | 0      | 3       | 75       |
-| Granaderos a caballo | 1,22    | 1,22 | 1    | 1,8     | 1,35      | 1,5           | 200      | 0      | 110 | 80     | 6       | 260      |
+| Lanceros correntinos | 1,13    | 1,13 | 1,08 | 1,5     | 1,25      | 1             | 120      | 0      | 40  | 0      | 3       | 95       |
+| Infantes montados    | 1,14    | 1,14 | 1,25 | 2,3     | 0,7       | 1             | 95       | 80     | 25  | 0      | 4       | 140      |
+| Cazadores            | 1,08    | 1,08 | 1    | 1,55    | 1,7       | 1             | 95       | 90     | 0   | 0      | 4       | 120      |
+| Llaneros             | 0,89    | 0,78 | 1,08 | 1,2     | 1,25      | 1,35          | 95       | 0      | 25  | 0      | 3       | 75       |
+| Granaderos a caballo | 1,2     | 1,2  | 1    | 2       | 1,35      | 1,5           | 200      | 0      | 110 | 80     | 6       | 260      |
 | Gauchos de Güemes    | 0,7     | 0,65 | 1    | 2,1     | 0,8       | 1             | 140      | 0      | 20  | 40     | 4       | 130      |
 
-| Qué                                                | Cuánto                                                                                                             |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Milicia: cuánto aguanta y pega al lado de la línea | lanza 57 y 48 %, fusil 50 y 43 %, a caballo 54 y 47 %                                                              |
-| Milicia que se junta de nuevo                      | 50 %, en 6 horas                                                                                                   |
-| Lo mismo, con la montonera                         | 65 % de la milicia y 12 % de la línea                                                                              |
-| Milicia en su pueblo                               | pega 15 % más                                                                                                      |
-| Milicia frente a una fila cerrada                  | pega 25 % menos                                                                                                    |
-| Blanco que ofrece el lancero montado a los fusiles | 30 % más                                                                                                           |
-| Lancero montado en el monte                        | va al 55 % de su paso                                                                                              |
-| Puerto                                             | armas de fuego y cañones 14 % más baratos                                                                          |
-| Las tres armas                                     | 2 % más con un 15 % de cada familia, y otro 2 % los que siguen intactos                                            |
-| Veteranos                                          | la línea aguanta 12 % más, salvo contra quien le gana, y deserta la mitad                                          |
-| Remonta                                            | marcha 10 % más rápida y carga descansada 50 % más fuerte. No se suma a la de llaneros y granaderos: vale la mayor |
-| Alimento del lancero del Interior                  | 100; las otras facciones, 110. Hasta la fecha, 70                                                                  |
-| Armas de fuego y cañones según la distancia        | el recargo de [géneros](generos.md), una sola vez                                                                  |
-| Efectos y tejidos por recluta                      | los de la tabla de arriba                                                                                          |
-| Caballería según la tierra                         | 20 % menos en la pampa, el Litoral y la Banda Oriental; 50 % más del norte a Cuyo                                  |
-| Marcha del infante montado                         | 110 segundos por casilla; un fusilero, 150, y un jinete, 95                                                        |
-| Hostigar (solo el enganche)                        | gauchos 2, montoneros 1,5, milicia a caballo y llaneros 1,25, jinetes 1, lanceros 0,5                              |
+| Qué                                                      | Cuánto                                                                                                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Milicia: cuánto aguanta y pega al lado de la línea       | lanza 57 y 48 %, fusil 50 y 43 %, a caballo 54 y 47 %                                                              |
+| Milicia que se junta de nuevo                            | 50 %, en 6 horas                                                                                                   |
+| Lo mismo, con la montonera                               | 65 % de la milicia y 16 % de la línea                                                                              |
+| Milicia en su pueblo                                     | pega 15 % más                                                                                                      |
+| Milicia frente a una fila cerrada                        | pega 25 % menos                                                                                                    |
+| Blanco que ofrece el lancero montado a los fusiles       | 30 % más                                                                                                           |
+| Lancero montado en el monte                              | va al 55 % de su paso                                                                                              |
+| Puerto                                                   | armas de fuego y cañones 15 % más baratos                                                                          |
+| Las tres armas                                           | 2 % más con un 15 % de cada familia, y otro 2 % los que siguen intactos                                            |
+| Veteranos                                                | la línea aguanta 13 % más, salvo contra quien le gana, y deserta la mitad                                          |
+| Remonta                                                  | marcha 10 % más rápida y carga descansada 50 % más fuerte. No se suma a la de llaneros y granaderos: vale la mayor |
+| Ventaja vieja de jinetes porteños y fusileros de la Liga | pegan 3 % más. Hasta la fecha, 35 %                                                                                |
+| Litoral en la batalla                                    | 4 % más rápido. Hasta la fecha, 15 %                                                                               |
+| Alimento del lancero del Interior                        | 105; las otras facciones, 110. Hasta la fecha, 70                                                                  |
+| Armas de fuego y cañones según la distancia              | el recargo de [géneros](generos.md), una sola vez                                                                  |
+| Efectos y tejidos por recluta                            | los de la tabla de arriba                                                                                          |
+| Caballería según la tierra                               | 20 % menos en la pampa, el Litoral y la Banda Oriental; 50 % más del norte a Cuyo                                  |
+| Marcha del infante montado                               | 110 segundos por casilla; un fusilero, 150, y un jinete, 95                                                        |
+| Hostigar (solo el enganche)                              | gauchos 2, montoneros 1,5, milicia a caballo y llaneros 1,25, jinetes 1, lanceros 0,5                              |
 
 ## De dónde sale
 

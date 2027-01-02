@@ -102,8 +102,7 @@ const SAID = {
     [/Les gana a los montoneros/, only(5), "wins"],
     [/a la milicia a caballo/, only(3), "wins"],
     [/a los gauchos/, only(11), "wins"],
-    [/pierde con los jinetes y los lanceros/, riders, "loses"],
-    [/pierde con los jinetes y los lanceros/, lancers, "loses"],
+    [/pierde con los jinetes de línea/, riders, "loses"],
   ],
   27: [
     [/Aguanta de frente a los jinetes/, riders, "holds"],
