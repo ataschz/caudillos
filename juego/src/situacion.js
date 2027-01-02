@@ -23,6 +23,7 @@ export const WORKS = {
   parque: [14, "el parque de artillería"],
   establo: [20, "el establo"],
   zanja: [21, "la zanja"],
+  oficio: [22, "el oficio de la tierra"],
 };
 
 const placesOf = ({ land }, work) =>

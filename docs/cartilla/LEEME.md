@@ -71,7 +71,7 @@ Entre llaves va una cuenta y, después de una barra, cómo se dice. Dentro de un
 
 - `regla(número, ...)` pregunta a las reglas de Blood, igual que `rule()` en el código.
 - Se puede sumar, restar, multiplicar, dividir y usar paréntesis, `min`, `max` y `redondo`.
-- **Los nombres ya valen su número:** `comandancia`, `chacra`, `aserradero`, `mina`, `cantera`, `galpon`, `casas`, `cuartel`, `mangrullo`, `mercado`, `vaqueria`, `posta`, `herreria`, `hospital`, `parque`, `establo` y `zanja`; `lancero`, `fusilero`, `jinete` y `canon`; `alimento`, `madera`, `oro`, `piedra` y `cueros`.
+- **Los nombres ya valen su número:** `comandancia`, `chacra`, `aserradero`, `mina`, `cantera`, `galpon`, `casas`, `cuartel`, `mangrullo`, `mercado`, `vaqueria`, `posta`, `herreria`, `hospital`, `parque`, `establo`, `zanja` y `oficio` (el de la tierra); `lancero`, `fusilero`, `jinete` y `canon`; `alimento`, `madera`, `oro`, `piedra` y `cueros`; y los [géneros](generos.md), `tabaco`, `aguardiente`, `yerba`, `coca`, `tejidos`, `tasajo` y `efectos`.
 - **Los tiempos** (`segundos`, `minutos`, `horas`, `dias`) se acortan solos en un mundo más rápido. Si el tuyo no cambia con el mundo, agregale `fijos`: `{regla(441, 1) | horas fijos}`.
 - **Un número que `regla` no da** se lee del código: `{codigo(servidor/apoyo, MOST)}` busca `const MOST = ...` en `servidor/src/apoyo.ts`. Con `juego/` busca en `juego/src`, y con `reglas/` en los archivos de Blood: `codigo(reglas/lomas, PLUNGE)`. Si es una lista, se agrega el lugar: `codigo(servidor/apoyo, LIST, 2)`. Los tiempos del servidor están en milisegundos y se dicen con `ms`.
 - **Un número que no es una regla** se marca: «los `{fijo dos}` bandos». Las palabras como «dos», «mitad» o «doble» también cuentan como números.
