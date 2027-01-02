@@ -1,5 +1,6 @@
 // Chasquis and mangrullos on the board: who goes to have a look, who stays on
 // watch and what they need. What each thing costs is in reglas/caminos.blood.
+import { picket, told } from "./unidades.js";
 import { ask, bookLink, points } from "./ayuda.js";
 import { reached, whereabouts } from "./caminos.js";
 import { ago } from "./niebla.js";
@@ -566,12 +567,10 @@ export function outposts(on) {
     if (draft.guard !== kind) {
       // The smallest garrison, with food for a week or so.
       draft.guard = kind;
-      const spare = on.spare(t),
-        first = [0, 1, 2].findIndex((i) => spare[i] >= least);
-      draft.troops = [0, 1, 2].map((i) => (i === first ? least : 0));
+      Object.assign(draft, picket(t.troops, on.spare(t), least));
       draft.food = Math.min(
         rule(55, kind, 3),
-        Math.ceil((daily(rule, draft.troops) * 7) / 10) * 10,
+        Math.ceil((daily(rule, on.going(t).troops) * 7) / 10) * 10,
       );
     }
     const { kinds, troops } = on.going(t),
@@ -804,6 +803,7 @@ export function outposts(on) {
         x,
         y,
         troops: on.going(t).troops,
+        ...told(on.going(t).troops, t.troops),
         food:
           draft.guard === GUARDIA && beside(t, x, y) ? undefined : draft.food,
         name: post?.name ?? draft.name,

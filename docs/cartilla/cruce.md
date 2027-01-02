@@ -17,7 +17,7 @@ Podés atacar una columna si la ves y la alcanzás antes de que llegue. Si tiene
 1. Tocá la columna en el mapa. {ir mapa}
 2. Elegí de dónde sale la tropa: de tu pueblo, de un [puesto](puestos) o de la guardia de un [paso](pasos). Dejá a alguien de guardia, con comida.
 3. Tocá **Pelear** para dar batalla. Se resuelve en el acto y nadie la dirige. Si ganás, el otro se vuelve y te quedás con el botín.
-4. Si vas a caballo, podés elegir **Hostigar**. Les sacás víveres y animales y los demorás. Si te persiguen a caballo, hay pelea. Si no llevan caballería, la infantería igual puede causar bajas. Te llevás lo que puedan cargar los que vuelven.
+4. Si todos van a caballo, podés elegir **Hostigar**. Los lanceros y los jinetes ya van montados; los fusileros necesitan caballos del pueblo. Les sacás víveres y animales y los demorás. Si llevan bastante gente a caballo, te pueden perseguir y hay pelea. Si no, sus fusileros igual te pueden causar bajas. Te llevás lo que puedan cargar los que vuelven.
 
 Cuanto menor sea tu fuerza frente a la de la columna, menos la demorás. Si atacás varias veces seguidas, cada hostigamiento rinde menos. Si le ganás al que vuelve con el botín, podés recuperar géneros y parte de los fusiles que lleva.
 
@@ -53,7 +53,8 @@ El dueño puede sospechar cuando pasa la hora de entrega y no hay respuesta, y l
 | Víveres y animales que saca el primer hostigamiento   | {regla(584, 0) \| %}           |
 | Demora máxima sobre lo que falta                      | {regla(586) \| %}              |
 | Cuánto dura el efecto que achica cada hostigamiento   | {regla(583) \| horas}          |
-| Posibilidad de que te persigan si llevan caballería   | {regla(585) \| %}              |
+| Gente a caballo que necesitan para perseguirte        | {regla(688) \| %} de la tuya   |
+| Posibilidad de que te persigan si la tienen           | {regla(585) \| %}              |
 | Demora máxima por pelear                              | {regla(587) \| minutos}        |
 | Respeto que perdés por asaltar carretas               | {regla(588)}                   |
 | Reputación que perdés con la ciudad                   | {regla(589)}                   |

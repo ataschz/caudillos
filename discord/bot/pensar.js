@@ -69,28 +69,12 @@ const SHAPE = {
   additionalProperties: false,
 };
 
-const DENIES = "Lo que hoy no está en el juego";
-/** What the Cartilla does not tell. The rest of guia.md is not read. */
-export const STAYS = ["Qué es Caudillos", DENIES, "El Discord"];
-/** Those parts of the guide. What it says that the game does not have may be
- * older than the game: without a page to compare it with, it stays out. */
-export const handbook = (guide, sure = true) =>
-  guide
-    .split(/^(?=# )/m)
-    .filter((part) => {
-      const title = /^# (.*)/.exec(part)?.[1].trim();
-      return STAYS.includes(title) && (sure || title !== DENIES);
-    })
-    .map((part) => part.trim())
-    .join("\n\n");
-
 /** What never changes goes first: some models charge less for repeating it. The
  * pages and what people said go apart, so neither passes for an order. */
 export function request(model, guide, found, briefing) {
-  const known = handbook(guide, found.pages.length > 0);
   return {
     messages: [
-      { role: "system", content: `${RULES}\n\nGUÍA\n\n${known}` },
+      { role: "system", content: `${RULES}\n\nGUÍA\n\n${guide.trim()}` },
       { role: "user", content: sheets(found) },
       { role: "user", content: briefing },
     ],

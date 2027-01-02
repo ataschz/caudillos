@@ -423,7 +423,7 @@ function season(world, now) {
 const ruling = ({ off, on, stage }) =>
   [
     on.length
-      ? `Las reglas nuevas ya rigen, aunque la guía diga otra cosa: ${on.join("; ")}.`
+      ? `Las reglas nuevas ya rigen: ${on.join("; ")}.`
       : "Las reglas nuevas todavía no rigen.",
     off.length &&
       `${stage === "no" ? "Hoy no está en el juego" : "Todavía no se abrió"}, aunque alguna página lo nombre: ${off.join("; ")}.`,

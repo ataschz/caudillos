@@ -124,6 +124,12 @@ test("It tells what helps my faction, without saying which cities", () => {
   assert.match(html, /<b>\+10 %<\/b> más rápido al marchar/);
   assert(!html.includes("de madera") && !html.includes("de piedra"));
   assert.match(html, /De siempre: /);
+  // And it says what it is worth today, not what it was worth before.
+  const hits = 100 * (rule(686, 9) - 1);
+  assert.match(
+    own({ mine: 0, boosts: [0] }),
+    new RegExp(`caballería con un ${Math.round(hits)} % más de ataque`),
+  );
   assert.match(own({ boosts: [0, 0, 0, 0, 0, 0] }), /cada una le suma algo/);
   // Whoever has no faction yet sees only the score.
   assert(!own({ mine: undefined, boosts: [1] }).includes("Las ventajas"));

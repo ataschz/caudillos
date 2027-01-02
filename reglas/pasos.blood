@@ -3,7 +3,8 @@
 /// has a town beside it puts them there from the town, and they eat at home.
 ///
 /// Whoever forces a pass of a river has half of his people on the other bank and
-/// half still to cross. The ground of those battles has 640 more: see niebla.blood.
+/// half still to cross. The ground of those battles has 640 more, besides
+/// the 1280 of every battle since there are units: see niebla.blood.
 namespace dominios
 
 /// Cities that nobody may cut off, by their number: Buenos Aires, Corrientes,
@@ -43,7 +44,7 @@ fn bustle(x: f64, y: f64) -> f64 {
 fn riverside(x: f64, y: f64) -> f64 {
     let pass = pass_at(x,y)
     if pass == 0 || pass == 4 { return terrain_at(x,y) }
-    (if timbered(x,y) { 70.0 } else { 30.0 })+banks(0.0)+640.0
+    (if timbered(x,y) { 70.0 } else { 30.0 })+banks(0.0)+640.0+1280.0
 }
 /// Each mark of a ground is a bit, and others may come after this one.
 fn forced(ground: f64) -> bool { ground.to_u64()/640%2 == 1 }
@@ -122,9 +123,10 @@ test "For a pass they fight by the river, and the attacker is half across" {
         let kind = pass_at(x,y)
         if kind > 0 && kind < 4 {
             seen += 1
-            assert riverside(x,y).to_u64()%10 == 0 && riverside(x,y) >= 1150.0 && riverside(x,y) < 1280.0
+            assert riverside(x,y).to_u64()%10 == 0 && riverside(x,y) >= 2430.0 && riverside(x,y) < 2560.0
+            assert forced(riverside(x,y))
         }
-        if kind == 4 { assert riverside(x,y) < 640.0 }
+        if kind == 4 { assert !forced(riverside(x,y)) && riverside(x,y) == terrain_at(x,y) }
     }
     assert seen > 200
 }

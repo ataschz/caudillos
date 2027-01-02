@@ -8,7 +8,6 @@ import {
   type Wares,
   waresSlots,
 } from "../../reglas/generos.js";
-import type { Army } from "./artilleria";
 import { rule } from "./motor";
 
 // The wares of each region in a town: what there is, what is spent and who is
@@ -36,14 +35,12 @@ export const ARRIVALS = `CREATE TABLE IF NOT EXISTS llegada (owner TEXT PRIMARY 
 CREATE TABLE IF NOT EXISTS puerto (place TEXT PRIMARY KEY, survey INTEGER NOT NULL, near TEXT NOT NULL);`;
 
 const STORE = 5;
-const FOOT = 3;
 /** The number of each thing that rule 639 tells. */
 const [, , , DRIED, FILLING, UNASKED, SEIZED] = [0, 1, 2, 3, 4, 5, 6];
 const told = (which: number) => rule(639, which);
 /** Days in which nobody is asked for any of this. */
 export const unasked = () => told(UNASKED);
 
-const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const plus = (a: Wares, b: Wares, times = 1): Wares =>
   a.map((n, k) => n + times * (b[k] ?? 0));
 /** Whether there is anything in a load. */
@@ -116,19 +113,13 @@ export const outfitting = (
   armoury: Armoury
 ) => outfit(rule, wares, needs, armoury);
 
-/** Firearms that go with a rifleman or with a gun. */
+/** Firearms that go with a soldier of some kind or with a gun. */
 export const arms = (kind: number) => rule(636, kind);
-const armsOf = (rifles: number, guns: number) =>
-  rifles * arms(3) + guns * arms(3.5);
-/** What a smithy mends of the arms of those who fell, and what whoever beat them
- * takes. */
-export const mended = (rifles: number, smithy: number) =>
-  Math.floor(armsOf(rifles, 0) * rule(638, smithy));
-export const seized = (rifles: number, guns: number) =>
-  Math.floor(armsOf(Math.max(0, rifles), Math.max(0, guns)) * told(SEIZED));
-
-/** Soldiers on foot or on horseback among some troops, who wear clothes. */
-export const clad = (troops: Army | number[]) => total(troops.slice(0, FOOT));
+/** What a smithy mends of so many firearms of those who fell, and what whoever
+ * beat them takes. */
+export const mended = (fallen: number, smithy: number) =>
+  Math.floor(fallen * rule(638, smithy));
+export const seized = (fallen: number) => Math.floor(fallen * told(SEIZED));
 
 /** What whoever plunders a town finds of each, once what is hidden is taken out.
  * As much is hidden as of any good, for what it is worth. */

@@ -19,7 +19,9 @@ import {
   fallen,
   march,
   neighbour,
+  saddled,
   soldier,
+  spear,
   TROOPER,
 } from "./elenco.js";
 import { Figures, SHADE, UNITS } from "./figuras.js";
@@ -1217,6 +1219,8 @@ export class World {
           smoke: 0,
         };
         o.warrior = unit && (o.team === this.game.warriors || isAllied(w, i));
+        o.saddled = unit && saddled(w, i);
+        if (o.saddled) o.h = HEIGHT[4] * TROOPER;
         o.civ = o.team < 2 ? skins[o.team] : 0;
         o.coat = coats[Math.floor(o.seed * coats.length)];
         this.objects.set(i, o);
@@ -1245,12 +1249,14 @@ export class World {
         march(o, x, z, w, i, dt);
         x = o.px;
         z = o.pz;
-        o.step = (o.step + Math.abs(o.moved) / (k === 4 ? 1.9 : 1.12)) % 1;
+        o.step =
+          (o.step + Math.abs(o.moved) / (k === 4 || o.saddled ? 1.9 : 1.12)) %
+          1;
         o.leader = k === 4 && w[14 + 12 * o.team] === o.id;
         o.leaving = homebound(w, i);
         o.smoke -= dt;
         if (w[i + 18] === 1 && o.smoke < 0 && dt && !o.apart) {
-          const ride = k === 4 || k === CANNON;
+          const ride = k === 4 || o.saddled || k === CANNON;
           o.smoke = ride ? 0.13 : 0.4 + this.rand() * 0.3;
           this.air.dust(
             x - Math.sin(o.angle) * (ride ? 0.6 : 0.1),
@@ -1390,7 +1396,7 @@ export class World {
     }
     const dir = ((Math.round((o.angle / Math.PI) * 8) % 16) + 16) % 16;
     this.sprite(
-      atlas.tropa[KIND[o.k]][frame][dir],
+      atlas.tropa[KIND[o.saddled ? 4 : o.k]][frame][dir],
       o.x,
       o.y,
       o.z,
@@ -1609,7 +1615,7 @@ export class World {
           o.k === CANNON
             ? 0.95
             : o.k <= 4
-              ? o.k === 4
+              ? o.k === 4 || o.saddled
                 ? 0.68
                 : 0.46
               : o.r * 1.14,
@@ -1622,7 +1628,7 @@ export class World {
         this.ring(
           o.x,
           o.z,
-          o.k === CANNON ? 0.95 : o.k === 4 ? 0.62 : 0.42,
+          o.k === CANNON ? 0.95 : o.k === 4 || o.saddled ? 0.62 : 0.42,
           rival,
           isClear() ? 0.95 : 0.5,
           true,
@@ -1636,6 +1642,12 @@ export class World {
         soldier(figures, o, game, dt, (1 - alpha) * 0.05, livery[o.civ].tint);
       if (item) queue.push([o.z, 9, item]);
       else queue.push([o.k === 9 ? o.z - 1.7 : o.z, o.k <= 4 ? 3 : 4, o]);
+      if (o.saddled) {
+        const [butt, neck, tip] = spear(o, game.w, dt),
+          by = o.z + (Math.cos(o.angle) < 0 ? -0.05 : 0.05);
+        queue.push([by, 8, [0, butt, tip, 0.07, BEAM]]);
+        queue.push([by, 8, [0, neck, tip, 0.14, livery[o.civ].tint]]);
+      }
     }
     const reach = this.ey / FLAT + (this.relief ? 11 : 7);
     for (const p of this.props)

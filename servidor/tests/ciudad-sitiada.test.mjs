@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   besiege,
   FEED,
+  HOUR,
   LONG_AGO,
   nearest,
   nearly,
@@ -19,7 +20,8 @@ import { landed } from "./past.mjs";
 // The old cities are taken with a siege too, and not in an afternoon. And what
 // goes around a siege: friends, chasquis, food and carts.
 
-test("An old city is taken with a siege, and not with cavalry alone", async (t) => {
+/** The nearest old city, and some land next to it. */
+function beside() {
   const city = nearest();
   const around = [
     [3, 0],
@@ -32,9 +34,14 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
     [-3, -3],
   ].map(([a, b]) => [city.x + a, city.y + b]);
   const [x, y] = around.find((c) => rule(24, ...c));
+  return { city, x, y };
+}
+
+test("An old city is taken with a siege, and not with cavalry alone", async (t) => {
+  const { city, x, y } = beside();
   const { ask, camp, edit, until } = await open(t, {
     rows: [
-      town(1, 0, [900, 0, 60, 0], { ...RICH, x, y }),
+      town(1, 0, [900, 900, 60, 0], { ...RICH, x, y }),
       town(2, 1, [30, 0, 0, 0], RICH),
     ],
   });
@@ -54,7 +61,7 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
     { camp: id, op: "cerco", que: "asaltar" },
     "solo con caballería"
   );
-  const siege = await camp(0, { ...besiege(2, [850, 0, 0]), ...goal });
+  const siege = await camp(0, { ...besiege(2, [0, 850, 0]), ...goal });
   assert.equal(siege.city, city.k);
   const mine = await until(0, (s) => s.cercos[0].cerrado, 3);
   // From eighty, and half more if food comes by water.
@@ -66,11 +73,29 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
   const won = ruled.towns.find((c) => c.city === city.k);
   const { guarnicion } = mine.cercos[0];
   assert.ok(
-    won.troops[0] > guarnicion && won.troops[1] > 0,
+    won.troops[1] > guarnicion && won.troops[0] > 0,
     JSON.stringify([won.troops, guarnicion])
   );
   // The first town is still the capital.
   assert.equal(ruled.capital.town, 1);
+});
+
+test("Lancers go on horseback: as many as it takes do not close a city", async (t) => {
+  const { city, x, y } = beside();
+  const { ask, camp, until } = await open(t, {
+    rows: [town(1, 0, [900, 0, 0, 0], { ...RICH, x, y })],
+  });
+  const goal = { x: city.x, y: city.y };
+  const { camps } = await camp(0, { ...besiege(2, [850, 0, 0]), ...goal });
+  const { cerrado, fuerza, hace } = (await until(0, (s) => s.cercos.length, 3))
+    .cercos[0];
+  assert.ok(fuerza >= hace, JSON.stringify([fuerza, hace]));
+  assert.equal(cerrado, false);
+  await ask(
+    0,
+    { camp: camps[0].id, op: "cerco", que: "asaltar" },
+    "los lanceros van a caballo"
+  );
 });
 
 test("Friends know of a siege, and whoever is inside can ask for help", async (t) => {
@@ -137,4 +162,29 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
   await edit(landed());
   const home = await until(0, (s) => !s.marches.length, 30);
   assert.equal(home.towns[0].troops[0], 200);
+});
+
+test("One rifleman who gets tired does not take a thousand lancers into a city", async (t) => {
+  const { city, x, y } = beside();
+  const { ask, camp, edit, peek, until } = await open(t, {
+    rows: [town(1, 0, [1010, 20, 0, 0], { ...RICH, x, y })],
+  });
+  const goal = { x: city.x, y: city.y };
+  const { camps } = await camp(0, { ...besiege(2, [1000, 1, 0]), ...goal });
+  await until(0, (s) => s.cercos[0]?.cerrado, 5);
+  const storm = { camp: camps[0].id, op: "cerco", play: true, que: "asaltar" };
+  // He can go when it is announced, and by the time it begins it is over twelve
+  // hours that he camps there.
+  await edit(`UPDATE campamento SET food=1e6, since=${Date.now() + 9e6}`);
+  await ask(0, storm);
+  await edit(
+    `UPDATE campamento SET since=${Date.now() - 20 * HOUR}`,
+    `UPDATE battle SET until=${Date.now()}`
+  );
+  const state = await until(0, (s) => told(s, "sinasalto"), 5);
+  assert.equal((await peek("respaldo")).data.tables.battle.length, 0);
+  assert.equal(state.reports.filter((r) => r.won !== undefined).length, 0);
+  assert.ok(state.cercos[0].camps[0].troops[0] > 900);
+  // And from then on it is not even announced.
+  await ask(0, storm, "solo con caballería");
 });

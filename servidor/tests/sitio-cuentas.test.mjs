@@ -1,8 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { bale, JERKY } from "../../reglas/generos.js";
 import { GREAT } from "../../reglas/metropolis.js";
-import { INSIDE, json, LED, LENT, sent, WITH, world } from "./asaltos.mjs";
+import {
+  INSIDE,
+  json,
+  LED,
+  LENT,
+  plus,
+  rows,
+  sent,
+  UNITS,
+  WITH,
+  world,
+} from "./asaltos.mjs";
 import { arriving, RICH, town } from "./cerco.mjs";
+import { GAUCHO, host, INFANTE, LLANERO } from "./unidades.mjs";
 
 // While a fight of a siege lasts every soldier eats, is paid and counts for the
 // limit once, and for their own caudillo. And those who get to a camp meanwhile
@@ -19,30 +32,65 @@ const costs = ({ towns, tropa }) => ({
   })),
 });
 
-test("Whoever leads an assault does not pay for those who were lent", async (t) => {
-  const { ask, begin, edit, leave, storm } = await world(t, {
-    // With two towns there is a limit.
-    also: [town(5, 0, [6, 4, 2, 0, 0], RICH)],
+for (const [who, armies] of [
+  ["soldiers", {}],
+  ["units", UNITS],
+]) {
+  test(`Whoever leads an assault does not pay for the ${who} who were lent`, async (t) => {
+    const { ask, begin, edit, leave, storm } = await world(t, {
+      ...armies,
+      // With two towns there is a limit.
+      also: [town(5, 0, [6, 4, 2, 0, 0], RICH)],
+    });
+    const all = async () => {
+      const state = await ask(0);
+      const ate = state.cercos[0]?.camps.find((c) => c.mio).viveres.come;
+      return { ally: costs(await ask(2)), ate, chief: costs(state) };
+    };
+    const before = await all();
+    assert.ok(before.ate > 0 && (await ask(0)).tropa.most > 0);
+    await storm();
+    assert.deepEqual(await all(), before);
+    await begin(0);
+    assert.deepEqual(await all(), before);
+    // The same if the town that they came from is lost in the meantime.
+    await edit("UPDATE battle SET origin=99");
+    assert.equal((await all()).chief.limit, before.chief.limit);
+    await edit("UPDATE battle SET origin=1");
+    await leave(1);
+    // They are on their way home, with what is left of their food.
+    const { ally, chief } = await all();
+    assert.deepEqual(
+      { ally, chief },
+      { ally: before.ally, chief: before.chief }
+    );
   });
-  const all = async () => {
-    const state = await ask(0);
-    const ate = state.cercos[0]?.camps.find((c) => c.mio).viveres.come;
-    return { ally: costs(await ask(2)), ate, chief: costs(state) };
+}
+
+test("Units who assault a town eat of their camp once, dried meat too", async (t) => {
+  const { ask, begin, edit, storm, tables } = await world(t, UNITS);
+  /** What is left in the camp after they eat of it for an hour. */
+  const hour = async () => {
+    await edit(
+      [
+        "UPDATE campamento SET food=10, at=?, trip=json_set(trip,'$.wares',json(?)) WHERE owner='persona-0'",
+        [Date.now() - 3_600_000, json(bale(JERKY, 5000))],
+      ],
+      // And there is nothing around to gather.
+      `UPDATE sitio SET due=${Date.now()}, state=json_set(state,'$.forage',0)`
+    );
+    await ask(0);
+    const { campamento } = await tables();
+    const { food, trip } = campamento.find((c) => c.owner === "persona-0");
+    return { food, jerky: JSON.parse(trip).wares[JERKY] };
   };
-  const before = await all();
-  assert.ok(before.ate > 0 && (await ask(0)).tropa.most > 0);
+  const before = await hour();
+  assert.ok(before.jerky > 0 && before.jerky < 5000, json(before));
   await storm();
-  assert.deepEqual(await all(), before);
   await begin(0);
-  assert.deepEqual(await all(), before);
-  // The same if the town that they came from is lost in the meantime.
-  await edit("UPDATE battle SET origin=99");
-  assert.equal((await all()).chief.limit, before.chief.limit);
-  await edit("UPDATE battle SET origin=1");
-  await leave(1);
-  // They are on their way home, with what is left of their food.
-  const { ally, chief } = await all();
-  assert.deepEqual({ ally, chief }, { ally: before.ally, chief: before.chief });
+  const during = await hour();
+  assert.equal(during.jerky, before.jerky);
+  assert.ok(Math.abs(during.food - before.food) < 2);
 });
 
 test("Those who come out of a town that is besieged eat of it", async (t) => {
@@ -65,8 +113,8 @@ test("Those who come out of a town that is besieged eat of it", async (t) => {
 // More of them get there -------------------------------------------------------
 
 const MORE = [20, 10, 5, 0, 1];
-const help = (trip) =>
-  arriving("ataque", 1, 2, MORE, {
+const help = (trip, troops = MORE) =>
+  arriving("ataque", 1, 2, troops, {
     owner: 0,
     trip: { cerco: { hace: "sitiar" }, food: 100, ...trip },
   });
@@ -120,6 +168,24 @@ for (const [name, own, more] of [
     }
   });
 }
+
+// Infantry on their own horses, others on lent ones, and two who scatter.
+const LATE = host([6, 9, 4], { [GAUCHO]: 7, [INFANTE]: 11, [LLANERO]: 5 });
+test("More units get there during an assault, and nobody is taken for another", async (t) => {
+  const { ask, begin, count, edit, leave, settled, storm, tables } =
+    await world(t, UNITS);
+  await storm();
+  await begin(0);
+  await edit(help({ horses: 3, mounts: 4 }, LATE));
+  await ask(0);
+  assert.deepEqual(mine(await tables()).troops, LATE);
+  const before = await count();
+  await leave(1);
+  await settled(before, 1);
+  const { troops } = (await tables()).town.find((c) => c.id === 1);
+  const all = [UNITS.led, LATE, rows[0][1].troops].reduce((a, b) => plus(a, b));
+  assert.deepEqual(JSON.parse(troops), all);
+});
 
 test("Whoever fought for a great city that is free goes home alone", async (t) => {
   const city = GREAT[0];

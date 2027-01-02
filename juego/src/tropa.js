@@ -1,6 +1,7 @@
 // Soldiers between settlements of the same person: from where to where, who is
 // on the way and whether there is room for them. The server decides.
 import { heads, kindOf } from "./artilleria.js";
+import { forNothing } from "./unidades.js";
 
 const FOOD = 0,
   GOLD = 2;
@@ -38,7 +39,8 @@ export function strain({ allied = 0, rule, to, troops, marches }) {
     return { broke: false, crowded: false, hungry: false, places: 0 };
   const guests = coming(marches, to).filter((m) => m.origin !== to.id);
   const eat = (list) => total(list.map((n, i) => n * rule(7, kindOf(i))));
-  const earn = (list) => total(list.map((n, i) => n * rule(87, kindOf(i))));
+  const earn = (list) =>
+    total(list.map((n, i) => n * rule(87, kindOf(i)))) - forNothing(rule, list);
   const places = Math.max(
     0,
     to.room -

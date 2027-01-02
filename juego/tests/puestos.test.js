@@ -234,6 +234,7 @@ function board({
     town = {
       ...{ id: 1, name: "La Merced", x: at[0], y: at[1] },
       levels: [4, 0, 0, 0, 0, 0, 0, 0, 0, 4],
+      troops: [9, 0, 0, 0, 0],
     },
     plain = () => "";
   const draft = { troops: [4, 0, 0] };

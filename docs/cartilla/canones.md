@@ -8,7 +8,7 @@ buscar: artillería, cañón, parque, mulas, torres, brecha, asedio
 
 ## Qué es
 
-Un cañón de campaña con la gente que lo sirve. Abre defensas: llega más lejos que un mangrullo. Está fuera del triángulo de tropas, y de muy cerca no puede tirar: cualquier jinete que llegue lo toma.
+Un cañón de campaña con la gente que lo sirve. Abre defensas: llega más lejos que un mangrullo. Está fuera del triángulo de tropas, y de muy cerca no puede tirar: cualquiera a caballo que llegue lo toma.
 
 ## Cómo hago
 

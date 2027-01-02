@@ -32,6 +32,7 @@ import {
   Sieges,
   soldiers,
 } from "./sitio";
+import { add, fighters, sifted } from "./unidades";
 
 // Sieges, from when an army camps around a town until somebody goes in or
 // everybody leaves. A siege is looked at every time that something happens in it
@@ -1031,7 +1032,7 @@ export class Asedio {
         told: undefined,
         wares: loaded(trip.wares, more.wares),
       },
-      troops: old.troops.map((n, k) => n + troops[k]) as Army,
+      troops: add(old.troops, troops),
     });
   }
 
@@ -1282,9 +1283,7 @@ export class Asedio {
   private starve(camp: Camp, hours: number, now: number) {
     this.m["tend"](camp.origin, now);
     const before = camp.troops;
-    camp.troops = before.map((n, k) =>
-      k < 3 ? roughly(n * (1 - rule(559)) ** hours) : n
-    ) as Army;
+    camp.troops = sifted(before, (n) => roughly(n * (1 - rule(559)) ** hours));
     if (camp.trip.party) {
       this.m["renown"].cut(camp.owner, before, camp.troops);
     }
@@ -1572,7 +1571,7 @@ export class Asedio {
     state.shut = (state.shut ?? 0) + (state.closed ? hours : 0);
     const { all, friends } = this.inside(town);
     const troops = camps.reduce(
-      (n, c) => n.map((v, k) => v + c.troops[k]) as Army,
+      (all, c) => add(all, c.troops),
       army([0, 0, 0])
     );
     const guns = troops[4];
@@ -1586,7 +1585,7 @@ export class Asedio {
     );
     const cover = rule(553, state.force, state.need);
     // Riders alone do not close the streets of an old city.
-    const onlyRiders = town.city > 0 && !(troops[0] + troops[1] + guns);
+    const onlyRiders = this.fights.onlyRiders(town, troops, now);
     const closed = cover >= 1 && !onlyRiders;
     state.cover = onlyRiders ? Math.min(0.9, cover) : cover;
     // Dried meat is food too.
@@ -1710,12 +1709,11 @@ export class Asedio {
     if (!(share && town.owner) || town.city) {
       return;
     }
-    const before = [...town.troops];
-    const gone = [0, 1, 2].map((k) =>
-      Math.min(town.troops[k], roughly(town.troops[k] * share * hours))
+    const before = town.troops;
+    town.troops = sifted(before, (n) =>
+      Math.max(0, n - roughly(n * share * hours))
     );
-    if (gone.some(Boolean)) {
-      town.troops = town.troops.map((n, k) => n - (gone[k] ?? 0)) as Army;
+    if (soldiers(before) > soldiers(town.troops)) {
       if (soldiers(this.m["renown"].camped(town.owner, town.id))) {
         this.m["renown"].cut(town.owner, before, town.troops);
       }
@@ -1920,7 +1918,7 @@ export class Asedio {
     const refuge = this.elsewhere(chief, town);
     const isHome = chief.home === town.id;
     const hero = Number(isHome && chief.healed <= now);
-    const troops = army(town.troops.slice(0, 3));
+    const troops = army(fighters(town.troops));
     const party = soldiers(m["renown"].camped(chief.id, town.id)) > 0;
     const allied = m["allies"].camped(chief.id, town.id)?.n;
     town.troops = army([0, 0, 0], town.troops[4]);

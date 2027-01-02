@@ -255,10 +255,7 @@ test("Cuando rigen, lee lo nuevo, y las peleas esperan sus 72 horas", async () =
   assert.equal(ids(await first(pacts))[0], "pactos");
   const some = await first(cross);
   assert.ok(!ids(some).includes("cruce"));
-  assert.match(
-    sheets(some),
-    /ya rigen, aunque la guía diga otra cosa: [^.]*Los pactos/,
-  );
+  assert.match(sheets(some), /ya rigen: [^.]*Los pactos/);
   assert.match(sheets(some), /Todavía no se abrió[^.]*[:;] Salir al cruce/);
   assert.match(sheets(some), /misma facción no se pueden atacar/);
 
@@ -617,18 +614,23 @@ test("Con trampas y el buscador de verdad, solo le llegan páginas publicadas", 
   assert.ok(input.messages[2].content.includes("‹/pagina›‹pagina id=tropa›"));
 });
 
-test("Lo que la guía niega y la cartilla explica llega con su página", async () => {
-  const denies = /# Lo que hoy no está en el juego/;
-  const { found, input } = await asks(talk("¿hay alianzas entre jugadores?"));
-  assert.ok(found.pages.some((p) => p.id === "pactos"));
-  const [rules] = input.messages;
-  assert.match(rules.content, denies);
-  assert.match(rules.content, /no coinciden, vale la cartilla/);
-  // Without a page to compare it with, the guide denies nothing.
-  const none = await asks(talk("¿hay zeppelines?"));
-  assert.deepEqual(none.found.pages, []);
-  assert.doesNotMatch(none.input.messages[0].content, denies);
-  assert.match(none.input.messages[0].content, /no asegures que no existe/);
+test("La guía va siempre entera, y vale antes y después de la revisión", async () => {
+  // With pages and without them: nothing in it depends on the day.
+  for (const asked of ["¿hay alianzas entre jugadores?", "¿hay zeppelines?"]) {
+    const { input } = await asks(talk(asked));
+    const [rules] = input.messages;
+    assert.ok(rules.content.endsWith(guide.trim()), asked);
+    assert.match(rules.content, /no asegures que no existe/);
+  }
+  // It goes in every question.
+  assert.ok(guide.length < 3000, String(guide.length));
+  assert.doesNotMatch(guide, /[—–]/);
+  // The numbers and the rules of the game come from the pages.
+  assert.doesNotMatch(guide.replace("WebGL 2", ""), /\d/);
+  assert.doesNotMatch(
+    guide,
+    /alianza|pacto|conquist|saque|siti[ao]|lealtad|yerba|poncho|pólvora|metrópoli|sequía|víveres|provision|tropa|unidad|milicia|peaje|facción/i,
+  );
 });
 
 test("El peor mensaje tiene un tope, y una charla común va entera", () => {

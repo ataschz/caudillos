@@ -14,6 +14,8 @@ const GROUPS = 10;
 /** Slots of a settlement where its people, its herd, its firewood and its shops
  * begin. */
 const [FOLK, HEAD, FIRE, STREET] = [64, 96, 120, 128];
+/** Of the soldiers at home, who are militia and who owns his horse. */
+const [ROUGH, TOLD] = [89, 93];
 /** And how loyal it is, where that goes and why. See lealtad.blood. */
 const [LOYAL, AIM, REASONS, CAUSES] = [144, 156, 157, 15];
 const LADS = 5;
@@ -54,6 +56,8 @@ export interface Household extends Dependents, Land {
    * then it needs no firewood. See lena.blood. */
   fire: [dawn: number, spared: number];
   folk: Folk;
+  /** Gold that the militia at home does not ask for. */
+  freely?: number;
   /** Its great works: see mayores.ts. */
   grand?: Record<string, number>;
   /** Lancers, riflemen and riders at home. */
@@ -72,10 +76,16 @@ export interface Household extends Dependents, Land {
   mood?: number[];
   /** How much sooner people come for what is said of its caudillo. */
   name: number;
+  /** How many of the riders at home came on a horse of their own. */
+  owned?: number;
   /** Hours in which nobody leaves or dies, even if there is nothing for them. */
   patience: number;
   people: number;
   room: number;
+  /** Of each of the three kinds at home, how many are militia. */
+  rough?: number[];
+  /** Whether those of the line are veterans, who leave less. */
+  seasoned?: boolean;
   stock: Five;
   /** The shops, as reglas/negocios.js tells them. */
   street: number[];
@@ -198,10 +208,15 @@ export function dwell(h: Household) {
     h.wagons,
     h.name,
     h.beyond,
-    ...new Array(26).fill(0),
+    Number(h.seasoned ?? false),
+    h.freely ?? 0,
+    ...new Array(24).fill(0),
     // Whoever is not known by age yet, or was counted by somebody who did not
     // know about ages, is given the usual one.
-    ...Array.from({ length: HEAD - FOLK }, (_, n) => h.folk[n] ?? 0),
+    ...Array.from({ length: ROUGH - FOLK }, (_, n) => h.folk[n] ?? 0),
+    ...[0, 1, 2].map((n) => h.rough?.[n] ?? 0),
+    h.owned ?? 0,
+    ...new Array(HEAD - TOLD).fill(0),
     ...Array.from({ length: FIRE - HEAD }, (_, n) => herd[n] ?? 0),
     ...Array.from({ length: STREET - FIRE }, (_, n) => h.fire[n] ?? 0),
     ...h.street,

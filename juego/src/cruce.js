@@ -1,17 +1,52 @@
 import { bookLink } from "./ayuda.js";
 import { safe } from "./game.js";
+import { NAMED, UNITS } from "../../reglas/unidades.js";
+import {
+  chosen as picked,
+  groups,
+  heads,
+  reserve,
+  told,
+  treadOf,
+} from "./unidades.js";
 
 export function crossroads(on) {
   const enabled = () => on.state().cruce;
+  const row = (kind, field, most) =>
+    most || on.draft()[field] !== undefined
+      ? `<label><span>${kind}</span><input type="number" inputmode="numeric" name="${field}" min="0" max="${most}" value="${Math.min(most, Number(on.draft()[field]) || 0)}"><small>de ${most}</small></label>`
+      : "";
   const soldiers = (spare, key) =>
     ["Lanceros", "Fusileros", "Jinetes"]
-      .map((kind, i) => {
-        const field = key + "_" + i;
-        return spare[i] || on.draft()[field] !== undefined
-          ? `<label><span>${kind}</span><input type="number" inputmode="numeric" name="${field}" min="0" max="${spare[i]}" value="${Math.min(spare[i], Number(on.draft()[field]) || 0)}"><small>de ${spare[i]}</small></label>`
-          : "";
-      })
+      .map((kind, i) => row(kind, `${key}_${i}`, spare[i]))
       .join("");
+  /** Those of a guard, and among them how many of each unit. */
+  const standing = ({ troops }) => reserve(troops, troops.slice(0, 3));
+  const watchers = (p, key) => {
+    const { common, units } = standing(p);
+    return (
+      soldiers(common, key) +
+      units
+        .map((n, u) => (n ? row(UNITS[u].title, `${key}_u${u}`, n) : ""))
+        .join("")
+    );
+  };
+  const mounted = (troops) => groups(troops).some(({ k }) => treadOf(k) === 4);
+  /** Who goes out of a post. */
+  const detached = (id) => {
+    const p = on.state().posts?.find((one) => one.id === id);
+    if (!p) return { troops: [0, 0, 0] };
+    const asked = (slot) => Number(on.draft()[`salida${id}_${slot}`]) || 0;
+    const here = standing(p);
+    const going = picked(
+      {
+        troops: here.common.map((_, i) => asked(i)),
+        units: here.units.map((_, u) => asked("u" + u)),
+      },
+      here,
+    );
+    return { troops: going.slice(0, 3), ...told(going, p.troops) };
+  };
   const escort = (t, key, supply = false) => {
     if (!supply && !enabled()) return "";
     const rows = soldiers(on.spare(t), key);
@@ -20,10 +55,7 @@ export function crossroads(on) {
       : "";
   };
   const chosen = (key, supply) => {
-    const spare = key.startsWith("salida")
-      ? (on.state().posts.find((p) => p.id === Number(key.slice(6)))
-          ?.troops ?? [0, 0, 0])
-      : on.spare(supply ?? on.town());
+    const spare = on.spare(supply ?? on.town());
     const escolta = [0, 1, 2].map((i) =>
       Math.min(spare[i], Number(on.draft()[key + "_" + i]) || 0),
     );
@@ -35,15 +67,12 @@ export function crossroads(on) {
     const t = on.town();
     const cart = row[10] === "carreta";
     const posts = (on.state().posts ?? []).filter(
-      (p) =>
-        [2, 4].includes(p.kind) &&
-        !p.busy &&
-        p.troops.reduce((a, b) => a + b, 0) > 1,
+      (p) => [2, 4].includes(p.kind) && !p.busy && heads(p.troops) > 1,
     );
     const other = posts
       .map((p) => {
         const key = "salida" + p.id;
-        return `<details class="escolta" data-fold="${key}" ${on.draft()[key] ? "open" : ""}><summary>Desde ${safe(p.name)} (${p.x}, ${p.y})</summary><form class="army" data-form="cruce" data-march="${row[0]}" data-salida="${p.id}"><p>Dejá al menos un soldado de guardia. Vuelven acá con el botín. Salen con víveres del puesto. Quedan ${Math.floor(p.food)} antes de salir. Si llevan mucho, los de guardia pueden quedarse sin comida.</p>${soldiers(p.troops, key)}<button class="go" value="pelear">Pelear</button>${p.troops[2] ? '<button class="quiet" value="hostigar">Hostigar a caballo</button>' : ""}</form></details>`;
+        return `<details class="escolta" data-fold="${key}" ${on.draft()[key] ? "open" : ""}><summary>Desde ${safe(p.name)} (${p.x}, ${p.y})</summary><form class="army" data-form="cruce" data-march="${row[0]}" data-salida="${p.id}"><p>Dejá al menos un soldado de guardia. Vuelven acá con el botín. Salen con víveres del puesto. Quedan ${Math.floor(p.food)} antes de salir. Si llevan mucho, los de guardia pueden quedarse sin comida.</p>${watchers(p, key)}<button class="go" value="pelear">Pelear</button>${mounted(p.troops) ? '<button class="quiet" value="hostigar">Hostigar a caballo</button>' : ""}</form></details>`;
       })
       .join("");
     return `<form class="army" data-form="cruce" data-march="${row[0]}"><h3>Salir al cruce desde ${safe(t.name)}${bookLink("cruce")}</h3>
@@ -99,5 +128,14 @@ export function crossroads(on) {
       return "";
     return `<div class="guardia-cruce"><p>Si les salen al cruce, ${m.volver ? "vuelven" : "pelean"}.</p><button class="quiet" data-alcruzarse="${m.id}" data-volver="${m.volver ? "0" : "1"}">${m.volver ? "Que peleen" : "Que vuelvan"}</button></div>`;
   }
-  return { escort, chosen, guard, action, letters, answer, challenge };
+  return {
+    escort,
+    chosen,
+    detached,
+    guard,
+    action,
+    letters,
+    answer,
+    challenge,
+  };
 }

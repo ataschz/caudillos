@@ -56,7 +56,18 @@ fn muster(mut w: [f64], team: f64, k: f64, count: f64, from: u64, ahead: f64) ->
     let left = count
     let end = last_place(w,team,from+400)
     let since = left
+    // By turns on each bank, even if a place is taken, so that half of each kind
+    // is across. When there is no more room on one of them, wherever they fit.
+    let paired = team == 0.0 && midstream(w)
+    let bank = slot%2
     while left > 0.0 {
+        if paired && slot < end && slot%2 != bank { slot += 1; continue }
+        if slot >= end && paired {
+            paired = false
+            slot = from
+            since = left+1.0
+            continue
+        }
         if slot >= end {
             // Nobody is left out: they share a place, and make room for each other.
             if files(w,team) == 14 || left == since { return slot }
@@ -72,6 +83,7 @@ fn muster(mut w: [f64], team: f64, k: f64, count: f64, from: u64, ahead: f64) ->
             w[i+16] = 0.68*(1.0-2.0*team)
             w[i+17] = -0.733*(1.0-2.0*team)
             left -= 1.0
+            bank = 1-bank
         }
     }
     slot
@@ -143,6 +155,7 @@ pub fn deploy(mut w: [f64], aux: [f64]) {
         }
     }
     fence_yard(mut w)
+    bind(mut w,aux)
     for side in 0..2u64 {
         let team = side.to_f64()
         let s = IDS+1+side*6
@@ -153,11 +166,15 @@ pub fn deploy(mut w: [f64], aux: [f64]) {
             w[base(team)+10] = w[3]
             if leader > 0 { w[w[0].to_u64()-24+5] *= 1.6; w[w[0].to_u64()-24+4] = w[w[0].to_u64()-24+5] }
         }
-        let astride = riding(aux,s)
-        let next = muster(mut w,team,2.0,aux[s+3]-astride,0,front)
+        // Lancers are all on horseback now: only an older battle tells them apart.
+        let astride = if reformed(w) { 0.0 } else { riding(aux,s) }
+        let next = muster(mut w,team,2.0,aux[s+3]-astride-known_kinds(w,aux,s,2.0),0,front)
+        next = kinds(mut w,aux,s,team,2.0,next,front)
         if side == 1 { next = neighbours(mut w,team,aux[IDS+CALLED],next,front) }
-        next = muster(mut w,team,3.0,aux[s+4],next_row(w,team,next),front)
-        next = muster(mut w,team,4.0,aux[s+5]-friends(aux,s),next_row(w,team,next),front)
+        next = muster(mut w,team,3.0,aux[s+4]-known_kinds(w,aux,s,3.0),next_row(w,team,next),front)
+        next = kinds(mut w,aux,s,team,3.0,next,front)
+        next = muster(mut w,team,4.0,aux[s+5]-friends(aux,s)-known_kinds(w,aux,s,4.0),next_row(w,team,next),front)
+        next = kinds(mut w,aux,s,team,4.0,next,front)
         next = mounted(mut w,team,astride,next,front)
         next = allied(mut w,aux,s,next,front)
         batteries(mut w,team,aux[IDS+GUNS+side],next_row(w,team,next),front)

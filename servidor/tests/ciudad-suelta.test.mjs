@@ -66,7 +66,8 @@ const inCity = async (peek) =>
     (await tables(peek)).town.find((x) => x.city === city.k).troops
   ).slice(0, 3);
 const ROWS = [
-  town(1, 0, [900, 0, 60, 0], { ...RICH, ...near(0) }),
+  // Only those on foot close the streets of a city, and lancers ride.
+  town(1, 0, [0, 900, 60, 0], { ...RICH, ...near(0) }),
   town(2, 1, [30, 0, 0, 0], RICH),
 ];
 
@@ -74,13 +75,13 @@ test("A city that nobody rules any more has its militia at once", async (t) => {
   const { ask, camp, peek, until } = await open(t, { rows: ROWS });
   const siege = await camp(
     0,
-    { ...besiege(2, [850, 0, 0]), ...goal },
+    { ...besiege(2, [0, 850, 0]), ...goal },
     `UPDATE town SET owner='persona-1', troops='[5,0,0,0,0]', rest=${Date.now()} WHERE city=${city.k}`,
     // Whoever besieges it cannot give the present, so it is left without owner.
     "UPDATE town SET res='[150000,0,0,0,0]', levels=json_set(levels,'$[1]',0,'$[2]',0,'$[3]',0,'$[4]',0) WHERE id=1"
   );
   await ask(0);
-  await camp(0, { ...besiege(2, [1, 0, 0]), ...goal }, nearly(siege.town, 1));
+  await camp(0, { ...besiege(2, [0, 1, 0]), ...goal }, nearly(siege.town, 1));
   await until(0, (s) => told(s, "falta"), 60);
   assert.deepEqual(await inCity(peek), militia);
   assert.equal(await known(ask), undefined);
@@ -118,7 +119,7 @@ test("The militia of a city comes back, unless its circle is closed", async (t) 
   assert.deepEqual(await inCity(peek), militia);
   assert.equal(await known(ask), undefined);
   // With nobody going in, those who fall are not replaced.
-  await camp(0, { ...besiege(2, [850, 0, 0]), ...goal });
+  await camp(0, { ...besiege(2, [0, 850, 0]), ...goal });
   await until(0, (s) => s.cercos[0].cerrado, 10);
   await edit(spent(1));
   await sleep(2 * HOUR);

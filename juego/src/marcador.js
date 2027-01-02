@@ -6,6 +6,7 @@ import { REIGN, THEM } from "./epoca.js";
 import { civs, safe } from "./game.js";
 import { insignia } from "./insignia.js";
 import { nextSeason } from "./mundos.js";
+import { edgeOf } from "./unidades.js";
 
 const number = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 const fmt = (n) => number.format(n);
@@ -115,15 +116,16 @@ const GIFTS = [
 ];
 /** What the faction of whoever looks has on its side: its own, and what its
  * cities add up to. It never tells which cities they are. */
-function gains(mine, boosts) {
+function gains(mine, boosts, rule) {
   if (!(mine >= 0 && boosts)) return "";
   const all = boosts.flatMap((n, gift) =>
     n > 0 && GIFTS[gift]
       ? [`<li><b>+${few.format(n * 100)} %</b> ${GIFTS[gift]}</li>`]
       : [],
   );
+  const own = edgeOf(mine, rule, civs[mine][1]);
   return `<h2>Las ventajas de tu facción</h2>
-    <p>De siempre: ${civs[mine][1][0].toLowerCase()}${civs[mine][1].slice(1)}</p>
+    <p>De siempre: ${own[0].toLowerCase()}${own.slice(1)}</p>
     ${all.length ? `<p>Por las ciudades que gobierna, para todos:</p><ul class="gains">${all.join("")}</ul>` : "<p>Cuando gobierne ciudades históricas, cada una le suma algo a toda la facción.</p>"}`;
 }
 /** The whole panel. `mine` is the faction of whoever looks, `user` who they
@@ -156,7 +158,7 @@ export function scoreSheet(
   return `${left}
     <table><thead><tr><th scope="col"><span class="unseen">Puesto</span></th><th scope="col">Facción</th><th scope="col">Puntos</th><th scope="col">Ciudades</th><th scope="col">Por día</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="how">Cada ciudad histórica le da a la facción que la gobierna de ${few.format(c.least)} a ${few.format(c.most)} puntos por día, según su importancia. ${c.final === 1 ? "El último día" : `Los últimos ${plural(c.final, "día", "días")}`}, desde Caseros, ${c.final === 1 ? "vale" : "valen"} ${times}. ${bookLink("marcador", "Más en la cartilla")}</p>
-    ${gains(mine, boosts)}
+    ${gains(mine, boosts, era.rule)}
     ${restorer(restaurador, c, mine, allies)}
     ${pact(c, pace, era.rule)}
     <h2>Los que más puntos dieron</h2>

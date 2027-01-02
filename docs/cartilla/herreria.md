@@ -48,7 +48,7 @@ Cada nivel cuesta {codigo(reglas/herreria, STEEPER) | letras} veces el anterior.
 
 Ahí también se forjan las lanzas de [los vecinos](vecinos).
 
-{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Cada uno deja que una mejora más llegue al nivel {regla(263, 1)}. Para otra, hay que subir la herrería de nuevo:
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Cada uno deja que una mejora más llegue al nivel {regla(263, 1)}. Para otra, hay que subir la herrería de nuevo. Sirve a la línea y a las [unidades](unidades) que no son milicia, montoneros, llaneros ni gauchos:
 
 ::: niveles 1 5
 

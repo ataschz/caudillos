@@ -247,6 +247,19 @@ test("Antes de reclutar dice lo que cuesta y lo que se pierde", () => {
     /El oro va a quedar en −10 por hora/,
   );
 });
+test("La milicia trae su ropa, y la cuenta no le cobra a nadie por ella", () => {
+  const t = (jobs = []) => town({ jobs, region: { spare: 0 } });
+  const shame = (...of) => sums(...of).wares.disgrace,
+    train = (what) => [{ kind: "tropa", qty: 6, what }];
+  const now = shame(t());
+  assert.ok(now > 0);
+  near(shame(t(train(20)), { training: true }), now);
+  near(shame(t(train(2)), { training: true }), now + 6 * rule(87, 2) * 0.5);
+  near(
+    shame(t(), { plain: 6, recruits: [6, 0, 0, 0], unpaid: 6 * rule(87, 2) }),
+    now,
+  );
+});
 test("La pirámide muestra a todos y marca a la tropa entre los hombres", () => {
   const html = panels().census(town()),
     text = words(html);

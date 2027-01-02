@@ -4,6 +4,7 @@
 import { raisedAt } from "../../reglas/mayores.js";
 import { nextAt } from "./mayores.js";
 import { craftName } from "./mejoras.js";
+import { armOf } from "./unidades.js";
 
 const BARRACKS = 7;
 
@@ -215,7 +216,9 @@ export function agenda(on) {
     return [
       tile(
         { chasqui: "chasqui", lanza: "herreria", pieza: "canon" }[e.type] ??
-          on.faceOf({ troops: [2, 3, 4].map((k) => Number(k === e.what)) }),
+          on.faceOf({
+            troops: [2, 3, 4].map((k) => Number(k === armOf(e.what))),
+          }),
       ),
       e.qty ? plural(e.qty, one, many) : many[0].toUpperCase() + many.slice(1),
     ];

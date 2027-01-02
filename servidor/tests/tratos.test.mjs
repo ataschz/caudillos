@@ -451,10 +451,12 @@ test("Whoever meets somebody right at a pass crosses it too", async (t) => {
     meet("abasto", [0, 0, 0, 0, 0], [40, 0, 0, 0, 0], {
       follow: { dried: false, id: 901 },
     });
-  const party = () =>
-    meet("cruce", [5, 0, 0, 0, 0], [0, 0, 0, 0, 0], {
+  const party = (troops = [5, 0, 0, 0, 0]) =>
+    meet("cruce", troops, [0, 0, 0, 0, 0], {
       cut: { id: 999, raid: false },
     });
+  // Five too: two militiamen with a lance, a cazador and two common ones.
+  const mixed = [3, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
   const given = (state) =>
     only(state, "cruce").map(({ text }) => GIVEN.exec(text)?.[1]);
   const back = (s) => !s.marches.some(({ id }) => id === 902);
@@ -470,6 +472,13 @@ test("Whoever meets somebody right at a pass crosses it too", async (t) => {
     ],
     ["soldiers where it is closed", party, [-1, -1], {}, ["cerrado", [], 0]],
     ["soldiers who pay", party, [20, 4], {}, ["peaje", [undefined], 20]],
+    [
+      "units who pay, each of them once",
+      () => party(mixed),
+      [20, 4],
+      {},
+      ["peaje", [undefined], 20],
+    ],
   ]) {
     await t.test(name, async (u) => {
       const world = await open(u, ford);

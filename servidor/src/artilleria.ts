@@ -1,3 +1,4 @@
+import { FIRST_UNIT } from "../../reglas/unidades.js";
 import { type Outcome, rule, type Troops } from "./motor";
 
 // Field guns. They stay in a town, march and fight like one more of the troops,
@@ -24,13 +25,16 @@ export const army = (troops: number[], guns = 0): Army => [
   troops[2] ?? 0,
   0,
   guns,
+  // Of which units they are, as unidades.ts says it.
+  ...(troops.slice(FIRST_UNIT) as []),
 ];
 /** An army from before there were guns, or from now. */
 export const whole = (troops: number[]) =>
   troops.length === GUNS ? [...troops, 0] : troops;
 /** How many people go in an army, with those who serve its guns. */
 export const heads = (troops: number[]) =>
-  troops.reduce((a, b) => a + b, 0) + (troops[GUNS] ?? 0) * (rule(311) - 1);
+  troops.slice(0, FIRST_UNIT).reduce((a, b) => a + b, 0) +
+  (troops[GUNS] ?? 0) * (rule(311) - 1);
 
 /** Mules that pull the guns of an army. They are lent by the town it leaves. */
 export const teams = (troops: number[]) => (troops[GUNS] ?? 0) * rule(313);

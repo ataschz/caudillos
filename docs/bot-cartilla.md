@@ -12,7 +12,7 @@
 4. El modelo contesta con eso y dice qué página usó. El enlace lo pone el código, y solo si es una de las que leyó.
 5. Si ninguna página lo dice, contesta que no lo sabe y deja la duda en #moderación, como antes. En #ideas y #errores queda en el hilo.
 
-Si no aparece ninguna página, tampoco se le manda la lista de la guía de lo que «hoy no está en el juego», y tiene la orden de no asegurar que algo no existe.
+Si no aparece ninguna página, tiene la orden de no asegurar que algo no existe, salvo lo poco que la guía dice que no está.
 
 Si se cae una página, contesta con las demás y la vuelve a pedir la próxima vez. Solo deja de contestar si falta la principal. Si el índice que tenía guardado nombra una página que ya no está, lo lee de nuevo.
 
@@ -26,7 +26,17 @@ Lo que empieza más adelante en la temporada no está en lo que lee hasta ese d�
 
 ## Qué queda de la guía
 
-De `discord/bot/guia.md` se mandan solo tres partes: «Qué es Caudillos», «Lo que hoy no está en el juego» y «El Discord». El resto no se lee. Si la guía y la cartilla no coinciden, vale la cartilla. La lista está en `STAYS`, en `discord/bot/pensar.js`, y una prueba avisa si cambia un título.
+`discord/bot/guia.md` tiene unas 1.800 letras y va entera en cada pregunta. Tiene solo lo que ninguna página cuenta:
+
+- qué es el juego, dónde se juega y qué hacer si no abre;
+- las cuentas: una por persona, el nombre no se cambia, cómo se borra y que se juega a mano;
+- las batallas sueltas, contra la máquina o contra un amigo;
+- lo que no está en el juego y no depende de ninguna fecha;
+- los canales del Discord, qué contar en un error y dónde está el código.
+
+El tono, los límites y a quién mandar a cada uno están en `RULES`, en `discord/bot/pensar.js`.
+
+La guía no dice ninguna regla ni número del juego: eso sale de las páginas, que saben qué vale cada día. Así sirve igual antes y después de la revisión. Una prueba falla si aparece un número, si nombra algo que cambia con la revisión o si pasa de 3.000 letras. Cuando cambia una regla se corrige su página, no la guía. Si las dos no coinciden, vale la página.
 
 ## Seguridad
 
@@ -39,13 +49,13 @@ Eso limita lo que puede pasar. Que el modelo no se deje convencer se mira leyend
 
 ## Cuánto gasta
 
-Medido sin llamar al modelo: la guía con las 27 preguntas que tenía `preguntas.json`, y la cartilla con las 30 de ahora.
+Medido sin llamar al modelo: la guía con las 27 preguntas que tenía `preguntas.json`, y la cartilla con las 34 de ahora.
 
 | Por pregunta                        | Con la guía  | Con la cartilla |
 | ----------------------------------- | ------------ | --------------- |
-| Letras que lee el modelo            | 32.254       | 10.743          |
-| Lo más que puede costar             | 407 neuronas | 172 neuronas    |
-| De eso, letras que cambian cada vez | unas 250     | unas 6.800      |
+| Letras que lee el modelo            | 32.254       | 11.687          |
+| Lo más que puede costar             | 407 neuronas | 183 neuronas    |
+| De eso, letras que cambian cada vez | unas 250     | unas 6.900      |
 
 La última fila importa: el modelo cobra 50 veces menos por lo que se repite, si se lo preguntaron hace poco. Con una letra cada 3 y respuestas de unas 100 palabras, la cuenta en neuronas da así:
 
@@ -56,7 +66,7 @@ La última fila importa: el modelo cobra 50 veces menos por lo que se repite, si
 
 Entonces gasta menos de un tercio cuando las preguntas llegan salteadas, y más cuando llegan pegadas. El gasto real hay que verlo en el ensayo.
 
-La charla tiene un tope. Diez mensajes larguísimos llenos de comillas sumaban 53.142 letras y unas 635 neuronas. Ahora el pedido entero queda en 16.303 letras y 233 neuronas como mucho, con las páginas también al máximo. Si no entra todo, se guardan los mensajes más nuevos. Una charla común va entera.
+La charla tiene un tope. Diez mensajes larguísimos llenos de comillas sumaban 53.142 letras y unas 635 neuronas. Ahora el pedido entero queda en 17.520 letras y 246 neuronas como mucho, con las páginas también al máximo. Si no entra todo, se guardan los mensajes más nuevos. Una charla común va entera.
 
 ## Probarlo
 
@@ -66,7 +76,7 @@ node discord/ensayo.js paginas "¿cómo fundo?"  # lo mismo con una pregunta tuy
 node discord/ensayo.js deepseek                # le pregunta al modelo; necesita ENSAYO_URL
 ```
 
-Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `discord/tests/cartilla.test.js`. `discord/tests/paginas.json` tiene 380 preguntas con la página que les corresponde. Siempre dice cuáles no la encuentran, y falla si más del 5 % no la encuentra, así una página nueva puede correr a otra sin trabar a nadie. También falla si a una página no la encuentra ninguna pregunta: quien suma una página suma alguna. Se arregla sumando palabras a `buscar`, en la página.
+Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `discord/tests/cartilla.test.js`. `discord/tests/paginas.json` tiene 394 preguntas con la página que les corresponde. Siempre dice cuáles no la encuentran, y falla si más del 5 % no la encuentra, así una página nueva puede correr a otra sin trabar a nadie. También falla si a una página no la encuentra ninguna pregunta: quien suma una página suma alguna. Se arregla sumando palabras a `buscar`, en la página.
 
 ## Números
 
@@ -96,15 +106,11 @@ Se lo pregunta al servidor, en `/api/dominios/cartilla?ver=rige`. Lo decide `sta
 | `rige`    | Desde esa fecha                  | Lee las que dicen `rige: revision`. Las de `rige: pelea` todavía no         |
 | `abierta` | 72 horas después                 | Lee todas, y sabe que dentro de una misma facción ya se pueden atacar       |
 
-Cada página dice en su encabezado a qué espera: está en [LEEME.md](cartilla/LEEME.md). Hoy esperan la lealtad, las sequías que se anuncian, los pactos, los géneros, la ropa y las armas, las metrópolis y sus fichas, las dos de obras mayores (piden géneros), tres de los árboles, salir al cruce, el sitio, la conquista y la capital. De las demás, el bot lee solo los renglones que valen ese día.
+Cada página dice en su encabezado a qué espera: está en [LEEME.md](cartilla/LEEME.md). Hoy esperan la lealtad, las sequías que se anuncian, los pactos, los géneros, la ropa y las armas, las metrópolis y sus fichas, las dos de obras mayores (piden géneros), tres de los árboles, los caminos y los pasos, los víveres para una columna, las unidades con su tabla, cómo pelea cada facción, salir al cruce, el sitio, la conquista y la capital. De las demás, el bot lee solo los renglones que valen ese día.
 
 Como otras páginas también nombran esas cosas, el modelo recibe además la lista de lo que ya vale y de lo que todavía no. Hasta que se abren los sitios sabe también que nadie pierde su pueblo y que una ciudad histórica se toma en una batalla. El estado se guarda un minuto. Si el servidor no responde, el bot no contesta: es mejor que dar reglas equivocadas.
 
 La página pública avisa con un cartel, y le pregunta lo mismo al servidor: está en [cartilla.md](cartilla.md).
-
-## Para reescribir la guía
-
-«Lo que hoy no está en el juego» todavía niega alianzas y conquista. Si llega una página que lo explica, vale la página. Pero si llega una que no viene al caso, el bot todavía puede repetir lo viejo. Se arregla sacando de ahí todo lo que sea una regla del juego.
 
 ## Para prenderlo
 
