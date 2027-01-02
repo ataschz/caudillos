@@ -11400,6 +11400,16 @@ export class Mundo {
     }
   }
 
+  /** A chapel goes, and its church with it. */
+  private unroof(player: Player, town: Town, now: number) {
+    if (this.fitting(town, CHAPEL)) {
+      refuse("Ahí hay una obra mayor. Cancelala primero.");
+    }
+    raze(town, CHAPEL);
+    this.store(town);
+    this.church.remove(player.id, town.id, now);
+  }
+
   /** Visits, alms and plots for a chapel. */
   private worship(
     player: Player,
@@ -11454,12 +11464,7 @@ export class Mundo {
       if (!chapel) {
         refuse(`En ${town.name} no hay ninguna capilla.`);
       }
-      if (this.fitting(town, CHAPEL)) {
-        refuse("Ahí hay una obra mayor. Cancelala primero.");
-      }
-      raze(town, CHAPEL);
-      this.store(town);
-      this.church.remove(player.id, town.id, now);
+      this.unroof(player, town, now);
     } else {
       return outdated();
     }
