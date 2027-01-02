@@ -386,6 +386,7 @@ export class Player {
           )
           .map((n) => t.levels[n]),
       );
+      if (!levels) continue;
       const n = Math.max(
         0,
         Math.min(Math.floor(rule(84, levels)), idle, Math.floor(gold / 4)),

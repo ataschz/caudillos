@@ -19,10 +19,14 @@ export default {
       if (sum(post.chest ?? []) > 300)
         await p.order("recaudar", { town: t.id, post: post.id });
       if (post.until < clock.now + DAY)
-        await p.order("abastecer", { town: t.id, post: post.id, food: 400 });
+        await p.order("abastecer", {
+          town: t.id,
+          post: post.id,
+          food: Math.min(rule(55, KIND, 3), Math.floor(t.res[0] / 3)),
+        });
     }
     const [have, most] = p.now.limits.puesto;
-    if (have >= most || t.carts < 1300 || p.memo.post > clock.now - DAY) return;
+    if (have >= most || p.memo.post > clock.now - DAY) return;
     const troops = p.spare(t, 0.4),
       least = rule(55, KIND, 0);
     if (sum(troops) < least * 1.5) return;
@@ -33,19 +37,31 @@ export default {
       left -= some;
       return some;
     });
-    for (let r = 4, tries = 0; r < 14 && tries < 4; r++)
+    const days = sum(band.map((n, i) => n * rule(7, i + 2))) * 24;
+    const food = Math.floor(
+      Math.min(rule(55, KIND, 3), days * 4, t.carts, t.res[0] / 2),
+    );
+    if (food <= days) return;
+    // On a road, away from where people live and from other posts.
+    const { posts, towns } = await p.map();
+    const apart = (list, x, y, least) =>
+      list.every(
+        (o) => Math.max(Math.abs(o[1] - x), Math.abs(o[2] - y)) >= least,
+      );
+    const fits = (x, y) =>
+      x >= 0 &&
+      y >= 0 &&
+      x < rule(23, 0) &&
+      y < rule(23, 1) &&
+      rule(58, x, y) &&
+      apart(towns, x, y, Math.max(rule(60, 3), rule(60, 4))) &&
+      apart(posts, x, y, rule(60, 2));
+    for (let r = rule(60, 4), tries = 0; r < 25 && tries < 4; r++)
       for (let n = 0; n < 12 && tries < 4; n++) {
         const angle = ((n + p.rnd()) * Math.PI) / 6;
         const x = Math.round(t.x + Math.cos(angle) * r),
           y = Math.round(t.y + Math.sin(angle) * r);
-        if (
-          x < 0 ||
-          y < 0 ||
-          x >= rule(23, 0) ||
-          y >= rule(23, 1) ||
-          !rule(58, x, y)
-        )
-          continue;
+        if (!fits(x, y)) continue;
         tries++;
         const sent = {
           town: t.id,
@@ -53,7 +69,7 @@ export default {
           x,
           y,
           troops: band,
-          food: 300,
+          food,
           name: "Puesto",
         };
         if (await p.order("levantar", sent)) return;
