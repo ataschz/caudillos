@@ -14,7 +14,10 @@ const REFUSALS = {
   faccion: ": su dueño es de tu facción",
   pacto: ": tenés un pacto con su dueño",
   nuevo: ": su dueño tiene la protección de los recién llegados",
+  libre: ": no tiene dueño, así que no se sitia",
+  paz: ": la guerra terminó",
   propia: ": ya está en tus manos",
+  tregua: ": tenés un acuerdo con su dueño",
 };
 /** Who took the city they were going to attack. */
 const TAKERS = {
@@ -22,6 +25,7 @@ const TAKERS = {
   faccion: "alguien de tu facción",
   pacto: "alguien que tiene un pacto con vos",
   propia: "otro ejército tuyo",
+  tregua: "alguien con quien tenés un acuerdo",
 };
 /** An army that came back because its own side had taken the city: while it
  * waited to fight, or on its way there. */

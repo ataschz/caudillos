@@ -338,23 +338,11 @@ En `servidor/src/mayores.ts`, cuatro funciones que reciben el pueblo y no leen l
 | `vaultOf(town)`         | Unidades de cada uno de los cinco recursos que nadie puede sacar del galpón. Los géneros no entran                  | Sitio. Los saqueos ya lo usan      |
 | `churchOf(town, enPie)` | Puntos de lealtad de la iglesia, 0 si la capilla no ayuda                                                           | Ya es la causa 15 de la lealtad    |
 
-Lo que tiene que llamar la pieza del sitio:
+Cómo lo usa el sitio:
 
-- **Zanja:** `moreFor = (town: Town) => wallsOf(town);` en `conquista.ts`. Devuelve la parte de más, que es lo que espera la regla 551. Si los cañones bajan la zanja del nivel 10, la muralla deja de contar hasta que se arregle. Las obras mayores no se pierden.
-- **Brechas:** donde `asedio.ts` baja un nivel de zanja (`batter()`), primero hay que llamar a `breach(town)`:
-
-  ```ts
-  while (state.worn >= number(BREACH) && town.levels[MOAT] > 0) {
-    state.worn -= number(BREACH);
-    if (!breach(town)) {
-      town.levels[MOAT] -= 1;
-    }
-  }
-  ```
-
-  Cambia `town.grand` y no guarda: guarda quien llama, como con los niveles. No pide la hora, porque no le hace falta.
-
-- **Pueblo sitiado:** en `builders()` de `mundo.ts`, `isBesieged: () => false` tiene que contestar si ese pueblo tiene un ejército acampado alrededor. Con eso no se puede empezar a cerrar brechas, y lo que ya estaba en marcha espera a que se vayan, sin perder lo pagado.
-- **Galpón:** un asalto que saquea con `plunder()` ya respeta `vaultOf(town)`. Si el sitio saca recursos del galpón por otro lado sin un trato, tiene que dejar eso. Cuando el pueblo cambia de dueño, todo queda en el galpón y no hace falta llamar nada.
+- **Zanja:** `moreFor` en `conquista.ts` es `wallsOf(town)`, la parte de más que espera la regla 551. Si los cañones bajan la zanja del nivel 10, la muralla deja de contar hasta que se arregle. Las obras mayores no se pierden.
+- **Brechas:** `batter()` en `asedio.ts` llama a `breach(town)` por cada golpe, con `breaks` de `conquista.ts`. Si devuelve `true`, la zanja no baja. Cambia `town.grand` y no guarda: guarda quien llama, como con los niveles.
+- **Pueblo sitiado:** `isBesieged`, en `builders()` de `mundo.ts`, le pregunta al sitio. Mientras dura no se puede empezar a cerrar brechas, y lo que ya estaba en marcha espera a que se vayan, sin perder lo pagado. Lo prueba `servidor/tests/sitio-muralla.test.mjs`.
+- **Galpón:** lo que saquea con `plunder()` respeta `vaultOf(town)`. Cuando el pueblo cambia de dueño, todo queda en el galpón.
 - **Capilla:** donde se pierde la capilla (`church.lose(id)`), también `raze(town, CHAPEL)` y guardar el pueblo. Sin eso, la próxima capilla empezaría ya como iglesia. Si además había una iglesia en obra, `raze` no borra el trabajo: conviene borrarlo ahí mismo. Si queda, termina sin levantar nada y el registro dice que no se terminó, porque una iglesia necesita su capilla en pie.
 - **Obra en marcha:** es un trabajo más de la tabla `job`, con `kind='mayor'`, o `kind='brecha'` si están cerrando brechas. Se va con `DELETE FROM job WHERE town=?`, sin devolver nada, igual que las demás.
