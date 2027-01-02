@@ -9,6 +9,7 @@ import {
   RICH,
   RUSH,
   reply,
+  still,
   told,
   town,
 } from "./cerco.mjs";
@@ -90,7 +91,7 @@ test("A whole siege: camp, circle, assault, fall and a new garrison", async (t) 
   await ask(0, { ...besiege(2, []), ...order(SENT) });
   await until(0, (s) => s.cercos[0]?.cerrado);
   // A busy machine takes days of that clock to look at all of this.
-  await edit("UPDATE campamento SET food=1000000", nearly(2, 95));
+  await edit("UPDATE campamento SET food=1000000", still(2, 95));
   let now = await tables(peek);
   const camp = campOf(now, 0);
   arrived(camp, groups(SENT), "those who were sent camp");
@@ -100,7 +101,7 @@ test("A whole siege: camp, circle, assault, fall and a new garrison", async (t) 
   // The assault. Nobody who fought is missing from what both are told.
   const [{ id }] = (await ask(0)).cercos[0].camps;
   // Hunger took some while we looked: the garrison is whole again.
-  await edit(nearly(2, 95), [
+  await edit(still(2, 95), [
     "UPDATE town SET troops=? WHERE id=2",
     [JSON.stringify(HELD)],
   ]);
@@ -161,7 +162,7 @@ test("A capitulation: everybody goes home as they came", async (t) => {
   });
   await ask(0, { ...besiege(2, []), ...order(SENT) });
   await until(0, (s) => s.cercos[0]?.cerrado);
-  await edit("UPDATE campamento SET food=1000000", nearly(2, 95));
+  await edit("UPDATE campamento SET food=1000000", still(2, 95));
   const [{ id }] = (await ask(0)).cercos[0].camps;
   const pago = [0, 0, 0, 0, 0];
   await ask(1, {
@@ -201,7 +202,10 @@ test("The garrison comes out, and a friend gets in", async (t) => {
   });
   await ask(0, { ...besiege(2, []), ...order(few) });
   await until(0, (s) => s.cercos.length);
-  await edit("UPDATE campamento SET food=1000000");
+  // They have just got there, however long it takes to look.
+  await edit(
+    `UPDATE campamento SET food=1000000, since=${Date.now() + RUSH * 1000}`
+  );
   // Out they go, all of them, and whoever is left comes back in.
   await ask(1, { op: "cerco", que: "salir", town: 2, ...order(HELD) });
   await until(1, (s) => s.reports.some((r) => r.won !== undefined));
