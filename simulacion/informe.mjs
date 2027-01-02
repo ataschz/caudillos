@@ -1,0 +1,395 @@
+// What one or more simulations measured, to read or to compare.
+//
+//   node simulacion/informe.mjs base
+//   node simulacion/informe.mjs base con-sitio --papel <resultado.json>
+//
+// Each name gathers all its seeds. --papel puts the numbers of the model on
+// paper (sitios.py) next to them. --salida writes it in a file.
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { RESULTS } from "./carpetas.mjs";
+
+const args = process.argv.slice(2);
+const value = (name) =>
+  args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined;
+const names = args.filter(
+  (a, n) => !a.startsWith("--") && !args[n - 1]?.startsWith("--"),
+);
+if (!names.length) throw new Error("Falta el nombre de una simulación");
+
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+const mean = (list) => (list.length ? sum(list) / list.length : 0);
+const show = (n) =>
+  n === undefined || !Number.isFinite(n)
+    ? "–"
+    : n.toLocaleString("es-AR", {
+        maximumFractionDigits: Math.abs(n) < 100 ? 1 : 0,
+      });
+const KINDS = {
+  casual: "casi no juega",
+  liviano: "poco",
+  medio: "bastante",
+  fuerte: "mucho",
+};
+const table = (head, rows) =>
+  [
+    `| ${head.join(" | ")} |`,
+    `| --- |${" ---: |".repeat(head.length - 1)}`,
+    ...rows.map((r) => `| ${r.join(" | ")} |`),
+  ].join("\n");
+
+const runs = names.map((name) => {
+  const files = readdirSync(RESULTS).filter(
+    (n) => n.replace(/-\d+\.json$/, "") === name && n.endsWith(".json"),
+  );
+  if (!files.length)
+    throw new Error(`No hay resultados de ${name} en ${RESULTS}`);
+  return {
+    name,
+    seeds: files.map((n) => JSON.parse(readFileSync(join(RESULTS, n), "utf8"))),
+  };
+});
+const many = runs.length > 1;
+/** One number for each simulation, the average of its seeds. Whatever counts
+ * people is for the whole country, also when only some of them played. */
+const each = (of) =>
+  runs.map(({ seeds }) =>
+    show(mean(seeds.map(of).filter((n) => n !== undefined))),
+  );
+const total = (of) => each((s) => s.parte * sum(s.dias.map(of)));
+const last = (of) => each((s) => of(s.dias.at(-1)));
+const everybody = (o) => sum(Object.values(o));
+const weeksOf = (s) => {
+  const weeks = [];
+  for (const d of s.dias) (weeks[Math.floor((d.dia - 1) / 7)] ??= []).push(d);
+  return weeks;
+};
+
+const out = [];
+const section = (title, ...text) => out.push(`## ${title}`, ...text);
+const columns = ["", ...runs.map((r) => r.name)];
+const [{ seeds: one }] = runs;
+out.push(
+  `# Mundo de prueba: ${names.join(" contra ")}`,
+  runs
+    .map(
+      ({ name, seeds }) =>
+        `- **${name}**: ${seeds.length} ${seeds.length > 1 ? "corridas" : "corrida"} de ${seeds[0].dias.length} días, desde ${seeds[0].desde === "copia" ? "la copia del mundo" : "un mundo vacío"}${seeds[0].parte > 1 ? `, con uno de cada ${seeds[0].parte} caudillos (los totales de gente ya están multiplicados)` : ""}. Tardó ${show(mean(seeds.map((s) => s.segundos)) / 60)} minutos.`,
+    )
+    .join("\n"),
+);
+
+section(
+  "Quién queda afuera",
+  table(columns, [
+    [
+      "Activos que se quedan sin pueblo",
+      ...total((d) => everybody(d.pueblos.afuera)),
+    ],
+    [
+      "Por semana",
+      ...each(
+        (s) =>
+          (s.parte * sum(s.dias.map((d) => everybody(d.pueblos.afuera)))) /
+          (s.dias.length / 7),
+      ),
+    ],
+    [
+      "La peor semana",
+      ...each(
+        (s) =>
+          s.parte *
+          Math.max(
+            ...weeksOf(s).map((w) =>
+              sum(w.map((d) => everybody(d.pueblos.afuera))),
+            ),
+          ),
+      ),
+    ],
+    ...Object.entries(KINDS).map(([k, label]) => [
+      `De los que juegan: ${label}`,
+      ...total((d) => d.pueblos.afuera[k]),
+    ]),
+    ["De los que ya se habían ido", ...total((d) => d.pueblos.afueraIdos)],
+  ]),
+);
+section(
+  "Pueblos que cambian de mano",
+  table(columns, [
+    ["Pueblos tomados", ...total((d) => d.pueblos.pueblos)],
+    ["Ciudades tomadas", ...total((d) => d.pueblos.ciudades)],
+    ["A gente que juega", ...total((d) => d.pueblos.deActivos)],
+    ["A gente que se fue", ...total((d) => d.pueblos.deIdos)],
+    [
+      "Sin dueño nuevo (mudanzas y ruinas)",
+      ...total((d) => d.pueblos.perdidos),
+    ],
+  ]),
+);
+section(
+  "Los diez que más tomaron, el último día",
+  table(columns, [
+    ["Pueblos", ...last((d) => d.pueblos.mayores.pueblos)],
+    ["Tomados", ...last((d) => d.pueblos.mayores.tomados)],
+    ["Tropa", ...last((d) => d.pueblos.mayores.tropa)],
+    [
+      "Tropa libre, sin la guarnición de lo tomado",
+      ...last((d) => d.pueblos.mayores.libre),
+    ],
+    ["El que más pueblos tiene", ...last((d) => d.pueblos.mayor.pueblos)],
+    ["El que más tropa tiene", ...last((d) => d.pueblos.mayor.tropa)],
+  ]),
+);
+section(
+  "Cómo crece cada clase",
+  ...runs.map(({ name, seeds }) => {
+    const days = seeds[0].dias
+      .map((d) => d.dia)
+      .filter(
+        (d, _, all) =>
+          d % Math.max(1, Math.round(all.length / 8)) === 0 || d === all.length,
+      );
+    const at = (d, what, k) =>
+      show(
+        mean(
+          seeds
+            .map((s) => s.dias[d - 1]?.pueblos[what][k])
+            .filter((n) => n !== undefined),
+        ),
+      );
+    return [
+      many
+        ? `**${name}**`
+        : "Activos, y niveles y soldados del que está en el medio de su clase:",
+      table(
+        [
+          "Día",
+          ...Object.values(KINDS).map((k) => `${k}: activos · niveles · tropa`),
+        ],
+        days.map((d) => [
+          show(seeds[0].dias[d - 1].pueblos.dia),
+          ...Object.keys(KINDS).map((k) =>
+            [
+              show(
+                seeds[0].parte *
+                  mean(
+                    seeds.map((s) => s.dias[d - 1]?.pueblos.activos[k] ?? 0),
+                  ),
+              ),
+              at(d, "niveles", k),
+              at(d, "tropa", k),
+            ].join(" · "),
+          ),
+        ]),
+      ),
+    ].join("\n\n");
+  }),
+);
+
+const loyal = runs.map(({ seeds }) =>
+  seeds.map((s) => s.dias.at(-1).lealtad).filter(Boolean),
+);
+if (loyal.some((l) => l.length)) {
+  const classes = [...new Set(loyal.flat().flatMap((l) => Object.keys(l)))];
+  section(
+    "Lealtad el último día",
+    table(
+      [
+        "Clase de pueblo",
+        ...runs.map((r) => `${r.name}: promedio · por debajo de 60 · de 25`),
+      ],
+      classes.map((c) => [
+        c,
+        ...loyal.map((l) => {
+          const has = l.map((x) => x[c]).filter(Boolean);
+          const share = (k) =>
+            `${show((100 * sum(has.map((x) => x[k]))) / (sum(has.map((x) => x.pueblos)) || 1))} %`;
+          return has.length
+            ? `${show(mean(has.map((x) => x.promedio)))} · ${share("bajo60")} · ${share("bajo25")}`
+            : "–";
+        }),
+      ]),
+    ),
+  );
+} else section("Lealtad", "Este servidor todavía no la tiene.");
+
+const goods = [
+  ...new Set(
+    runs.flatMap(({ seeds }) =>
+      seeds.flatMap((s) =>
+        s.dias.flatMap((d) => Object.keys(d.comercio.productos)),
+      ),
+    ),
+  ),
+];
+section(
+  "Comercio entre caudillos",
+  table(columns, [
+    ["Tratos cerrados", ...total((d) => d.comercio.tratos)],
+    ...goods.flatMap((g) => [
+      [`${g}: volumen`, ...total((d) => d.comercio.productos[g]?.volumen ?? 0)],
+      [
+        `${g}: precio (lo que se da por cada uno)`,
+        ...each(
+          (s) =>
+            sum(s.dias.map((d) => d.comercio.productos[g]?.precios ?? 0)) /
+            (sum(s.dias.map((d) => d.comercio.productos[g]?.tratos ?? 0)) ||
+              Number.NaN),
+        ),
+      ],
+    ]),
+    ["Peajes cobrados", ...total((d) => d.comercio.peajes)],
+    ["Recursos que dejaron", ...total((d) => d.comercio.cobrado)],
+  ]),
+);
+section(
+  "Sequías",
+  table(columns, [
+    [
+      "Parte del tiempo que un pueblo activo pasa sin lluvia",
+      ...each(
+        (s) =>
+          (100 * sum(s.dias.map((d) => d.sequias.horas))) /
+          (24 * sum(s.dias.map((d) => d.sequias.pueblos)) || 1),
+      ).map((n) => `${n} %`),
+    ],
+    [
+      "Provincias secas a la vez, el peor día",
+      ...each((s) => Math.max(...s.dias.map((d) => d.sequias.provincias))),
+    ],
+  ]),
+);
+
+const counters = [
+  ...new Set(
+    runs.flatMap(({ seeds }) =>
+      seeds.flatMap((s) => s.dias.flatMap((d) => Object.keys(d.servidor))),
+    ),
+  ),
+]
+  .filter((k) => !/^(entra|gasta):/.test(k))
+  .sort();
+section(
+  "Lo que anota el servidor",
+  "Cada mecánica nueva que lleve una cuenta aparece sola en esta lista. Acá los totales son de los que jugaron en la simulación.",
+  table(
+    columns,
+    counters.map((k) => [
+      `\`${k}\``,
+      ...each((s) => sum(s.dias.map((d) => d.servidor[k] ?? 0))),
+    ]),
+  ),
+);
+
+for (const { name, seeds } of runs) {
+  const faults = {};
+  for (const s of seeds)
+    for (const [k, n] of Object.entries(s.fallas))
+      faults[k] = (faults[k] ?? 0) + n;
+  const slow = Object.entries(seeds[0].tiempos)
+    .map(([k, [n, ms, most]]) => [
+      `\`${k}\``,
+      show(n),
+      show(ms / n),
+      show(most),
+    ])
+    .sort(
+      (a, b) =>
+        Number(b[1].replace(/\D/g, "")) - Number(a[1].replace(/\D/g, "")),
+    )
+    .slice(0, 12);
+  section(
+    many ? `El servidor: ${name}` : "El servidor",
+    Object.keys(faults).length
+      ? `**Errores:**\n\n${table(
+          ["Dónde", "Veces"],
+          Object.entries(faults).map(([k, n]) => [
+            k.replaceAll("|", "·"),
+            show(n),
+          ]),
+        )}`
+      : "Sin errores.",
+    table(["Orden", "Veces", "Milisegundos", "La más lenta"], slow),
+    `Conductas: ${seeds[0].conductas.map((c) => `${c.id} (${c.n})`).join(", ")}.${
+      Object.keys(seeds[0].faltan).length
+        ? ` Todavía no se pueden probar: ${Object.entries(seeds[0].faltan)
+            .map(([k, ops]) => `${k} (falta ${ops.join(", ")})`)
+            .join("; ")}.`
+        : ""
+    }`,
+    `Lo que más se les negó:\n\n${table(
+      ["Motivo", "Veces"],
+      Object.entries(seeds[0].rechazos)
+        .slice(0, 12)
+        .map(([k, n]) => [k.replaceAll("|", "·"), show(n)]),
+    )}`,
+  );
+}
+
+if (value("papel")) {
+  const [base] = JSON.parse(readFileSync(value("papel"), "utf8"));
+  const end = one[0].dias.at(-1).pueblos.dia;
+  const weeks = base.semanas.filter((w) => w.dia <= end + 1);
+  const paper = (k) => show(sum(weeks.map((w) => w[k])));
+  const at = weeks.at(-1) ?? {};
+  section(
+    "Al lado del modelo en papel",
+    `El modelo de \`sitios.py\` (caso base) hasta el mismo día de la temporada, el ${show(at.dia)}.${base.sitios && !counters.some((k) => k.startsWith("sitio")) ? " Este servidor todavía no tiene sitios, así que las conquistas no se pueden comparar." : ""}`,
+    table(
+      ["", "En papel", ...runs.map((r) => r.name)],
+      [
+        [
+          "Activos que quedan afuera",
+          paper("afuera_act"),
+          ...total((d) => everybody(d.pueblos.afuera)),
+        ],
+        ...Object.keys(KINDS).map((k) => [
+          `— ${KINDS[k]}`,
+          paper(`af_${k}`),
+          ...total((d) => d.pueblos.afuera[k]),
+        ]),
+        [
+          "Pueblos tomados a activos",
+          paper("tomados_act"),
+          ...total((d) => d.pueblos.deActivos),
+        ],
+        [
+          "Pueblos tomados a idos",
+          paper("tomados_inact"),
+          ...total((d) => d.pueblos.deIdos),
+        ],
+        [
+          "Pueblos de los diez mayores",
+          show(at.top_pueblos),
+          ...last((d) => d.pueblos.mayores.pueblos),
+        ],
+        [
+          "Su tropa",
+          show(at.top_tropa),
+          ...last((d) => d.pueblos.mayores.tropa),
+        ],
+        [
+          "Su tropa libre",
+          show(at.top_libre),
+          ...last((d) => d.pueblos.mayores.libre),
+        ],
+        [
+          "Activos ese día",
+          show(at.activos),
+          ...last((d) => d.pueblos.activos).map((_, n) =>
+            show(
+              mean(
+                runs[n].seeds.map(
+                  (s) => s.parte * everybody(s.dias.at(-1).pueblos.activos),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+const text = `${out.join("\n\n")}\n`;
+if (value("salida")) writeFileSync(value("salida"), text);
+else process.stdout.write(text);
