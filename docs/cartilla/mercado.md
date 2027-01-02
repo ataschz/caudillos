@@ -3,7 +3,7 @@ titulo: El mercado
 grupo: comercio
 orden: 10
 resumen: Cambiar una cosa por otra en tu propio pueblo.
-buscar: cambiar, comercio, vender, comprar, tasa, carretas, intercambio, cambiar piedra por oro, recursos
+buscar: cambiar, comercio, vender, comprar, tasa, carretas, intercambio, cambiar piedra por oro, recursos, vender cueros, vender madera
 ---
 
 ## Qué es

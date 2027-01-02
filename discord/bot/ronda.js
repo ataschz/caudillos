@@ -2,7 +2,7 @@
 // for each. It remembers what it needs in `sql`, so a round that is cut short is
 // taken up by the next one without saying anything twice.
 import { FORUMS, GUILD, KNOWN } from "../plan.js";
-import { sheets, signed } from "./cartilla.js";
+import { signed } from "./cartilla.js";
 import {
   CAP,
   MODEL,
@@ -253,7 +253,7 @@ export async function round({
     const input = request(
       model,
       guide,
-      sheets(found),
+      found,
       briefing({
         place,
         messages,
@@ -283,8 +283,8 @@ export async function round({
       throw cause;
     }
     if (!said.answers) return null;
-    const page = said.knows ? said.page : "";
-    const answer = signed(clean(said.text, { names }), page, found.pages);
+    const text = clean(said.text, { names });
+    const answer = signed(text, said.page, said.knows ? found.pages : []);
     if (!answer || said.knows) return answer;
     if (forum) return `${answer} ${SAY.stays}`;
     const noted = await note(m, said.question || said.text);
