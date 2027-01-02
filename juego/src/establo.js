@@ -2,6 +2,7 @@
 // for the road. The sums are made by reglas/establo.blood together with those of
 // the people. Here is how it is told, and what its caudillo decides: only what
 // the foals are for.
+import { bookLink } from "./ayuda.js";
 import { STABLE } from "./plano.js";
 
 export { STABLE };
@@ -233,7 +234,7 @@ export function stable({ draft, fmt, market, pace, rule, sums, tile }) {
         <p>Primero comen pasto. Los que sobran comen ${fmt(rule()(272))} de alimento por hora cada uno. Si falta, dejan de criar y se pierden de a poco.</p>
         <p>Cada jinete nuevo usa un caballo, y si lo licenciás, el caballo vuelve al pueblo. En una batalla, el que gana se queda con la mitad de los caballos de los caídos.</p>
         <p>Los lanceros y fusileros también pueden salir a caballo: elegís cuántos llevan cuando mandás la tropa, y vuelven con ellos.</p>
-        <p>Si tenés menos de ${fmt(rule()(274))} caballos y hay pasto, tu gente amansa un cimarrón cada ${hours(1 / rule()(275))}, aunque no tengas Establo.</p></details>`;
+        <p>Si tenés menos de ${fmt(rule()(274))} caballos y hay pasto, tu gente amansa un cimarrón cada ${hours(1 / rule()(275))}, aunque no tengas Establo.</p><p>${bookLink("establo", "Más en la cartilla")}</p></details>`;
     },
     /** Before recruiting riders: the horses there are for them. */
     mounts(t, count) {

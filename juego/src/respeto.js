@@ -1,7 +1,7 @@
 // The caudillo on the board: the respect they have earned, what it takes to
 // earn more and the people who follow them for it. The numbers are in
 // reglas/respeto.blood.
-import { ask } from "./ayuda.js";
+import { ask, bookLink } from "./ayuda.js";
 import { NATIONS } from "./naciones.js";
 
 /** What is said about somebody on each rung. */
@@ -121,13 +121,13 @@ export function respect(on) {
       `${row("Tratado con un pueblo vecino", `+${worth("treaty")}`)}${row("Defender un pueblo tuyo de un malón", `+${worth("raid")}`)}${row("Ayudar a una ciudad en crisis", `hasta +${on.rule(234, 1e6)}`)}${row("Pelear parejo con tu caudillo presente", `+${worth("battle")}`)}${row("Algunas respuestas en el Cabildo", `+${on.rule(289, 7)}`)}${row("Obsequio, trueque o limosna", `+${worth("gift")}`)}
         <p>Son ${on.rule(235, 0, 24, 0)} puntos ${day()} como mucho, y hasta ${on.rule(235, 0, 24, 1)} por pelear. Una batalla es pareja si el otro tenía al menos la mitad de tu fuerza. Si perdés también suma, cuando vos tenías al menos la mitad de la suya. Vale lo mismo si la dirigís vos o se resuelve sola. Atacar a otro jugador no suma ni resta.</p>
         <p>La reputación en una ciudad es otra cosa: es una por ciudad, y sube al comerciar con ella o ayudarla.</p>`,
-      { key: "gana", draft: on.draft },
+      { key: "gana", draft: on.draft, page: "respeto" },
     ) +
     ask(
       "¿Cómo se pierde?",
       `${row("Romper un tratado", `−${worth("broken")}`)}${row("Llamar a los muchachos", `−${worth("boys")}`)}${row("Saquear un pueblo con capilla", `−${worth("chapel")}`)}
         <p>Además baja solo un punto cada ${fmt(48 / on.pace())} horas, nunca a menos de tres cuartos de lo mejor que tuviste. Cada temporada arranca de cero.</p>`,
-      { key: "pierde", draft: on.draft },
+      { key: "pierde", draft: on.draft, page: "respeto" },
     );
 
   /** Everything about the caudillo. */
@@ -135,7 +135,7 @@ export function respect(on) {
     const { batallas, room, value, victorias } = mine(),
       rung = on.rule(230, value),
       ahead = next(on.rule, value);
-    return `<header>${on.face()}<div><h2>${safe(on.leader())}</h2><small>${on.status()}<br>${on.skill()}</small></div></header>
+    return `<header>${on.face()}<div><h2>${safe(on.leader())}${bookLink("respeto")}</h2><small>${on.status()}<br>${on.skill()}</small></div></header>
       ${on.merit()}
       <div class="step stand"><span>Respeto</span><b>${RUNGS[rung]} · ${point(value)}</b></div>${scale(value)}
       <p>${ahead ? `Con ${fmt(ahead.at)} lo ${ahead.rung === 1 ? "siguen" : "pueden seguir"} hasta ${fmt(ahead.men)}${ahead.rung === NATION_RUNG ? ", también jinetes de los pueblos que tengan tratado y amistad con vos" : ""}.` : `Lo pueden seguir hasta ${fmt(most())}, y no hay más arriba.`} ${room >= 0.05 ? `Ahora podés ganar ${points(room)} más.` : `Ya ganaste todo lo que se puede ${day()}.`}</p>

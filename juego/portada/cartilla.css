@@ -1,0 +1,78 @@
+/* The Cartilla as a page of its own: the clothes of the landing, and the same
+   leaves that open inside the game. */
+@import "./portada.css";
+@import "../src/cartilla.css";
+
+.cartilla {
+  --linea: #57483a;
+  --alto: #2a221b;
+  --toque: #3b3026;
+  --bien: #a9c26a;
+  --falta: #ef8a72;
+}
+.diario.cartilla > header {
+  padding-bottom: clamp(20px, 3vw, 36px);
+}
+.diario.cartilla h1 {
+  margin-top: clamp(20px, 3vw, 40px);
+  font-size: clamp(38px, 6vw, 76px);
+}
+.cartilla > header p {
+  margin-top: 10px;
+  font-size: 18px;
+}
+.cartilla main {
+  max-width: 1040px;
+  padding: clamp(20px, 3vw, 40px) var(--margen);
+}
+.cartilla .hojas > nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--linea);
+  background: var(--alto);
+  font-weight: 700;
+  text-decoration: none;
+}
+.cartilla .hojas :is(h2, h3) {
+  line-height: 1.15;
+}
+.cartilla input[type="search"] {
+  padding: 0 14px;
+  border: 1px solid var(--linea);
+  background: var(--monte);
+  color: inherit;
+  font-family: inherit;
+}
+.cartilla .tuck summary {
+  font-size: 19px;
+}
+.cartilla .mundos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.cartilla .mundos legend {
+  float: left;
+  padding: 0;
+}
+.cartilla .mundos label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cartilla :is(a, button, input, summary):focus-visible {
+  outline: 3px solid var(--ocre);
+  outline-offset: 3px;
+}
+.cartilla [hidden] {
+  display: none !important;
+}
