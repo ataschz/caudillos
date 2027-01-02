@@ -266,7 +266,14 @@ import { Log, NO_LOG } from "./registro";
 import { RENOWN, Renown } from "./respeto";
 import { PACT, Reign } from "./restaurador";
 import { strays } from "./rezagados";
-import { type Choice, readWay, WAY, type Wait, type Way } from "./rutas";
+import {
+  type Choice,
+  isChosen,
+  readWay,
+  WAY,
+  type Wait,
+  type Way,
+} from "./rutas";
 import { FELL, type Hurt, rescued, WARDS, Wards } from "./salud";
 import { tablesOf } from "./tablas";
 import { LUSH, type Storm, Storms, treads } from "./temporales";
@@ -13404,7 +13411,10 @@ export class Mundo {
       // Everybody hears what goes on in the cities.
       ciudades: this.fortunes.view(id),
       comercio: player && this.commerce.view(id, towns, now),
-      convoys: this.convoysOf(id).map(({ owner: _, pass: __, ...c }) => c),
+      convoys: this.convoysOf(id).map(({ owner: _, pass: __, way, ...c }) => ({
+        ...c,
+        way: isChosen(way) ? way : undefined,
+      })),
       eleccion: this.ballot(id, towns),
       deals: this.rows<Happening>(
         "SELECT * FROM happening WHERE kind='trato' AND owner=?",
