@@ -210,7 +210,7 @@ export function support({
         : c.open
           ? remaining(c.until, now())
           : "Cerrado";
-      return `<div class="aid${c.open ? "" : " over"}">${tile(c.what === SOLDIERS ? "lancero" : goods[c.what])}<div><b>${heading(c)}</b><i style="--va:${Math.min(1, c.sent / c.asked)}"></i><small>${c.open ? `${safe(c.place)} (${c.x}, ${c.y}). ` : ""}${status}.</small>${c.gave.length ? `<small>${c.what === SOLDIERS ? "Hay o van" : "Mandaron"}: ${c.gave.map((g) => `${safe(g.user)} ${fmt(g.n)}`).join(", ")}.</small>` : ""}</div>${
+      return `<div class="aid${c.open ? "" : " over"}">${tile(c.what === SOLDIERS ? "lancero" : goods[c.what])}<div><b>${heading(c)}</b><i style="--va:${Math.min(1, c.sent / c.asked)}"></i><small>${c.open ? `${safe(c.place)} (${c.x}, ${c.y}). ` : ""}${status}.</small>${c.gave.length ? `<small>${c.what === SOLDIERS ? "Hay o van" : "Mandaron"}: ${c.gave.map((g) => `${g.user ? safe(g.user) : "otros"} ${fmt(g.n)}`).join(", ")}.</small>` : ""}</div>${
         !c.open
           ? ""
           : c.mine
@@ -238,7 +238,7 @@ export function support({
                 ? `<p class="why">${safe(t.name)} ya tiene un pedido abierto de ${men ? "soldados" : "recursos"}. Cerralo para hacer otro.</p>`
                 : `${field("n", men ? "Cuántos" : "Cuánto")}<p class="why">${limits(t, what, left)}</p><button>Pedir</button>`
             }</form>`
-          : `<p class="empty">En este grupo no hay nadie más de tu facción. Los pedidos son entre caudillos de la misma facción.</p>`
+          : `<p class="empty">En este grupo no hay nadie más de tu facción. En la charla, los pedidos los leen los de tu facción.${state().pactos ? " Con un pacto, el otro ve los tuyos en su panel Pactos." : ""}</p>`
       }${
         open.length
           ? `<h3>Tus pedidos abiertos</h3>${open
@@ -250,7 +250,7 @@ export function support({
           : ""
       }${
         friends
-          ? `<p class="empty">El pedido dice qué te falta, en qué pueblo y dónde queda. Lo leen solo los de tu facción que están en este grupo, y no muestra nada más del mapa.${men ? "" : ` Entre todos te pueden mandar hasta ${fmt(most)} por día.`}</p>`
+          ? `<p class="empty">El pedido dice qué te falta, en qué pueblo y dónde queda. Lo leen los de tu facción que están en este grupo${state().pactos ? " y quienes tengan un pacto con vos" : ""}, y no muestra nada más del mapa.${men ? "" : ` Entre todos te pueden mandar hasta ${fmt(most)} por día.`}</p>`
           : ""
       }`;
     },

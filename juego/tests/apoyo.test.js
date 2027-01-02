@@ -227,3 +227,9 @@ test("Se eligen los soldados que van, y el viaje es el del más lento", async ()
   state.towns[1].idle = [0, 0, 0];
   assert.match(help.give("k"), /No tenés soldados/);
 });
+
+test("La ayuda de otra facción figura sin nombre", () => {
+  const { help } = start(world());
+  help.learn([card({ gave: [{ n: 50, user: "Ana" }, { n: 150 }] })], ["k"]);
+  assert.match(help.card("k"), /Mandaron: Ana 50, otros 150\./);
+});

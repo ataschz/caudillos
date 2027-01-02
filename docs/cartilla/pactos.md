@@ -30,12 +30,16 @@ Tu facción no es un pacto: a un compañero también lo podés atacar, y él a v
 2. Tocá **Pedir protección** y elegí a un caudillo fuerte de cerca.
 3. Elegí qué parte de tu producción le ofrecés y mandá el chasqui.
 
-El tributo se descuenta solo, cada hora, de lo que te sobra después de comer y pagar sueldos. Nada lo obliga a defenderte: vale su palabra. Si otro caudillo te gana un lugar, el tributo termina.
+El tributo se descuenta solo, cada hora, de lo que te sobra después de comer y pagar sueldos. Nada lo obliga a defenderte: vale su palabra. Si otro caudillo le gana un asalto a un pueblo tuyo, el tributo termina. Perder un puesto no lo termina.
+
+Mientras te dure la protección de bienvenida no pagás nada, aunque ya hayas firmado.
 
 ### Cómo terminar un pacto
 
 1. Abrí **Pactos** y tocá **Terminar el pacto**.
 2. Un chasqui le lleva el aviso. El pacto termina con el primer aviso que llegue. Si [retienen](cruce) al tuyo, la denuncia del otro sigue su camino.
+
+Si no conocés ningún pueblo suyo, no sale nadie: se entera en el momento y el pacto termina ahí.
 
 ### Cómo traicionar
 
@@ -46,14 +50,15 @@ No hay castigo, pero queda a la vista de todos en tu ficha. La tropa que se pres
 
 ## Números
 
-| Qué                                 | Cuánto                                                                               |
-| ----------------------------------- | ------------------------------------------------------------------------------------ |
-| Pactos a la vez                     | {regla(531, 0)}                                                                      |
-| Plazo para contestar                | {regla(531, 1) \| horas fijos}                                                       |
-| Para insistir si te dijo que no     | {regla(531, 2) \| horas fijos}                                                       |
-| Propuestas sin contestar, a la vez  | {regla(531, 3)}                                                                      |
-| Tributo que podés ofrecer           | {regla(533, 0) \| %}, {regla(533, 1) \| %} o {regla(533, 2) \| %} de lo que producís |
-| Chance de que un espía vea cada uno | {regla(536) \| %}                                                                    |
+| Qué                                                 | Cuánto                                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Pactos a la vez                                     | {regla(531, 0)}                                                                      |
+| Plazo para contestar                                | {regla(531, 1) \| horas fijos}                                                       |
+| Para insistir si te dijo que no                     | {regla(531, 2) \| horas fijos}                                                       |
+| Propuestas sin contestar, a la vez                  | {regla(531, 3)}                                                                      |
+| Tributo que podés ofrecer                           | {regla(533, 0) \| %}, {regla(533, 1) \| %} o {regla(533, 2) \| %} de lo que producís |
+| Lo más que recibís por día en tributos, entre todos | Lo que producís en {regla(537, 1, 24) \| horas fijos}                                |
+| Chance de que un espía vea cada uno                 | {regla(536) \| %}                                                                    |
 
 ## Palabras
 

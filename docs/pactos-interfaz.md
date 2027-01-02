@@ -63,6 +63,7 @@ this.embassy.tributes.impose(
 
 - `share` va de 0 a 0,5 (regla 534) y `until` es un momento, o `null` si no termina solo.
 - Se cobra una vez por hora del mundo. Sale de lo que sobra después de comer y pagar sueldos.
+- Vale para todos los motivos: no se cobra mientras quien paga tenga la protección de bienvenida, y entre todos sus tributos nadie recibe más que lo que producen sus pueblos (regla 537).
 - `tributes.between(a, b, why)` lo busca en los dos sentidos y `tributes.lift({ payer, payee, why })` lo termina.
 - `embassy.collect(now)` devuelve los que terminaron por fecha. Se llama en `happen()`, en el caso `tribute`: ahí va lo que tenga que pasar cuando vence una capitulación.
 
@@ -73,5 +74,5 @@ Para que dos caudillos no se ataquen mientras dura una capitulación, sumá ese 
 - `warnFriends(id, aviso)`: avisa al celular a todos los que tienen pacto con alguien.
 - `recallFrom(quienPresta, anfitrión, motivo, now)`: la tropa prestada vuelve a casa. Si está peleando, vuelve al terminar.
 - `standDownFrom(dueño, rival, now)`: los ejércitos que iban contra alguien pegan la vuelta.
-- `embassy.fell(id, now)`: cayó un pueblo de ese caudillo, así que deja de pagar tributo por protección. Ya se llama cuando otro caudillo gana un asalto.
+- `embassy.fell(id, now)`: cayó un pueblo de ese caudillo, así que deja de pagar tributo por protección. Ya se llama cuando otro caudillo gana un asalto en un pueblo o una ciudad. No se llama por un puesto.
 - `embassy.lost(dueño, carta)`: una carta que no llegó. Si un chasqui con `trip.carta` no llega a destino, hay que llamarla.

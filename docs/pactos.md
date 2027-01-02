@@ -17,6 +17,8 @@ La revisión arranca en la fecha de `DOMINIOS_REVISION` ([servidor/wrangler.json
 
 Las horas de este documento son reales también en el mundo rápido, porque son el tiempo que alguien tarda en entrar a contestar. La protección de bienvenida sigue igual.
 
+Antes de las 72 horas no se puede mandar un ataque a un compañero, tampoco a un pueblo que uno recuerda y ya no ve. Así nadie sale antes para llegar después.
+
 ## Qué queda por facción
 
 | Sigue por facción                                     | Pasa a pacto                                   | Se libera a las 72 horas        |
@@ -40,21 +42,21 @@ La Coalición contra el Restaurador es aparte: los que están adentro no se atac
 | Propuestas propias sin contestar a la vez  | 5                                 | 531, 3 |
 | Hasta dónde va un chasqui con la propuesta | 70 leguas, como cualquier chasqui | 59, 5  |
 
-- **Se propone** con un chasqui libre, al pueblo conocido más cercano de ese caudillo. Hasta que llega, el otro no sabe nada. Si ahí ya no manda, la propuesta queda en nada.
+- **Se propone** con un chasqui libre, al pueblo conocido más cercano de ese caudillo. Hasta que llega, el otro no sabe nada. Si ahí ya no manda, la propuesta queda en nada. Si quien propuso llegó al tope de pactos, al otro se le dice solo que no se puede firmar en ese momento.
 - **Se contesta** desde el parte, desde el panel o desde la ficha. Aceptar no necesita chasqui.
 - **Mientras dura** ninguno puede dar contra el otro una orden hostil: atacar, saquear ni espiar. Otras piezas suman las suyas con `hostile`.
-- **Cubre** todos los pueblos, ciudades, puestos, vetas y tropas de los dos. No cubre a los amigos: si A asalta un pueblo de C donde hay tropa prestada de B, pelean aunque A y B tengan pacto. El pacto no se rompe por eso.
+- **Cubre** todos los pueblos, ciudades, puestos, vetas y tropas de los dos, también un puesto sin nadie adentro. No cubre a los amigos: si A asalta un pueblo de C donde hay tropa prestada de B, pelean aunque A y B tengan pacto. El pacto no se rompe por eso.
 - **Un ejército que ya iba** contra el otro cuando se firma se vuelve solo, también si esperaba en la puerta. Una batalla que ya empezó termina.
 - **Los avisos** de ataque le llegan al otro al panel y al celular, a la vez que al atacado. Dicen quién, a qué lugar y a qué hora. No dicen cuántos ni por dónde vienen.
-- **Los pedidos de ayuda** de alguien con quien hay pacto se ven en el panel, aunque no compartan grupo ni facción. La charla de los grupos no cambió: esa tarjeta la siguen leyendo los de la facción.
+- **Los pedidos de ayuda** de alguien con quien hay pacto se ven en el panel, aunque no compartan grupo ni facción. La charla de los grupos no cambió: esa tarjeta la siguen leyendo los de la facción. La ayuda que llegó de otra facción figura ahí sin nombre, toda sumada: el nombre lo ven solo quien pidió y quien la dio.
 
 ## Cómo termina
 
-**Avisando.** Un chasqui lleva la denuncia y el pacto termina cuando llega. Siempre se puede: si no hay chasqui libre va un vecino, y no hay límite de distancia. Hacerlo volver la cancela, y solo la de quien lo mandó. Si los dos denuncian, termina con la primera que llega. Hasta que llega no se puede atacar.
+**Avisando.** Un chasqui lleva la denuncia y el pacto termina cuando llega. Siempre se puede: si no hay chasqui libre va un vecino, y no hay límite de distancia. Hacerlo volver la cancela, y solo la de quien lo mandó. Si los dos denuncian, termina con la primera que llega. Hasta que llega no se puede atacar. Si quien denuncia no conoce ningún pueblo del otro, no sale nadie: el otro recibe el parte y el pacto termina en ese momento. Mandar un chasqui le mostraría dónde vive, y sin saberlo tampoco lo puede atacar.
 
 **Traicionando.** Desde la ficha del lugar se elige «Romper el pacto y atacar». El pacto se rompe al dar la orden y el otro recibe el parte en ese momento, igual que hoy se avisa cualquier ataque a un jugador: cuando sale la tropa. Al desviar un ejército que ya estaba en camino, también al dar la orden. Si la orden no se puede cumplir, no se rompe nada.
 
-En los dos casos la tropa prestada entre ellos vuelve a casa. Si está peleando, se va al terminar. Nadie ataca desde adentro.
+En los dos casos la tropa prestada entre ellos vuelve a casa. Si está peleando, se va al terminar. Nadie ataca desde adentro. Lo mismo pasa sin pacto entre dos de la misma facción: cuando un ataque llega, vuelve la tropa que se habían prestado, en los dos sentidos.
 
 Cada traición suma uno a la ficha del caudillo: «Rompió un pacto atacando». Lo ve todo el mundo y dura la temporada. No dice contra quién, porque delataría un pacto que era secreto.
 
@@ -76,14 +78,17 @@ Es un pacto con un tributo adentro y cuenta como uno de los 12. Lo ofrece quien 
 | Hasta dónde se buscan caudillos fuertes | 60 leguas desde un pueblo propio                     | 532, 0 |
 | Cuántos se muestran                     | 8, primero los de pueblo más grande                  | 532, 1 |
 | Lo más que puede sacar un tributo       | 50 %. Es para la capitulación, no para la protección | 534    |
+| Lo más que se recibe por día            | Lo que uno produce en 24 horas, entre todos          | 537    |
 
 - **Fuerte** quiere decir que tiene un pueblo más grande que el mayor de los propios. La lista sale de lo que uno ya conoce en el mapa y no muestra nada nuevo.
 - **Se cobra** una vez por hora del mundo, de lo que se produjo en esa hora.
 - **Sale solo de lo que sobra** después de comer y pagar sueldos (regla 535). Nunca deja a nadie sin comida ni con sueldos impagos por el tributo.
+- **No se cobra con protección de bienvenida.** Se puede firmar antes, y el cobro arranca cuando termina la protección de quien paga. El panel y el parte lo dicen.
+- **Hay un tope a lo que se recibe:** entre todos los tributos, lo mismo que producen los pueblos de quien cobra (regla 537). Se mide en cada cobro, así que en un día nunca pasa de lo que uno produce en 24 horas. Si no alcanza para todos, a cada uno se le cobra la misma proporción. Lo que pasa del tope se queda con quien paga. Así, juntar cuentas que pagan no rinde más que los pueblos propios.
 - **Pasa de un galpón al otro** sin carretas ni viaje. Va al primer pueblo con lugar. Lo que no entra se queda con quien paga: no se pierde ni se crea nada.
 - **Con varios tributos** a la vez, cada uno cobra de lo que dejó el anterior.
 - **Defender es de palabra.** El juego no obliga a nadie.
-- **Termina** si otro caudillo le gana un asalto en un pueblo, ciudad, puesto o veta a quien paga. El pacto sigue, sin tributo. Un malón o unos bandoleros no lo terminan.
+- **Termina** si otro caudillo le gana un asalto en un pueblo o una ciudad a quien paga. El pacto sigue, sin tributo. Perder un puesto o una veta no lo termina. Un malón o unos bandoleros no lo terminan.
 
 ## Cuentas propias
 

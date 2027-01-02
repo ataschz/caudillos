@@ -138,7 +138,8 @@ test("Nobody has more pacts than they can, nor asks more people at once", () => 
     pacts.sign("x", `r${n}`, 1);
   }
   assert.ok(why("z").includes("Ya tenés 12 pactos"));
-  fails("Don x ya no puede tener otro pacto");
+  // It does not say that the other one has as many as they can.
+  fails("Este pacto no se puede firmar en este momento");
   pacts.end("x", "r0");
   accept();
   assert.ok(pacts.have("x", "p1"));
@@ -160,6 +161,8 @@ test("What one gives is what the other gets, and the rest stays", () => {
         gives: [100, 100, 100, 100, 100],
         rates: [100, 100, 60, -5, 100],
       }),
+      makes: () => 1e6,
+      player: () => undefined,
       space: ({ id, res }) => res.map((v) => room[id] - v),
       store: () => undefined,
       townsOf: (owner) => towns.filter((place) => place.owner === owner),
@@ -192,7 +195,125 @@ test("What one gives is what the other gets, and the rest stays", () => {
   assert.equal(embassy.tributes.due().t, 2 * HOUR);
 });
 
+/** Some people with a town each, who make what `made` says of every good in an
+ * hour. */
+function payers(made, shields = {}) {
+  const towns = Object.keys(made).map((owner, id) => ({
+    id,
+    levels: [],
+    owner,
+    res: new Array(5).fill(5000),
+  }));
+  const embassy = new Embassy(
+    {
+      ...nowhere(),
+      live: ({ owner }) => ({
+        gives: new Array(5).fill(made[owner]),
+        rates: new Array(5).fill(made[owner]),
+      }),
+      makes: (owner) => made[owner] * 5,
+      player: (id) => ({ id, shield: shields[id] ?? 0, user: id }),
+      space: () => new Array(5).fill(1e6),
+      store: () => undefined,
+      townsOf: (owner) => towns.filter((place) => place.owner === owner),
+    },
+    1
+  );
+  const pay = (payer, payee, share = 0.3, why = "pacto") =>
+    embassy.tributes.impose({ payee, payer, share, until: null, why }, 0);
+  const has = (owner) => towns.find((p) => p.owner === owner).res[0] - 5000;
+  return { embassy, has, pay };
+}
+
+test("Nobody pays a tribute while they are protected as a beginner", () => {
+  const { embassy, has, pay } = payers(
+    { a: 1000, x: 100, y: 100 },
+    { x: 2.5 * HOUR }
+  );
+  pay("x", "a");
+  pay("y", "a");
+  embassy.collect(HOUR);
+  embassy.collect(2 * HOUR);
+  assert.deepEqual([has("x"), has("y")], [0, -60]);
+  // Only since the protection ended, and never for the hours before it.
+  embassy.collect(3 * HOUR);
+  assert.deepEqual([has("x"), has("y")].map(Math.round), [-15, -90]);
+});
+
+test("All the tributes of somebody together give no more than their own towns", () => {
+  const { embassy, has, pay } = payers({ a: 50, b: 50, x: 200, y: 100, z: 10 });
+  pay("x", "a");
+  pay("y", "a", 0.3, "capitulacion");
+  pay("z", "b");
+  for (let n = 1; n <= 24; n++) {
+    embassy.collect(n * HOUR);
+  }
+  // They asked for 90 in each hour, and may get what they make: 50.
+  assert.equal(Math.round(has("a")), 24 * 50);
+  // Each one pays less in the same measure, and keeps the rest.
+  assert.equal(Math.round(has("x") / has("y")), 2);
+  assert.equal(Math.round(has("a") + has("x") + has("y")), 0);
+  assert.equal(Math.round(has("b")), 24 * 3, "far from the most");
+});
+
+test("A map costs the same however many pacts and betrayals there are", () => {
+  const world = nowhere();
+  world.write("CREATE TABLE player (id TEXT PRIMARY KEY, user TEXT NOT NULL)");
+  let asked = 0;
+  const pacts = new Pacts(
+    {
+      ...world,
+      rows: (...query) => {
+        asked += 1;
+        return world.rows(...query);
+      },
+    },
+    1
+  );
+  const names = Array.from({ length: 200 }, (_, n) => `Don ${n}`);
+  for (const [n, user] of names.entries()) {
+    world.write("INSERT INTO player (id,user) VALUES (?,?)", `p${n}`, user);
+    for (let k = 0; k < 10; k++) {
+      pacts.brand(`p${n}`, k);
+    }
+    pacts.sign(`p${n}`, `p${(n + 1) % 200}`, 1);
+  }
+  const draw = () => {
+    assert.ok(pacts.have("p3", "p4") && !pacts.have("p3", "p5"));
+    return pacts.traitors(["Don 7", "Don 7", "Nadie", ""]);
+  };
+  asked = 0;
+  for (let n = 0; n < 50; n++) {
+    assert.deepEqual(draw(), [["Don 7", 10]]);
+  }
+  assert.equal(asked, 2, "each list is read once");
+  pacts.brand("p7", 1);
+  assert.deepEqual(draw(), [["Don 7", 11]], "and a new one is known at once");
+  pacts.sign("p3", "p9", 1);
+  asked = 0;
+  draw();
+  assert.equal(asked, 1, "a pact says nothing new about traitors");
+});
+
 describe("What comes with a pact", { concurrency: 3 }, () => {
+  test("A beginner signs at once and pays when the protection ends", async (t) => {
+    const { edit, look, sign, wait } = await country(t, { haste: 2000 });
+    const shield = Date.now() + HOUR;
+    await edit([["UPDATE player SET shield=? WHERE id='persona-0'", [shield]]]);
+    const { pactos } = await sign(1, 0.3);
+    assert.equal(pactos.vigentes[0].tributo.espera, shield);
+    // More than two hours of this world.
+    await sleep(4000);
+    const mine = (await look(0)).pactos.vigentes[0].tributo;
+    assert.deepEqual([mine.espera, sum(mine.dio)], [shield, 0]);
+    await edit(["UPDATE player SET shield=1 WHERE id='persona-0'"]);
+    const paid = await wait(
+      1,
+      (s) => sum(s.pactos.vigentes[0].tributo.dio) > 0
+    );
+    assert.equal(paid.pactos.vigentes[0].tributo.espera, undefined);
+  });
+
   test("Protection is paid by the hour, and nothing comes from nowhere", async (t) => {
     const { edit, look, raw, sign, wait } = await country(t, {
       haste: 2000,
