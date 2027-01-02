@@ -156,7 +156,7 @@ test("La Coalición se explica antes, mientras dura y nunca después", () => {
 });
 
 test("Cada parada del camino dice qué es y lo que pide un puesto", () => {
-  const camp = outposts({ ...base, state: {} });
+  const camp = outposts({ ...base, known: () => [], state: {} });
   for (const stop of stops) {
     const [x, y, , name] = stop;
     // What is promised can be done there, and nobody camps on it.
@@ -165,7 +165,8 @@ test("Cada parada del camino dice qué es y lo que pide un puesto", () => {
     assert.equal(rule(15, x, y), 0, name);
     const html = camp.stop(stop);
     assert.match(words(html), /^ ?Es una? .+\./);
-    assert.equal(/Acá podés levantar un puesto/.test(words(html)), paved);
+    assert.match(words(html), /Acá podés levantar un puesto/);
+    assert.equal(/apostar tropa/.test(html), rule(600, x, y) > 0);
     const text = answer(html, "¿Para qué sirve este lugar?");
     assert.match(text, /a 2 leguas o menos.*nivel 4.*de 8 a 45 soldados/);
     assert.match(text, /500 de madera, 100 de oro y 350 de piedra/);

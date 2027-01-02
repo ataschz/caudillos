@@ -472,7 +472,7 @@ export function outposts(on) {
             : "",
       paved = rule(58, x, y),
       crossing = rule(600, x, y) > 0;
-    return `<p>${what}${river ? ` ${by(river)}` : " de los caminos viejos"}.${over ? ` ${over}` : ""}${crossing ? "" : paved ? " Acá podés levantar un puesto de avanzada." : ""}</p>${crossing ? held(x, y) : ""}${ask(
+    return `<p>${what}${river ? ` ${by(river)}` : " de los caminos viejos"}.${over ? ` ${over}` : ""}${crossing ? " Acá podés levantar un puesto de avanzada o apostar tropa." : paved ? " Acá podés levantar un puesto de avanzada." : ""}</p>${crossing ? held(x, y) : ""}${ask(
       "¿Para qué sirve este lugar?",
       `${points(
         [
@@ -482,7 +482,7 @@ export function outposts(on) {
           ],
           [
             "El puesto",
-            `Quien lo levanta decide qué hacer con los que pasan a ${fmt(rule(57))} leguas o menos: cobrarles peaje, dejarlos pasar o cerrarles el paso. También se puede en cualquier otro punto de un camino.`,
+            `Quien lo levanta decide qué hacer con los que pasan a ${fmt(rule(57))} leguas o menos: cobrarles peaje, dejarlos pasar o cerrarles el paso. También se puede en cualquier otro punto de un camino y en cualquier paso.`,
           ],
           [
             "Qué pide",
@@ -495,7 +495,11 @@ export function outposts(on) {
           ["Bandoleros", "Nunca acampan en estos lugares."],
         ].filter(Boolean),
       )}<p>No es la Posta de tu pueblo, que es el edificio donde se entrenan los chasquis.</p>`,
-      { key: "paradas", draft: on.draft },
+      {
+        key: "paradas",
+        draft: on.draft,
+        page: "puestos",
+      },
     )}`;
   }
 
