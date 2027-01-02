@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
+import { seek } from "../src/buscador.js";
 import { rulebook } from "../src/game.js";
 import { isBarred, landmarks, notThere, stopsFor } from "../src/lugares.js";
 
@@ -22,6 +24,26 @@ test("Sin fecha el buscador ofrece los lugares de siempre", () => {
   assert.deepEqual(
     before.map(({ name }) => name),
     names,
+  );
+});
+test("Sin fecha una búsqueda lleva adonde llevaba", () => {
+  // Among those that match alike, the order of the list decides.
+  const first = (text, isRevised = false) =>
+    seek(text, landmarks(isRevised), [228, 248]).name;
+  for (const [text, name] of [
+    ["Posta", "Posta de Luján"],
+    ["Paso", "Paso del Río Segundo"],
+    ["Cruce", "Cruce del Paraná"],
+    ["san", "Posta de San Nicolás"],
+  ])
+    assert.equal(first(text), name);
+  // The whole list, cell by cell, is the one from before the revision.
+  const text = stopsFor(false)
+    .map((s) => s.join())
+    .join(";");
+  assert.equal(
+    createHash("sha256").update(text).digest("hex"),
+    "849c194e901bf0d76b2eb865ec17b4991ef4d782672c0c9907a02562873f5079",
   );
 });
 test("Sin fecha un paso nuevo es una celda como cualquiera", () => {

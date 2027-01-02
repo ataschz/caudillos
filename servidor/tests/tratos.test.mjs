@@ -9,12 +9,14 @@ import {
   open,
   reach,
   reinforce,
+  ring,
   rule,
   send,
   shown,
   still,
   told,
   town,
+  way,
 } from "./guardias.mjs";
 import { revised, seat } from "./past.mjs";
 
@@ -45,6 +47,8 @@ const again = () => [
   "UPDATE march SET arrive=?+arrive-depart, depart=?",
   [Date.now() + 4000, Date.now() + 4000],
 ];
+/** What a cart says that it gave. */
+const GIVEN = /recibió (\d+)/;
 const LATER = Date.now() + 9_000_000;
 
 test("Carts that go back home are free, even where it is closed", async (t) => {
@@ -390,6 +394,99 @@ test("A column that gets food on its way pays for the pass once", async (t) => {
   assert.deepEqual(await chest(), toll);
 });
 
+test("Whoever meets somebody right at a pass crosses it too", async (t) => {
+  const { pass } = ford;
+  const wet = (a, b) => rule(601, ...a, ...b) > 0;
+  /** Somebody of the first one who gets to the pass from the other bank. */
+  const ends = [ford.from, ford.to].map((from, n) => ({
+    cells: way(from, pass, [], 2).cells,
+    from,
+    town: n + 1,
+  }));
+  const {
+    cells,
+    from,
+    town: home,
+  } = ends.find((end) => end.cells.length > 2 && wet(...end.cells.slice(-2)));
+  const route = cells.flatMap((cell, n) => [
+    ...cell,
+    Math.round((10_000 * n) / (cells.length - 1)),
+  ]);
+  // And a column that is there, and goes on along the same bank.
+  const shore = ring(pass, 1).find((cell) => !wet(pass, cell));
+  const INSERT =
+    "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip) VALUES (?,'persona-0',?,?,?,?,?,?,?,0,?,'',0,?,?,?)";
+  const meet = (kind, troops, loot, more) => {
+    const now = Date.now();
+    const stay = [...pass, 0, ...pass, 9000, ...shore, 10_000];
+    const food = { food: 5, mules: 9, route: stay, side: 2 };
+    const column = [now - 1000, now + 600_000, JSON.stringify(food)];
+    const trip = { route, side: 2, ...more };
+    return [
+      [
+        INSERT,
+        [
+          901,
+          "refuerzo",
+          home,
+          ...shore,
+          ...pass,
+          "[9,0,0,0,0]",
+          "[0,0,0,0,0]",
+        ].concat(column),
+      ],
+      [
+        INSERT,
+        [902, kind, home, ...pass, ...from, JSON.stringify(troops)].concat(
+          JSON.stringify(loot),
+          now - 1000,
+          now + 4000,
+          JSON.stringify(trip)
+        ),
+      ],
+    ];
+  };
+  const cart = () =>
+    meet("abasto", [0, 0, 0, 0, 0], [40, 0, 0, 0, 0], {
+      follow: { dried: false, id: 901 },
+    });
+  const party = () =>
+    meet("cruce", [5, 0, 0, 0, 0], [0, 0, 0, 0, 0], {
+      cut: { id: 999, raid: false },
+    });
+  const given = (state) =>
+    only(state, "cruce").map(({ text }) => GIVEN.exec(text)?.[1]);
+  const back = (s) => !s.marches.some(({ id }) => id === 902);
+  for (const [name, who, rest, more, expected] of [
+    ["a cart where it is closed", cart, [-1, -1], {}, ["cerrado", [], 0]],
+    ["a cart that pays", cart, [20, 4], {}, ["peaje", ["32"], 8]],
+    [
+      "a cart with a deal",
+      cart,
+      [-1, -1],
+      { named: { "persona-0": [0, 0] } },
+      ["", ["40"], 0],
+    ],
+    ["soldiers where it is closed", party, [-1, -1], {}, ["cerrado", [], 0]],
+    ["soldiers who pay", party, [20, 4], {}, ["peaje", [undefined], 20]],
+  ]) {
+    await t.test(name, async (u) => {
+      const world = await open(u, ford);
+      const { ask, edit, wait } = world;
+      await block(world, rest);
+      await edit(change(rest, more), ...who());
+      const state = await wait(0, back);
+      const [news, fed, left] = expected;
+      for (const kind of ["cerrado", "peaje"]) {
+        assert.equal(told(kind)(state), kind === news, kind);
+      }
+      assert.deepEqual(given(state), fed);
+      const [{ chest }] = (await ask(1, { op: "estado" })).posts;
+      assert.equal(sum(chest), left);
+    });
+  }
+});
+
 test("Nobody collects while they are suspended", async (t) => {
   const world = await open(t, ford);
   const { ask, edit, raw, wait } = world;
@@ -480,7 +577,8 @@ test("What counts for the limit are the ways that were looked for", async (t) =>
       x: ford.lair[0],
       y: ford.lair[1],
     });
-  for (let n = 0; n < 95; n++) {
+  // The same one again was already found, so it only counts as an order.
+  for (let n = 0; n < 9; n++) {
     await ask(0, order(0), " ");
   }
   let many = 0;
@@ -490,7 +588,8 @@ test("What counts for the limit are the ways that were looked for", async (t) =>
       break;
     }
   }
-  assert.ok(many > 60 && many < 80, `${many}`);
+  // Four ways each: 1.2 of the 81 that were left, and not 1 and 1.2 more.
+  assert.ok(many >= 66 && many <= 68, `${many}`);
   // Everything else goes on.
   await ask(0, { op: "construir", town: 1, what: 99 }, "no existe");
   await ask(1, hold(ford.pass, 3, [10, 0, 0]));

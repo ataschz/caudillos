@@ -118,11 +118,11 @@ export const stops = [
     kind === 4 ? "" : river,
   ]),
 ];
-/** The same until the day of the revision of 2027. */
-export const formerStops = [
-  ...houses.filter(([x, y]) => !formerly.some((f) => f[0] === x && f[1] === y)),
-  ...formerly,
-];
+/** The same until the day of the revision of 2027, in the order of then. */
+export const formerStops = houses.filter(
+  ([x, y]) => !formerly.some((f) => f[1] === x && f[2] === y),
+);
+for (const [n, ...stop] of formerly) formerStops.splice(n, 0, stop);
 const byCell = (list) => new Map(list.map((s) => [s[0] + s[1] * COLS, s])),
   places = [byCell(stops), byCell(formerStops)];
 /** What there is on a cell. `isOld`, as the map showed it until that day. */

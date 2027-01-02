@@ -423,33 +423,38 @@ const NEAR = { locationHint: "sam" } as const;
 const HOUR = 3_600_000;
 const TRUST = HOUR / 6;
 const GUESTS = 5000;
-/** Orders that make the world look for a way. Those who looked for too many wait
- * before they give another one. */
-const SEARCHING = new Set<unknown>([
-  "abastecer",
-  "acopiar",
-  "aceptar",
-  "apoyar",
-  "chasqui",
-  "comerciar",
-  "cruce",
-  "defender",
-  "desviar",
-  "enviar",
-  "faena",
-  "feriar",
-  "levantar",
-  "marchar",
-  "pactar",
-  "perseguir",
-  "programar",
-  "recaudar",
-  "socorrer",
-  "visitas",
-  "viveres",
+/** What each order counts for the limit of ways that one may ask for. Whoever
+ * is told to go somewhere else has to be found first. */
+const SEARCHES = new Map<unknown, number>([
+  ["desviar", 5],
+  ["viveres", 5],
+  ["cruce", 5],
+  ...[
+    "abastecer",
+    "acopiar",
+    "aceptar",
+    "apoyar",
+    "chasqui",
+    "comerciar",
+    "defender",
+    "enviar",
+    "faena",
+    "feriar",
+    "levantar",
+    "marchar",
+    "pactar",
+    "programar",
+    "socorrer",
+    "visitas",
+  ].map((op): [string, number] => [op, 1]),
 ]);
-/** How many ways in a minute. What was already found costs nothing. */
-const MOST_SEARCHES = 300;
+/** Since the revision these look for ways too. */
+const LATE_SEARCHES = new Set<unknown>(["perseguir", "recaudar"]);
+/** How much of all that in a minute. */
+const MOST_SEARCHES = 90;
+/** Since the revision an order that counts one may look for many ways, as for
+ * each place to go by. Each that was not already found counts this much. */
+const EACH_WAY = 0.3;
 const SHIELD = 72 * HOUR;
 /** Whoever gave a sign of life so recently is still there. */
 const HERE = HOUR / 12;
@@ -1336,6 +1341,8 @@ const undone = (trip: March["trip"] = {}): March["trip"] => ({
   wait: undefined,
   way: undefined,
 });
+/** They go where somebody is going to be. */
+const MEETING = new Set<string>(["cruce", "persecucion"]);
 /** Nobody stops them. */
 const FREE = new Set<string>(["chasqui", "vuelta"]);
 const POST = "post INTEGER NOT NULL DEFAULT 0";
@@ -3936,27 +3943,34 @@ export class Mundo {
     return was !== paused;
   }
 
-  /** How many ways the world looked for because of each one, lately. */
+  /** What the orders of each one counted lately: see SEARCHES. */
   private readonly searches = new Map<string, { since: number; n: number }>();
   /** Finding a way is the most expensive thing that one may ask for, so it has
-   * a limit of its own, which nobody gets to by playing. What counts is what was
-   * really looked for, also by an order that was refused in the end. */
+   * a limit of its own, which nobody gets to by playing. An order counts at least
+   * what it is known to, also if it is refused in the end, and only the rest of
+   * what it really looked for is added to that. */
   private explore<R>(id: string, op: unknown, now: number, order: () => R): R {
+    const isLate = this.isReformed && LATE_SEARCHES.has(op);
+    const each = SEARCHES.get(op) ?? Number(isLate);
+    if (!each) {
+      return order();
+    }
     const last = this.searches.get(id);
     const one = last && now - last.since < 60_000 ? last : { n: 0, since: now };
-    if (SEARCHING.has(op) && one.n >= MOST_SEARCHES) {
+    one.n += each;
+    if (this.searches.size > GUESTS) {
+      this.searches.clear();
+    }
+    this.searches.set(id, one);
+    if (one.n > MOST_SEARCHES) {
       refuse("Mandaste muchas órdenes seguidas. Esperá un minuto.");
     }
     const before = searched();
     try {
       return order();
     } finally {
-      const n = searched() - before;
-      if (n) {
-        if (this.searches.size > GUESTS) {
-          this.searches.clear();
-        }
-        this.searches.set(id, { ...one, n: one.n + n });
+      if (each === 1 && this.isReformed) {
+        one.n += Math.max(0, (searched() - before) * EACH_WAY - each);
       }
     }
   }
@@ -9578,11 +9592,19 @@ export class Mundo {
   }
 
   /** Whether they go to a post, or to fight for the pass that it holds. */
-  private isGoal({ kind, x, y }: March, post: Post) {
+  private isGoal(march: March, post: Post) {
+    const { kind, x, y } = march;
     return (
-      (post.x === x && post.y === y) ||
+      (post.x === x && post.y === y && !this.isMeeting(march)) ||
       (kind === "guardia" && this.holder(x, y)?.id === post.id)
     );
+  }
+
+  /** Whether they go to find somebody on the way, be it a column of theirs or of
+   * others. If that is right where there is a post they have no business with it,
+   * so they pay like whoever goes by. */
+  private isMeeting({ kind, trip }: March) {
+    return this.isReformed && (Boolean(trip.follow) || MEETING.has(kind));
   }
 
   /** Finds out which outpost a march gets to next, either to pay or only to be
@@ -9967,7 +9989,9 @@ export class Mundo {
     why?: "oro" | "peaje"
   ) {
     this.recount(march, now);
-    if (march.trip.follow) {
+    // There is no other way to somebody who is right there.
+    const isThere = post.x === march.x && post.y === march.y;
+    if (march.trip.follow || (isThere && this.isMeeting(march))) {
       this.bar(player, march, post, { kind: "cerrado", why }, now);
       return;
     }

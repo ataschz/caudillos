@@ -73,7 +73,7 @@ Los chasquis y los víveres de un puesto van siempre por la más corta.
 
 ## Cuánto le cuesta al servidor
 
-Buscar una ruta es lo más caro que puede pedir un jugador. Por eso el servidor guarda las últimas 200, por origen, destino y elección, revisa primero lo que no cuesta nada, y hay un límite aparte: **300 búsquedas por minuto y por persona**. Se cuentan las búsquedas de verdad, no las órdenes: un viaje cuenta 1, más 1 por cada «Pasar por»; desviar a alguien, unas 9; y ver a quién se le puede salir al cruce, de 10 a 63. Lo que ya estaba guardado no cuenta, y una orden rechazada después de buscar, sí. Quien se pasa espera para mandar a alguien. Lo demás del juego no se frena.
+Buscar una ruta es lo más caro que puede pedir un jugador. Por eso el servidor guarda las últimas 200, por origen, destino y elección, revisa primero lo que no cuesta nada, y hay un límite aparte: **90 puntos por minuto y por persona**. Desviar a alguien, salir al cruce y mandar víveres a una columna valen siempre 5; las demás órdenes que buscan un camino, 1. Desde la fecha, las que valen 1 cuentan además lo que buscaron de verdad, a 0,3 por búsqueda y solo por lo que pase de ese punto: un viaje con tres «Pasar por» hace 4 búsquedas y vale 1,2. También cuentan perseguir un malón y recaudar. Lo que ya estaba guardado no suma, y una orden rechazada, sí. Quien se pasa espera para mandar a alguien. Lo demás del juego no se frena.
 
 ## Qué se revisa
 

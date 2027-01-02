@@ -78,6 +78,8 @@ Lo que pide cada puesto de la ruta se anota cuando la tropa o las carretas salen
 
 **Un cruce ya hecho no se cobra nunca después.** A quien la guardia ya dejó pasar no se le pide nada más en ese viaje, aunque cambien las reglas, termine un pacto o vuelva una cuenta suspendida. Quien cruzó mientras la guardia estaba peleando tampoco paga cuando vuelve.
 
+**Quien va a encontrarse con alguien justo en la celda del puesto también lo cruza.** Una carreta de víveres, una tropa que sale al cruce o una que persigue un malón pagan como cualquiera, y si está cerrado se vuelven sin entregar ni pelear. Solo no se le cobra a quien va al puesto mismo: a atacarlo, a tomarlo o a llevarle gente o comida.
+
 ### Cuánto puede dejarle una cuenta a otra
 
 Un peaje también pasa recursos de una cuenta a otra. Por eso cuenta dentro del tope de ayuda que ya existía: 6 horas de lo que producen los pueblos del que cobra, y 1.500 como mínimo, cada 24 horas.
