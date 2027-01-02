@@ -649,6 +649,7 @@ export class Asedio {
     if (town.owner) {
       this.part(player.id, town.owner, now);
     }
+    this.serve(town.id, now);
     if (old) {
       const trip = { ...old.trip, under: of };
       this.swell({ ...old, trip }, march, now);
@@ -797,7 +798,7 @@ export class Asedio {
     const { horses = 0, mules = 0, spoils, wares } = march.trip;
     const bales = loaded(wares, spoils);
     const [food, ...others] = load;
-    this.feed(camp, now);
+    this.serve(town.id, now);
     this.book.store({
       ...camp,
       food: camp.food + food,
@@ -889,7 +890,7 @@ export class Asedio {
       this.m["turnBack"](player, { ...march, kind: "comercio" }, now);
       return;
     }
-    this.feed(camp, now);
+    this.serve(town.id, now);
     const [food] = march.loot;
     const trip = { ...camp.trip, told: undefined };
     this.book.store({ ...camp, food: camp.food + food, trip });
@@ -1005,13 +1006,15 @@ export class Asedio {
     return true;
   }
 
-  /** More soldiers, food and animals for somebody who already camps there. */
+  /** More soldiers, food and animals for somebody who already camps there, once
+   * everybody has eaten. */
   private swell(
     old: Camp,
     { hero, loot, trip: more, troops }: March,
     now: number
   ) {
-    this.feed(old, now);
+    // The town that pays them may not be the one they come from.
+    this.m["tend"](old.origin, now);
     const { trip } = old;
     const both = (k: "allied" | "horses" | "mounts" | "mules") =>
       (trip[k] ?? 0) + (more[k] ?? 0) || undefined;
@@ -1051,6 +1054,7 @@ export class Asedio {
     now: number
   ) {
     const { book } = this;
+    this.serve(town.id, now);
     const old = this.campOf(town.id, player.id);
     if (!this.welcomes(player, march, town, old, now)) {
       this.back(player, march, now);
@@ -1063,7 +1067,8 @@ export class Asedio {
     if (old) {
       // Whoever had lent some may go on with the siege on their own account.
       const { under, ...trip } = old.trip;
-      this.swell({ ...old, trip }, march, now);
+      // Until now they ate what their friend had.
+      this.swell({ ...old, at: now, trip }, march, now);
       const { troops } = this.book.camp(old.id) as Camp;
       const many = under ? troops : march.troops;
       this.tell(player.id, now, under ? "acampo" : "sumados", town, {
@@ -1258,13 +1263,30 @@ export class Asedio {
       0
     );
 
-  /** What a camp ate since the last time, and those who left for lack of it. The
-   * caller reads it again from here. Those who were lent eat with it, and keep
-   * what they brought for the way home. */
-  feed(camp: Camp, now: number, forage = 0) {
-    if (!leads(camp)) {
-      return;
+  /** Everybody around a town eats until now, each camp with its part of what the
+   * fields give. It goes before anybody gets there, leaves or falls, so that
+   * nobody eats for the hours that they were not there. */
+  serve(id: number, now: number) {
+    const tables = this.leaders(id).map((camp) => {
+      const all = [camp, ...this.band(camp), ...this.fights.outOf(camp)];
+      return { camp, men: all.reduce((n, c) => n + soldiers(c.troops), 0) };
+    });
+    const men = tables.reduce((n, c) => n + c.men, 0);
+    const forage = this.book.of(id)?.state.forage ?? 0;
+    for (const { camp, men: some } of tables) {
+      this.feed(camp, now, men ? (forage * some) / men : 0);
     }
+    for (const camp of this.book.around(id)) {
+      if (leads(camp) && (camp.waits || camp.trip.thrown)) {
+        this.feed(camp, now);
+      }
+    }
+  }
+
+  /** What a camp ate since the last time, and those who left for lack of it.
+   * Those who were lent eat with it, and keep what they brought for the way
+   * home. */
+  private feed(camp: Camp, now: number, forage = 0) {
     const world = (Math.max(0, now - camp.at) * this.haste) / HOUR;
     camp.at = Math.max(camp.at, now);
     // What they gather is eaten there, and nobody takes the rest home.
@@ -1355,18 +1377,9 @@ export class Asedio {
     const hours = this.clock(since, now);
     book.keep({ ...siege, due: this.next(now) });
     m["settle"](town, now);
-    const count = (camps: Camp[]) =>
-      camps.reduce((n, c) => n + soldiers(c.troops), 0);
-    const men = count(this.besiegers(id));
+    this.serve(id, now);
     for (const camp of this.leaders(id)) {
-      const part = men ? count([camp, ...this.band(camp)]) / men : 0;
-      this.feed(camp, now, siege.state.forage * part);
       this.warnHungry(camp, town, now);
-    }
-    for (const camp of book
-      .around(id)
-      .filter((c) => c.waits || c.trip.thrown)) {
-      this.feed(camp, now);
     }
     if (this.isBusy(id)) {
       // Nobody counts anybody until it is over.
@@ -1757,6 +1770,7 @@ export class Asedio {
   /** An army that camped goes home with what it has. */
   dismiss(camp: Camp, town: { x: number; y: number }, now: number) {
     const player = this.m["player"](camp.owner);
+    this.serve(camp.town, now);
     this.book.strike(camp.id);
     this.fights.cancel(camp, now);
     if (!player) {
@@ -2098,10 +2112,16 @@ export class Asedio {
   /** An account is gone, and its camps with it. */
   forget(id: string, now: number) {
     const camps = this.book.campsOf(id);
+    const theirs = this.m["townsOf"](id);
+    for (const town of [
+      ...camps.map((c) => c.town),
+      ...theirs.map((t) => t.id),
+    ]) {
+      this.serve(town, now);
+    }
     for (const camp of camps) {
       this.book.strike(camp.id);
     }
-    const theirs = this.m["townsOf"](id);
     this.fights.forget(
       id,
       theirs.map((t) => t.id),

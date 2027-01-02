@@ -497,6 +497,7 @@ export class Conquest {
     const { book } = this.siege;
     const { id } = chief;
     for (const camp of book.campsOf(id)) {
+      this.siege.serve(camp.town, now);
       book.strike(camp.id);
       this.siege.review(camp.town, now);
     }

@@ -163,7 +163,6 @@ export class Parley {
     }
     this.calm(camp.town);
     const town = this.m["town"](camp.town) as Town;
-    this.siege.feed(camp, now);
     this.siege.dismiss(camp, town, now);
     for (const { owner } of this.siege.besiegers(town.id)) {
       this.siege.tell(owner, now, "sefue", town, { user: player.user });
@@ -442,7 +441,7 @@ export class Parley {
     this.siege.book.truce(inside.id, outside.id, until);
     // Whoever takes the payment takes it home.
     const loot = camp.loot.map((n, r) => n + deal.paid[r]);
-    this.siege.feed(camp, now);
+    this.siege.serve(town.id, now);
     const { deal: _, ...trip } = camp.trip;
     this.siege.dismiss({ ...camp, loot, trip }, town, now);
     // Nobody else goes home because of it.
