@@ -3460,7 +3460,7 @@ export function realm({
       // Whoever rules a place may be somebody that nobody here may attack.
       const bond = pacts.bond(user, faction),
         ally = !!bond,
-        mate = pacts.helps(user, faction),
+        mate = pacts.helps(user, faction) || siege.called(id),
         succour = () =>
           relieved(id, "defender", "Mandar a defender", () => defend(x, y));
       const news = camp.scout(x, y, { ally, near: !at, sheltered, user });
@@ -3632,6 +3632,7 @@ export function realm({
       (to || theirs) &&
       siege.errand({
         city: to?.city ?? theirs?.[3],
+        helps: pacts.helps(theirs?.[6], theirs?.[4]),
         id: to?.id ?? theirs?.[0],
         own: !!to,
         party: { allied, hero, mounts, troops: all },

@@ -165,7 +165,7 @@ test("Qué se le puede mandar a hacer a una tropa según el lugar", () => {
   assert.deepEqual(ways({ mark: seen }), ["atacar", "sitiar", "romper"]);
   // Nobody breaks their own circle.
   const alone = { ...seen, quienes: ["Ata"] };
-  assert.deepEqual(ways({ mark: alone, mine: true }), ["atacar", "sitiar"]);
+  assert.deepEqual(ways({ mark: alone, mine: true }), ["sitiar"]);
   // To a friend they only go to help.
   assert.deepEqual(ways({ mark: seen, side: true }), ["romper"]);
   assert.deepEqual(ways({ side: true }), []);
@@ -252,9 +252,10 @@ test("Sitiar pide treinta soldados y comida, y el botón dice qué hace", () => 
 });
 
 test("A ayudar a otro no se quedan el caudillo ni los cañones", () => {
-  const go = (party, draft, own) =>
+  const go = (party, draft, own, helps = true) =>
     board({ draft, marks: [seen] }).errand({
       city: 0,
+      helps,
       id: 9,
       own,
       party: { allied: 0, mounts: 0, troops: [30, 0, 0, 0, 0], ...party },
@@ -268,6 +269,9 @@ test("A ayudar a otro no se quedan el caudillo ni los cañones", () => {
   assert.ok(!go({ hero: true }, {}).stop);
   assert.ok(go({ hero: true }, { entra: true }).stop);
   assert.ok(!go({ hero: true }, { entra: true }, true).stop);
+  // Somebody who just fights those outside has nothing to do inside.
+  const other = go({ hero: true }, { entra: true }, false, false);
+  assert.ok(!other.stop && !/name="entra"/.test(other.supplies));
   // A friend that nobody besieges is not attacked from here.
   const { hace } = board().errand({ id: 9, party: {}, side: true, t: town(1) });
   assert.equal(hace, "atacar");
@@ -390,7 +394,13 @@ test("Varios afuera: un pacto, una pelea o ceder el pueblo", () => {
 });
 
 test("Cada uno lee la oferta desde su lado", () => {
-  const oferta = { dias: 7, mia: false, pago: [500, 0, 0, 0, 0], parte: 0.2 };
+  const oferta = {
+    dias: 7,
+    hasta: NOW + 6 * HOUR,
+    mia: false,
+    pago: [500, 0, 0, 0, 0],
+    parte: 0.2,
+  };
   const inside = board({ cercos: [siege({ camps: [camp({ oferta })] })] });
   assert.match(
     ok(inside.panel(1)),
@@ -406,7 +416,14 @@ test("Cada uno lee la oferta desde su lado", () => {
       }),
     ],
   }).panel(1);
-  assert.match(sent, /Falta que conteste/);
+  assert.match(sent, /Falta que conteste. Vence en <6 h>/);
+  assert.match(sent, /data-cerco="retirar" data-camp="7"/);
+  assert.deepEqual(board().press({ camp: "7", cerco: "retirar" })[0], {
+    camp: 7,
+    op: "cerco",
+    que: "retirar",
+  });
+  assert.deepEqual(inside.dates(), [oferta.hasta]);
   assert.match(sent, /otra oferta en <1 h>/);
 });
 
@@ -497,7 +514,13 @@ test("Solo el dueño sabe a qué hora cae; los demás, más o menos", () => {
 });
 
 test("Un trato con uno avisa si otro se queda, antes y después", () => {
-  const oferta = { dias: 7, mia: false, pago: [0, 0, 0, 0, 0], parte: 0.2 };
+  const oferta = {
+    dias: 7,
+    hasta: NOW + HOUR,
+    mia: false,
+    pago: [0, 0, 0, 0, 0],
+    parte: 0.2,
+  };
   const one = camp({ oferta }),
     two = camp({ id: 8, user: "Ciro" });
   const both = board({ cercos: [siege({ camps: [one, two] })] });
@@ -590,6 +613,70 @@ test("Un acuerdo en pie y haber quedado afuera se cuentan", () => {
   const fuera = { desde: NOW, user: "Beto" };
   assert.match(ok(board({ fuera }).farewell()), /lo tomó Beto/);
   assert.equal(board().farewell(), "");
+});
+
+test("De quien no se ve, el sitiado sabe cuántos son y nada más", () => {
+  const few = camp({ tropa: 64, troops: undefined });
+  const html = ok(board({ cercos: [siege({ camps: [few] })] }).panel(1));
+  assert.match(html, /Son 64 soldados/);
+  // And whoever goes by without counting them, not even that.
+  const far = { ...seen, tropa: undefined };
+  assert.match(ok(board({ marks: [far] }).card(9)), /Beto y Ciro\. El cerco/);
+});
+
+test("Quien fue llamado a ayudar sabe que puede entrar", () => {
+  const friend = {
+    ...seen,
+    amigo: true,
+    camps: [],
+    place: "Luján",
+    x: 1,
+    y: 1,
+  };
+  const it = board({ cercos: [{ ...friend, llamado: true }], marks: [seen] });
+  assert.ok(it.called(9) && !it.called(1));
+  assert.match(ok(it.panel(9)), /Te pidieron ayuda/);
+  const party = { allied: 0, mounts: 0, troops: [30, 0, 0, 0, 0] };
+  const { supplies } = it.errand({ city: 0, id: 9, party, t: town(1) });
+  assert.doesNotMatch(supplies, /name="entra"/, "the first thing is to attack");
+  it.draft.sitio = "romper";
+  const going = it.errand({ city: 0, id: 9, party, t: town(1) });
+  assert.match(going.supplies, /name="entra"/);
+});
+
+test("Quien ya acampa no ataca desde su casa: manda refuerzos", () => {
+  const it = board({
+    cercos: [outer()],
+    marks: [{ ...seen, quienes: ["Ata"] }],
+  });
+  const party = { allied: 0, mounts: 0, troops: [5, 0, 0, 0, 0] };
+  const out = it.errand({ city: 0, id: 9, party, seconds: 60, t: town(1) });
+  assert.deepEqual([out.hace, out.label], ["sitiar", "Mandar refuerzos"]);
+  assert.ok(!out.stop, "five are enough to join");
+});
+
+test("El obsequio no sale de un pueblo sitiado", () => {
+  const rich = town(1);
+  const own = siege({ town: 1 });
+  const it = board({ cercos: [outer(), own], towns: [rich] });
+  assert.match(ok(it.panel(9)), /uno de tus pueblos que no esté sitiado/);
+  assert.match(board({ cercos: [outer()] }).panel(9), /El obsequio sale de/);
+});
+
+test("Un parte cuenta lo que pasó, y no siempre lo mismo", () => {
+  const { detail } = board();
+  const say = (que, more) => ok(detail({ kind: "sitio", que, ...more }));
+  assert.match(say("golpe", { fell: 8 }), /bajó 8/);
+  assert.match(say("golpe", { fell: 0 }), /no bajó/);
+  assert.match(
+    say("interceptado", { user: "Ciro", what: "propuesta" }),
+    /Le proponía un pacto a Ciro/,
+  );
+  assert.match(say("interceptado", { user: "Ciro" }), /pedirle ayuda a Ciro/);
+  assert.match(say("sitiado", { many: 40 }), /Acamparon 40 soldados/);
+  assert.match(say("tomado"), /Se fue el 50 %/);
+  assert.doesNotMatch(say("tomado", { free: true }), /Se fue/);
+  assert.match(say("bond", { reason: "apartado" }), /no puede jugar/);
 });
 
 test("Cada parte del sitio que manda el servidor tiene título y se cuenta", () => {

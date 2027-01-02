@@ -715,7 +715,7 @@ export class Asedio {
       this.back(player, march, now);
       return;
     }
-    this.tell(player.id, now, "tomado", town);
+    this.tell(player.id, now, "tomado", town, { free: !town.city });
     this.moveIn(player, { ...march, troops: left }, town, now);
   }
 

@@ -126,9 +126,10 @@ function one(c, all) {
 const person = (p) =>
   `<li><b>${safe(p.caudillo ?? p.name)}</b> ${safe(p.name)} <small>${[civs[p.faction]?.[0] ?? "sin caudillo", `entró el ${when(p.joined)}`, `${fmt(p.minutes)} min y ${count(p.orders, "orden", "órdenes")} en la última semana`].map(safe).join(", ")}</small></li>`;
 
-/** Two accounts of a group that signed a pact, and what one pays to the other. */
-const pact = ({ between, since, tribute }) =>
-  `<li><b>Pacto entre ${between.map(safe).join(" y ")}</b> <small>desde el ${when(since)}${tribute ? `. ${safe(tribute.payer)} paga el ${Math.round(tribute.share * 100)} % de su producción: ${fmt(tribute.took)} recursos hasta ahora` : ""}</small></li>`;
+/** Two accounts of a group that signed a pact or came to terms in a siege, and
+ * what one pays to the other. */
+const pact = ({ between, siege, since, tribute }) =>
+  `<li><b>${siege === undefined ? "Pacto" : "Trato de un sitio"} entre ${between.map(safe).join(" y ")}</b> <small>desde el ${when(since)}${siege ? `. Pagos de una vez: ${fmt(siege)} recursos en total` : ""}${tribute ? `. ${safe(tribute.payer)} paga el ${Math.round(tribute.share * 100)} % de su producción: ${fmt(tribute.took)} recursos hasta ahora` : ""}</small></li>`;
 
 /** Accounts behind one device or one network, whether there is a case or not. */
 function shared(kind, name, list) {
@@ -138,7 +139,7 @@ function shared(kind, name, list) {
       .sort((a, b) => !!b.pacts?.length - !!a.pacts?.length),
     signed = groups.filter((g) => g.pacts?.length).length;
   return groups.length
-    ? `<details data-fold="comparten ${kind}"><summary>${name}: ${count(groups.length, "grupo", "grupos")}${signed ? `, ${count(signed, "con un pacto adentro", "con pactos adentro")}` : ""}</summary>${groups.map((g) => `<article><ul>${g.people.map(person).join("")}</ul>${g.pacts?.length ? `<ul>${g.pacts.map(pact).join("")}</ul>` : ""}</article>`).join("")}</details>`
+    ? `<details data-fold="comparten ${kind}"><summary>${name}: ${count(groups.length, "grupo", "grupos")}${signed ? `, ${count(signed, "con un pacto o un trato adentro", "con pactos o tratos adentro")}` : ""}</summary>${groups.map((g) => `<article><ul>${g.people.map(person).join("")}</ul>${g.pacts?.length ? `<ul>${g.pacts.map(pact).join("")}</ul>` : ""}</article>`).join("")}</details>`
     : "";
 }
 
@@ -147,7 +148,7 @@ const fold = (id, name, list, write) =>
     ? `<details data-fold="${id}"><summary>${name}: ${list.length}</summary>${list.map(write).join("")}</details>`
     : "";
 
-/** Two people who took towns from each other more than once. */
+/** Two or three people who passed towns to each other more than once. */
 const swap = ({ between, towns }) =>
   `<article><p class="said"><b>${between.map(safe).join(" y ")}</b></p><ul>${towns.map((t) => `<li>${safe(t.name)} pasó a ${safe(t.winner)} <small>el ${when(t.at)}</small></li>`).join("")}</ul></article>`;
 
@@ -180,6 +181,6 @@ export function suspectsPage(data) {
     ${fold("observados", "Con alguna señal, sin alcanzar para revisar", of("observacion"), write)}${fold("resueltos", "Ya revisados", of("confirmado", "descartado"), write)}${fold("suspendidas", "Suspendidas ahora", running, ban)}${fold("alertas", "Alertas mandadas", others, alert)}${fold("terminadas", "Suspensiones terminadas", over, ban)}
     <details data-fold="suspender"><summary>Suspender otra cuenta</summary>${suspend(lengths)}</details>
     ${together.length ? `<h3>Cuentas que comparten</h3><p class="since">Por sí solo no es una falta: pueden ser hermanos, o vecinos con el mismo proveedor. Lo que dice algo es lo que hacen entre ellas en el juego. Una red con más de doce cuentas no aparece.</p>` : ""}
-    ${traded.length ? `<h3>Pueblos que van y vienen</h3><p class="since">Las mismas dos personas se sacaron pueblos más de una vez. Puede ser una guerra larga, o alguien que se los pasa.</p>${fold("traspasos", "Entre quiénes", traded, swap)}` : ""}
+    ${traded.length ? `<h3>Pueblos que van y vienen</h3><p class="since">Las mismas personas se sacaron pueblos más de una vez, entre dos o en ronda entre tres. Puede ser una guerra larga, o alguien que se los pasa.</p>${fold("traspasos", "Entre quiénes", traded, swap)}` : ""}
     ${shared("equipo", "El mismo equipo", together)}${shared("red", "La misma red", together)}`;
 }

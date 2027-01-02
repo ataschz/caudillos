@@ -9,6 +9,7 @@ export const UNKNOWN =
 const GOODS = 5;
 /** Why an army came back without a fight. Older reports do not say it. */
 const REFUSALS = {
+  apartado: ": su dueño no puede jugar por unos días",
   coalicion: ": su dueño está con vos en la Coalición",
   metropoli: ": es una metrópoli",
   faccion: ": su dueño es de tu facción",

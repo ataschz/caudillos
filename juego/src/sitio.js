@@ -12,7 +12,6 @@ const FOOD = 0,
   CANNONS = 4;
 const HOURS = [0, 3, 6, 12, 24, 48, 72, 120];
 const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
-const SHARES = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const percent = (share) => `${Math.round(share * 100)} %`;
 /** "Ana", "Ana y Beto", "Ana, Beto y Ciro". */
@@ -34,7 +33,8 @@ export function errands({ city, mark, mine, open, rule, side }) {
   if (mark?.etapa === "libre") return ["atacar", "tomar"];
   const others = mark && (!mine || mark.quienes.length > 1);
   if (side) return others ? ["romper"] : [];
-  return ["atacar", "sitiar", ...(others ? ["romper"] : [])];
+  // Whoever camps there fights from the camp, and sends it more people.
+  return [...(mine ? [] : ["atacar"]), "sitiar", ...(others ? ["romper"] : [])];
 }
 
 /** Food and mules for an army that stays so many real hours besides the trip. */
@@ -68,6 +68,9 @@ export function sieges(on) {
   const n = (k) => on.rule(550, k);
   const told = (k) => on.rule(565, k);
   const people = (k) => plural(k, "soldado", "soldados");
+  const times = (k) => `${fmt(k)} veces`;
+  /** How much less a camp with vices wears out. */
+  const eased = () => percent(1 - on.rule(556, 1e6, 1) / on.rule(556, 1e6, 0));
   const button = (what, label, { kind = "quiet", stop, ...data } = {}) =>
     `<button type="button" class="${kind}" data-cerco="${what}"${Object.entries(
       data,
@@ -141,7 +144,7 @@ export function sieges(on) {
   };
   /** The part of an attack about all this. `side` is whether the town is mine or
    * of a friend, and `own` only if it is mine. */
-  function errand({ city, id, own, party, seconds, side, t }) {
+  function errand({ city, helps, id, own, party, seconds, side, t }) {
     const siege = of(id),
       here = siege && camping(siege),
       seen =
@@ -155,7 +158,8 @@ export function sieges(on) {
         side,
       }),
       what = chosen(list);
-    if (list.length < 2 && what !== "romper") return { ...PLAIN };
+    if (list.length < 2 && !["romper", "sitiar"].includes(what))
+      return { ...PLAIN };
     const pick =
       list.length > 1
         ? `<fieldset class="stance"><legend>A qué van</legend>${list
@@ -181,12 +185,14 @@ export function sieges(on) {
       out.label = here ? "Mandar refuerzos" : "Salir a sitiar";
     }
     if (what === "romper") {
-      const enters = !!on.draft.entra,
+      // Only those who may defend it can stay inside.
+      const may = own || helps || !!siege?.llamado,
+        enters = may && !!on.draft.entra,
         heavy =
           enters &&
           !own &&
           (party.hero || party.troops[CANNONS] || party.mounts || party.allied);
-      out.supplies = `<label class="check"><input type="checkbox" name="entra" ${enters ? "checked" : ""}><span>Si ganan, entran al pueblo<small>${own ? "Si no, vuelven a donde salieron" : "Se quedan a defenderlo. Comen lo que llevan"}</small></span></label>${
+      out.supplies = `${may ? `<label class="check"><input type="checkbox" name="entra" ${enters ? "checked" : ""}><span>Si ganan, entran al pueblo<small>${own ? "Si no, vuelven a donde salieron" : "Se quedan a defenderlo. Comen lo que llevan"}</small></span></label>` : ""}${
         heavy
           ? '<p class="why">Para quedarse a defender a otro no van el caudillo, los cañones, los caballos ni los auxiliares.</p>'
           : ""
@@ -264,7 +270,7 @@ export function sieges(on) {
         : c.afuera
           ? "Los que salieron del pueblo"
           : `${on.side(c.faction)}${c.hero ? ". Está su caudillo" : ""}`
-    }</small></span></div>${on.party(c.troops)}${s.propio && !c.afuera && !c.espera && s.etapa === "cerco" ? talks(c, s) : ""}</div>`;
+    }</small></span></div>${c.troops ? on.party(c.troops) : `<p>Son ${people(c.tropa)}. Un mangrullo cerca cuenta de qué son.</p>`}${s.propio && !c.afuera && !c.espera && s.etapa === "cerco" ? talks(c, s) : ""}</div>`;
 
   // A deal ------------------------------------------------------------------------
   /** What one of the two gives, in words. */
@@ -314,13 +320,16 @@ export function sieges(on) {
           ? `${safe(c.user)} te pide `
           : `${safe(s.dueno)} te ofrece `
     }${terms(oferta).replace("su producción", s.propio ? "tu producción" : "su producción")}. ${peace}</p>${on.loot(oferta.pago)}`;
-    return `<div class="recall">${body}${
+    return `<div class="recall">${body}<p class="why">${oferta.mia ? "Falta que conteste. " : ""}Vence en ${clockTag(oferta.hasta)}</p>${
       oferta.mia
-        ? '<p class="why">Falta que conteste.</p>'
+        ? button("retirar", "Retirar la oferta", { camp: c.id })
         : button("aceptar", "Aceptar", { kind: "go", camp: c.id }) +
           button("rechazar", "Rechazar", { camp: c.id })
     }</div>`;
   }
+  /** From nothing to the most that a tribute may be, by tenths. */
+  const shares = () =>
+    Array.from({ length: Math.round(on.rule(534) * 10) + 1 }, (_, k) => k / 10);
   function bargain(c, s) {
     if (c.puede > on.now())
       return `<p class="why">Podés hacer otra oferta en ${clockTag(c.puede)}</p>`;
@@ -336,10 +345,15 @@ export function sieges(on) {
         { kind: "write", tienda: `trato${c.id}` },
       );
     return `<form data-form="cerco" data-que="ofrecer" data-camp="${c.id}" class="deal-form"><h3>${s.propio ? `Qué le ofrecés a ${safe(c.user)}` : `Qué le pedís a ${safe(s.dueno)}`}</h3>
-      <label>Parte de ${s.propio ? "tu" : "su"} producción<select name="cparte">${SHARES.map((v) => `<option value="${v}" ${v === Number(draft.cparte ?? 0.2) ? "selected" : ""}>${v ? percent(v) : "Nada"}</option>`).join("")}</select></label>
+      <label>Parte de ${s.propio ? "tu" : "su"} producción<select name="cparte">${shares()
+        .map(
+          (v) =>
+            `<option value="${v}" ${v === Number(draft.cparte ?? 0.2) ? "selected" : ""}>${v ? percent(v) : "Nada"}</option>`,
+        )
+        .join("")}</select></label>
       <label>Cuántos días dura la paz<input type="number" name="cdias" min="1" max="${n(5)}" value="${safe(draft.cdias ?? 7)}" required></label>
       ${payment(c, s)}
-      <p class="why">${staying(c, s).length ? `Si aceptan, ${listed(staying(c, s).map(safe))} ${staying(c, s).length > 1 ? "se quedan" : "se queda"} y el sitio sigue.` : "Si aceptan, se levanta el sitio."} La parte se descuenta sola cada hora. Una oferta cada ${plural(n(4), "hora", "horas")}.</p>
+      <p class="why">${staying(c, s).length ? `Si aceptan, ${listed(staying(c, s).map(safe))} ${staying(c, s).length > 1 ? "se quedan" : "se queda"} y el sitio sigue.` : "Si aceptan, se levanta el sitio."} La parte se descuenta sola cada hora. Una oferta cada ${plural(n(4), "hora", "horas")}, y vence a las ${n(25)}.</p>
       <button class="go">${s.propio ? "Ofrecer" : "Intimar la rendición"}</button>${button("ver", "Ahora no")}</form>`;
   }
   const talks = (c, s) => `${pending(c, s)}${bargain(c, s)}`;
@@ -384,7 +398,7 @@ export function sieges(on) {
             )
             .join(
               "",
-            )}</select></label><p>Un chasqui le lleva cuántos hay afuera, tu lealtad y tu comida.${s.cerrado ? ` Con el cerco cerrado, ${percent(1 - n(12))} de las veces lo atrapan, leen lo que lleva y hay que esperar ${plural(n(22), "hora", "horas")} para mandar otro.` : ""}</p><button class="go">Mandar el chasqui</button>${button("ver", "Ahora no")}</form>`
+            )}</select></label><p>Un chasqui le lleva cuántos hay afuera, tu lealtad y tu comida. Cuando llega, puede mandarte tropa aunque no tengan un pacto. A cada uno le podés pedir cada ${plural(n(4), "hora", "horas")}.${s.cerrado ? ` Con el cerco cerrado, ${percent(1 - n(12))} de las veces lo atrapan, leen lo que lleva y hay que esperar ${plural(n(22), "hora", "horas")} para mandar otro.` : ""}</p><button class="go">Mandar el chasqui</button>${button("ver", "Ahora no")}</form>`
         : `<p>Todavía no conocés a nadie a quien pedirle ayuda.</p>${button("ver", "Cerrar")}`;
     });
   }
@@ -421,16 +435,16 @@ export function sieges(on) {
     }</small></span><b>${fmt(food)}</b></div>`;
   }
   const weary = ({ cansancio, vicios }) =>
-    `<div class="step"><span>Cansancio<small>${vicios ? "Con vicios se cansan la mitad" : "Con vicios guardados en tu pueblo se cansarían la mitad"}</small></span><b>${cansancio ? `−${percent(cansancio)} de fuerza` : "Ninguno"}</b></div>`;
+    `<div class="step"><span>Cansancio<small>${vicios ? `Con vicios se cansan un ${eased()} menos` : `Con vicios guardados en tu pueblo se cansarían un ${eased()} menos`}</small></span><b>${cansancio ? `−${percent(cansancio)} de fuerza` : "Ninguno"}</b></div>`;
   /** What going in asks for, and whether there is enough. */
   function price(s, mine) {
-    const have = on.state.towns.find((t) =>
-        s.obsequio.every((v, r) => on.has(t, r) >= v),
+    const have = on.state.towns.find(
+        (t) => !of(t.id) && s.obsequio.every((v, r) => on.has(t, r) >= v),
       ),
       men = sum(mine.troops.slice(0, 3));
     return `<section><h3>Para quedártelo${bookLink("conquista")}</h3><p>Cuando se subleve, tus soldados entran solos si tenés las dos cosas. Si no, el pueblo queda libre.</p>
       <div class="needs"><div class="need${men < s.guarnicion ? " lack" : ""}">${on.tile("lancero")}<span><b>${people(s.guarnicion)} de guarnición</b><small>Tenés ${fmt(men)} acampados</small></span></div></div>
-      <p>${have ? `El obsequio sale de ${safe(have.name)}:` : "Juntá todo esto en uno de tus pueblos:"}</p>${on.loot(s.obsequio)}</section>`;
+      <p>${have ? `El obsequio sale de ${safe(have.name)}:` : "Juntá todo esto en uno de tus pueblos que no esté sitiado:"}</p>${on.loot(s.obsequio)}</section>`;
   }
   function feed(mine, s) {
     return tuck("vianda", "Mandarles comida", () => {
@@ -489,7 +503,7 @@ export function sieges(on) {
         ],
         [
           "Cerrado",
-          `No entra ni sale nada y la lealtad baja ${told(3).toLocaleString("es-AR")} por hora. Sin comida adentro, el doble.`,
+          `No entra ni sale nada y la lealtad baja ${told(3).toLocaleString("es-AR")} por hora. Sin comida adentro, ${times(told(8))} más rápido.`,
         ],
         [
           "Abierto",
@@ -521,14 +535,14 @@ export function sieges(on) {
   }
   /** What a friend of the besieged sees: that there is a siege, and no more. */
   const seenBy = (s) =>
-    `Lo sitia${s.quienes.length > 1 ? "n" : ""} ${listed(s.quienes.map(safe))} con ${people(s.tropa)}. ${s.cerrado ? "El cerco está cerrado." : "El cerco está abierto."}`;
+    `Lo sitia${s.quienes.length > 1 ? "n" : ""} ${listed(s.quienes.map(safe))}${s.tropa === undefined ? "" : ` con ${people(s.tropa)}`}. ${s.cerrado ? "El cerco está cerrado." : "El cerco está abierto."}`;
   function panel(id) {
     const s = of(id);
     if (!s)
       return "<header><div><h2>El sitio terminó</h2><small>Mirá los partes para saber cómo.</small></div></header>";
     const mine = camping(s);
     return `<header>${on.icon}<div><h2>Sitio de ${safe(s.place)}${bookLink("sitio")}</h2><small>${s.propio ? "Es tuyo" : s.dueno ? `De ${safe(s.dueno)}` : "Sin caudillo"}. Desde ${on.when(s.desde)}</small></div></header>
-      ${risen(s)}${s.amigo ? `<p>${seenBy(s)}</p>` : s.etapa === "cerco" ? circle(s) + spirits(s) : ""}
+      ${risen(s)}${s.amigo ? `<p>${seenBy(s)}${s.llamado ? " Te pidieron ayuda: tu tropa puede entrar a defenderlo mientras dure." : ""}</p>` : s.etapa === "cerco" ? circle(s) + spirits(s) : ""}
       ${s.propio ? inside(s) : mine ? outside(s, mine) : ""}
       <button class="quiet" data-post="${s.x},${s.y}">${s.propio || mine ? "Ver en el mapa" : "Ver cómo ayudar"}</button>${lessons()}`;
   }
@@ -655,6 +669,8 @@ export function sieges(on) {
         return send("aceptar", id, accepted(id.camp));
       case "rechazar":
         return send("rechazar", id, "Le dijiste que no.");
+      case "retirar":
+        return send("retirar", id, "Retiraste tu oferta.");
       case "levantar":
         return send("levantar", id, "La tropa se vuelve.");
       case "aliar":
@@ -777,6 +793,7 @@ export function sieges(on) {
         : `Venciste a los defensores de ${p}`,
     hambre: (p) => `Tu campamento en ${p} no tiene comida`,
     interceptado: (p) => `Atrapaste un chasqui que salía de ${p}`,
+    retiro: (p, r) => `${safe(r.user)} retiró su oferta por ${p}`,
     intimacion: (p, r) => `${safe(r.user)} te intima a rendir ${p}`,
     lealtad: (p, r) => `La lealtad de ${p} bajó a ${fmt(r.value)}`,
     levantado: (p) => `Se levantó el sitio de ${p}`,
@@ -811,6 +828,11 @@ export function sieges(on) {
     d
       ? `${terms({ dias: d.days, pago: d.paid, parte: d.share }).replace("su producción", pays ? "tu producción" : "su producción")}.</p>${on.loot(d.paid)}<p>`
       : "";
+  /** A siege that has just begun holds part of it back. */
+  const blow = (fell = n(14)) =>
+    fell > 0
+      ? ` y la lealtad bajó ${fmt(fell)}`
+      : ", pero la lealtad no bajó: el sitio recién empieza";
   const TALES = {
     abierto: (r) =>
       r.side
@@ -830,7 +852,8 @@ export function sieges(on) {
       parte
         ? `Afuera hay ${people(parte.afuera)} y el cerco está ${parte.cerrado ? "cerrado" : "abierto"}. Le quedan ${fmt(parte.lealtad)} de lealtad y ${fmt(parte.comida)} de alimento. Podés mandarle tropa o atacar el cerco.`
         : "",
-    bond: () => "Ya no pueden atacar a su dueño. Vuelven a casa.",
+    bond: ({ reason }) =>
+      `${{ apartado: "Su dueño no puede jugar por unos días", paz: "La guerra terminó" }[reason] ?? "Ya no pueden atacar a su dueño"}. Vuelven a casa.`,
     capital: () => "Desde ahora rinde entera.",
     captura: () => "Se la queda tu campamento:",
     capturado: () => "El cerco estaba cerrado. Se quedaron con la carga:",
@@ -843,12 +866,12 @@ export function sieges(on) {
     falta: () => "Tu tropa vuelve. El pueblo quedó sin dueño.",
     golpe: (r) =>
       r.side
-        ? `El pueblo quedó sin defensores y la lealtad bajó ${n(14)}.`
-        : `La lealtad del pueblo bajó ${n(14)}.`,
+        ? `El pueblo quedó sin defensores${blow(r.fell)}.`
+        : `El pueblo quedó sin defensores${blow(r.fell)}.`,
     hambre: () =>
       `Se va el ${percent(on.rule(559))} por hora. Mandales comida o levantá el sitio.`,
-    interceptado: ({ parte, user }) =>
-      `Iba a pedirle ayuda a ${safe(user)}.${parte ? ` Dice que les quedan ${fmt(parte.lealtad)} de lealtad y ${fmt(parte.comida)} de alimento.` : ""}`,
+    interceptado: ({ parte, user, what }) =>
+      `${{ denuncia: "Le avisaba que terminaba un pacto a", propuesta: "Le proponía un pacto a" }[what] ?? "Iba a pedirle ayuda a"} ${safe(user)}.${parte ? ` Dice que les quedan ${fmt(parte.lealtad)} de lealtad y ${fmt(parte.comida)} de alimento.` : ""}`,
     intimacion: (r) =>
       `Pide ${deal(r, true)}Podés aceptar, rechazar o contestar con otra oferta.`,
     lealtad: (r) =>
@@ -880,7 +903,9 @@ export function sieges(on) {
     sefue: () => "Fijate si todavía alcanzan para cerrar el cerco.",
     sinarreglo: () => "Nadie cedió a tiempo. Vuelven a casa.",
     sincerco: () => "Tu tropa vuelve.",
-    sitiado: () => "Mirá en el sitio cuántos son, pedí ayuda o salí a pelear.",
+    retiro: () => "Ya no se puede aceptar. Podés hacer otra.",
+    sitiado: ({ many }) =>
+      `${many ? `Acamparon ${people(many)}. ` : ""}Pedí ayuda, negociá o salí a pelear.`,
     sublevado: (r) =>
       r.side
         ? `Ya no te obedece. Hasta ${on.when(r.until)} lo recuperás si vencés a los que sitian.`
@@ -889,8 +914,8 @@ export function sieges(on) {
           : `Entrás ${on.when(r.until)} si tenés ${people(r.keepers)} acampados y este obsequio:`,
     sumados: () => "Ya acampan con los demás.",
     suelto: () => "Lo defienden sus vecinos. Cualquiera puede ir a tomarlo.",
-    tomado: () =>
-      "Te quedaste con sus edificios y su galpón. Se fue la mitad de la gente. Dejá siempre guarnición o va a perder lealtad.",
+    tomado: ({ free }) =>
+      `Te quedaste con sus edificios y su galpón. ${free ? "" : `Se fue el ${percent(1 - n(18))} de la gente. `}Dejá siempre guarnición o va a perder lealtad.`,
     vianda: (r) => `Son ${fmt(r.food)} de alimento de ${safe(r.user)}.`,
     volvio: () => `Su gente te aceptó de nuevo, con ${n(15)} de lealtad.`,
     yatiene: () => "Tu tropa vuelve.",
@@ -907,13 +932,17 @@ export function sieges(on) {
 
   return {
     alarms: () => all().map((s) => () => alarm(s)),
+    /** Whether they asked me for help from there. */
+    called: (id) => !!of(id)?.llamado,
     capital,
     card,
     /** When something about a siege changes by itself. */
     dates: () =>
       all().flatMap((s) => [
         ...(s.until ? [s.until] : []),
-        ...s.camps.flatMap((c) => (c.espera ? [c.espera] : [])),
+        ...s.camps.flatMap((c) =>
+          [c.espera, c.oferta?.hasta].filter((at) => at),
+        ),
       ]),
     deals,
     detail,
