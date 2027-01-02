@@ -17,6 +17,7 @@ import {
   still,
   told,
   town,
+  yielding,
 } from "./cerco.mjs";
 import { landed } from "./past.mjs";
 
@@ -48,7 +49,7 @@ test("A caudillo in bed still has a home if the town is won back", async (t) => 
     `UPDATE player SET home=2, healed=${Date.now() + 9e8} WHERE id='persona-1'`
   );
   const { camps } = await camp(0, besiege(2, [280, 0, 0]));
-  await jump(0, nearly(2, 1));
+  await jump(0, ...yielding(2));
   await ask(1);
   // It rises, and those outside have most of a day left before they go in.
   await jump(2);
@@ -221,12 +222,7 @@ test("Soldiers do not go from a town that rose to another that did", async (t) =
   await camp(0, besiege(2, [300, 0, 0]));
   await until(0, (s) => s.cercos.length === 2, 100);
   const rises = async (id, ...queries) => {
-    await edit(
-      FEED,
-      nearly(id, 1),
-      `UPDATE sitio SET state=json_set(state,'$.shut',12) WHERE town=${id}`,
-      ...queries
-    );
+    await edit(FEED, ...yielding(id), ...queries);
     const isUp = (c) => c.town === id && c.etapa === "alzado";
     await until(1, (s) => s.cercos.some(isUp), 100);
   };

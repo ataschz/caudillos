@@ -15,6 +15,7 @@ import {
   rule,
   told,
   town,
+  yielding,
 } from "./cerco.mjs";
 import { landFor } from "./past.mjs";
 
@@ -37,7 +38,7 @@ test("The last town is lost, and its caudillo begins again far away", async (t) 
   await camp(0, besiege(2, [200, 0, 0]));
   await jump(
     0,
-    nearly(2, 1),
+    ...yielding(2),
     // What they give to whoever lives there.
     "UPDATE town SET res='[300000,300000,300000,300000,300000]' WHERE id=1"
   );

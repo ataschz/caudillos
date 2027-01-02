@@ -17,6 +17,7 @@ import {
   still,
   told,
   town,
+  yielding,
 } from "./cerco.mjs";
 import { landed } from "./past.mjs";
 
@@ -250,7 +251,7 @@ test("Wares stay out of a closed town, and whoever takes it keeps them", async (
   // Whoever goes in finds what there was.
   await jump(
     0,
-    nearly(2, 1),
+    ...yielding(2),
     // What they give to whoever lives there.
     "UPDATE town SET res='[300000,300000,300000,300000,300000]' WHERE id=1"
   );

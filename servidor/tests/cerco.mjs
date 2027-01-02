@@ -69,6 +69,12 @@ export const mood = (id, value) =>
  * test does not have to wait for two days. */
 export const nearly = (id, value) =>
   `UPDATE town SET mood=json_set(mood,'$.value',${value},'$.siege.from',${value},'$.siege.began',${Date.now()}) WHERE id=${id}`;
+/** It gives in as soon as an hour goes by: nobody is loyal any more, and its
+ * circle has been closed for long enough. */
+export const yielding = (id) => [
+  nearly(id, 1),
+  `UPDATE sitio SET state=json_set(state,'$.shut',12) WHERE town=${id}`,
+];
 /** Its loyalty stays as it is, however long the test takes. A town that held out
  * for two days would fall in ten seconds, and a busy machine needs more. Nor
  * does it fall at once while the world wakes up: it holds out from far above. */
