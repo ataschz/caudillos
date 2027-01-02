@@ -86,14 +86,6 @@ Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `disc
 | Letras de cada mensaje anterior           | Hasta 600              | `EARLIER`  |
 | Letras de toda la charla                  | Hasta 4.500            | `TALK`     |
 
-## Cuando llegue el sitio
-
-Sitiar un pueblo todavía no tiene página. Al sumarla hay que poner estas palabras en su `buscar`, y las preguntas en `paginas.json`: sitio, sitiar, sitiado, cerco, cercar, asedio, asediar, rodear, rendir, rendición, tomar un pueblo, socorrer, levantar el sitio. Preguntas: «¿cómo sitio un pueblo?» y «me están sitiando, ¿qué hago?».
-
-También hay que sumarla al [árbol de la guerra](cartilla/arbol-guerra.md), como una rama de «Salir a pelear» que empiece con `{rige pelea}`, y a las causas del [árbol de la lealtad](cartilla/arbol-lealtad.md).
-
-Hay que mirar que «sitio» no traiga esa página cuando alguien habla del sitio web.
-
 ## Cómo sabe si las reglas nuevas ya rigen
 
 Se lo pregunta al servidor, en `/api/dominios/cartilla?ver=rige`. Lo decide `stageOf`, en `servidor/src/revision.ts`, con la misma fecha que usa todo el juego (`DOMINIOS_REVISION`). Contesta una sola palabra, igual para todos: nada de ningún jugador ni del mapa, y tampoco cuándo empieza.
@@ -104,7 +96,7 @@ Se lo pregunta al servidor, en `/api/dominios/cartilla?ver=rige`. Lo decide `sta
 | `rige`    | Desde esa fecha                  | Lee las que dicen `rige: revision`. Las de `rige: pelea` todavía no         |
 | `abierta` | 72 horas después                 | Lee todas, y sabe que dentro de una misma facción ya se pueden atacar       |
 
-Cada página dice en su encabezado a qué espera: está en [LEEME.md](cartilla/LEEME.md). Hoy esperan la lealtad, las sequías que se anuncian, los pactos, los géneros, la ropa y las armas, las metrópolis y sus fichas, las dos de obras mayores (piden géneros), tres de los árboles y salir al cruce. De las demás, el bot lee solo los renglones que valen ese día. Cuando llegue la del sitio hay que ponerle `rige: pelea`.
+Cada página dice en su encabezado a qué espera: está en [LEEME.md](cartilla/LEEME.md). Hoy esperan la lealtad, las sequías que se anuncian, los pactos, los géneros, la ropa y las armas, las metrópolis y sus fichas, las dos de obras mayores (piden géneros), tres de los árboles, salir al cruce, el sitio, la conquista y la capital. De las demás, el bot lee solo los renglones que valen ese día.
 
 Como otras páginas también nombran esas cosas, el modelo recibe además la lista de lo que ya vale y de lo que todavía no. El estado se guarda un minuto. Si el servidor no responde, el bot no contesta: es mejor que dar reglas equivocadas.
 

@@ -38,10 +38,14 @@ Cada pueblo tuyo arranca en {regla(504, 0)} de [lealtad](lealtad). Todo lo que e
   - [Defendieron](defender) el pueblo y ganaron: +{regla(500, 7, 1)}
   - Los saquearon: −{0 - regla(500, 8, 1)}
   - Llamaste a [los muchachos](leva): −{0 - regla(500, 9, 1)}
+  - {rige pelea} Perdieron contra un asalto: −{regla(550, 14)}
+  - {rige pelea} [Lo tomaste](conquista) y le falta guarnición: −{0 - regla(500, 14, 0, 60)}
   - Hay [sequía](sequias): −{0 - regla(500, 10, 1)}
 - Lo que se descuida
   - Un pueblo sin atender: hasta −{0 - regla(500, 13, 9999)}
   - Tener muchos [pueblos](fundar): hasta −{0 - regla(500, 12, 99)}
+- {rige pelea} En un [sitio](sitio) no cuenta nada de eso
+  - Baja hora por hora, y en {fijo 0} el pueblo se subleva
 - Lo que ganás
   - Con {fijo 100}, las [obras](campo) y los [negocios](negocios) rinden {regla(501, 100) - 1 | %} más. Con {fijo 0}, {1 - regla(501, 0) | %} menos
   - Con menos de {regla(509, 1)}, llega menos [gente](gente)

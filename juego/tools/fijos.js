@@ -37,7 +37,9 @@ const AGES = {
 
 /** By page, what each one is: words, or how it is proved besides. */
 export const FIXED = {
+  "arbol-diplomacia": { dos: SEEN },
   "arbol-gente": { 13: AGES, 14: AGES, 17: AGES, 18: AGES, 49: AGES },
+  "arbol-guerra": { 0: SCALE },
   "arbol-lealtad": { 0: SCALE, 100: SCALE },
   "arbol-metropolis": { dos: SEEN },
   "arbol-tropas": { tres: FAMILIES },
@@ -56,6 +58,7 @@ export const FIXED = {
     },
   },
   canones: { 1: EXAMPLE, 10: EXAMPLE },
+  capital: { 100: SCALE },
   chasquis: { 10: EXAMPLE },
   "comercio-ciudades": {
     0: SCALE,
@@ -64,6 +67,7 @@ export const FIXED = {
     tres: EXAMPLE,
     una: EXAMPLE,
   },
+  conquista: { 1: EACH },
   contrabandistas: { 100: EACH },
   crisis: { 100: EACH },
   empezar: { 1: TOWNS },
@@ -91,6 +95,24 @@ export const FIXED = {
   provisiones: { 30: EXAMPLE },
   puestos: { 4: POSTS, 8: POSTS },
   respeto: { 0: SCALE, 100: SCALE },
+  sitio: {
+    0: SCALE,
+    1: EACH,
+    30: EXAMPLE,
+    60: EXAMPLE,
+    100: EXAMPLE,
+    dos: SEEN,
+    tres: {
+      why: "los vicios distintos que cuentan",
+      in: text("reglas/lealtad.blood"),
+      says: /const VICES: f64 = 3\.0/,
+    },
+    "un día": {
+      why: "lo más que se cobra de una vez",
+      in: text("servidor/src/parlamento.ts"),
+      says: /no más que lo que \$\{outside\.user\} produce en un día/,
+    },
+  },
   temporada: {
     1810: {
       why: "el año en que empieza la Crónica",

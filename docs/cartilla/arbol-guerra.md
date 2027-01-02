@@ -3,7 +3,7 @@ titulo: Árbol de la guerra
 grupo: arboles
 orden: 70
 resumen: Qué se hace antes, durante y después de una pelea, y con qué te defendés.
-buscar: guerra, pelear, qué hacer antes de atacar, preparar un ataque, estrategia
+buscar: guerra, pelear, sitiar, asalto, capitular, qué hacer antes de atacar, preparar un ataque, estrategia
 ---
 
 ## Qué es
@@ -32,7 +32,14 @@ Una pelea se gana antes de salir: sabiendo qué tiene el otro, con la tropa que 
 - Salir a pelear
   - [Atacar un pueblo](atacar): te llevás recursos
     - Con [cañones](canones) si tiene [zanja](zanja)
-  - [Atacar una ciudad](ciudades): pasa a tu facción
+  - {hasta pelea} [Atacar una ciudad](ciudades): pasa a tu facción
+  - {rige pelea} [Sitiar](sitio) un pueblo o una [ciudad](ciudades): no entra ni sale nada
+    - Cerco cerrado: la [lealtad](lealtad) de adentro baja sola
+      - En {fijo 0} se subleva
+        - [Te lo quedás](conquista) con el obsequio y la guarnición
+    - Asalto: entrás a pelear, y si ganás baja de golpe
+    - Capitulación: paga o da un tributo, y te vas
+  - {rige pelea} Las [metrópolis](metropolis) no se sitian
   - [Quedarte con un paso](pasos): decidís quién cruza
   - [Voltear un puesto](puestos) de otro
   - {rige pelea} [Salir al cruce](cruce) de quien viaja
@@ -45,9 +52,14 @@ Una pelea se gana antes de salir: sabiendo qué tiene el otro, con la tropa que 
   - [Galpón](galpon): esconde parte de lo que tenés
   - [Un amigo](ayuda) te presta tropa
     - {rige revision} O alguien con quien tenés un [pacto](pactos)
+  - {rige pelea} Si te [sitian](sitio)
+    - Comida guardada y ayuda de afuera
+    - Salir a pelear, o capitular
 - Después
   - [Hospital](hospital): cura a los heridos
   - [La gente](gente) que se perdió vuelve de a poco
+  - {rige pelea} Si perdiste tu [capital](capital), pasa a otro pueblo
+    - Si era el último, [volvés a empezar](conquista)
 
 :::
 

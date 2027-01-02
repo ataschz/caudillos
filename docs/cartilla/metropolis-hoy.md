@@ -29,7 +29,7 @@ Las fichas dependen del día de la temporada, así que llegan del juego. Si no l
 
 :::
 
-El número es lo más que cada caudillo puede cambiar ahí por día. Lo que dice «De cerca» es con la mejor [reputación](comercio-ciudades) y sin alejarse mucho.
+El número es lo más que cada caudillo cambia ahí por día. «De cerca» es con la mejor [reputación](comercio-ciudades).
 
 ::: tuyo
 {mis_ciudades}

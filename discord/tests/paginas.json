@@ -287,5 +287,13 @@
   ["¿quién es el maestro de obra?", "obras-mayores"],
   ["what does a level 12 market give?", "obras-mayores-tabla"],
   ["¿cuántos efectos de ultramar pide el galpón 11?", "obras-mayores-tabla"],
-  ["¿cuánto cuesta el cuartel nivel 12?", "obras-mayores-tabla"]
+  ["¿cuánto cuesta el cuartel nivel 12?", "obras-mayores-tabla"],
+  ["¿cómo sitio un pueblo?", "sitio"],
+  ["me están sitiando, ¿qué hago?", "sitio"],
+  ["¿cómo cierro el cerco?", "sitio"],
+  ["quiero rendirme", "sitio"],
+  ["se sublevó mi pueblo", "conquista"],
+  ["perdí mi último pueblo, ¿puedo volver a jugar?", "conquista"],
+  ["¿cómo cambio la capital?", "capital"],
+  ["¿el sitio web anda en el celular?", "ajustes"]
 ]

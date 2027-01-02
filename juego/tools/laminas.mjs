@@ -264,7 +264,7 @@ export function cityCard(rule, city, chapter, name) {
         `da ${typical === own ? own : `${typical} (${own})`} por ${either.format(GOODS.filter((_, r) => rule(201, city, r)))}.`,
       );
   const help = perk ? helpText(rule, perk, rule(644, perk) * share) : "Nada.";
-  return `<details class="tuck ficha"><summary>${name}: ${title}</summary><p>${why}</p><ul>${trade}${line("De cerca", help)}</ul></details>`;
+  return `<details class="tuck ficha"><summary>${name}: ${title}</summary><p>${why}</p><ul>${trade}${line("De cerca", help)}<li><span>No se sitia.</span></li></ul></details>`;
 }
 /** All of them: the card of each time, with the chapters between which it is
  * true. What comes later must not be read before its day. */

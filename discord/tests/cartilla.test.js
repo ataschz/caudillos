@@ -55,7 +55,7 @@ test("Las preguntas encuentran su página, y un saludo ninguna", async (t) => {
   // it is many. What is missing is mended in «buscar», in the page.
   assert.ok(lost.length <= listed.length * 0.05, lost.join("\n"));
   const mean = letters / listed.length;
-  assert.ok(mean < 4500, `${mean} letras de páginas por pregunta`);
+  assert.ok(mean < 4600, `${mean} letras de páginas por pregunta`);
 });
 
 test("Los números son los de las reglas, y las tablas se entienden", async () => {
@@ -252,7 +252,7 @@ test("Cuando rigen, lee lo nuevo, y las peleas esperan sus 72 horas", async () =
     sheets(some),
     /ya rigen, aunque la guía diga otra cosa: [^.]*Los pactos/,
   );
-  assert.match(sheets(some), /todavía no está[^.]*: Salir al cruce/);
+  assert.match(sheets(some), /todavía no está[^.]*[:;] Salir al cruce/);
   assert.match(sheets(some), /misma facción no se pueden atacar/);
 
   const all = await at("abierta")(cross);

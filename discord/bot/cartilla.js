@@ -90,9 +90,12 @@ export const stem = (word) => {
 /** "Buenos días" and "hola gente" ask nothing. "Buenos Aires" does. */
 const GREETING =
   /\b(?:hola|buen(?:[oa]s?)? (?:dia|tarde|noche)s?|buenas)\b(?:[\s,!]*gente\b)?/g;
+/** "El sitio web" is not about a siege. */
+const PAGE = /\bsitio (?=web\b|de internet\b)/g;
 const split = (text) =>
   loose(text)
     .replace(GREETING, " ")
+    .replace(PAGE, " ")
     .split(/[^\p{L}\p{N}]+/u)
     .filter((word) => word.length > 1 && !EMPTY.has(word))
     .map(stem);

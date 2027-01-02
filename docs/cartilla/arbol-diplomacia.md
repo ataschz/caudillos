@@ -3,7 +3,7 @@ titulo: Árbol de la diplomacia
 grupo: arboles
 orden: 80
 resumen: Con quién te podés llevar bien, qué ganás y cómo se rompe.
-buscar: diplomacia, alianza, amigos, enemigos, llevarse bien
+buscar: diplomacia, capitulación, alianza, amigos, enemigos, llevarse bien
 ---
 
 ## Qué es
@@ -32,6 +32,10 @@ No hace falta pelear con todos. Hay caudillos, naciones, curas y ciudades con lo
     - Con tributo: pagás y el otro promete protegerte
     - Se termina avisando, o a traición
       - La traición queda en tu ficha
+  - {rige pelea} Con quien te [sitia](sitio): capitular
+    - Un tributo: una parte de lo que producís, por unos días
+    - Un pago de una vez
+    - Con cualquiera de los {fijo dos}, su tropa se va
   - [Tratos](tratos): cambiás lo que te sobra
   - [Chasquis](chasquis): visitan a un aliado o [espían](espiar) a los demás
   - Contra el [Restaurador](restaurador): la Coalición junta facciones

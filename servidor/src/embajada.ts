@@ -213,6 +213,9 @@ export class Embassy<T extends Town> {
   /** A chasqui got there with a letter. `place` is who rules there now. */
   arrived(from: string, letter: Letter, place: unknown, now: number) {
     const { id, what, who } = letter;
+    if (what === "auxilio") {
+      return;
+    }
     if (what === "denuncia") {
       // When both said it, the first one to get there ends it.
       if (this.ended(from, letter)) {
@@ -294,6 +297,14 @@ export class Embassy<T extends Town> {
   }
 
   /** Nobody answered these in time. */
+  /** The time comes for a pact to end or for a tribute to be paid. */
+  pass(kind: string, now: number) {
+    if (kind === "tribute") {
+      this.collect(now);
+    } else {
+      this.lapse(now);
+    }
+  }
   lapse(now: number) {
     for (const { id, owner, who } of this.pacts.expired(now)) {
       this.pacts.withdraw(id);
@@ -342,6 +353,41 @@ export class Embassy<T extends Town> {
         this.tell(payee, "caida", owner, now);
       }
     }
+  }
+
+  /** Two who besiege the same town agree on the spot, with nobody riding. */
+  agree(player: Person, other: Person, now: number) {
+    for (const [who, name] of [
+      [player.id, "Ya tenés"],
+      [other.id, `${other.user} ya tiene`],
+    ]) {
+      if (this.pacts.of(who).length >= most()) {
+        this.world.refuse(
+          `${name} ${most()} pactos, que es lo más que se puede.`
+        );
+      }
+    }
+    this.pacts.sign(other.id, player.id, now);
+    this.world.stand(other.id, player.id, now);
+    this.world.changed();
+    this.tell(other.id, "firmado", player.id, now, { pago: true });
+    this.tell(player.id, "firmado", other.id, now);
+  }
+
+  /** Somebody has no towns left. Nothing that they had agreed on goes on, but
+   * nobody forgets whom they betrayed. */
+  leave(id: string, now: number) {
+    for (const { who } of this.pacts.of(id)) {
+      this.undo(id, who, now);
+      this.tell(who, "terminado", id, now);
+    }
+    for (const { id: letter } of [
+      ...this.pacts.sentBy(id),
+      ...this.pacts.sentTo(id),
+    ]) {
+      this.pacts.withdraw(letter);
+    }
+    this.tributes.forget(id);
   }
 
   forget(id: string) {

@@ -108,14 +108,29 @@ test("La tapa lo avisa al lado del nombre, y esconde lo que no es una página", 
 test("Antes de la revisión ninguna página de siempre cuenta lo nuevo", () => {
   const book = reader({ pages: all, rule, stage: "no" }),
     later =
-      /metr[óo]poli|(?<!\p{L})(?:pactos?|tributos?|lealtad|obras? mayor(?:es)?|géneros?|efectos de ultramar|tasajo|hostigar|salir al cruce|sumar escolta)(?!\p{L})/iu;
+      /metr[óo]poli|(?<!\p{L})(?:pactos?|tributos?|lealtad|obras? mayor(?:es)?|géneros?|efectos de ultramar|tasajo|sitiar|sitiado|hostigar|salir al cruce|sumar escolta)(?!\p{L})/iu;
   for (const page of all.filter((p) => !p.rige))
     assert.doesNotMatch(book.text(page), later, page.id);
   // And what stops being true is said only until then.
   const text = (id, stage) => reader({ pages: all, rule, stage }).text(at(id));
-  assert.match(text("ciudades", "no"), /Todas se conquistan/);
-  assert.doesNotMatch(text("ciudades", "rige"), /Todas se conquistan/);
+  for (const stage of ["no", "rige"])
+    assert.match(
+      text("ciudades", stage),
+      /se conquistan ganándole a su guarnición/,
+    );
+  assert.doesNotMatch(text("ciudades", "abierta"), /ganándole a su guarnición/);
   assert.match(text("ciudades", "rige"), /son metrópolis/);
+  assert.match(text("defender", "rige"), /Un pueblo nunca se pierde/);
+  assert.match(text("defender", "abierta"), /se pierde en un sitio/);
+  // The cards of the great cities also tell of the sieges of those years.
+  for (const page of all.filter(
+    (p) => p.rige !== "pelea" && p.id !== "metropolis-hoy",
+  ))
+    assert.doesNotMatch(
+      reader({ pages: all, rule, stage: "rige" }).text(page),
+      /(?<!\p{L})(?:siti(?:a|á)\p{L}*|sublev\p{L}*|obsequio y la)(?!\p{L})/iu,
+      page.id,
+    );
   assert.match(text("atacar", "rige"), /Tampoco a los de tu facción/);
   assert.doesNotMatch(text("atacar", "abierta"), /Tampoco a los de tu facción/);
 });
@@ -465,6 +480,8 @@ test("Cada valor de «Lo tuyo» se usa, y ninguna página pide otro", () => {
 /** Done where there is no game yet to take anybody to. */
 const ELSEWHERE = {
   "ajustes#como-recuperar-mi-cuenta": "se hace en la pantalla de entrada",
+  "conquista#como-volver-a-empezar-si-me-quede-sin-ninguno":
+    "no queda un pueblo al que ir",
   "facciones#como-elegir-faccion": "se elige antes de tener un pueblo",
 };
 test("Cada receta tiene un botón que lleva a donde se hace", () => {

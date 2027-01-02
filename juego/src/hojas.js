@@ -164,8 +164,9 @@ const SAYS = {
 };
 export const FORMATS = [...Object.keys(TIMES), ...Object.keys(SAYS)];
 /** What is given, eaten or paid by the hour or by the day. A faster world goes
- * through more of its hours in one of ours, so there it is more. */
-export const RATE = /(?:^|\s+)por (?:hora|d[ií]a)$/;
+ * through more of its hours in one of ours, so there it is more. What goes by
+ * our clock in all of them, like a siege, is "por hora fija". */
+export const RATE = /(?:^|\s+)por (?:hora(?: fija)?|d[ií]a)$/;
 
 const plain = (html) =>
   html
@@ -316,7 +317,9 @@ export function reader({
     const word = how.replace(RATE, ""),
       as = word ? SAYS[word] : figure;
     if (!as) throw new Error(`No se sabe decir un número como «${how}»`);
-    return RATE.test(how) ? paced((pace) => as(value * pace)) : as(value);
+    return RATE.test(how) && !how.endsWith("fija")
+      ? paced((pace) => as(value * pace))
+      : as(value);
   }
   /** The same thing in each world, if it is not the same in all of them. */
   const paced = (at) =>

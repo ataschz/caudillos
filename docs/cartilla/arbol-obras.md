@@ -39,7 +39,7 @@ Cada obra pide que la comandancia esté en cierto nivel, y algunas abren cosas a
     - El primer lugar de [las afueras](campo) y un [mangrullo de campaña](mangrullo)
   - {Pide comandancia regla(19, hospital)}
     - [Hospital](hospital)
-    - [El Cabildo](cabildo) de tu primer pueblo
+    - [El Cabildo](cabildo) de tu pueblo principal
   - {Pide comandancia regla(55, 2, 2)}
     - Un [puesto de avanzada](puestos)
   - {Pide comandancia regla(19, parque)}

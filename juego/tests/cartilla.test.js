@@ -214,6 +214,12 @@ test("Lo que es por hora o por día es más en un mundo más rápido", () => {
   // A share of something is the same one, whatever the world.
   const share = sheet("Cada animal come {regla(272) | por hora} por hora.");
   assert.notEqual(read(share), read(share, { paces: [2] }));
+  // And a siege goes by our clock in all of them.
+  const fixed = sheet(
+    "{rige pelea} Baja {regla(565, 3) | por hora fija} por hora.",
+  );
+  assert.equal(read(fixed), read(fixed, { paces: [2] }));
+  assert.deepEqual(wrong(fixed), []);
   const page = compile("prueba", share),
     html = reader({ pages: [page], rule, paces: [1, 2] }).body(page),
     n = rule(272);

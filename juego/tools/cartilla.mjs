@@ -463,7 +463,7 @@ const NEWS = {
       [580, 599],
     ],
     words:
-      /(?<!\p{L})(?:hostig\p{L}+|(?:salir|sal[íe]s?|salen|salga) al cruce|escoltas?|sitia\p{L}*)(?!\p{L})/iu,
+      /(?<!\p{L})(?:hostig\p{L}+|(?:salir|sal[íe]s?|salen|salga) al cruce|escoltas?|(?:a?sitia|asedia|sublev|capitul)\p{L}*|cercos?|pueblos? libres?)(?!\p{L})|\]\((?:sitio|conquista|capital)[)#]/iu,
   },
 };
 /** What a line says of them, and there is nothing that tells when it counts.

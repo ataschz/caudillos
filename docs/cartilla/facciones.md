@@ -14,6 +14,8 @@ Al fundar elegís un bando y queda para toda la temporada. Te da una ventaja, de
 
 {rige pelea} **Tu facción no te protege**: un compañero te puede atacar y vos a él. Para no pelearse, hagan un [pacto](pactos).
 
+{rige pelea} Solo elige de nuevo quien [pierde su último pueblo](conquista).
+
 ## Cómo hago
 
 ### Cómo elegir facción

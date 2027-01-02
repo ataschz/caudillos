@@ -179,3 +179,19 @@ test("Las cuentas que comparten se ven aunque no tengan un caso", () => {
   assert.ok(!/<i>hermano/.test(html));
   assert.ok(!/comparten/.test(suspectsPage({ cases: [], on: true })));
 });
+
+test("Se ve entre quiénes van y vienen los pueblos", () => {
+  const towns = [
+    { at: 1, name: "<i>Talas", winner: "ana" },
+    { at: 2, name: "<i>Talas", winner: "beto" },
+  ];
+  const html = suspectsPage({
+    cases: [],
+    on: true,
+    traded: [{ between: ["ana", "beto"], towns }],
+  });
+  assert.match(html, /Pueblos que van y vienen/);
+  assert.match(html, /ana y beto/);
+  assert.ok(!/<i>Talas/.test(html));
+  assert.ok(!/van y vienen/.test(suspectsPage({ cases: [], on: true })));
+});

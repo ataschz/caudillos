@@ -12,6 +12,8 @@ Un grupo de guerreros a caballo sale de una nación que no tiene tratado ni amis
 
 Quien recién empieza no los recibe, y quien hace mucho que no entra, tampoco. Donde no hay naciones cerca, quienes vienen son bandoleros.
 
+{rige pelea} A un pueblo [sitiado](sitio) tampoco van.
+
 ## Cómo hago
 
 ### Cómo frenar un malón sin pelear
