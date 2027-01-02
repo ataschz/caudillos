@@ -126,11 +126,11 @@ describe("Pacts", { concurrency: 4 }, () => {
       y: THEIRS[1],
     };
     await ask(0, help, "ningún pueblo de tu facción ni de alguien");
-    // Nobody cuts wood there, so there is always room for what is sent.
+    // Hides, which come so slowly that there is always room for more.
     await edit([
-      "UPDATE town SET res='[900,0,0,0,0]', levels=json_set(levels,'$[1]',0) WHERE id=2",
+      "UPDATE town SET res='[900,0,0,0,0]', levels=json_set(levels,'$[4]',0) WHERE id=2",
     ]);
-    await ask(1, { n: 500, op: "pedir", town: 2, what: 1 });
+    await ask(1, { n: 500, op: "pedir", town: 2, what: 4 });
     const key = (await look(1)).apoyo.open[0].id;
     await ask(0, { n: 100, op: "apoyar", pedido: key, town: 1 }, "ya no está");
     const { pactos } = await sign().then(() => look(0));
