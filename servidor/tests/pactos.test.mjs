@@ -210,6 +210,46 @@ describe("Pacts", { concurrency: 4 }, () => {
     assert.equal((await attack(THEIRS)).marches.length, 1);
   });
 
+  test("Both may say that it is over, and the first one to get there ends it", async (t) => {
+    const { ask, edit, look, pact, sign, wait } = await country(t);
+    await sign();
+    await edit([], 1);
+    // Those on the road get there now, the first to leave before the other.
+    const arrive = (now = Date.now()) =>
+      edit([
+        [
+          "UPDATE march SET arrive=?1+900+id, trip=json_set(trip,'$.carta.at',?1+id) WHERE json_type(trip,'$.carta')='object'",
+          [now],
+        ],
+      ]);
+    const end = (n) => pact(n, { que: "denunciar", user: `Persona${1 - n}` });
+    const said = async (n) => (await look(n)).pactos.vigentes[0].denunciado;
+    const { marches } = await end(0);
+    await end(1);
+    assert.deepEqual([await said(0), await said(1)], [true, true]);
+    // The first one never gets there, and that is nothing to the second.
+    const rider = marches.find((m) => m.carta).id;
+    await ask(0, { march: rider, op: "volver" });
+    assert.deepEqual([await said(0), await said(1)], [undefined, true]);
+    await arrive();
+    const state = await wait(0, (s) => heard(s, "denuncia").length);
+    assert.deepEqual(state.pactos.vigentes, []);
+    assert.equal(heard(await look(1), "terminado").length, 1);
+    // Of two that cross each other, the last finds nothing to end.
+    await edit(["DELETE FROM march"]);
+    await sign();
+    await edit([], 1);
+    await end(0);
+    await end(1);
+    await arrive();
+    const both = (s) =>
+      heard(s, "denuncia").length + heard(s, "terminado").length;
+    await wait(0, (s) => !s.pactos.vigentes.length);
+    await wait(0, (s) => !s.marches.length);
+    await wait(1, (s) => !s.marches.length);
+    assert.deepEqual([both(await look(0)), both(await look(1))], [2, 2]);
+  });
+
   test("A traitor is known as one, and has nobody inside", async (t) => {
     const { attack, edit, look, sign, wait } = await country(t);
     await sign();
