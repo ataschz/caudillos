@@ -6591,7 +6591,7 @@ export class Mundo {
       ? this.marches().get(order.march)
       : undefined;
     if (march?.owner !== player.id || FREE.has(march.kind)) {
-      return refuse("Ya llegaron.");
+      return refuse("Ese ejército ya llegó.");
     }
     if (!(natural(x, rule(23, 0) - 1) && natural(y, rule(23, 1) - 1))) {
       return refuse("Elegí un destino.");
