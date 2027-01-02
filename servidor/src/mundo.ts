@@ -13372,6 +13372,9 @@ export class Mundo {
     if (town) {
       this.settle(town, now);
     }
+    if (battle.trip.campo) {
+      this.sieges.serve(battle.trip.campo.town, now);
+    }
     this.sql.exec("DELETE FROM battle WHERE id=?", id);
     const attacker = this.player(battle.owner);
     const fight = this.fight(battle);
