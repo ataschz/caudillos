@@ -2987,6 +2987,15 @@ export class Mundo {
     }
   }
 
+  /** Somebody is about to have one town more or one less. Which one each of the
+   * others is among them counts for its loyalty, so until there is such a thing
+   * nobody touches them. */
+  private reranked(owner: string, now: number) {
+    if (this.reformed(now) !== undefined) {
+      this.renamed(owner, now);
+    }
+  }
+
   /** The day when the hour that is running began, and how many hours are left
    * from then before a town needs firewood. */
   private fire({ warm }: Town, at: number): [number, number] {
@@ -12207,7 +12216,7 @@ export class Mundo {
     ) {
       const { camp } = march.trip;
       // Those that set out later are one place further down from now on.
-      this.renamed(player.id, now);
+      this.reranked(player.id, now);
       const { id, land } = this.found(player.id, march.name, march.x, march.y, {
         // Those who are still getting used to wages, everywhere.
         calm: camp
@@ -15742,7 +15751,7 @@ export class Mundo {
     this.sql.exec("DELETE FROM happening WHERE town=?", id);
     // Then what there is, while everybody still has their place. The others
     // will not be one more town among so many.
-    this.renamed(player.id, now);
+    this.reranked(player.id, now);
     const goes = this.settle(this.town(id) as Town, now);
     const stays = this.settle(this.town(other) as Town, now);
     this.halt(goes, now);
