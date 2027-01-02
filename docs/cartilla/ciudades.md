@@ -2,13 +2,15 @@
 titulo: Las ciudades históricas
 grupo: ciudades
 orden: 10
-resumen: Se conquistan, le sirven a toda tu facción y dan puntos en el marcador.
-buscar: conquistar, buenos aires, córdoba, montevideo, guarnición, puntos, voluntarios, gobernar
+resumen: Unas se conquistan y otras se ganan comerciando. Todas dan puntos.
+buscar: conquistar, santa fe, paraná, porto alegre, guarnición, puntos, voluntarios, gobernar
 ---
 
 ## Qué es
 
-Son {codigo(servidor/mundo, CITIES)} y están en su lugar del mapa. Al principio se defienden solas. Quien las gana **las gobierna**: suman puntos para su facción, dan una ventaja a todos los suyos y traen voluntarios a quien la tomó primero.
+Son {codigo(servidor/mundo, CITIES)} y están en su lugar del mapa. Las {fijo 14} más grandes son [metrópolis](metropolis): nadie las ataca, y favorecen a la facción que mejor comercia con ellas.
+
+Las demás se conquistan. Al principio se defienden solas. Quien las gana **las gobierna**: suman puntos para su facción, dan una ventaja a todos los suyos y traen voluntarios a quien la tomó primero.
 
 Por dentro es un pueblo más, pero sus obras no cuentan para tu límite de pueblos.
 
@@ -16,7 +18,7 @@ Por dentro es un pueblo más, pero sus obras no cuentan para tu límite de puebl
 
 ### Cómo conquistar una ciudad
 
-1. Tocala en el mapa: dice cuántos puntos vale y qué da. {ir mapa}
+1. Tocala en el mapa: dice si se puede conquistar, cuántos puntos vale y qué da. {ir mapa}
 2. Empezá por una chica, de las que valen menos.
 3. Mandá tropa que le gane a su guarnición, mejor con [cañones](canones).
 4. Dejá gente cuidándola: otro la puede querer.
@@ -27,8 +29,7 @@ Por dentro es un pueblo más, pero sus obras no cuentan para tu límite de puebl
 | ---------------------------- | ---------------------------------------------------------------------------------- |
 | {regla(28, 3)} punto por día | {regla(25, 3, lancero)} lanceros y {regla(25, 3, fusilero)} fusileros              |
 | {regla(28, 2)}               | {regla(25, 2, lancero)}, {regla(25, 2, fusilero)} y {regla(25, 2, jinete)} jinetes |
-| {regla(28, 8)}               | {regla(25, 8, lancero)}, {regla(25, 8, fusilero)} y {regla(25, 8, jinete)}         |
-| {regla(28, 1)}               | {regla(25, 1, lancero)}, {regla(25, 1, fusilero)} y {regla(25, 1, jinete)}         |
+| {regla(28, 36)}              | {regla(25, 36, lancero)}, {regla(25, 36, fusilero)} y {regla(25, 36, jinete)}      |
 | {regla(28, 24)}              | {regla(25, 24, lancero)}, {regla(25, 24, fusilero)} y {regla(25, 24, jinete)}      |
 
 | Qué                                                     | Cuánto                                       |

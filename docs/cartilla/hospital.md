@@ -28,7 +28,7 @@ No todos los que caen mueren. Una parte vuelve herida a su pueblo y se repone so
 | Lejos, y pierden      | {regla(266, 0, 0, 2) \| %}      | {regla(266, 10, 0, 2) \| %}      |
 | Tardan en reponerse   | {regla(267, 0) / 3600 \| horas} | {regla(267, 10) / 3600 \| horas} |
 
-El primer nivel cuesta {precio(hospital, 1)}.
+El primer nivel cuesta {precio(hospital, 1)}. Algunas [metrópolis](metropolis) lo hacen curar antes, si tu pueblo está cerca.
 
 ::: tuyo
 Hoy se salva el {regla(266, nivel(hospital), 0, 0) | %} de los que caen en tu pueblo, y tardan {regla(267, nivel(hospital)) / 3600 | horas}.

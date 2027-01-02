@@ -3,7 +3,7 @@ titulo: Tratos con otros jugadores
 grupo: comercio
 orden: 30
 resumen: Ofrecer algo y pedir otra cosa a cambio a quienes estén cerca.
-buscar: ofertas, comerciar, jugador, intercambio, vender caballos, mulas, trueque
+buscar: ofertas, géneros, yerba, tabaco, comerciar, jugador, intercambio, vender caballos, mulas, trueque
 ---
 
 ## Qué es
@@ -25,18 +25,26 @@ La podés dejar solo para tu facción, que se entera desde más lejos.
 1. En **Tratos**, elegí animales en vez de recursos.
 2. Llegan más lejos que una oferta de recursos, y no ocupan carretas.
 
+### Cómo cambiar géneros
+
+1. En **Tratos**, elegí un [género](generos) en lo que das o en lo que pedís.
+2. Viajan en las carretas, como los recursos.
+
 ## Números
 
-| Qué                                     | Cuánto                                                     |
-| --------------------------------------- | ---------------------------------------------------------- |
-| Ofertas a la vez                        | {codigo(servidor/mundo, OFFERS)}                           |
-| Lo más que podés pedir                  | {regla(50) \| veces} de lo que das                         |
-| Vence a las                             | {codigo(servidor/mundo, OPEN) \| ms}                       |
-| Llega, con el mercado en nivel {fijo 3} | {regla(49, 3, 0)} leguas, y {regla(49, 3, 1)} a tu facción |
-| Con el mercado en nivel {fijo 10}       | {regla(49, 10, 0)} leguas, y {regla(49, 10, 1)}            |
-| Una oferta de animales llega            | {regla(332) \| letras} veces más lejos                     |
-| Para ese tope, un caballo cuenta como   | {regla(331, 5)}                                            |
-| Y una mula                              | {regla(331, 6)}                                            |
+| Qué                                          | Cuánto                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------- |
+| Ofertas a la vez                             | {codigo(servidor/mundo, OFFERS)}                                    |
+| Lo más que podés pedir                       | {regla(50) \| veces} de lo que das                                  |
+| Si hay vicios de por medio                   | {regla(639, 7) \| veces}                                            |
+| Para ese tope, un vicio cuenta como          | {regla(633, yerba)}                                                 |
+| Un tejido, un tasajo y un efecto de ultramar | {regla(633, tejidos)}, {regla(633, tasajo)} y {regla(633, efectos)} |
+| Vence a las                                  | {codigo(servidor/mundo, OPEN) \| ms}                                |
+| Llega, con el mercado en nivel {fijo 3}      | {regla(49, 3, 0)} leguas, y {regla(49, 3, 1)} a tu facción          |
+| Con el mercado en nivel {fijo 10}            | {regla(49, 10, 0)} leguas, y {regla(49, 10, 1)}                     |
+| Una oferta de animales llega                 | {regla(332) \| letras} veces más lejos                              |
+| Para ese tope, un caballo cuenta como        | {regla(331, 5)}                                                     |
+| Y una mula                                   | {regla(331, 6)}                                                     |
 
 Para regalar hay otra manera: [pedir ayuda](ayuda) en un grupo.
 

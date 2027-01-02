@@ -8,7 +8,9 @@ buscar: reputación, casa de comercio, corrientes, salta, potosí, caballos, mul
 
 ## Qué es
 
-Cada ciudad histórica vende lo que la hizo conocida y compra lo que le falta. Tu **reputación** en cada una va de {fijo 0} a {fijo 100}: cuanto más alta, mejor te pagan. Cuando te tienen confianza, podés abrir una **casa de comercio**, que junta sola el producto de esa ciudad.
+Cada ciudad histórica vende lo que la hizo conocida y compra lo que le falta. Tu **reputación** en cada una va de {fijo 0} a {fijo 100}: cuanto más alta, mejor te pagan. En las [metrópolis](metropolis), además, se compran y se venden [géneros](generos), y tu reputación ayuda a que favorezcan a tu facción.
+
+Cuando te tienen confianza, podés abrir una **casa de comercio**, que junta sola el producto de esa ciudad.
 
 ## Cómo hago
 

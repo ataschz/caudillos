@@ -2,7 +2,7 @@
 titulo: El galpón
 grupo: pueblo
 orden: 30
-resumen: Cuánto guardás de cada cosa y cuánto escondés de un saqueo.
+resumen: Cuánto guardás de cada cosa, qué géneros tenés y cuánto escondés de un saqueo.
 buscar: depósito, almacén, capacidad, lleno, límite, esconder, botín, saqueo
 ---
 
@@ -10,7 +10,9 @@ buscar: depósito, almacén, capacidad, lleno, límite, esconder, botín, saqueo
 
 Guarda lo que produce el pueblo. Tiene un tope para cada recurso por separado. **Lo que no entra, se pierde.**
 
-También esconde una parte: si te saquean, eso no se lo pueden llevar.
+Ahí también están tus [géneros](generos), con el mismo tope para cada uno.
+
+Además esconde una parte: si te saquean, eso no se lo pueden llevar.
 
 ## Cómo hago
 
@@ -30,7 +32,7 @@ También esconde una parte: si te saquean, eso no se lo pueden llevar.
 
 :::
 
-Sin galpón guardás {regla(4, 0)} y escondés {regla(5, 0)}. Los [negocios](negocios) hacen que esconda menos oro.
+Sin galpón guardás {regla(4, 0)} y escondés {regla(5, 0)}. Los [negocios](negocios) hacen que esconda menos oro. De los géneros esconde según lo que valen: pocos efectos de ultramar, mucho tabaco.
 
 ::: tuyo
 Hoy guardás {regla(4, nivel(galpon))} de cada cosa, y {regla(5, nivel(galpon))} están a salvo de un saqueo.
