@@ -261,8 +261,13 @@ commit), `--dias` cuánto se compara y `--previos` cuántos días tiene el mundo
 Con `--con-fecha` la rama arranca con la revisión prendida: sirve para ver que la comparación
 encuentra lo que tiene que encontrar.
 
-No mira la página: si `juego/src` muestra otra cosa con los mismos datos, no se entera. Y
-solo ve lo que hacen los simulados, que no usan todas las órdenes.
+El mismo código contra sí mismo tiene que dar cero siempre, con cualquier `--semilla`. Si no,
+la falla es de la comparación y no del juego.
+
+Al final dice qué queda afuera y por qué: las batallas en vivo, que van con el reloj de la
+máquina; el número de cada fila; y la página, porque si `juego/src` muestra otra cosa con los
+mismos datos no se entera. También lista los sorteos que no tienen par en el otro código.
+Solo ve lo que hacen los simulados, que no usan todas las órdenes.
 
 ## Lo que le cuesta al servidor
 
