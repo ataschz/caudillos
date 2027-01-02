@@ -3,7 +3,7 @@ import test from "node:test";
 import { PLACES } from "../../reglas/lugares.js";
 import { billOf, CHAPEL, greatAt } from "../../reglas/mayores.js";
 import { PUB, STALLS } from "../../reglas/negocios.js";
-import { past, rules } from "./past.mjs";
+import { past, revised, rules } from "./past.mjs";
 import "./workers.mjs";
 
 // The great works, levels 11 to 15, on the compiled worker: what they ask for,
@@ -56,7 +56,7 @@ function* meadows() {
 const [ONE, TWO, THREE] = meadows();
 
 /** Two towns of the same caudillo and one of somebody else. */
-async function country(t, changes = {}) {
+async function country(t, changes = {}, more = {}) {
   const row = (id, owner, [x, y]) => [
     "town",
     {
@@ -78,12 +78,12 @@ async function country(t, changes = {}) {
     rows: [row(1, 0, ONE), row(SECOND, 0, TWO), row(3, 1, THREE)],
     world: WORLD,
   });
-  let world = await alive();
+  let world = await alive(more);
   await world.play(0, { op: "estado" });
   const later = async (...queries) => {
     await world.close();
     await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
-    world = await alive();
+    world = await alive(more);
   };
   const put = (all, id = 1) => [
     `UPDATE town SET ${Object.keys(all).map((k) => `${k}=?`)} WHERE id=${id}`,
@@ -325,7 +325,7 @@ test("Nobody loots what the great store keeps", async (t) => {
 });
 
 test("A chapel grows into a church, and both go together", async (t) => {
-  const { ask, begin, later, look } = await country(t);
+  const { ask, begin, later, look } = await country(t, {}, revised(2));
   await later(["INSERT INTO chapel VALUES (1,'persona-0',1,0,1)", []]);
   const points = async (cause) =>
     (await look()).loyalty.causes.find(([k]) => k === cause)?.[1];
@@ -347,7 +347,7 @@ test("A chapel grows into a church, and both go together", async (t) => {
 });
 
 test("A church does not count for the hours before it", async (t) => {
-  const { begin, later, look, put } = await country(t);
+  const { begin, later, look, put } = await country(t, {}, revised(2));
   await later(["INSERT INTO chapel VALUES (1,'persona-0',1,0,1)", []]);
   await begin(CHAPEL);
   // Without vices, so that there is room for it to go up.

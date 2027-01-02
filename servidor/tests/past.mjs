@@ -30,13 +30,19 @@ export const rules = async () => {
     blood.rule(op, a, b, c, d, e);
 };
 
+/** What a town gives for what it would, with as loyal as it is. Until the
+ * revision there is no such thing. */
+export const zeal = (rule, { loyalty }) =>
+  loyalty ? rule(501, loyalty.value) : 1;
+
 /** What the works of a town would bring to the table, whatever its loyalty adds
  * or takes: what is left, and what its people and its `troops` eat. The four
  * youngest groups eat less. */
-export const harvest = (rule, { folk, loyalty, people, rates }, troops = 0) => {
+export const harvest = (rule, town, troops = 0) => {
+  const { folk, people, rates } = town;
   const young = folk.slice(0, 4).reduce((a, b) => a + b, 0);
   const all = rates[0] + (people - young * (1 - rule(131))) * rule(88) + troops;
-  return Math.round((all / rule(501, loyalty.value)) * 1e6) / 1e6;
+  return Math.round((all / zeal(rule, town)) * 1e6) / 1e6;
 };
 
 /** Whether somebody can walk so many cells to the east without finding a river

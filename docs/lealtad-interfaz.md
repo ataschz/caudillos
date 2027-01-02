@@ -14,13 +14,15 @@ En la columna `town.mood`, un texto JSON que `mundo.ts` ya trae abierto en `town
 | `seized`                | Si fue tomado: con menos de un soldado cada 6 vecinos, pierde 20.                                           |
 | `siege`                 | El sitio: `{began, from, grip, bottom}`.                                                                    |
 
+Antes de la fecha de `DOMINIOS_REVISION` la columna queda en `{}` y nada se escribe ahí: quien cambie `mood` desde otra pieza tiene que preguntar antes por `this.reformed(now)`.
+
 No hay relojes ni alarmas: la lealtad se calcula hora por hora dentro de `live`, junto con la producción, cuando alguien pone el pueblo al día.
 
 ## Leerla al día
 
 ```ts
 this.settle(town, now); // pone el pueblo al día y lo guarda
-const { value } = town.mood; // undefined solo en las ciudades históricas
+const { value } = town.mood; // undefined en las ciudades históricas, y en todos antes de la revisión
 ```
 
 Sin guardar: `this.grow({ ...town }, now).loyalty`, que da `{ value, aim, causes, slots }`. `aim` es a dónde va y `causes` son pares `[causa, puntos]`. El navegador recibe lo mismo en `town.loyalty`, solo del pueblo propio.

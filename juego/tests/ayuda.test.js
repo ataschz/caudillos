@@ -104,19 +104,23 @@ test("Por qué crece la población, con los topes de las reglas", () => {
 });
 
 test("Los malones: quién los manda, cuándo avisan y qué se puede hacer", () => {
-  const says = (n, pace = 1) =>
+  const says = (n, pace = 1, state = undefined) =>
     answer(
-      raids({ ...base, pace: () => pace }, n),
+      raids({ ...base, pace: () => pace, state }, n),
       "¿Cómo funcionan los malones?",
     );
   const text = says(1);
   assert.match(text, /a 50 leguas o menos/);
-  assert.match(text, /Cada 21 a 43 horas.*al menos 8 horas antes, o 12 si/);
+  assert.match(text, /Cada 16 a 32 horas.*al menos 8 horas antes, o 12 si/);
   assert.match(text, /paz por 5 días.*hasta 3 de respeto/);
   assert.match(
     says(1, 2),
-    /Cada 10 a 21 horas.*al menos 4 horas antes, o 6.*por 2,5 días/,
+    /Cada 8 a 16 horas.*al menos 4 horas antes, o 6.*por 2,5 días/,
   );
+  // Since the revision droughts come on their own, and the rest more apart.
+  const later = { revision: { desde: 1 } };
+  assert.match(says(1, 1, later), /Cada 21 a 43 horas.*o 12 si/);
+  assert.match(says(1, 2, later), /Cada 10 a 21 horas/);
   for (let n = 1; n < NATIONS.length; n++) {
     const will = (value, treaty = 0) => rule(100, n, value, treaty);
     const said = says(n);
