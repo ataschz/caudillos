@@ -17,8 +17,10 @@ const WARY: u64 = 340000
 const TRAIL: u64 = 340800
 /// An outpost watches the cells up to this far on every side.
 const WATCH: f64 = 2.0
-/// Weight of a cell on the way of whoever wants to go around.
+/// Weight of a cell on the way of whoever wants to go around. Those on a pass only
+/// stop whoever crosses it, and not who goes by: see pasos.blood.
 const DODGE: f64 = 200.0
+const LOCKED: f64 = 1000.0
 /// And of one near somebody that it is better not to go by.
 const SHUN: f64 = 1.5
 const ROAD: f64 = 0.72
@@ -26,6 +28,15 @@ const ROAD: f64 = 0.72
 /// on foot or on horseback; 2 whoever takes carts or guns.
 const WARRIORS: f64 = 0.0
 const WHEELS: f64 = 2.0
+/// And everybody until the day of the revision of 2027: they know no rivers and
+/// pay nothing for leaving the road. To go around an outpost took DETOUR cells more,
+/// that counted as way when there was no other.
+const OLDEN: f64 = 3.0
+const DETOUR: f64 = 60.0
+/// The fords that there were until then, which were only places with a name.
+const FORDS: u64 = 14
+const FORD_X: [u8; 14] = [85u8,59u8,112u8,128u8,149u8,132u8,133u8,148u8,144u8,131u8,168u8,187u8,136u8,23u8]
+const FORD_Y: [u8; 14] = [158u8,174u8,158u8,118u8,119u8,165u8,155u8,131u8,174u8,184u8,179u8,50u8,44u8,193u8]
 /// How many times slower everybody is off the road, on open ground.
 const OFF_ROAD: [f64; 3] = [1.0,2.0,3.0]
 /// Steps to the east, southwest, south and southeast, in rios.blood.
@@ -64,11 +75,32 @@ fn over(here: u64, next: u64, d: u64) -> bool {
 fn open_sea(n: u64) -> bool {
     COUNTRY[n].to_u64() == 0 && (RIVERS[n].to_u64()/SHALLOW)%2 == 0
 }
-/// Whether somebody can take the step d.
-fn may(here: u64, next: u64, d: u64) -> bool {
+/// Whether somebody can take a step, which goes over a river or not.
+fn may(here: u64, next: u64, wet: bool) -> bool {
     // Whoever is already out at sea can come back.
     if open_sea(next) && !open_sea(here) { return false }
-    !over(here,next,d) || RIVERS[here].to_u64() >= 32 || RIVERS[next].to_u64() >= 32
+    !wet || RIVERS[here].to_u64() >= 32 || RIVERS[next].to_u64() >= 32
+}
+/// Whether nothing holds people back around a pass: the bridges over streams and
+/// the boats from Buenos Aires to Colonia. To cross there is to go over its cell.
+fn loose(x: f64, y: f64) -> bool {
+    if pass_at(x,y) == 0 { return false }
+    for d in 0..9u64 {
+        if d != 4 && fording(x,y,x+(d%3).to_f64()-1.0,y+(d/3).to_f64()-1.0) > 0.0 { return false }
+    }
+    true
+}
+/// What it is worth to keep off the passes of a step over a river, if somebody
+/// wants to go around the people who hold them.
+fn held(b: [f64], here: u64, next: u64, wet: bool) -> f64 {
+    if !wet && RIVERS[next].to_u64() < 32 { return 0.0 }
+    for n in 0..b[ZONES].to_u64() {
+        let cell = b[ZONES+2+n*2].to_u64()*COLS+b[ZONES+1+n*2].to_u64()
+        if RIVERS[cell].to_u64() >= 32 && (cell == next || (wet && cell == here)) {
+            if wet || loose((cell%COLS).to_f64(),(cell/COLS).to_f64()) { return LOCKED }
+        }
+    }
+    0.0
 }
 /// What the step between two cells that touch goes over: 0 nothing, 1 a river, 2
 /// the ridge of the Andes.
@@ -84,7 +116,9 @@ fn fording(x: f64, y: f64, u: f64, v: f64) -> f64 {
 fn step(x: f64, y: f64, u: f64, v: f64) -> f64 {
     if !(inside(x,y) && inside(u,v) && apart(x,y,u,v) == 1.0) { return 0.0 }
     let d = ((v-y+1.0)*3.0+u-x+1.0).to_u64()
-    if may(y.to_u64()*COLS+x.to_u64(),v.to_u64()*COLS+u.to_u64(),d) { 1.0 } else { 0.0 }
+    let here = y.to_u64()*COLS+x.to_u64()
+    let next = v.to_u64()*COLS+u.to_u64()
+    if may(here,next,over(here,next,d)) { 1.0 } else { 0.0 }
 }
 /// What it takes to cross a cell, against one in a straight line.
 fn toil(x: f64, y: f64, who: f64) -> f64 {
@@ -94,15 +128,18 @@ fn toil(x: f64, y: f64, who: f64) -> f64 {
     if t%32 == 0 { return 1.6 }
     let ground = t/32
     let bare: f64 = if ground == 1 { 0.94 } else if ground == 2 { 1.15 } else if ground == 3 { 1.12 } else { 0.86 }
-    if who == WARRIORS { return bare }
+    if who == WARRIORS || who == OLDEN { return bare }
     let kind: u64 = if who == WHEELS { 2 } else { 1 }
     bare/0.86*ROAD*OFF_ROAD[kind]
 }
 /// Kind of stop on a cell: 1 posta, 2 crossing of a river, 3 mountain pass, 0
-/// none.
-fn halt(x: f64, y: f64) -> f64 {
+/// none. `before`, with the fords that there were until the revision.
+fn halt(x: f64, y: f64, before: bool) -> f64 {
     let pass = pass_at(x,y)
-    if pass > 0 { return if pass == 4 { 3.0 } else { 2.0 } }
+    if pass > 0 && !before { return if pass == 4 { 3.0 } else { 2.0 } }
+    if before {
+        for n in 0..FORDS { if FORD_X[n].to_f64() == x && FORD_Y[n].to_f64() == y { return 2.0 } }
+    }
     for n in 0..STOPS {
         if STOP_X[n].to_f64() == x && STOP_Y[n].to_f64() == y { return STOP_KIND[n].to_f64()+1.0 }
     }
@@ -112,12 +149,12 @@ fn apart(ax: f64, ay: f64, bx: f64, by: f64) -> f64 {
     std.num.max(std.f64.abs(ax-bx),std.f64.abs(ay-by))
 }
 /// Makes dear the cells around some places. Whoever starts or ends next to one
-/// cannot avoid it.
-fn fence(mut b: [f64], list: u64, weight: f64, ax: f64, ay: f64, bx: f64, by: f64) {
+/// cannot avoid it. `dry`, all but those on a pass.
+fn fence(mut b: [f64], list: u64, weight: f64, dry: bool, ax: f64, ay: f64, bx: f64, by: f64) {
     for n in 0..b[list].to_u64() {
         let x = b[list+1+n*2]
         let y = b[list+2+n*2]
-        if apart(x,y,ax,ay) <= WATCH || apart(x,y,bx,by) <= WATCH { continue }
+        if apart(x,y,ax,ay) <= WATCH || apart(x,y,bx,by) <= WATCH || (dry && pass_at(x,y) > 0) { continue }
         for j in 0..5u64 {
             for i in 0..5u64 {
                 let u = x+i.to_f64()-WATCH
@@ -178,8 +215,9 @@ pub fn way(mut b: [f64], ax: f64, ay: f64, bx: f64, by: f64, who: f64) -> f64 {
     let tall = ROWS.to_f64()
     if !(ax >= 0.0 && ay >= 0.0 && bx >= 0.0 && by >= 0.0 && ax < wide && bx < wide && ay < tall && by < tall) { return -1.0 }
     for n in 0..LANDS { b[n] = 1.0e9; b[LANDS*4+n] = 0.0; b[LANDS*5+n] = 0.0 }
-    fence(mut b,ZONES,DODGE,ax,ay,bx,by)
-    fence(mut b,WARY,SHUN,ax,ay,bx,by)
+    let free = who == WARRIORS || who == OLDEN
+    fence(mut b,ZONES,if who == OLDEN { DETOUR } else { DODGE },!free,ax,ay,bx,by)
+    fence(mut b,WARY,SHUN,false,ax,ay,bx,by)
     let first = ay.to_u64()*COLS+ax.to_u64()
     let goal = by.to_u64()*COLS+bx.to_u64()
     b[first] = 0.0
@@ -205,8 +243,10 @@ pub fn way(mut b: [f64], ax: f64, ay: f64, bx: f64, by: f64, who: f64) -> f64 {
             let v = y+(d/3).to_f64()-1.0
             if d != 4 && u >= 0.0 && v >= 0.0 && u < wide && v < tall {
                 let next = v.to_u64()*COLS+u.to_u64()
-                if b[LANDS*4+next] >= 0.0 && (who == WARRIORS || may(here,next,d)) {
+                let wet = !free && over(here,next,d)
+                if b[LANDS*4+next] >= 0.0 && (free || may(here,next,wet)) {
                     let cost = b[here]+(hard+toil(u,v,who))*(if d%2 == 0 { 0.70710678 } else { 0.5 })+b[LANDS*5+next]
+                    if !free { cost += held(b,here,next,wet) }
                     if cost < b[next]-0.0000001 {
                         b[next] = cost
                         b[LANDS+next] = cost+hope(u,v,bx,by)
@@ -232,8 +272,10 @@ pub fn way(mut b: [f64], ax: f64, ay: f64, bx: f64, by: f64, who: f64) -> f64 {
     while n > 0 {
         n -= 1
         b[TRAIL+1+n*2] = at.to_f64()
+        b[TRAIL+2+n*2] = b[at]
         at = b[LANDS*2+at].to_u64()
     }
+    if who == OLDEN { return b[goal] }
     // What it really takes: to keep off a place is a wish and not more road.
     let spent: f64 = 0.0
     b[TRAIL+2] = 0.0
@@ -352,7 +394,7 @@ test "Every city is on a road and the roads are the best way" {
     for n in 0..STOPS {
         let x = STOP_X[n].to_f64()
         let y = STOP_Y[n].to_f64()
-        assert road(x,y) && halt(x,y) > 0.0 && band(x,y) == 0.0
+        assert road(x,y) && halt(x,y,false) > 0.0 && band(x,y) == 0.0
     }
     // Buenos Aires to Córdoba, almost all of it on the Camino Real.
     let cost = way(mut b,CITY_X[0].to_f64(),CITY_Y[0].to_f64(),CITY_X[4].to_f64(),CITY_Y[4].to_f64(),1.0)
@@ -434,4 +476,39 @@ test "Big rivers are crossed by a pass and streams anywhere" {
         }
     }
     assert found == PASSES
+}
+/// The first step of the last way that goes over a river, 0 if none does.
+priv fn over_at(b: [f64]) -> u64 {
+    for n in 1..b[TRAIL].to_u64() {
+        let i = b[TRAIL+1+(n-1)*2].to_u64()
+        let j = b[TRAIL+1+n*2].to_u64()
+        if fording((i%COLS).to_f64(),(i/COLS).to_f64(),(j%COLS).to_f64(),(j/COLS).to_f64()) == 1.0 { return n }
+    }
+    0
+}
+test "A closed pass is not crossed, and its bank is as near as ever" {
+    let b = Vec.filled<f64>(348000,0.0)
+    let ax = CITY_X[1].to_f64()
+    let ay = CITY_Y[1].to_f64()
+    let bx = CITY_X[2].to_f64()
+    let by = CITY_Y[2].to_f64()
+    let cost = way(mut b,ax,ay,bx,by,1.0)
+    let n = over_at(b)
+    assert n > 0
+    let bank = b[TRAIL+1+(n-1)*2].to_u64()
+    let far = b[TRAIL+1+n*2].to_u64()
+    let pass = if pass_at((bank%COLS).to_f64(),(bank/COLS).to_f64()) > 0 { bank } else { far }
+    b[ZONES] = 1.0
+    b[ZONES+1] = (pass%COLS).to_f64()
+    b[ZONES+2] = (pass/COLS).to_f64()
+    // To the last cell before the river it takes the same.
+    let near = way(mut b,ax,ay,(bank%COLS).to_f64(),(bank/COLS).to_f64(),1.0)
+    assert near < cost && over_at(b) == 0
+    let round = way(mut b,ax,ay,bx,by,1.0)
+    assert round > cost && round < LOCKED
+    let m = over_at(b)
+    assert m > 0 && b[TRAIL+1+(m-1)*2].to_u64() != pass && b[TRAIL+1+m*2].to_u64() != pass
+    // Until the revision a river was crossed anywhere.
+    b[ZONES] = 0.0
+    assert way(mut b,ax,ay,bx,by,OLDEN) < cost
 }

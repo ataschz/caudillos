@@ -13,6 +13,8 @@ Las cuentas están en `reglas/caminos.blood` (reglas 600 a 609) y son las mismas
 - **Temporales.** Un vado crecido demora, igual que antes. Ahora se cuentan los ríos que el viaje cruza de verdad.
 - **Fundar.** Nadie puede fundar encima de un paso. Al lado, sí. Los pueblos que ya estaban se quedan.
 
+Todo esto empieza el día de la revisión. Hasta entonces las rutas y los tiempos son los de siempre: ver [pasos.md](pasos.md).
+
 ## Los pasos
 
 Hay 217:
@@ -78,7 +80,8 @@ Buscar una ruta es lo más caro que puede pedir un jugador. Por eso el servidor 
 - algún lugar donde se puede fundar queda sin ruta a las ciudades;
 - alguna provincia tiene menos de dos salidas;
 - las ciudades dejan de estar unidas, o el rodeo es mucho más largo que la línea recta;
-- cerrar un solo paso deja a alguien encerrado.
+- cerrar un solo paso deja a alguien encerrado;
+- con un paso cerrado, a algún pueblo o ciudad a 1 o 2 celdas no se puede entrar desde su misma orilla.
 
 ## Qué medimos
 

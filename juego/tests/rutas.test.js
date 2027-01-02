@@ -90,6 +90,7 @@ function desk({
   strangers = [],
   store,
   to = city(5),
+  isRevised = true,
   ...more
 } = {}) {
   const draft = {},
@@ -105,6 +106,7 @@ function desk({
     name: (x, y) => stopAt(x, y)?.[3] ?? "",
     neighbours: () => [],
     pace: () => 1,
+    revised: () => isRevised,
     seconds: (_, way) => way.cost * 1000,
     span: (s) => `${Math.round(s)} s`,
     mates: () => mates,
