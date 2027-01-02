@@ -46,6 +46,9 @@ export function unpack(value, key) {
   return value;
 }
 
+/** How many are in an army, also in a list that still has its units after. */
+export const heads = (troops) =>
+  troops.slice(0, FIRST_UNIT).reduce((a, b) => a + b, 0);
 export const isUnit = (kind) => kind >= NAMED && kind < NAMED + SORTS;
 /** The arm of anybody: 2 lancer, 3 rifleman, 4 rider. */
 export const armOf = (kind) => UNITS[kind - NAMED]?.arm ?? kind;
@@ -221,12 +224,14 @@ const CARDS = [
     bane: "Pierde con los lanceros y, en campo abierto, con los jinetes de línea.",
   },
 ];
+/** The same in one line, for whoever wants to check it. */
+export const cardOf = (k) => Object.values(CARDS[k - NAMED]).join(" ");
 /** What the doctrine of each faction does, in the same order as the factions. */
 export const DOCTRINES = [
   {
     name: "El puerto",
     says: (r) =>
-      `Tus armas de fuego y tus cañones cuestan un ${part(1 - r(686, 4))} menos.`,
+      `Tu tropa con fusil o carabina y tus cañones piden un ${part(1 - r(686, 4))} menos de todo, salvo alimento.`,
   },
   {
     name: "Las tres armas",
@@ -236,7 +241,7 @@ export const DOCTRINES = [
   {
     name: "Veteranos",
     says: (r) =>
-      `Tu tropa de línea aguanta un ${part(r(686, 2) - 1)} más, y se va la mitad si falta comida o sueldo.`,
+      `Tu tropa de línea aguanta un ${part(r(686, 2) - 1)} más, salvo contra quien le gana, y se va la mitad si falta comida o sueldo.`,
   },
   {
     name: "La montonera",

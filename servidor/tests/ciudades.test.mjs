@@ -326,7 +326,7 @@ describe("The cities", { concurrency: 4 }, () => {
     await world("entrar", { id: fight.id, seat: seat(0, 2) });
     // Now it has begun, and help comes from the other town.
     await ask(1, {
-      caballos: 2,
+      caballos: 5,
       hero: true,
       kind: "refuerzo",
       op: "marchar",

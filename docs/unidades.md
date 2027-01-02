@@ -2,7 +2,7 @@
 
 El triángulo sigue siendo el de siempre: lancero le gana a jinete, jinete a fusilero y fusilero a lancero. Encima hay tres cosas nuevas: cada familia viene en milicia y en línea, cada tierra tiene su unidad y cada facción pelea a su manera. Los cañones quedan afuera del triángulo ([artilleria.md](artilleria.md)).
 
-Las cuentas están en `reglas/unidades.blood`, los nombres y el orden en `reglas/unidades.js`, lo del servidor en `servidor/src/unidades.ts` y lo que se ve en `juego/src/unidades.js` y `juego/src/sellos.js`. Está activo desde el primer minuto: no se abre por día ni por nivel de la temporada, solo por cuartel.
+Las cuentas están en `reglas/unidades.blood`, los nombres y el orden en `reglas/unidades.js`, lo del servidor en `servidor/src/unidades.ts` y lo que se ve en `juego/src/unidades.js` y `juego/src/sellos.js`. Empieza el día de la revisión, con todo lo demás, y desde ahí solo se abre por cuartel. Sin esa fecha no se recluta ninguna, los precios y los pasos son los de antes y las batallas empiezan con las reglas viejas. Lo que ya estaba en marcha termina como empezó.
 
 **Todos los números son una propuesta a confirmar.** Salieron de cruzar miles de batallas con el motor del juego.
 
@@ -15,7 +15,7 @@ Lo que cambia con eso:
 - **Los caballos del establo que se prestan para una salida** ya no son para los lanceros. Los montan los fusileros de línea, que se bajan para pelear. Una salida va a paso de caballo cuando hay uno para cada fusilero.
 - **La zanja lo frena como a un caballo**, no como a alguien de a pie.
 - **La práctica y los duelos** siguen con el lancero a pie, como hoy.
-- **Las batallas que ya habían empezado** terminan con sus reglas. La batalla lleva la marca `trip.era`. Sin ella el terreno no suma 1280 y nadie usa nada de esto.
+- **Las batallas que ya habían empezado** terminan con sus reglas, también si terminan sin nadie. La batalla lleva la marca `trip.era`. Sin ella el terreno no suma 1280 y nadie usa nada de esto.
 
 ## Milicia y línea
 
@@ -55,13 +55,21 @@ Valen para todo el ejército de esa facción y salen de quien manda el ejército
 
 | Facción                | Doctrina            | Qué hace                                                                                |
 | ---------------------- | ------------------- | --------------------------------------------------------------------------------------- |
-| Unitarios porteños     | El puerto           | Armas de fuego y cañones, un 14 % más baratos                                           |
+| Unitarios porteños     | El puerto           | Quien lleva fusil o carabina, y los cañones, un 14 % más baratos                        |
 | Liga del Interior      | Las tres armas      | Con un 15 % de cada familia, todos pegan un 2 % más, y los que siguen intactos otro 3 % |
-| Federales bonaerenses  | Veteranos           | La línea aguanta un 6 % más y deserta la mitad                                          |
+| Federales bonaerenses  | Veteranos           | La línea aguanta un 12 % más, salvo contra quien le gana, y deserta la mitad            |
 | Federales del Litoral  | La montonera        | Se vuelve a juntar el 65 % de la milicia y el 12 % de la línea                          |
 | Federales del Interior | Caballos de remonta | La tropa montada marcha un 10 % más rápido, y la carga descansada pega un 80 % más      |
 
-**Lo que ya había y desparejaba.** Los jinetes porteños y los fusileros de la Liga pegan un 35 % más desde antes de esta pieza. No se tocó. Es lo que más separa a las facciones, bastante más que las doctrinas: está medido abajo, con y sin eso.
+**El puerto** rebaja madera, oro, piedra y cueros de fusileros, infantes montados, cazadores, milicia con fusil, blandengues, granaderos y cañones. El alimento no cambia.
+
+**Los veteranos** no dan vuelta el triángulo: el aguante de más no cuenta contra la familia que le gana a cada uno, igual que la ropa de la herrería. Tampoco les toca a la tropa suelta ni a los jinetes de un aliado.
+
+**La remonta** vale para todos los que van montados, también los infantes montados. La carga descansada pide 3 segundos sin pegar, así que retirarse y volver a cargar no la repite.
+
+**Lo que ya había y desparejaba.** Los jinetes porteños y los fusileros de la Liga pegaban un 35 % más desde antes de las doctrinas. Era lo que más separaba a las facciones. Con la revisión queda en un 5 %.
+
+**Cerrar filas** es solo para la infantería formada. No la cierran los montados, la tropa suelta ni los infantes montados.
 
 ## En el camino
 
@@ -73,7 +81,7 @@ Una guardia en un [paso](pasos.md) lleva unidades como cualquier puesto, y caben
 
 Hay **una sola lista de precios**: `outfit(k, r, civ, x, y)`, la regla 673. El servidor la lee desde `recruitPrice` y el navegador desde `priceOf`. Dice lo que cuesta cada uno al lado de un puerto abierto y con tejidos en el galpón.
 
-- **Jinetes:** un 20 % menos en Buenos Aires, Santa Fe, Entre Ríos, Corrientes y la Banda Oriental. Un 50 % más de Tucumán a Mendoza. Es la regla 678.
+- **Jinetes:** un 20 % menos **en madera, oro y cueros** en Buenos Aires, Santa Fe, Entre Ríos, Corrientes y la Banda Oriental. Un 50 % más en lo mismo de Tucumán a Mendoza. El alimento no cambia, así que el total se mueve menos: un jinete de línea pide 290 recursos en todos lados, 266 en la pampa (un 8 % menos) y 350 en Cuyo (un 21 % más). Es la regla 678.
 - **Lo demás:** igual en todos lados.
 
 La distancia al puerto **no está en la lista**. La suman los [géneros](generos.md) al cobrar, una sola vez: nada hasta 25 leguas, el doble desde 95, y 50 puntos más con el puerto bloqueado. El cobro entero sale de `recruits`, en `servidor/src/regiones.ts`, y el navegador hace la misma cuenta con `kit`, en `juego/src/generos.js`. La regla 677, que sumaba la distancia por su cuenta, se sacó.
@@ -131,11 +139,36 @@ Lo hace [salir al cruce](cruce.md), con sus propios números. Ahí va montado el
 Un ejército es una lista. Hasta ahora tenía tres o cinco lugares: lanceros, fusileros, jinetes, carretas y cañones. Cuando lleva unidades tiene 16: los once últimos dicen **cuántos de los de arriba** son de cada una, en el orden de `reglas/unidades.js`.
 
 - Quien no mira esos lugares ve la misma cantidad de gente de siempre. Por eso no hizo falta migrar nada: una lista corta es toda de línea común.
-- **No sumar la lista entera.** Está `sum` en `unidades.ts`, que ya lo sabe. Para restar y sumar ejércitos, `less` y `add`. Para guardarlos, `written`.
+- **No sumar la lista entera.** Está `sum` en `unidades.ts`, que ya lo sabe. Para restar y sumar ejércitos, `less` y `add`. Para guardarlos, `written`. Una prueba falla si alguien los suma a mano.
 - En el navegador llega distinto: `unpack` la deja de tres o cinco lugares con las unidades en `.units`.
 - Las órdenes que mandan gente aceptan `unidades`, una lista de once. Sin ella van primero los comunes.
 
 En la batalla, la unidad `v` (de 1 a 11) lleva `-10 - v` en el lugar 11 del soldado. En el armado van la doctrina (53 y 54) y cuántos de cada una (55 a 76); a la vuelta, cuántos quedaron (77 a 98).
+
+Para quien sume ejércitos desde otra pieza, la lista de funciones está en [unidades-interfaz.md](unidades-interfaz.md).
+
+## Volver atrás
+
+El código anterior a esta pieza suma la lista entera: con un ejército que lleva unidades contaría a esa gente dos veces. Por eso no alcanza con publicar la versión vieja. El orden es:
+
+1. Copiar el mundo.
+2. Sacar la fecha (`DOMINIOS_REVISION`) y publicar **esta misma versión** con `DOMINIOS_VOLVER=unidades`. Con las dos variables puestas no hace nada.
+3. Entrar a cada mundo, para que despierte. Ahí cada soldado de una unidad pasa a ser un soldado común de su familia. No se pierde nadie. El registro dice cuántas filas cambió.
+4. Comprobar que no quede ninguno, con las consultas de abajo.
+5. Recién ahí publicar la versión anterior.
+
+Lo que se pierde es la unidad de cada uno, y no se recupera si después se vuelve a avanzar. Los dispersos pasan a ser heridos comunes. Las batallas en curso siguen con las reglas viejas.
+
+Cómo saber si en un mundo hay algo nuevo. Cada consulta tiene que dar cero:
+
+| Dónde                                                          | Qué buscar                                                          |
+| -------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `town`, `march`, `post`, `auxilio`, `battle`, `herido`, `escolta` | Filas con `json_array_length(troops) > 5`, y en `battle` también `foe` |
+| `job`                                                          | Filas con `kind = 'tropa'` y `what >= 20`                           |
+| `march` y `battle`                                             | `json_extract(trip, '$.era')` que no sea nulo                       |
+| `herido`                                                       | Filas con `loose = 1`                                               |
+
+Está en `servidor/src/unidades-atras.ts` y probado en `servidor/tests/unidades-fecha.test.mjs`.
 
 ## Cómo se ven
 

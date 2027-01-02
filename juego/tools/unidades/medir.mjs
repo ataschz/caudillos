@@ -49,6 +49,37 @@ export async function playAll(list, engine = ENGINE) {
   return out;
 }
 
+const SETUP = 9001;
+let desk;
+/** The same list with nobody leading: the rules decide it on paper. Luck goes in
+ * each one as three rolls from 0 to 1, or falls in the middle. */
+export function reckonAll(list) {
+  if (!desk) {
+    const { memory, reckon } = new WebAssembly.Instance(
+      new WebAssembly.Module(readFileSync(ENGINE)),
+    ).exports;
+    const at = memory.grow(2) * 65536;
+    desk = { at, aux: new Float64Array(memory.buffer, at, 9600), reckon };
+  }
+  const { at, aux, reckon } = desk;
+  return list.map(({ setup, luck = [0.5, 0.5, 0.5] }) => {
+    aux.fill(0);
+    aux.set(setup, SETUP);
+    const won = reckon(at, aux.length, ...luck) === 1;
+    const left = [0, 1].map((side) => {
+      const kinds = {},
+        troops = [0, 1, 2].map((k) => aux[SETUP + 25 + side * 4 + k]);
+      ARM.forEach((arm, n) => {
+        const many = aux[SETUP + 77 + side * ARM.length + n];
+        if (many) kinds[n + 1] = many;
+        troops[arm] -= many;
+      });
+      return { kinds, troops };
+    });
+    return { left, won };
+  });
+}
+
 /** What the battles of the world add to their ground since there are units. */
 const UNITS = 1280;
 /** Every field: the four maps, without woods and with them. */

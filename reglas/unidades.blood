@@ -33,8 +33,8 @@ const ARM: [f64; 12] = [0.0, 2.0,3.0,4.0, 4.0,4.0,2.0,3.0,3.0,2.0,4.0,4.0]
 /// Whether they are militia: they scatter if they lose, and gather again.
 const LOOSELY: [f64; 12] = [0.0, 1.0,1.0,1.0, 0.0,1.0,0.0,0.0,0.0,1.0,0.0,1.0]
 /// Life, blows and pace on the field next to the common soldier of their arm.
-const BODY: [f64; 12] = [1.0, 0.57,0.5,0.54, 1.13,0.82,1.1,1.18,1.1,0.89,1.22,0.7]
-const BLOW: [f64; 12] = [1.0, 0.48,0.43,0.47, 1.13,0.72,1.1,1.18,1.1,0.78,1.22,0.65]
+const BODY: [f64; 12] = [1.0, 0.57,0.5,0.54, 1.13,0.82,1.1,1.04,1.1,0.89,1.22,0.7]
+const BLOW: [f64; 12] = [1.0, 0.48,0.43,0.47, 1.13,0.72,1.1,1.04,1.1,0.78,1.22,0.65]
 const QUICK: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.0,1.05,1.08,1.25,1.0,1.08,1.0,1.0]
 /// A lancer on horseback, next to 2.9 on foot and 4.6 of a rider.
 const SADDLED: f64 = 3.4
@@ -46,9 +46,9 @@ fn reformed(w: [f64]) -> bool { ground_of(w)/1280%2 == 1 }
 /// Which of the kinds he is, or 0.
 fn kind_of(w: [f64], i: u64) -> u64 { if w[i+11] <= -11.0 { (-w[i+11]-10.0).to_u64() } else { 0 } }
 fn raw(w: [f64], i: u64) -> bool { LOOSELY[kind_of(w,i)] > 0.0 }
-/// Whether he can close ranks. The militia fights loose, and so do those who get
-/// off their horses in pairs.
-fn closes(w: [f64], i: u64) -> bool { !raw(w,i) && kind_of(w,i) != INFANTE }
+/// Whether he can close ranks: only whoever fights on foot. The militia fights
+/// loose, and so do those who get off their horses in pairs.
+fn closes(w: [f64], i: u64) -> bool { !raw(w,i) && !on_horse(w,i) && kind_of(w,i) != INFANTE }
 /// A lancer who rides. The neighbours of a town never do.
 fn astride(w: [f64], i: u64) -> bool { w[i] == 2.0 && w[i+11] != LEVY && reformed(w) }
 fn on_horse(w: [f64], i: u64) -> bool { w[i] == 4.0 || astride(w,i) }
@@ -88,13 +88,17 @@ const LEAGUE: f64 = 1.02
 /// And what those who have not been touched yet add: the reserve that comes in
 /// at the end.
 const UNTOUCHED: f64 = 1.03
-/// What veterans of the line have of life, and what a fresh horse adds to the
-/// first blow of whoever rides.
-const HARDENED: f64 = 1.06
+/// How much longer veterans of the line last, but not against the arm that beats
+/// theirs: as with the clothing of the smithy, the triangle stays as it is. And
+/// what a fresh horse adds to the first blow of whoever rides.
+const HARDENED: f64 = 1.12
 const FRESH: f64 = 1.8
 /// What the riders of the first faction and the riflemen of the second hit harder,
-/// since before there were doctrines. It is what sets the factions apart the most.
+/// since before there were doctrines. It set the factions apart more than anything
+/// else, so the battles that begin with the units keep only a little of it.
 const OLD_GIFT: f64 = 1.35
+const GIFTED: f64 = 1.05
+fn birthright(w: [f64]) -> f64 { if reformed(w) { GIFTED } else { OLD_GIFT } }
 /// The militia of a town that is attacked, when the town is theirs.
 /// With spare horses, how much faster they march. And how much less veterans of
 /// the line leave when they are not fed or paid.
@@ -156,22 +160,11 @@ fn bind(mut w: [f64], aux: [f64]) {
     }
 }
 fn united(aux: [f64], s: u64) -> bool {
-    let all = aux[s+3]+aux[s+4]+aux[s+5]
-    all >= 6.0 && aux[s+3] >= TOGETHER*all && aux[s+4] >= TOGETHER*all && aux[s+5] >= TOGETHER*all
+    // Warriors of an ally ride with them, and do not make up for riders.
+    let riders = aux[s+5]-friends(aux,s)
+    let all = aux[s+3]+aux[s+4]+riders
+    all >= 6.0 && aux[s+3] >= TOGETHER*all && aux[s+4] >= TOGETHER*all && riders >= TOGETHER*all
 }
-/// Veterans last longer, once everybody is on the field.
-fn harden(mut w: [f64]) {
-    if !reformed(w) { return }
-    let i: u64 = 32
-    while i < w[0].to_u64() {
-        if w[i+1] < 2.0 && creed(w,w[i+1]) == VETERANS && regular(w,i) && w[i+11] != ALLIED {
-            w[i+5] *= HARDENED
-            w[i+4] = w[i+5]
-        }
-        i += 24
-    }
-}
-
 /// How each one stands: closed, in the open, behind something, from where.
 fn tight(w: [f64], j: u64) -> bool { formed(w[j+13]) < -0.5 }
 fn rough(w: [f64], j: u64) -> bool { among(w,j) || (dug_in(w) && trudge(w,j) < 1.0) || height(w,w[j+2],w[j+3]) > 0.35 }
@@ -182,8 +175,10 @@ fn behind(w: [f64], i: u64, j: u64) -> bool {
 }
 /// Riders that are not of the line: militia, and the raids of the frontier.
 fn light_horse(w: [f64], j: u64) -> bool { on_horse(w,j) && (raw(w,j) || creed(w,w[j+1]) == RAIDERS) }
-/// Whether he has not struck for a moment. Who keeps fighting never stops.
-fn rested(w: [f64], i: u64) -> bool { w[i+10] < -0.6 }
+/// Whether he has not struck for a while. Who keeps fighting never stops, and it
+/// takes long enough that nobody gains by riding off just to charge again.
+const BREATHER: f64 = 3.0
+fn rested(w: [f64], i: u64) -> bool { w[i+10] < -BREATHER }
 
 const PREY: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.4,1.3,1.5,1.9,1.25,1.4,1.8,2.1]
 const BANE: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.25,0.7,1.25,0.7,1.7,1.25,1.35,0.8]
@@ -198,6 +193,7 @@ fn prowess(w: [f64], i: u64, j: u64) -> f64 {
     if side == THREE_ARMS && whole_army(w,w[i+1]) { v *= LEAGUE*(if w[i+4] == w[i+5] { UNTOUCHED } else { 1.0 }) }
     if !soldier(w,j) { return v }
     if w[i] == 3.0 && astride(w,j) { v *= TARGET }
+    if creed(w,w[j+1]) == VETERANS && regular(w,j) && w[j+11] != ALLIED && bane(w[j]) != w[i] { v /= HARDENED }
     if on_horse(w,i) && rested(w,i) {
         v *= ONSET[a]
         if side == REMOUNTS { v *= FRESH }
@@ -313,80 +309,38 @@ fn march_of(k: f64, civ: f64, guide: f64) -> f64 {
     let v = march_pace(arm,civ,guide)
     if arm == 2.0 { v *= LANCING/150.0 }
     if sort_of(k) == INFANTE { v *= NIMBLE/150.0 }
-    if civ == 4.0 && (arm == 2.0 || arm == 4.0) { v /= REMOUNTED }
+    if civ == 4.0 && (arm == 2.0 || arm == 4.0 || sort_of(k) == INFANTE) { v /= REMOUNTED }
     v
 }
 
-/// On paper, where nobody leads. What a man of a kind is worth next to the
-/// common one of his arm, against the army from slot o. On a field twice the men
-/// count four times and here twice, so what changes a blow counts half.
-fn half(v: f64) -> f64 { std.f64.sqrt(v) }
-fn paper(aux: [f64], s: u64, o: u64, v: u64) -> f64 {
-    let all = std.num.max(1.0,aux[o+3]+aux[o+4]+aux[o+5]+levies(aux,o))
-    let lances = aux[o+3]/all
-    let rifles = (aux[o+4]-special(aux,o,3.0)+brought(aux,o,INFANTE)+brought(aux,o,CAZADOR))/all
-    let horse = (aux[o+5])/all
-    let light = if aux[IDS+CREED+rival(s)] == RAIDERS.to_f64() { horse } else { (brought(aux,o,3)+brought(aux,o,MONTONERO)+brought(aux,o,GAUCHO))/all }
-    let loose = (brought(aux,o,1)+brought(aux,o,2)+brought(aux,o,3)+brought(aux,o,MONTONERO)+brought(aux,o,LLANERO)+brought(aux,o,GAUCHO)+levies(aux,o))/all
-    let ground = aux[IDS].to_u64()
-    let trees = ground/40%2 == 1
-    let slopes = ground/20%2 == 1
-    let fort = aux[IDS+13] > 0.0 && o == IDS+7
-    let good: f64 = 0.0
-    let bad: f64 = 0.0
-    if v == BLANDENGUE { good = light; bad = lances }
-    else if v == MONTONERO { if fort { bad = 1.0 } else { good = rifles } }
-    else if v == CORRENTINO { good = if trees || slopes { horse } else { 0.0 }; bad = rifles }
-    else if v == INFANTE { good = light; bad = rifles*0.5 }
-    else if v == CAZADOR { good = horse }
-    else if v == LLANERO { good = loose; bad = rifles }
-    else if v == GRANADERO { good = rifles*0.5; bad = rifles*0.5*(if trees { 2.0 } else { 1.0 }) }
-    else if v == GAUCHO { if trees { good = 1.0 } else { bad = 1.0-loose } }
-    let worse = if BANE[v] > 1.0 { 1.0/BANE[v] } else { BANE[v] }
-    let w = half(BODY[v]*BLOW[v])*(1.0+(half(PREY[v])-1.0)*good)*(1.0-(1.0-half(worse))*bad)
-    if LOOSELY[v] > 0.0 && s == IDS+7 && aux[IDS+13] > 0.0 { w *= half(DOORSTEP) }
-    w
-}
-fn rival(s: u64) -> u64 { if s == IDS+1 { 1 } else { 0 } }
-/// An arm in common soldiers: what those of each kind add to the rest or take.
-fn mustered(aux: [f64], s: u64, o: u64, k: f64) -> f64 {
-    let n = aux[s+k.to_u64()+1]
-    let left = special(aux,s,k)
-    if left <= 0.0 { return n }
-    for v in 1..SORTS+1 {
-        if ARM[v] == k {
-            let count = std.num.min(left,brought(aux,s,v))
-            left -= count
-            n += count*(paper(aux,s,o,v)-1.0)
-        }
-    }
-    n
-}
-/// What a doctrine adds there.
-fn lesson_of(aux: [f64], s: u64) -> f64 {
-    let side = aux[IDS+CREED+1-rival(s)].to_u64()
-    if side == THREE_ARMS && united(aux,s) { return half(LEAGUE*UNTOUCHED) }
-    let all = std.num.max(1.0,aux[s+3]+aux[s+4]+aux[s+5])
-    if side == VETERANS {
-        let militia: f64 = 0.0
-        for v in 1..SORTS+1 { if LOOSELY[v] > 0.0 { militia += brought(aux,s,v) } }
-        return 1.0+(half(HARDENED)-1.0)*std.num.max(0.0,1.0-militia/all)
-    }
-    if side == REMOUNTS { return 1.0+(half(FRESH)-1.0)*0.25*(aux[s+3]+aux[s+5])/all }
-    1.0
-}
-/// Who is left of each kind, when `left` are of their arm out of those who came.
+/// Who is left of each kind, out of those who are left of their arm. The common
+/// ones and those of each kind lose the same part, and the few who do not divide
+/// go to whoever was owed the most: nobody changes from one kind to another. The
+/// riders of an ally are already out of `left`.
 fn settle_kinds(mut aux: [f64], s: u64, t: u64) {
-    let to = IDS+REMAINED+(if s == IDS+7 { SORTS } else { 0u64 })
-    for k in 0..3u64 {
-        let came = aux[s+3+k]
-        let room = aux[t+k]
-        for v in 1..SORTS+1 {
-            if ARM[v] == k.to_f64()+2.0 {
-                let n = if came > 0.0 { std.num.min(room,std.f64.floor(brought(aux,s,v)*aux[t+k]/came+0.5)) } else { 0.0 }
-                aux[to+v-1] = n
-                room -= n
-            }
+    let to = IDS+REMAINED+(if s == IDS+7 { SORTS } else { 0u64 })-1
+    for k in 2..5u64 {
+        let arm = k.to_f64()
+        let came = aux[s+1+k]-(if k == 4 { friends(aux,s) } else { 0.0 })
+        if came <= 0.0 { continue }
+        let part = aux[t+k-2]/came
+        let common = came-special(aux,s,arm)
+        let over = aux[t+k-2]-std.f64.floor(common*part+0.000001)
+        for v in 1..SORTS+1 { if ARM[v] == arm {
+            aux[to+v] = std.f64.floor(brought(aux,s,v)*part+0.000001)
+            over -= aux[to+v]
+        } }
+        let served = false
+        while over > 0.5 {
+            // The common ones first, if it is a tie.
+            let most = if served { -1.0 } else { common*part-std.f64.floor(common*part+0.000001) }
+            let whose: u64 = 0
+            for v in 1..SORTS+1 { if ARM[v] == arm {
+                let owed = brought(aux,s,v)*part-aux[to+v]
+                if owed > most+0.000001 { most = owed; whose = v }
+            } }
+            if whose == 0 { if served { break }; served = true } else { aux[to+whose] += 1.0 }
+            over -= 1.0
         }
     }
 }
@@ -494,16 +448,12 @@ test "An older battle has no kinds and its lancers go on foot" {
         i += 24
     }
 }
-test "On paper the kinds are worth more against their prey and who is left adds up" {
+test "On paper who is left of a kind is out of who is left of its arm" {
     let aux = Vec.filled<f64>(9600,0.0)
     aux[IDS] = battleground(0.0)+1280.0
     levy_of(mut aux,IDS+1,CAZADOR,20.0)
     aux[IDS+5] += 10.0
-    aux[IDS+12] = 20.0
-    let riders = mustered(aux,IDS+1,IDS+7,3.0)
-    aux[IDS+12] = 0.0
     aux[IDS+10] = 20.0
-    assert riders > mustered(aux,IDS+1,IDS+7,3.0)
     for roll in 0..6u64 {
         reckon(mut aux,roll.to_f64()/5.0,0.5,0.5)
         assert aux[IDS+REMAINED+CAZADOR-1] <= aux[IDS+26]

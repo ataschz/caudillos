@@ -179,7 +179,6 @@ pub fn deploy(mut w: [f64], aux: [f64]) {
         next = allied(mut w,aux,s,next,front)
         batteries(mut w,team,aux[IDS+GUNS+side],next_row(w,team,next),front)
     }
-    harden(mut w)
     census(mut w)
     unveil(mut w)
 }

@@ -135,10 +135,7 @@ async function orders(t) {
   assert.equal(mouths - before.mouths, rule(311));
   for (const r of [1, 2, 3, 4]) {
     const paid = before.res[r] - res[r];
-    assert.ok(
-      Math.abs(paid - rule(673, 3.5, r, FACTIONS[0], X, Y)) < 60,
-      `${r}: ${paid}`
-    );
+    assert.ok(Math.abs(paid - rule(8, 3.5, r)) < 60, `${r}: ${paid}`);
   }
   // The one on its way takes the place.
   answer = await world.play(0, { count: 1, op: "piezas", town: 1 });

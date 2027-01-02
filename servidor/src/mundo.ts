@@ -400,6 +400,7 @@ import {
   wages,
   written,
 } from "./unidades";
+import { isAsked, plain } from "./unidades-atras";
 import {
   huts as cabins,
   crewOf,
@@ -2038,6 +2039,9 @@ export class Mundo {
       }
     }
     this.pave();
+    if (isAsked(this.env)) {
+      console.warn("Sin unidades", JSON.stringify(plain(this.sql)));
+    }
     if (!this.hasColumn("auxilio", "food")) {
       this.sql.exec(`ALTER TABLE auxilio ADD COLUMN ${RATIONS}`);
       this.sql.exec(`ALTER TABLE auxilio ADD COLUMN ${RATIONED}`);
@@ -5242,9 +5246,11 @@ export class Mundo {
   ) {
     const guide = hero ? player.leader.skill : 0;
     const isNew = this.musters();
-    const ridden = everyoneRides(troops, mounts, isNew);
+    const ridden = everyoneRides(troops, mounts, isNew)
+      ? [RIFLE, ...(isNew ? [] : [LANCER])]
+      : [];
     const kinds = kindsIn(troops).map((k) =>
-      ridden && (k === LANCER || k === RIFLE) ? MOUNTED : k
+      ridden.includes(k) ? MOUNTED : k
     );
     const slowest = Math.max(
       ...[...kinds, ...(hero ? [4] : [])].map(

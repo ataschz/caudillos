@@ -425,7 +425,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   const roads = 1 - state.boosts[5];
   assert.equal(
     out.arrive - out.depart,
-    Math.round((road.cost * rule(12, 3, 3, 0) * roads * 1000) / HASTE)
+    Math.round((road.cost * rule(12, 2, 3, 0) * roads * 1000) / HASTE)
   );
   await sleep(1200);
   state = await ana.ask(recall(out.id));

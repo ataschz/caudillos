@@ -21,9 +21,9 @@ Cada facción pelea a su manera. Vale para toda su tropa, también para la [mili
 
 | Facción                | Manera                | Qué hace                                                                                                                                                                                    |
 | ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unitarios porteños     | El puerto             | Las armas de fuego y los cañones cuestan un {1 - regla(686, 4) \| %} menos                                                                                                                  |
+| Unitarios porteños     | El puerto             | La tropa con fusil o carabina y los cañones piden un {1 - regla(686, 4) \| %} menos de todo, salvo alimento                                                                                                                  |
 | Liga del Interior      | Las {fijo tres} armas | Con lanceros, fusileros y jinetes juntos, al menos un {regla(686, 5) \| %} de cada uno, todos pegan un {regla(686, 0) - 1 \| %} más. Los que siguen intactos, otro {regla(686, 1) - 1 \| %} |
-| Federales bonaerenses  | Veteranos             | La línea aguanta un {regla(686, 2) - 1 \| %} más, y se van menos cuando falta comida o sueldo                                                                                               |
+| Federales bonaerenses  | Veteranos             | La línea aguanta un {regla(686, 2) - 1 \| %} más, salvo contra quien le gana, y se van menos cuando falta comida o sueldo                                                                                               |
 | Federales del Litoral  | La montonera          | De la milicia que cae se vuelve a juntar el {regla(680, 1, 3) \| %}, y de la línea el {regla(680, 0, 3) \| %}                                                                               |
 | Federales del Interior | Caballos de remonta   | La tropa montada marcha un {regla(686, 7) - 1 \| %} más rápido y cada carga descansada pega un {regla(686, 3) - 1 \| %} más                                                                 |
 

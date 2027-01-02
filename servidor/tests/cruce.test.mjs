@@ -7,6 +7,7 @@ import { row, town } from "./niebla.mjs";
 import { past, rules } from "./past.mjs";
 import "./workers.mjs";
 
+const { chases, Crossings } = await import("../src/cruce.ts");
 const rule = await rules();
 const [a, b, c, far] = row(0, 5, 10, 60);
 const empty = [0, 0, 0, 0, 0];
@@ -486,6 +487,31 @@ test("La infantería responde, los sobrevivientes cargan lo que cabe y la demora
   assert.equal(stored(await saved(), 1).delays, m.arrive - target[1].arrive);
 });
 
+test("Un lancero suelto no persigue a nadie, y los fusileros responden igual", async (t) => {
+  const march = (troops) => ({ hero: 0, trip: {}, troops });
+  const attack = march(horses(20));
+  for (const [troops, can] of [
+    [[1, 500, 0, 0, 0], false],
+    [[9, 500, 0, 0, 0], false],
+    [[10, 500, 0, 0, 0], true],
+    [[4, 0, 6, 0, 0], true],
+    [[0, 500, 0, 0, 0], false],
+  ]) {
+    assert.equal(chases([march(troops)], attack), can, troops.join());
+  }
+  // Those who walk next to them in another column count too.
+  assert.ok(chases([march([5, 9, 0, 0, 0]), march([5, 0, 0, 0, 0])], attack));
+
+  const target = ride(1, "ataque", { troops: [1, 500, 0, 0, 0] });
+  const { ask } = await open(t, [target, dispatch(horses(20))], 73, [
+    duel(true),
+  ]);
+  const state = await ask(1);
+  assert.deepEqual(state.marches[0].troops.slice(0, 3), [1, 500, 0]);
+  const home = (await ask(0)).marches.find((o) => o.kind === "vuelta");
+  assert.equal(home.troops[2], 19);
+});
+
 test("Una misma marcha no acumula más de una hora de demora", async (t) => {
   const target = ride(1, "ataque", { troops: [0, 100, 0, 0, 0] });
   const { ask, saved } = await open(t, [target, dispatch(horses(30))], 73, [
@@ -780,8 +806,7 @@ test("Si dispersan a los que iban sin pedido no pasan hambre en la vuelta", asyn
     t,
     [
       ride(1, "refuerzo", {
-        // On foot: whoever rides may turn on those who harass them.
-        troops: [0, 40, 0, 0, 0],
+        troops: arm(40),
         loot: empty,
         depart: Date.now() - 90_000,
       }),
@@ -797,11 +822,13 @@ test("Si dispersan a los que iban sin pedido no pasan hambre en la vuelta", asyn
   await edit([
     ["UPDATE march SET depart=? WHERE id=?", [Date.now() - 13 * hour, back.id]],
   ]);
-  assert.equal((await ask(1)).marches[0].troops[1], 40);
+  // Lancers ride, and some may have fallen turning on those who harassed them.
+  const [whole] = (await ask(1)).marches;
+  assert.ok(whole.troops[0] > 20 && whole.troops[0] <= 40);
+  assert.deepEqual(whole.troops, back.troops);
 });
 
 const { Guards } = await import("../src/cruce-chasquis.ts");
-const { Crossings } = await import("../src/cruce.ts");
 
 test("Con cuatrocientas guardias y trescientos chasquis se leen los puestos una vez", () => {
   const now = 1_000_000;

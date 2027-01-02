@@ -32,7 +32,7 @@ const riders = (m: March) =>
   walkers(m.troops, m.trip.mounts) +
   (m.trip.allied ?? 0);
 /** A column can only chase when enough of it rides: a stray lancer does not. */
-const chases = (group: March[], attack: March) =>
+export const chases = (group: March[], attack: March) =>
   sum(group.map(riders)) >= armed(attack) * rule(688);
 const civilians = (m: March) => m.trip.camp?.folk ?? m.trip.crew;
 const canFight = (m: March) => armed(m) || civilians(m) || m.troops[3];

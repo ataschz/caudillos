@@ -616,7 +616,7 @@ test("The order goes back with whoever was taking it", async (t) => {
     op: "marchar",
     play: false,
     town: 1,
-    troops: [0, 10, 0],
+    troops: [10, 0, 0],
     x: b[0],
     y: b[1],
   };

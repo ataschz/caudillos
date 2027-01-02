@@ -77,6 +77,8 @@ export interface Bindings {
   DOMINIOS_VIGIA_HMAC?: string;
   /** What to watch for and how much it weighs. Without it nobody watches. */
   DOMINIOS_VIGIA_REGLAS?: string;
+  /** Says "unidades" to take them out of every world. See unidades-atras.ts. */
+  DOMINIOS_VOLVER?: string;
   /** Tests make the move of the world fail when everything is loaded. */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

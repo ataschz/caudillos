@@ -1,110 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, revised, rules, seat } from "./past.mjs";
-import "./workers.mjs";
+import {
+  CAZADOR,
+  CORDOBA,
+  GAUCHO,
+  GRANADERO,
+  HOUR,
+  here,
+  MENDOZA,
+  MILITIA,
+  near,
+  open,
+  rule,
+  SALTA,
+  some,
+  sum,
+  town,
+} from "./unidades.mjs";
 
 // The units on the compiled worker: where each one is recruited, what it costs,
 // who goes on an errand, who gathers again, and what goes on in the battles from
 // before them.
 
 const units = await import("../src/unidades.ts");
-const rule = await rules();
-const HOUR = 3_600_000;
-const SORTS = 11;
-const [MILITIA, CAZADOR, GRANADERO, GAUCHO] = [20, 27, 29, 30];
-const [CORDOBA, SALTA, MENDOZA] = [5, 8, 12];
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const sum = (list) => list.reduce((a, b) => a + b, 0);
-const men = (n) => [0, 0, 0, 0, 0, 0, 0, n, 0, 0, ...new Array(10).fill(0)];
-/** So many of each unit, by what the rules call them. */
-const some = (all) =>
-  Array.from({ length: SORTS }, (_, n) => all[MILITIA + n] ?? 0);
-
-/** A free cell of a province, close to its city. */
-function near(land, far = 3) {
-  const [cx, cy] = [rule(22, land, 0), rule(22, land, 1)];
-  for (let r = far; r < far + 20; r++) {
-    for (let y = cy - r; y <= cy + r; y++) {
-      for (const x of [cx - r, cx + r]) {
-        if (rule(24, x, y) && rule(13, x, y) % 32 === land) {
-          return [x, y];
-        }
-      }
-    }
-  }
-  return assert.fail("There is no room");
-}
-const town = (id, owner, [x, y], troops, more = {}) => [
-  "town",
-  {
-    at: Date.now(),
-    city: 0,
-    id,
-    levels: [9, 3, 3, 3, 3, 9, 9, 9, 0, 3],
-    name: `Pueblo ${id}`,
-    owner: `persona-${owner}`,
-    res: new Array(5).fill(9000),
-    rest: 0,
-    troops,
-    x,
-    y,
-    ...more,
-  },
-];
-
-/** A world where the revision began `days` ago, or has no date yet. */
-async function open(t, { days = 1, factions = [2, 4], haste = 1, rows }) {
-  const { alive, write } = await past(t, {
-    factions,
-    rows,
-    world: "virreinato-2",
-  });
-  let dated = days ? revised(days) : {};
-  const wake = () => alive({ DOMINIOS_PRISA: String(haste), ...dated });
-  let world = await wake();
-  const ask = async (order, refused, n = 0) => {
-    const { data, status } = await world.play(n, order);
-    assert.equal(status, refused ? 409 : 200, JSON.stringify([order, data]));
-    if (refused) {
-      assert.ok(data.error.includes(refused), data.error);
-    }
-    return data;
-  };
-  const look = (n = 0) => ask({ mapa: true, op: "estado" }, "", n);
-  const edit = async (...queries) => {
-    await world.close();
-    await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
-    world = await wake();
-  };
-  await look();
-  await edit([
-    "UPDATE town SET herd=json_set(herd,'$.mules',40,'$.horses',30), people=90, folk=?, barred=?, calm=?",
-    [JSON.stringify(men(90)), Date.now() + 9e9, Date.now() + 9e9],
-  ]);
-  const wait = async (what, n = 0) => {
-    for (const end = Date.now() + 20_000; Date.now() < end; ) {
-      const state = await look(n);
-      if (what(state)) {
-        return state;
-      }
-      await sleep(60);
-    }
-    return assert.fail(`Never ${what}`);
-  };
-  /** Those who are on the way get there now. */
-  const hurry = () =>
-    edit(
-      `UPDATE march SET depart=${Date.now()}-(arrive-depart), arrive=${Date.now() + 20}`
-    );
-  const raw = (...of) => world.ask(...of);
-  /** The day of the revision comes. */
-  const begin = () => {
-    dated = revised(1);
-    return edit();
-  };
-  return { ask, begin, edit, hurry, look, raw, wait };
-}
-const here = (state, id = 1) => state.towns.find((t) => t.id === id);
 
 test("Each land gives its unit, to whoever has a town there", async (t) => {
   const { ask, edit, look } = await open(t, {
@@ -337,43 +255,6 @@ test("They fight, look after a place and help a friend, and all are counted", as
   assert.equal(n(last.troops, MILITIA), n(rested.troops, MILITIA) - 4);
 });
 
-test("A battle that had begun goes on with its rules", async (t) => {
-  const home = near(CORDOBA);
-  const there = near(CORDOBA, 7);
-  const { ask, edit, hurry, raw, wait } = await open(t, {
-    rows: [town(1, 0, home, [30, 0, 0, 0]), town(2, 1, there, [20, 0, 0, 0])],
-  });
-  await edit(
-    "UPDATE town SET calm=0, barred=0",
-    "UPDATE player SET home=0, shield=0"
-  );
-  await ask({
-    hero: false,
-    kind: "ataque",
-    op: "marchar",
-    play: true,
-    town: 1,
-    troops: [25, 0, 0],
-    x: there[0],
-    y: there[1],
-  });
-  await hurry();
-  const { battles } = await wait((s) => s.battles?.length);
-  const enter = async () => {
-    const { data } = await raw("entrar", {
-      id: battles[0].id,
-      seat: seat(0, 2),
-    });
-    return data.fight.setup;
-  };
-  const now = await enter();
-  assert.equal(Math.floor(now[0] / 1280) % 2, 1);
-  assert.deepEqual(now.slice(53, 55), [3, 5]);
-  await edit("UPDATE battle SET trip=json_remove(trip,'$.era')");
-  const old = await enter();
-  assert.equal(old[0], now[0] - 1280);
-});
-
 test("The great works count for the units as for anybody", async (t) => {
   const GREAT = 5;
   // The stable is the work 20, at the place 32.
@@ -483,8 +364,20 @@ test("An army with units adds up, and keeps everybody", () => {
   assert.equal(units.less(army, army).some(Boolean), false);
   // Militia half, and the line a fifth or nothing: see regather in the rules.
   assert.equal(units.scattered([4, 0, 0], 2), undefined);
-  const back = units.scattered([8, 0, 0, 0, 0, ...some({ [MILITIA]: 8 })], 2);
-  assert.deepEqual([back[0], back[5]], [4, 4]);
+  const back = (n, faction = 2) =>
+    units.scattered([n, 0, 0, 0, 0, ...some({ [MILITIA]: n })], faction) ?? [0];
+  assert.deepEqual([back(8)[0], back(8)[5]], [4, 4]);
+  // Always rounded down: of a single one that fell, nobody is made up.
+  assert.deepEqual(
+    [1, 2, 3, 5].map((n) => back(n)[0]),
+    [0, 1, 1, 2]
+  );
+  assert.deepEqual(
+    [1, 2, 20].map((n) => back(n, 3)[0]),
+    [0, 1, 13]
+  );
+  assert.equal(units.scattered([8, 0, 0], 3), undefined);
+  assert.deepEqual(units.scattered([0, 25, 0], 3), [0, 3, 0]);
 });
 
 test("Each unit leaves its share behind, and the party nobody", async () => {

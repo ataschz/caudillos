@@ -412,25 +412,23 @@ fn levies(aux: [f64], s: u64) -> f64 { if s == IDS+7 { aux[IDS+CALLED] } else { 
 /// between lieutenants, so staying away is neither a penalty nor a trick. Each
 /// kind is worth more the larger the part of the enemy, from slot o, that it is
 /// good against: lancers against riders, riders against riflemen and riflemen
-/// against lancers.
+/// against lancers. Since there are units it is counted in papel.blood, and this
+/// is for the battles that began before.
 fn might(aux: [f64], s: u64, o: u64) -> f64 {
+    if aux[IDS].to_u64()/1280%2 == 1 { return tabled(aux,s,o) }
     let civ = aux[s]
     let hero = if aux[s+2] > 0.0 { 1.13 } else { 0.0 }
-    // What they bring besides the common soldiers of the line: see unidades.blood.
-    let lances = mustered(aux,s,o,2.0)
-    let rifles = mustered(aux,s,o,3.0)
-    let riders = mustered(aux,s,o,4.0)
-    let foot = mustered(aux,o,s,2.0)-riding(aux,o)+levies(aux,o)*NEIGHBOUR
-    let guns = mustered(aux,o,s,3.0)*0.57
-    let horse = (mustered(aux,o,s,4.0)+riding(aux,o)*ASTRIDE+(if aux[o+2] > 0.0 { 1.13 } else { 0.0 }))*1.24
+    let foot = aux[o+3]-riding(aux,o)+levies(aux,o)*NEIGHBOUR
+    let guns = aux[o+4]*0.57
+    let horse = (aux[o+5]+riding(aux,o)*ASTRIDE+(if aux[o+2] > 0.0 { 1.13 } else { 0.0 }))*1.24
     let pieces = battery(aux,o)*PIECE
     let all = std.num.max(1.0,foot+guns+horse+pieces)
-    let v = ((lances-riding(aux,s))*geared(aux,s,guns/all)+levies(aux,s)*NEIGHBOUR)*(1.0+0.2*horse/all)
-    v += rifles*0.57*geared(aux,s,horse/all)*(1.0+1.2*foot/all)*(if civ == 1.0 { 1.26 } else { 1.0 })
-    v += (riders+riding(aux,s)*ASTRIDE+hero)*1.24*geared(aux,s,foot/all)*(1.0+(0.4*guns+0.3*pieces)/all)*(if civ == 0.0 { 1.16 } else { 1.0 })
+    let v = ((aux[s+3]-riding(aux,s))*geared(aux,s,guns/all)+levies(aux,s)*NEIGHBOUR)*(1.0+0.2*horse/all)
+    v += aux[s+4]*0.57*geared(aux,s,horse/all)*(1.0+1.2*foot/all)*(if civ == 1.0 { 1.26 } else { 1.0 })
+    v += (aux[s+5]+riding(aux,s)*ASTRIDE+hero)*1.24*geared(aux,s,foot/all)*(1.0+(0.4*guns+0.3*pieces)/all)*(if civ == 0.0 { 1.16 } else { 1.0 })
     v += battery(aux,s)*PIECE*(1.0+(0.6*foot-0.3*guns-0.4*horse)/all)
     if aux[s+2] > 0.0 && aux[s+1] == 2.0 { v *= 1.1 }
-    v*lesson_of(aux,s)
+    v
 }
 /// Survivors of the winning side, written from slot t: three troops and the
 /// leader. Lancers go first into the fight and pay for it.
@@ -479,7 +477,8 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
     let won = attack > defence
     let ratio = if won { attack/std.num.max(0.01,defence) } else { defence/std.num.max(0.01,attack) }
     let toll: f64 = if !won && walls > 0.0 { 0.82 } else { 0.53 }
-    let kept = 1.0-toll/(ratio*std.f64.sqrt(ratio))
+    // With nobody on either side there is nothing to lose.
+    let kept = if attack+defence > 0.0 { 1.0-toll/(ratio*std.f64.sqrt(ratio)) } else { 1.0 }
     if won { remain(mut aux,IDS+1,t+1,kept,fate) }
     else {
         remain(mut aux,IDS+7,t+5,kept,fate)
@@ -487,14 +486,14 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
         for k in 0..3u64 { aux[t+1+k] = std.f64.floor(aux[IDS+4+k]*0.06+0.4) }
         aux[IDS+RODE] = std.num.min(aux[t+1],std.f64.floor(riding(aux,IDS+1)*0.06+0.4))
     }
-    settle_kinds(mut aux,IDS+1,t+1)
-    settle_kinds(mut aux,IDS+7,t+5)
     // Guns stay behind the rest: whoever wins keeps more of them than of men.
     for n in 0..2u64 { aux[IDS+SERVED+n] = 0.0 }
     let own = if won { 0u64 } else { 1u64 }
     aux[IDS+SERVED+own] = std.f64.floor(aux[IDS+GUNS+own]*(0.55+0.45*kept)+0.5)
     accompany(mut aux,IDS+1,t+3,won)
     accompany(mut aux,IDS+7,t+7,!won)
+    settle_kinds(mut aux,IDS+1,t+1)
+    settle_kinds(mut aux,IDS+7,t+5)
     aux[t] = if won { 1.0 } else { 0.0 }
     aux[t]
 }

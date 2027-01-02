@@ -27,7 +27,7 @@ export const paceOf = (troops, mounts) => {
   return [
     ...new Set(
       kindsIn(troops).map((k) =>
-        ridden && (k === RIFLEMAN || k === LANCER) ? RIDER : k,
+        ridden && (k === RIFLEMAN || (k === LANCER && !hasBegun())) ? RIDER : k,
       ),
     ),
   ];
