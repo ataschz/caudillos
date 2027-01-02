@@ -213,6 +213,8 @@ export class Parley {
     }
     this.calm(foe.town);
     const town = this.m["town"](foe.town) as Town;
+    // While they fight, the fields give nothing to anybody.
+    this.siege.serve(foe.town, now);
     this.m["embassy"].betray(player, rival, now);
     if (this.m["bond"](rival, player, now)) {
       this.m.refuse(`${rival.user} está de tu lado: no pueden pelear.`);

@@ -140,6 +140,44 @@ test("Each camp has its part of the fields, also for those who are fighting", as
   near(chief.food, FOOD - ((each - part) * PAST) / 3_600_000, "food");
 });
 
+for (const [name, waits] of [
+  ["who camps next to them", 0],
+  ["who waited to join them", 9e8],
+]) {
+  test(`Going for somebody ${name}: the fields counted until then`, async (t) => {
+    const OTHER = [100, 0, 0, 0, 0];
+    const { ask, at, each, edit, of, tables } = await table(t, {
+      more: [camp(2, 3, OTHER)],
+      storms: false,
+      what: (now) => [
+        `UPDATE campamento SET food=${FOOD}, waits=${waits && now + waits} WHERE owner='persona-3'`,
+      ],
+    });
+    const state = await ask(3);
+    const mine = state.cercos[0].camps.find((c) => c.mio);
+    const { id } = await of(3);
+    assert.equal((await of(0)).at, at - PAST);
+    await ask(0, { contra: id, op: "cerco", play: true, que: "pelear" });
+    const [{ trip }] = (await tables()).battle;
+    const until = JSON.parse(trip).campo.at;
+    await edit(`UPDATE sitio SET due=${until}`);
+    await ask(0);
+    const [chief, other] = [await of(0), await of(3)];
+    const ours = count([...LED, ...LENT].filter((_, k) => k % 5 < 3));
+    // Whoever waits has no part of them yet.
+    const part = waits ? FIELDS : (FIELDS * ours) / (ours + 100);
+    for (const [one, all, gets] of [
+      [chief, each, part],
+      [other, mine.viveres.come, FIELDS - part],
+    ]) {
+      assert.ok(one.at >= until, `${until - one.at}`);
+      // From then on they only have what they brought.
+      const eats = all * (one.at - at + PAST) - gets * (until - at + PAST);
+      near(one.food, FOOD - eats / 3_600_000, "food");
+    }
+  });
+}
+
 test("The town that pays for a camp is up to date before more join it", async (t) => {
   const { ask, at, tables } = await table(t, {
     also: [town(5, 0, [6, 4, 2, 0, 0], RICH)],
