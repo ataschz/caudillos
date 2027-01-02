@@ -88,6 +88,9 @@ export const later = (ms) => [
    trip=iif(json_extract(trip,'$.word') IS NULL, trip, json_set(trip,'$.word.at',json_extract(trip,'$.word.at')-?1))`,
   [ms],
 ];
+/** Whoever is on the way gets there now, having walked all of it. */
+export const landed = () =>
+  `UPDATE march SET depart=depart+${Date.now()}-arrive, arrive=${Date.now()}`;
 /** And this looks twice at something that happened until now, with the same
  * hours each time: if the clock struck in between, it looks again. */
 export async function sameHour(look) {

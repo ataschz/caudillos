@@ -26,7 +26,7 @@ import {
   town,
   way,
 } from "./guardias.mjs";
-import { seat } from "./past.mjs";
+import { landed, seat } from "./past.mjs";
 
 // What a pass does not do: shut in whoever lives next to it, hide somebody new,
 // keep what belongs to others, or exist before its day. See docs/pasos.md.
@@ -243,7 +243,9 @@ test("Before the revision nobody holds a pass, and rivers are as ever", async (t
   const { cells } = way(from, to, [], 3);
   const middle = cells[Math.floor(cells.length / 2)];
   const closed = { faction: 3, friends: [0, 0], named: {}, rest: [-1, -1] };
-  await ask(0, send());
+  const [cart] = (await ask(0, send())).marches;
+  // Once the world is awake again, on any machine.
+  const leaves = Date.now() + 15_000;
   await edit(
     [
       "INSERT INTO post (owner,kind,x,y,name,town,troops,food,at,due,warned,refill,rules) VALUES ('persona-1',2,?,?,'La Tranca',3,'[10,0,0]',3000,?,?,0,0,?)",
@@ -256,11 +258,10 @@ test("Before the revision nobody holds a pass, and rivers are as ever", async (t
     ],
     [
       "UPDATE march SET loot='[0,0,0,0,0]', arrive=?+arrive-depart, depart=?",
-      [Date.now() + 9000, Date.now() + 9000],
+      [leaves, leaves],
     ]
   );
-  const [{ arrive }] = (await ask(0, { op: "estado" })).marches;
-  await wait(0, (s) => s.marches[0]?.arrive > arrive);
+  await wait(0, (s) => s.marches[0]?.arrive > leaves + lasts(cart));
   await wait(0, still);
   const door = ring(pass, 1).find((c) => rule(611, ...c));
   await edit(["UPDATE post SET x=?, y=?", door]);
@@ -295,9 +296,13 @@ test("A guard takes the weapons and the clothes of its town", async (t) => {
 });
 
 test("Who holds a pass from close by is told, and fights on the river", async (t) => {
-  const world = await open(t, ford);
-  const { ask, edit, raw, wait } = world;
-  await block(world, [-1, -1]);
+  // Slow enough for a battle to wait for whoever wants to lead it.
+  const env = { DOMINIOS_PRISA: "10" };
+  const { ask, edit, raw, wait } = await open(t, ford, { env });
+  await ask(1, hold(ford.pass, 3, [10, 0, 0]));
+  await edit(landed());
+  const [{ id }] = (await ask(1, { op: "estado" })).posts;
+  await ask(1, decree(id));
   // The same people, one cell away.
   await edit(["UPDATE post SET kind=2, x=?, y=?", ford.beside]);
   await ask(0, hold(ford.pass, 1, [20, 15, 10], { play: true }));
