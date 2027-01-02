@@ -322,7 +322,8 @@ Al lado de la tropa común de su familia, que es 1. «Lo suyo» es por cuánto m
 | Las tres armas                                     | 2 % más con un 15 % de cada familia, y otro 3 % los que siguen intactos               |
 | Veteranos                                          | la línea aguanta 6 % más y deserta la mitad                                           |
 | Remonta                                            | marcha 10 % más rápida y carga descansada 80 % más fuerte                             |
-| Armas de fuego y cañones según la distancia        | lo de siempre hasta 20 casillas del puerto, el doble a 120                            |
+| Armas de fuego y cañones según la distancia        | el recargo de [géneros](generos.md), una sola vez                                     |
+| Efectos y tejidos por recluta                      | los de la tabla de arriba                                                             |
 | Caballería según la tierra                         | 20 % menos en la pampa, el Litoral y la Banda Oriental; 50 % más del norte a Cuyo     |
 | Marcha del infante montado                         | 110 segundos por casilla; un fusilero, 150, y un jinete, 95                           |
 | Hostigar (solo el enganche)                        | gauchos 2, montoneros 1,5, milicia a caballo y llaneros 1,25, jinetes 1, lanceros 0,5 |
