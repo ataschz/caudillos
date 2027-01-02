@@ -334,3 +334,40 @@ test("Los botones de los pactos no se confunden con los de otros paneles", () =>
     !/data-pact=/.test(readFileSync(new URL("pactos.js", from), "utf8")),
   );
 });
+
+test("Quien tiene protección de bienvenida firma ya y paga después", () => {
+  const paying = { dio: [0, 0, 0, 0, 0], espera: NOW + HOUR, parte: 0.1 };
+  const show = (pago) =>
+    board({
+      ...begun,
+      pactos: {
+        ...PACTS,
+        vigentes: [mate("Beto", { tributo: { ...paying, pago } })],
+      },
+    }).panel();
+  assert.match(
+    show(true),
+    /Le pagás el 10 % de tu producción, desde que termine tu protección de bienvenida, para que te proteja/,
+  );
+  assert.match(
+    show(false),
+    /Te paga el 10 % de su producción, desde que termine su protección de bienvenida.*lo que producís en 24 horas/s,
+  );
+  const draft = { pactar: "Beto", parte: 1 };
+  const letter = (shield) =>
+    board({ ...begun, draft, pactos: PACTS, shield }).card("Beto");
+  assert.match(letter(NOW + 1), /Empezás a pagar cuando termine/);
+  assert.ok(!letter(NOW - 1).includes("Empezás a pagar"));
+});
+
+test("Si no sé dónde vive, terminar el pacto no lo muestra", () => {
+  const { panel, press } = board({
+    ...begun,
+    pactos: { ...PACTS, vigentes: [mate("Beto")] },
+    places: [],
+  });
+  press({ bond: "denuncia", user: "Beto" });
+  assert.match(panel(), /No sabés dónde queda.*el pacto termina ahora/s);
+  const [, said] = press({ bond: "denunciar", user: "Beto" });
+  assert.equal(said, "El pacto terminó.");
+});
