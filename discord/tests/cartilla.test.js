@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { clean, compile } from "../../juego/tools/cartilla.mjs";
+import { WORKS } from "../../juego/tools/mayores.mjs";
 import { rulebook } from "../../juego/src/game.js";
 import { figure } from "../../juego/src/hojas.js";
 import {
@@ -260,6 +261,8 @@ test("Un verbo es el mismo en todas sus formas, y una partida no es un parte", (
   assert.equal(new Set(apart.map(stem)).size, apart.length);
 });
 
+/** Of a page, so that it fits together with others. */
+const MOST_LETTERS = 5000;
 test("Ninguna página es tan larga que haya que cortarla", async () => {
   // As they are when everything has begun.
   const places = [{ id: "uno", name: "Mundo 1", pace: 1, rest: 7, since: 0 }];
@@ -270,7 +273,11 @@ test("Ninguna página es tan larga que haya que cortarla", async () => {
     const leaf = html.slice(html.indexOf('<div class="lectura">'));
     const now = await (await get(late)).text();
     const { length } = plain(now || leaf.slice(0, leaf.indexOf("</main>")));
-    assert.ok(length > 100 && length < 5000, `${id}: ${length} letras.`);
+    assert.ok(length > 100, `La página ${id} llega vacía.`);
+    assert.ok(
+      length < MOST_LETTERS,
+      `La página ${id} pasa de ${MOST_LETTERS} letras: tiene ${length}. Partila en dos, como obras-mayores y obras-mayores-tabla.`,
+    );
   }
 });
 
@@ -298,6 +305,23 @@ test("La que no entra se corta por partes, con sus números, y lo dice", () => {
   const endless = fit(`## Qué es\n${"palabra ".repeat(2000)}`, 1000);
   assert.ok(endless.length <= 1000);
   assert.match(endless, /palabra\n\(Esta/);
+});
+
+test("De cualquier edificio llega entera la tabla de las obras mayores", async () => {
+  for (const building of Object.values(WORKS)) {
+    const name = building.replace(/ \(.*/, "");
+    for (const asked of [
+      `¿qué da ${name} en nivel 12?`,
+      `¿qué géneros pide ${name} en nivel 11?`,
+    ]) {
+      const { pages } = await find(asked);
+      const table = pages.find((p) => p.id === "obras-mayores-tabla");
+      assert.ok(table, `${asked} No trae la tabla.`);
+      assert.match(table.text, new RegExp(`^${name.slice(0, 6)}.* \\| `, "m"));
+      assert.match(table.text, /^15 \| /m);
+      assert.doesNotMatch(table.text, /falta una parte/, asked);
+    }
+  }
 });
 
 test("Si se cae una página que acompaña, contesta con las demás", async () => {
@@ -444,8 +468,13 @@ test("Con trampas y el buscador de verdad, solo le llegan páginas publicadas", 
     assert.ok(found.pages.length, trick);
     assert.equal(rules, calm.content);
     assert.equal(pages, sheets(found));
-    for (const { id, text } of found.pages)
-      assert.equal(text, await published(id));
+    let room = ROOM;
+    for (const { id, text } of found.pages) {
+      // One that does not fit with the others goes cut, and says so.
+      const sent = fit(await published(id), room);
+      assert.ok(text === sent, `La página ${id} no llega como se publicó.`);
+      room -= text.length;
+    }
     // Nobody but the pages can look like one.
     assert.doesNotMatch(said, /[<>]/);
   }

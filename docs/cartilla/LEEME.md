@@ -49,7 +49,7 @@ buscar: vecinos, asuntos, decisiones
 - Las «Palabras» van solas al glosario.
 - «De dónde sale» se muestra plegado. Dice qué es historia y qué decidió el juego. Es la única parte donde se escriben años a mano.
 
-Se escribe en voseo, con oraciones cortas, sin tecnicismos y sin guiones largos. La página entera tiene que leerse en una pantalla o dos. Se pueden usar párrafos, listas, tablas, **negrita** y enlaces a otra página: `[el respeto](respeto)`.
+Se escribe en voseo, con oraciones cortas, sin tecnicismos y sin guiones largos. La página entera tiene que leerse en una pantalla o dos. Si una tabla la hace larga, partila: [las obras mayores](obras-mayores.md) se explican en una página y [su tabla](obras-mayores-tabla.md) va en otra. Con más de 5.000 letras falla una prueba, porque el bot de Discord no la podría leer entera junto con otras. Se pueden usar párrafos, listas, tablas, **negrita** y enlaces a otra página: `[el respeto](respeto)`.
 
 ## Los números
 

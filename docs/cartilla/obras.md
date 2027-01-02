@@ -8,7 +8,7 @@ buscar: construir, edificio, mejorar, nivel, cola, espera, cuadrilla, cancelar, 
 
 ## Qué es
 
-Cada edificio crece por niveles. Hasta el {codigo(reglas/mundo, TOP)} son obras comunes, las de esta página. Del {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores): tardan días y piden géneros de otras regiones.
+Cada edificio crece por niveles. Hasta el {codigo(reglas/mundo, TOP)} son obras comunes, las de esta página. Del {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores): tardan días y piden [géneros de otras regiones](obras-mayores-tabla).
 
 Cada nivel cuesta y tarda más que el anterior, y ninguna obra pide el recurso que ella misma da. Así, si te falta madera, siempre podés mejorar el aserradero.
 
