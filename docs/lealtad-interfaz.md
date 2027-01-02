@@ -72,6 +72,8 @@ Que la lealtad llegue a 0 no avisa a nadie: la hora se saca de `value` y `grip`,
 
 Quien le cambie el dueño a un pueblo tiene que poner al día **antes** todos los pueblos de los dos caudillos (`this.renamed(id, now)`), porque cambia cuántos tiene cada uno.
 
+Y después del cambio, `this.holdings.clear()`: el servidor recuerda qué pueblos tiene cada uno para no preguntarlo en cada mirada.
+
 ## Las ciudades históricas
 
 Hoy no cuentan: `grow` las saltea con `|| town.city`. Para sumarlas alcanza con sacar eso ahí, en `takeHeart`, en `lookAfter` y en `afterDefence`. Su base de 80 ya sale de `seatOf(town.city)`.

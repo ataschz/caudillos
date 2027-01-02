@@ -1406,6 +1406,7 @@ export class Mundo {
 
   private forgetAll() {
     this.outbox = [];
+    this.holdings.clear();
     this.alerts.clear();
     this.gains.clear();
     this.score.drop();
@@ -2445,12 +2446,16 @@ export class Mundo {
   }
 
   /** What moves the loyalty of a town and does not change by itself. */
-  private causes(town: Town, { home, id }: Player, draw: Draw, at: number) {
+  private causes(
+    town: Town,
+    { home, id }: Player,
+    { draw, sky }: { draw: Draw; sky: number },
+    at: number
+  ) {
     return lasting({
       chapel: draw[1] > 0,
-      drought:
-        this.happening("sequia", "province", province(town.x, town.y)) !==
-        undefined,
+      // Outside the old cities nothing else takes from a harvest.
+      drought: sky < 1,
       friends: sum(this.lent.in(town.id).map((g) => sum(g.troops))),
       leader: home === town.id ? this.renown.view(id, at).value : undefined,
       nth: this.place(town),
@@ -2462,16 +2467,19 @@ export class Mundo {
    * not counted. */
   private place({ id, owner }: Town) {
     const rank = (town: number) => this.roots.of(town)?.rank ?? 0;
-    return (
-      1 +
-      this.rows<{ id: number }>(
+    let mine = this.holdings.get(String(owner));
+    if (!mine?.includes(id)) {
+      mine = this.rows<{ id: number }>(
         "SELECT id FROM town WHERE owner=? AND city=0",
         owner
-      )
-        .sort((a, b) => rank(a.id) - rank(b.id) || a.id - b.id)
-        .findIndex((t) => t.id === id)
-    );
+      ).map((t) => t.id);
+      this.holdings.set(String(owner), mine);
+    }
+    return 1 + [...mine].sort((a, b) => rank(a) - rank(b) || a - b).indexOf(id);
   }
+  /** The towns of each caudillo, so as not to ask every time one is looked at.
+   * Empty it when one of them is lost. */
+  private readonly holdings = new Map<string, number[]>();
 
   /** What the rules need to know about the loyalty of a town, if it counts. */
   private heart(town: Town, causes: Cause[], at: number) {
@@ -2536,7 +2544,7 @@ export class Mundo {
     const causes =
       this.heartless || town.city
         ? undefined
-        : this.causes(town, player, draw, at);
+        : this.causes(town, player, life, at);
     if (causes) {
       town.mood = { ...town.mood, tended: town.mood.tended ?? town.at };
     }
@@ -12296,6 +12304,7 @@ export class Mundo {
     this.wards.drop();
     this.waiting.drop();
     this.sql.exec("DELETE FROM town WHERE owner=?", id);
+    this.holdings.clear();
     this.roots.clear();
     // What they had sold was already paid for, and goes on without them.
     this.sql.exec(
@@ -12675,6 +12684,7 @@ export class Mundo {
     bringHerd(stays, move.herd);
     this.gather(stays, move.folk);
     this.sql.exec("DELETE FROM town WHERE id=?", id);
+    this.holdings.clear();
     this.sql.exec("DELETE FROM lleno WHERE town=?", id);
     this.roots.clear();
     this.store(stays);
