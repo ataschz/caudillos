@@ -2,6 +2,8 @@
 // what is missing for a deal, in words.
 import { wares } from "./game.js";
 import { BEASTS, drove, HORSE, isBeast } from "./establo.js";
+import { helped, isWare, WARE_NAMES, wareIn } from "./generos.js";
+import { CARTS as CARTWRIGHTS, REACH } from "../../reglas/metropolis.js";
 import { STORE, working } from "../../reglas/negocios.js";
 
 const SHOP = 9;
@@ -16,8 +18,15 @@ const total = (goods) => goods.reduce((a, b) => a + b, 0);
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /** How far a market can deal. Friends are reached from twice as far, and with
  * animals everybody is much closer: they walk. */
-export const reach = (rule, { levels, shops = [] }, friend, herd = false) =>
-  rule(49, levels[SHOP], friend ? 1 : 0) * (herd ? rule(332) : 1) +
+export const reach = (
+  rule,
+  { levels, region, shops = [] },
+  friend,
+  herd = false,
+) =>
+  rule(49, levels[SHOP], friend ? 1 : 0) *
+    (herd ? rule(332) : 1) *
+    (1 + helped({ region }, REACH)) +
   working({ levels, shops }, STORE);
 /** People a town can offer a deal to, the closest first. */
 export function partners(rule, from, towns, faction, herd = false) {
@@ -34,9 +43,12 @@ export function circles(near, faction, chosen, most = 60) {
     some.filter((t) => t.faction !== faction),
   ];
 }
+/** What all the carts of a market take. A great city close by makes them bigger. */
+export const fleetOf = (rule, town, level) =>
+  Math.floor(rule(21, level) * (1 + helped(town, CARTWRIGHTS)));
 /** Room left in the carts, also before the server says it. */
 export const room = (rule, town, shop) =>
-  town.carts ?? rule(21, town.levels[shop]);
+  town.carts ?? fleetOf(rule, town, town.levels[shop]);
 
 /** Why a load does not fit, and what to do about it. The carts are those of the
  * market: some may be away or keep what is on offer. `fleet` is what all of
@@ -59,8 +71,7 @@ export function loading({
   chosen = "elegiste",
 }) {
   const lack = goods.findIndex((v, r) => v > has[r]);
-  if (lack >= 0)
-    return `Tenés ${fmt(has[lack])} de ${wares[lack].toLowerCase()}.`;
+  if (lack >= 0) return `Tenés ${amountOf(lack, has[lack])}.`;
   const load = total(goods);
   if (load > carts) return crammed({ carts, load, fleet, need: chosen });
   return "";
@@ -69,7 +80,7 @@ export function loading({
 export const amountOf = (kind, n) =>
   isBeast(kind)
     ? drove(kind, Math.floor(n))
-    : `${fmt(n)} de ${wares[kind].toLowerCase()}`;
+    : `${fmt(n)} de ${(isWare(kind) ? WARE_NAMES[wareIn(kind)] : wares[kind]).toLowerCase()}`;
 /** What stops one side of a deal from leaving a town, or nothing. Animals go on
  * foot and take no room in the carts. */
 function parting(kind, n, { has, ...more }) {
@@ -77,7 +88,7 @@ function parting(kind, n, { has, ...more }) {
     return n > has[kind]
       ? `En el pueblo tenés ${has[kind] ? drove(kind, has[kind]) : `cero ${BEASTS[kind - HORSE].many}`}.`
       : "";
-  const goods = wares.map((_, r) => (r === kind ? n : 0));
+  const goods = has.map((_, r) => (r === kind ? n : 0));
   return loading({ goods, has, ...more });
 }
 /** What stops an offer from being made, or nothing. `worth` is what one of each
@@ -102,8 +113,8 @@ export function haggling({
   if (theirs > mine * most) {
     const top = Math.floor((mine * most) / worth(ask));
     return top
-      ? `Podés pedir hasta el doble de lo que das: ${isBeast(ask) ? drove(ask, top) : fmt(top)}.`
-      : `Es muy poco. Por ${drove(ask, 1)} ofrecé por lo menos ${amountOf(give, Math.ceil(worth(ask) / most / worth(give)))}.`;
+      ? `Podés pedir hasta ${most === 2 ? "el doble" : `${most} veces`} de lo que das: ${isBeast(ask) ? drove(ask, top) : fmt(top)}.`
+      : `Es muy poco. Por ${amountOf(ask, 1)} ofrecé por lo menos ${amountOf(give, Math.ceil(worth(ask) / most / worth(give)))}.`;
   }
   if (mine > theirs * most) {
     const least = Math.ceil(mine / most / worth(ask));
@@ -123,7 +134,7 @@ export function taking({ offer, has, carts, fleet, space }) {
   return {
     stop: "",
     note:
-      !isBeast(offer.give) && space < offer.given
+      !isBeast(offer.give) && !isWare(offer.give) && space < offer.given
         ? `Ojo: hoy en tu galpón entran solo ${fmt(Math.max(0, space))}.`
         : "",
   };

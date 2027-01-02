@@ -16,7 +16,7 @@ Si no aparece ninguna página, tampoco se le manda la lista de la guía de lo qu
 
 Si se cae una página, contesta con las demás y la vuelve a pedir la próxima vez. Solo deja de contestar si falta la principal. Si el índice que tenía guardado nombra una página que ya no está, lo lee de nuevo.
 
-Una página que no entra se corta por partes, primero conserva los números, y avisa que está cortada. Hoy ninguna llega a eso: la más larga tiene unas 2.700 letras, y una prueba falla si alguna pasa de 5.000.
+Una página que no entra se corta por partes, primero conserva los números, y avisa que está cortada. Hoy ninguna llega a eso: la más larga tiene unas 3.500 letras, y una prueba falla si alguna pasa de 5.000.
 
 ## De qué mundo son los números
 
@@ -43,9 +43,9 @@ Medido sin llamar al modelo: la guía con las 27 preguntas que tenía `preguntas
 
 | Por pregunta                        | Con la guía  | Con la cartilla |
 | ----------------------------------- | ------------ | --------------- |
-| Letras que lee el modelo            | 32.254       | 9.109           |
-| Lo más que puede costar             | 407 neuronas | 154 neuronas    |
-| De eso, letras que cambian cada vez | unas 250     | unas 5.300      |
+| Letras que lee el modelo            | 32.254       | 9.445           |
+| Lo más que puede costar             | 407 neuronas | 158 neuronas    |
+| De eso, letras que cambian cada vez | unas 250     | unas 5.700      |
 
 La última fila importa: el modelo cobra 50 veces menos por lo que se repite, si se lo preguntaron hace poco. Con una letra cada 3 y respuestas de unas 100 palabras, la cuenta en neuronas da así:
 
@@ -66,7 +66,7 @@ node discord/ensayo.js paginas "¿cómo fundo?"  # lo mismo con una pregunta tuy
 node discord/ensayo.js deepseek                # le pregunta al modelo; necesita ENSAYO_URL
 ```
 
-Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `discord/tests/cartilla.test.js`. `discord/tests/paginas.json` tiene 188 preguntas con la página que les corresponde. Siempre dice cuáles no la encuentran, y falla si más del 5 % no la encuentra, así una página nueva puede correr a otra sin trabar a nadie. Se arregla sumando palabras a `buscar`, en la página.
+Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `discord/tests/cartilla.test.js`. `discord/tests/paginas.json` tiene 255 preguntas con la página que les corresponde. Siempre dice cuáles no la encuentran, y falla si más del 5 % no la encuentra, así una página nueva puede correr a otra sin trabar a nadie. Se arregla sumando palabras a `buscar`, en la página.
 
 ## Números
 
@@ -85,12 +85,9 @@ Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `disc
 | Letras de cada mensaje anterior          | Hasta 600              | `EARLIER`  |
 | Letras de toda la charla                 | Hasta 4.500            | `TALK`     |
 
-## Cuando lleguen géneros y sitio
+## Cuando llegue el sitio
 
-Dos preguntas comunes todavía no tienen página. Al sumarla hay que poner estas palabras en su `buscar`, y las preguntas en `paginas.json`:
-
-- **Géneros:** región, regiones, provincia, zona, producto regional, qué da cada región, qué produce cada provincia, género, yerba, ponchos. Pregunta: «¿qué da cada región?».
-- **Sitio:** sitio, sitiar, sitiado, cerco, cercar, asedio, asediar, rodear, rendir, rendición, tomar un pueblo, socorrer, levantar el sitio. Preguntas: «¿cómo sitio un pueblo?» y «me están sitiando, ¿qué hago?».
+Sitiar un pueblo todavía no tiene página. Al sumarla hay que poner estas palabras en su `buscar`, y las preguntas en `paginas.json`: sitio, sitiar, sitiado, cerco, cercar, asedio, asediar, rodear, rendir, rendición, tomar un pueblo, socorrer, levantar el sitio. Preguntas: «¿cómo sitio un pueblo?» y «me están sitiando, ¿qué hago?».
 
 Hay que mirar que «sitio» no traiga esa página cuando alguien habla del sitio web.
 

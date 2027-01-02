@@ -81,6 +81,7 @@ Es un pacto con un tributo adentro y cuenta como uno de los 12. Lo ofrece quien 
 - **Se cobra** una vez por hora del mundo, de lo que se produjo en esa hora.
 - **Sale solo de lo que sobra** después de comer y pagar sueldos (regla 535). Nunca deja a nadie sin comida ni con sueldos impagos por el tributo.
 - **Pasa de un galpón al otro** sin carretas ni viaje. Va al primer pueblo con lugar. Lo que no entra se queda con quien paga: no se pierde ni se crea nada.
+- **Son los cinco recursos, no los [géneros](generos.md).** Los géneros son lo que a cada tierra le falta: el protector los consigue comerciando. Con el galpón sin tabaco o sin tejidos, además, quien paga perdería lealtad y pagaría más sueldos por el tributo.
 - **Con varios tributos** a la vez, cada uno cobra de lo que dejó el anterior.
 - **Defender es de palabra.** El juego no obliga a nadie.
 - **Termina** si otro caudillo le gana un asalto en un pueblo, ciudad, puesto o veta a quien paga. El pacto sigue, sin tributo. Un malón o unos bandoleros no lo terminan.

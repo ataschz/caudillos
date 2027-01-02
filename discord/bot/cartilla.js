@@ -25,7 +25,7 @@ const loose = (text) =>
 /** Words that are in any question and say nothing of what it is about. */
 const EMPTY = new Set(
   loose(
-    `a al algo alguien alguna alguno algun ahi ahora aca alla asi aun aunque bien buenas noches bueno cada caso caudillos como con
+    `a al algo alguien alguna alguno algun ahi ahora aca alla asi aun aunque bien buen buena buenas bueno buenos cada caso caudillos como con
     cosa cosas cual cuales cuando cuanta cuanto cuantas cuantos de deja dejan del desde dice dicen digo dime decime
     donde dos el ella ellos en entre era es existe existen esa ese eso esta estan estar este esto estoy fue gracias ha hace hacen hacer
     haces hago hay haya hola igual ir juego jugar jugador la las le les lo los mas me mi mio mia mis mucho muy
@@ -84,8 +84,12 @@ export const stem = (word) => {
     .replace(ENDINGS, "$1")
     .slice(0, 6);
 };
+/** "Buenos días" and "hola gente" ask nothing. "Buenos Aires" does. */
+const GREETING =
+  /\b(?:hola|buen(?:[oa]s?)? (?:dia|tarde|noche)s?|buenas)\b(?:[\s,!]*gente\b)?/g;
 const split = (text) =>
   loose(text)
+    .replace(GREETING, " ")
     .split(/[^\p{L}\p{N}]+/u)
     .filter((word) => word.length > 1 && !EMPTY.has(word))
     .map(stem);

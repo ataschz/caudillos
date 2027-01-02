@@ -68,7 +68,8 @@ test("The towns of before keep their land and begin without works around", async
     world.play(0, { op: "construir", town, what: MOAT }).then((r) => r);
   const { towns } = await look();
   assert.deepEqual(towns[1].land, land);
-  assert.deepEqual(towns[1].levels, [...works, 0]);
+  // The ditch, and the craft of the land.
+  assert.deepEqual(towns[1].levels, [...works, 0, 0]);
   assert.equal(towns[0].levels[MOAT], 0);
 
   // Only a comandancia of some size may begin one, and it is paid for.

@@ -64,6 +64,7 @@ Lo que pide el primer nivel de cada edificio:
 | Herrería             | {precio(herreria, 1)}    |
 | Establo              | {precio(establo, 1)}     |
 | Zanja                | {precio(zanja, 1)}       |
+| Oficio de la tierra  | {precio(oficio, 1)}      |
 | Hospital             | {precio(hospital, 1)}    |
 | Parque de artillería | {precio(parque, 1)}      |
 

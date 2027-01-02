@@ -154,6 +154,16 @@ svg {
   background-repeat: no-repeat;
   background-size: 600% 900%;
 }
+/* What comes from each region has no picture yet: a sign in the same place. */
+.tile.genero {
+  background: none;
+}
+.genero svg {
+  display: block;
+  width: 78%;
+  height: 78%;
+  margin: 11%;
+}
 .retrato {
   background-image: var(--retratos);
   background-size: 400% 200%;

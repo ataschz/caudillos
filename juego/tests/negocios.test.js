@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PLACES } from "../../reglas/lugares.js";
+import { CRAFT } from "../src/plano.js";
 import { rulebook } from "../src/game.js";
 import { pieces, SITES, stage } from "../src/plano.js";
 import { ledger } from "../src/poblacion.js";
@@ -25,6 +26,7 @@ const [GOLD, PUB, SALTING, TANNERY] = [2, 1, 4, 5];
 const town = (open = {}, more = {}) => {
   const levels = PLACES.map((p) => (p && "work" in p ? 6 : 0));
   levels[9] = more.market ?? 10;
+  levels[CRAFT] = 0;
   const taken = [0, 0, 0, 0];
   for (const [i, [trade, level]] of Object.entries(open)) {
     taken[i] = trade;
