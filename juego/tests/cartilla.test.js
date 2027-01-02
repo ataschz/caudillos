@@ -4,15 +4,27 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { LANDS, PLACES } from "../../reglas/lugares.js";
-import { dressed, leaves, worlds } from "../portada/cartilla.js";
-import { dayIn, due } from "../portada/lector.js";
+import { counters } from "../../reglas/negocios.js";
+import { site, worlds } from "../portada/cartilla.js";
+import { latePage, news } from "../portada/imprenta.js";
 import { bookLink, PAGE_OF } from "../src/ayuda.js";
+import { CAPITULOS } from "../src/capitulos.js";
 import { addressOf, pageIn } from "../src/cartilla.js";
+import { byHour } from "../src/cuenta.js";
 import { rulebook } from "../src/game.js";
-import { DOORS, figure, lasting, reader, search } from "../src/hojas.js";
+import {
+  begun,
+  DOORS,
+  figure,
+  lasting,
+  reader,
+  search,
+  together,
+} from "../src/hojas.js";
 import { cover, hits } from "../src/indice.js";
 import { levelOf, placeOf, situation, WORKS } from "../src/situacion.js";
 import {
+  cartilla,
   compile,
   constant,
   faults,
@@ -81,6 +93,22 @@ test("Un número escrito a mano no pasa", () => {
     "300",
   ]);
 });
+test("Tampoco pasa con letras, ni con una cuenta que no pregunta nada", () => {
+  const words =
+    "diecisiete|diecinueve|veintidós|treinta|doscientos|trescientas|quinientos|novecientos|docena|media docena|quinta parte|décima parte|décimo|cuádruple|media hora|hora y media|mitades|duplica".split(
+      "|",
+    );
+  for (const word of words)
+    assert.notDeepEqual(handwritten(`Son ${word} más.`), [], word);
+  for (const count of ["{min(50)}", "{max(1, 2) | horas}", "{n}", "{2 * 3}"])
+    assert.match(
+      wrong(sheet(`Cuesta ${count} de oro.`)).join("\n"),
+      /no le pregunta a nadie/,
+      count,
+    );
+  for (const text of ["Medio pueblo mira.", "El segundo paso.", "Un quintal."])
+    assert.deepEqual(handwritten(text), [], text);
+});
 test("Si cambia una regla cambia lo que se lee, y si la sacan lo avisa", () => {
   const text = sheet("Guarda {regla(4, 5)}.");
   assert.match(read(text), new RegExp(`Guarda ${figure(rule(4, 5))}\\.`));
@@ -126,16 +154,107 @@ test("Los tiempos son los del mundo que se juega", () => {
   assert.equal(lasting(119.6), "2 minutos");
   assert.equal(lasting(86400 * 3), "3 días");
 });
+const late = [
+  compile("prueba", sheet("Algo.", "\n::: desde 20\n\nUna sorpresa.\n\n:::\n")),
+  compile("secreto", sheet("Un misterio.", "", "desde: 12\n")),
+];
 test("Lo que todavía no llegó no se cuenta", () => {
-  const text = sheet("Algo.", "\n::: desde 12\n\nUn secreto.\n\n:::\n");
-  assert.doesNotMatch(read(text, { day: 11 }), /secreto/);
-  assert.match(read(text, { day: 12 }), /secreto/);
-  const late = compile("prueba", sheet("Algo.", "", "desde: 12\n"));
-  const on = (day) => reader({ pages: [late], rule, day });
-  assert.equal(on(11).page("prueba"), undefined);
-  assert.deepEqual(on(11).entries(), []);
-  assert.deepEqual(on(11).recipes(), []);
-  assert.equal(on(12).page("prueba"), late);
+  const on = (day) => {
+    const book = reader({ pages: begun(late, (when) => when <= day), rule });
+    return book.list().map((p) => [p.id, /sorpresa/.test(book.text(p))]);
+  };
+  assert.deepEqual(on(11), [["prueba", false]]);
+  assert.deepEqual(on(12), [
+    ["prueba", false],
+    ["secreto", false],
+  ]);
+  assert.deepEqual(on(20), [
+    ["prueba", true],
+    ["secreto", false],
+  ]);
+  // An open page may not say the name of one that is still to come.
+  const link = sheet("Mirá [esto](secreto).");
+  assert.match(
+    faults([compile("otra", link), late[1]], rule).join("\n"),
+    /«secreto» todavía no llegó/,
+  );
+});
+
+// By the hour ------------------------------------------------------------------
+test("Lo que es por hora o por día es más en un mundo más rápido", () => {
+  const in2 = (id) => {
+    const book = (pace) => reader({ pages: all, rule, paces: [pace] });
+    return [1, 2].map((pace) => book(pace).text(at(id)));
+  };
+  const both = (id, what, n) => {
+    const [slow, fast] = in2(id);
+    assert.ok(slow.includes(what(figure(n))), `${id}: ${what(figure(n))}`);
+    assert.ok(fast.includes(what(figure(2 * n))), `${id}: ${figure(2 * n)}`);
+  };
+  both("campo", (n) => `1 ${n} `, rule(3, 0, 1));
+  both("trabajo", (n) => n, rule(87, 0));
+  both("comercio-ciudades", (n) => `Junta por hora ${n}`, rule(214, 60));
+  both(
+    "respeto",
+    (n) => `y peleando ${n}`,
+    constant("reglas/respeto", "QUOTA", 1),
+  );
+  // A share of something is the same one, whatever the world.
+  const share = sheet("Cada animal come {regla(272) | por hora} por hora.");
+  assert.notEqual(read(share), read(share, { paces: [2] }));
+  const page = compile("prueba", share),
+    html = reader({ pages: [page], rule, paces: [1, 2] }).body(page),
+    n = rule(272);
+  assert.ok(html.includes(`data-x1="${figure(n)}" data-x2="${figure(2 * n)}"`));
+});
+test("Una tasa sin su filtro no pasa", () => {
+  const says = (numbers) =>
+    assert.match(wrong(sheet(numbers)).join("\n"), /agregale «por hora»/);
+  says("Cobra {regla(28, 3)} por día.");
+  says("Da {regla(3, 0, 1)}.");
+  says("| Nivel | Da por hora |\n| --- | --- |\n| Uno | {regla(4, 1)} |");
+  says("| Qué | Cuánto |\n| --- | --- |\n| Por día | {regla(4, 1)} |");
+  says(
+    "Por hora, cada uno:\n\n| Qué | Da |\n| --- | --- |\n| A | {regla(4, 1)} |",
+  );
+  assert.deepEqual(wrong(sheet("Cobra {regla(28, 3) | por día} por día.")), []);
+});
+test("El tope de la ayuda es por día del mundo, y no se duplica", () => {
+  const text = (pace) =>
+      reader({ pages: all, rule, paces: [pace] }).text(at("ayuda")),
+    hours = constant("servidor/apoyo", "HOURS");
+  // In half the time the town makes twice as much: the same in all.
+  for (const pace of [1, 2])
+    assert.match(
+      text(pace),
+      new RegExp(
+        `cada ${lasting(86400 / pace, 3600)}.* en ${lasting((hours * 3600) / pace, 3600)}`,
+      ),
+    );
+});
+test("Ninguna página adelanta un capítulo de la Crónica", () => {
+  const book = reader({ pages: all, rule });
+  const names = CAPITULOS.flatMap(({ titulo }, n) =>
+    rule(72, n) > 0 ? [titulo] : [],
+  );
+  assert.ok(names.length > 25);
+  // And the events that are behind some of those names.
+  names.push(
+    "Ejército de los Andes",
+    "San Lorenzo",
+    "batalla de Salta",
+    "batalla de Tucumán",
+    "Artigas",
+    "Mazorca",
+    "Obligado",
+    "Urquiza",
+    "Asamblea",
+  );
+  for (const page of all) {
+    const text = `${page.titulo} ${page.resumen} ${page.buscar} ${book.text(page)}`;
+    for (const name of names)
+      assert.ok(!text.includes(name), `${page.id}.md dice «${name}»`);
+  }
 });
 
 // Somebody's town --------------------------------------------------------------
@@ -181,13 +300,58 @@ test("De varias chacras cuenta la mejor, y las afueras van al final", () => {
     "San Telmo",
   );
 });
+test("Los pozos se pagan por la chacra del centro, aunque haya otra mejor", () => {
+  const t = town({ 1: 2, 10: 6 }),
+    mine = situation({ leader, many: false, town: t }),
+    text = reader({ pages: all, rule, mine }).text(at("sequias"));
+  assert.equal(levelOf(t, 1), 6);
+  assert.equal(mine.center(1), 2);
+  assert.deepEqual([rule(38, 2, 1), rule(38, 2, 3)], [80, 110]);
+  assert.match(
+    text,
+    /chacra del centro en nivel 2, los pozos te cuestan 80 de madera y 110 de piedra/,
+  );
+});
+test("De oro se esconde menos si hay negocios", () => {
+  // Galpón 8, and thirty levels of shops.
+  const levels = { 5: 8 },
+    shops = PLACES.flatMap((p, n) => (p?.shop ? [n] : []));
+  for (const n of shops.slice(0, 3)) levels[n] = 10;
+  const t = town(levels);
+  assert.equal(counters(t.levels), 30);
+  const mine = situation({ leader, many: false, town: t }),
+    book = reader({ pages: all, rule, mine });
+  const gold = figure(Math.floor(rule(5, 8) * rule(306, 30)));
+  assert.deepEqual([figure(rule(5, 8)), gold], ["1.250", "687"]);
+  for (const id of ["galpon", "defender"])
+    assert.match(
+      book.text(at(id)),
+      new RegExp(`${gold} de oro y ${figure(rule(5, 8))} de cada un[ao]`),
+      id,
+    );
+});
+test("Lo que da una obra es por hora del reloj, como en la barra", () => {
+  const say = (n) => String(Math.round(n));
+  assert.equal(byHour(say, 70, 1), "70 por hora");
+  assert.equal(byHour(say, 70, 2), "140 por hora");
+  assert.equal(byHour(say, 10, 2, 3), "20 cueros y 60 de carne por hora");
+});
+test("Cada botón que nombra la página de la charla existe", () => {
+  const source = readFileSync(
+    new URL("../src/estante.js", import.meta.url),
+    "utf8",
+  );
+  const text = reader({ pages: all, rule }).body(at("charla"));
+  assert.match(text, /tocá <b>Copiar enlace<\/b>/);
+  assert.ok(source.includes("Copiar enlace</button>"));
+});
 test("Con un pueblo abierto todas las páginas se leen enteras", () => {
   for (const levels of [
     {},
     Object.fromEntries(PLACES.map((_, n) => [n, 10])),
   ]) {
     const mine = situation({ leader, many: true, town: town(levels) }),
-      book = reader({ pages: all, rule, mine, paces: [2], day: Infinity });
+      book = reader({ pages: all, rule, mine, paces: [2] });
     for (const page of all)
       assert.doesNotMatch(book.text(page), /undefined|NaN|Infinity|\{|\}/);
   }
@@ -301,80 +465,102 @@ test("Un enlace de la charla abre la página sin salir del juego", () => {
 });
 
 // The public pages -------------------------------------------------------------------
+const template = readFileSync(
+  new URL("../portada/cartilla.html", import.meta.url),
+  "utf8",
+);
+/** The site as it would be built with some pages. */
+function built(some, places = worlds()) {
+  const kept = [],
+    files = site(template, (text) => `/assets/${kept.push(text)}.json`, {
+      all: some,
+      places,
+      rule,
+    });
+  return { files: new Map(files), kept };
+}
 test("Las páginas públicas solo cuentan las reglas", () => {
-  const made = leaves({ pages: all, rule });
-  assert.equal(made.pages.length, all.length + 1);
-  for (const { body, path } of made.pages) {
+  const { files } = built(all);
+  assert.equal(files.size, all.length + 1);
+  for (const [name, html] of files)
     assert.doesNotMatch(
-      body.now,
-      /\{|undefined|NaN|data-ir|class="tuyo"/,
-      path,
+      html,
+      /\{(?!&quot;|")|undefined|NaN|data-ir|class="tuyo"|\[\[[a-z]/,
+      name,
     );
-    assert.deepEqual(body.later, []);
-  }
 });
-test("Lo de más adelante viaja aparte, y recién ese día", () => {
-  const secret = compile("secreto", sheet("Un misterio.", "", "desde: 12\n")),
-    known = compile(
-      "prueba",
-      sheet("Algo.", "\n::: desde 20\n\nUna sorpresa.\n\n:::\n"),
-    ),
-    places = [{ name: "Mundo 1", pace: 1, rest: 7, since: 0 }],
-    made = leaves({ pages: [known, secret], places, rule }),
-    kept = [],
-    keep = (text) => `/assets/${kept.push(text)}`,
-    template = readFileSync(
-      new URL("../portada/cartilla.html", import.meta.url),
-      "utf8",
-    );
-  const first = made.pages.map((leaf) => dressed(template, leaf, made, keep));
-  for (const html of first) {
-    assert.doesNotMatch(html, /misterio|sorpresa|\[\[[a-z]/);
-  }
-  assert.match(first[2], /noindex/);
-  assert.doesNotMatch(first[1], /noindex/);
-  assert.match(first[2], /todavía no llegó/);
-  assert.ok(kept.some((text) => text.includes("misterio")));
-  const [[day, html]] = made.pages[1].body.later;
-  assert.equal(day, 20);
-  assert.match(html, /sorpresa/);
-  assert.equal(
-    due(
-      [
-        [12, "a"],
-        [20, "b"],
-      ],
-      11,
-    ),
-    undefined,
+test("Lo de más adelante no viaja en el juego ni en las páginas", () => {
+  const secret = /misterio|sorpresa|secreto|desde|when/;
+  const { files, kept } = built(late);
+  assert.deepEqual(
+    [...files.keys()],
+    ["cartilla.html", "cartilla/prueba.html"],
   );
-  assert.equal(
-    due(
-      [
-        [12, "a"],
-        [20, "b"],
-      ],
-      13,
-    ),
-    "a",
+  for (const text of [...files.values(), ...kept])
+    assert.doesNotMatch(text.slice(text.indexOf("<body")), secret);
+  const asks = (html) => html.includes("&quot;mas&quot;:true");
+  assert.ok([...files.values()].every(asks));
+  assert.ok(![...built([at("gente")]).files.values()].some(asks));
+  // The game gets the same, and only the server has it all.
+  const plugin = cartilla({ read: () => late, sheet: "una hoja" }),
+    load = (id) => plugin.load(plugin.resolveId(id));
+  assert.doesNotMatch(load("virtual:cartilla"), secret);
+  assert.match(load("virtual:cartilla"), /MORE = true/);
+  assert.match(load("virtual:cartilla-entera"), /misterio[^]*una hoja/);
+  const calm = cartilla({ read: () => [at("gente")] });
+  assert.match(calm.load("\0virtual:cartilla"), /MORE = false/);
+  assert.match(calm.load("\0virtual:cartilla-entera"), /PAGES = \[\]/);
+});
+test("El servidor no dice nada de lo que falta, y lo da cuando llega", () => {
+  const on = {
+      groups: GROUPS,
+      pages: late,
+      places: [{ id: "uno", name: "Mundo 1", pace: 1, since: 0 }],
+      rule,
+    },
+    ask = (day, page, want = "hoja") => news(on, day, { page, want });
+  // The same answer as for a page that does not exist.
+  for (const page of ["secreto", "no-existe", "prueba", ""])
+    assert.equal(ask(11.9, page), null, page);
+  for (const want of ["hojas", "buscar"])
+    assert.equal(ask(11.9, "", want), null);
+  assert.equal(latePage(template, on, [11.9, 0], "secreto"), null);
+
+  assert.match(ask(12, "secreto"), /misterio/);
+  assert.match(ask(12, ""), /cartilla\/secreto/);
+  assert.equal(ask(12, "prueba"), null);
+  assert.equal(ask(12, "no-existe"), null);
+  const given = ask(12, "", "hojas");
+  assert.match(given, /misterio/);
+  // Nor does what came say that there is more, or when.
+  assert.doesNotMatch(given, /sorpresa|desde|when/);
+  assert.deepEqual(
+    JSON.parse(ask(20, "", "buscar")).map((e) => e.id),
+    ["prueba", "secreto"],
+  );
+  assert.match(ask(20, "prueba"), /sorpresa/);
+  // Its address begins to work as soon as it came to one of the worlds.
+  const html = latePage(template, on, [3, 12], "secreto");
+  assert.match(html, /misterio[^]*<\/html>/);
+  assert.doesNotMatch(html, /\[\[[a-z]|sorpresa/);
+  assert.equal(latePage(template, on, [90], "no-existe"), null);
+  // In the game they go with the rest.
+  const open = begun(late, () => false);
+  assert.deepEqual(
+    together(open, JSON.parse(given)).map((p) => p.id),
+    ["prueba", "secreto"],
   );
 });
 test("El Mundo 2 aparece cuando tiene fecha, con sus tiempos", () => {
   const one = worlds('"vars": { "DOMINIOS_DOBLE": "" }'),
     two = worlds('"DOMINIOS_DOBLE": "2027-02-01T21:00:00-03:00"');
   assert.deepEqual(
-    one.map((w) => w.name),
-    ["Mundo 1"],
+    one.map((w) => w.id),
+    ["uno"],
   );
-  assert.equal(two[1].pace, 2);
-  const made = leaves({ pages: all, places: two, rule });
-  assert.match(made.pages[1].body.now + made.pages[4].body.now, /data-x2=/);
-  // The same calendar that the server keeps.
-  const w = { ...two[1], long: rule(73) },
-    DAY = 86_400_000;
-  assert.equal(dayIn(w, w.since - 1), 0);
-  assert.equal(dayIn(w, w.since + 3 * DAY), 6);
-  assert.equal(dayIn(w, w.since + (rule(73) / 2 + 7 + 1) * DAY), 2);
+  assert.deepEqual([two[1].id, two[1].pace], ["doble", 2]);
+  const { files } = built(all, two);
+  assert.match(files.get("cartilla/campo.html"), /data-x2=/);
 });
 test("La guía para escribir páginas está, y con su ejemplo", () => {
   const folder = new URL("../../docs/cartilla/", import.meta.url);

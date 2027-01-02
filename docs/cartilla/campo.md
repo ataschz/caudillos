@@ -32,15 +32,15 @@ Por hora, con todos sus peones y sin ventajas:
 
 ::: niveles 1 10
 
-| Nivel | Da                 | En una vaquería, además                    |
-| ----- | ------------------ | ------------------------------------------ |
-| {n}   | {regla(3, oro, n)} | {regla(3, oro, n) * regla(48)} de alimento |
+| Nivel | Da                             | En una vaquería, además                                |
+| ----- | ------------------------------ | ------------------------------------------------------ |
+| {n}   | {regla(3, oro, n) \| por hora} | {regla(3, oro, n) * regla(48) \| por hora} de alimento |
 
 :::
 
 | Qué                                       | Cuánto                                                  |
 | ----------------------------------------- | ------------------------------------------------------- |
-| Sin obra todavía                          | {regla(3, oro, 0)} por hora                             |
+| Sin obra todavía                          | {regla(3, oro, 0) \| por hora} por hora                 |
 | Lugares de las afueras que podés trabajar | {regla(300, 10)}, con la comandancia en nivel {fijo 10} |
 
 La ventaja de tu facción, tu caudillo, las ciudades que gobierna tu facción y la herrería se suman aparte.

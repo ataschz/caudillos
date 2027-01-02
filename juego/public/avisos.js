@@ -40,11 +40,17 @@ async function begin() {
   await self.registration.navigationPreload?.enable();
   await self.clients.claim();
 }
-/** A page of the Cartilla is always asked for, and the last one that came is for
- * when there is no connection. */
+/** Where a page of the Cartilla is kept: the same place whatever came after the
+ * address, like the mark of who shared it. So there is one of each, the last. */
+function spot(address) {
+  const { origin, pathname } = new URL(address);
+  return origin + pathname.replace(/\/$/, "");
+}
+/** It is always asked for, and the last one that came is for when there is no
+ * connection. */
 async function shelve(request, answer) {
   try {
-    await (await caches.open(SHELF)).put(request, answer);
+    await (await caches.open(SHELF)).put(spot(request.url), answer);
   } catch {}
 }
 async function arrive(e) {
@@ -56,7 +62,7 @@ async function arrive(e) {
     return answer;
   } catch (err) {
     const page =
-      (leaf && (await caches.match(request, { ignoreSearch: true }))) ||
+      (leaf && (await caches.match(spot(request.url)))) ||
       (await caches.match(AWAY));
     if (page) return page;
     throw err;

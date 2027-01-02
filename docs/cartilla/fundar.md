@@ -31,7 +31,7 @@ Ya con raíces, sus obras rinden para siempre una parte de lo que rinden las del
 | Piedra                                        | {regla(280, 1, piedra)}                   | {regla(280, 2, piedra)}                   | {regla(280, 3, piedra)}                   |
 | Cueros                                        | {regla(280, 1, cueros)}                   | {regla(280, 2, cueros)}                   | {regla(280, 3, cueros)}                   |
 | Echa raíces en                                | {regla(282, 1) * regla(283) / 24 \| dias} | {regla(282, 2) * regla(283) / 24 \| dias} | {regla(282, 3) * regla(283) / 24 \| dias} |
-| Alimento por hora que necesita hasta entonces | {regla(284, 1)}                           | {regla(284, 2)}                           | {regla(284, 3)}                           |
+| Alimento por hora que necesita hasta entonces | {regla(284, 1) \| por hora}               | {regla(284, 2) \| por hora}               | {regla(284, 3) \| por hora}               |
 | Después rinde, comparado con el primero       | {regla(285, 1, 99) \| %}                  | {regla(285, 2, 99) \| %}                  | {regla(285, 3, 99) \| %}                  |
 | Sin que llegue gente al que dejan             | {regla(286, 1) \| horas}                  | {regla(286, 2) \| horas}                  | {regla(286, 3) \| horas}                  |
 

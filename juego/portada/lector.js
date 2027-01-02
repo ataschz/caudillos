@@ -1,25 +1,22 @@
 // What a public page of the Cartilla does besides being read: it looks for
-// words, says the times of another world and brings what has begun since.
+// words, says the times of another world and asks the server whether something
+// has begun there since it was written.
 import { search } from "../src/hojas.js";
 import { hits } from "../src/indice.js";
 
-const DAY = 86_400_000,
-  KEY = "caudillos-cartilla-mundo";
-/** The day of the season that a world goes through, as its own calendar says:
- * `long` days at its pace, and `rest` more before the next one. */
-export function dayIn({ long, pace, rest, since }, now = Date.now()) {
-  const turn = long / pace + rest,
-    gone = (now - since) / DAY;
-  return gone < 0 ? 0 : (gone % turn) * pace;
+const KEY = "caudillos-cartilla-mundo";
+/** How something is today in a world, or nothing if it is as it was written. */
+async function today(world, want, page) {
+  const asked = new URLSearchParams({ mundo: world.id, ver: want });
+  if (page) asked.set("pagina", page);
+  const answer = await fetch(`/api/dominios/cartilla?${asked}`);
+  return answer.status === 200 ? answer.text() : null;
 }
-/** Of a list of [day, file], the one for today. */
-export const due = (list, day) =>
-  list.filter(([from]) => from <= day).at(-1)?.[1];
 
 function read() {
   const root = document.querySelector(".hojas"),
     leaf = root.querySelector(".lectura"),
-    { buscar, dias, mundos } = JSON.parse(root.dataset.cartillaDatos),
+    { buscar, mas, mundos } = JSON.parse(root.dataset.cartillaDatos),
     open = mundos.filter((w) => w.since <= Date.now()),
     begins = leaf.innerHTML;
   let world = open[0] ?? mundos[0];
@@ -30,10 +27,11 @@ function read() {
 
   /** The leaf as it is today in the world that they chose. */
   async function turn() {
-    const file = due(dias, dayIn(world));
     const now = world;
     try {
-      const html = file ? await (await fetch(file)).text() : begins;
+      const html =
+        (mas && (await today(now, "hoja", document.body.dataset.pagina))) ||
+        begins;
       if (now !== world) return;
       if (leaf.innerHTML !== html) leaf.innerHTML = html;
     } catch {
@@ -96,18 +94,19 @@ function read() {
     files = new Map();
   /** What there is to look into, which is only fetched when somebody asks. */
   const entries = () => {
-    const file = due(buscar, dayIn(world));
-    if (!files.has(file))
+    const { id } = world,
+      written = async () => (await fetch(buscar)).json();
+    if (!files.has(id))
       files.set(
-        file,
-        fetch(file)
-          .then((answer) => answer.json())
+        id,
+        (mas ? today(world, "buscar") : Promise.resolve())
+          .then((text) => (text ? JSON.parse(text) : written()))
           .catch((err) => {
-            files.delete(file);
+            files.delete(id);
             throw err;
           }),
       );
-    return files.get(file);
+    return files.get(id);
   };
   box.hidden = false;
   box.onfocus = () => entries().catch(() => {});
@@ -131,4 +130,4 @@ function read() {
   // The browser may bring back what was typed before going to a page.
   if (box.value) box.oninput();
 }
-if (typeof document !== "undefined") read();
+read();

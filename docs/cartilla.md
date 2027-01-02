@@ -6,9 +6,9 @@ Explica cada mecánica: qué es, cómo se hace y con qué números. Está en el 
 
 | Parte             | Qué es                                                                                                                                       |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Páginas           | 60, en 12 grupos, una por archivo en `docs/cartilla`                                                                                         |
+| Páginas           | 61, en 12 grupos, una por archivo en `docs/cartilla`                                                                                         |
 | Árboles           | Obras, tropas y gente. En la compu se dibujan hacia la derecha, y en el teléfono son una lista con sangría                                   |
-| Cómo hago…        | 95 recetas con pasos. Dentro del juego, un botón lleva a la pantalla donde se hace                                                           |
+| Cómo hago…        | 99 recetas con pasos. Dentro del juego, un botón lleva a la pantalla donde se hace                                                           |
 | Palabras          | El glosario, que se arma solo con las de cada página                                                                                         |
 | De dónde sale     | La base histórica, plegada                                                                                                                   |
 | Búsqueda          | Sin acentos ni palabras justas. Mira el título, otras palabras con las que se buscaría, las recetas y el texto                               |
@@ -20,7 +20,9 @@ Ninguna página tiene números escritos: dice `{regla(289, 0) | horas}` y al lee
 
 `juego/tests/cartilla.test.js` falla si una página:
 
-- tiene un número a mano, también en letras («dos», «la mitad»);
+- tiene un número a mano, también en letras («dos», «la mitad», «media hora»);
+- dice algo por hora o por día sin el filtro que lo cambia en un mundo más rápido;
+- nombra un capítulo de la Crónica que todavía no salió;
 - le pregunta a una regla que ya no da nada;
 - enlaza a una página que no existe o tiene un guion largo.
 
@@ -34,17 +36,17 @@ Con un pueblo abierto, al lado de cada requisito dice «ya lo tenés», «tenés
 
 ## Cada mundo con sus tiempos
 
-Dentro del juego los tiempos son los del mundo que se juega, y abajo dice cuál. En la dirección pública son los del Mundo 1. Cuando `DOMINIOS_DOBLE` tenga fecha en `servidor/wrangler.jsonc` y haya llegado, aparece un selector para ver los del Mundo 2. Esa fecha se lee al armar el sitio: si se cambia solo en el panel de Cloudflare, las páginas públicas no se enteran.
+Dentro del juego los tiempos son los del mundo que se juega, y abajo dice cuál. Lo que se da o se paga por hora también: en un mundo al doble de velocidad, una obra que da 70 por hora da 140. En la dirección pública son los del Mundo 1. Cuando `DOMINIOS_DOBLE` tenga fecha en `servidor/wrangler.jsonc` y haya llegado, aparece un selector para ver los del Mundo 2. Esa fecha se lee al armar el sitio: si se cambia solo en el panel de Cloudflare, las páginas públicas no se enteran.
 
 ## Sin sorpresas
 
-Lo que empieza más adelante en la temporada se marca con `desde` y no aparece hasta ese día en ese mundo. En las páginas públicas ese texto viaja en un archivo aparte, que se pide recién ese día. Hoy ninguna página lo usa. El Restaurador y la Coalición se cuentan desde el principio porque el Marcador ya los anuncia desde el primer día.
+Lo que empieza más adelante en la temporada se marca con `desde` y no aparece hasta ese día en ese mundo. Ni el juego ni las páginas públicas lo llevan adentro, porque lo que se baja se puede leer. Lo tiene solo el servidor, que lo da cuando llega el día: antes responde lo mismo que si no existiera, sin decir la fecha. El sitio sabe únicamente si tiene que preguntar. Hoy ninguna página lo usa, así que no pregunta. El Restaurador y la Coalición se cuentan desde el principio porque el Marcador ya los anuncia desde el primer día.
 
 ## Cuánto pesa y qué queda sin conexión
 
 - Dentro del juego se baja al abrirla por primera vez: unos 43 KB comprimidos, con todas las páginas.
 - Cada página pública pesa unos 22 KB sin comprimir y se lee sin JavaScript. La búsqueda se baja al tocar el buscador.
-- Lo que se leyó, adentro o afuera, queda guardado en el navegador y se abre sin conexión. La pantalla de «No hay señal» ofrece leerla si hay algo guardado. Con conexión siempre se pide la versión nueva.
+- Lo que se leyó, adentro o afuera, queda guardado en el navegador y se abre sin conexión. De cada página hay una sola copia, la última, aunque el enlace haya venido con algo agregado. La pantalla de «No hay señal» ofrece leerla si hay algo guardado. Con conexión siempre se pide la versión nueva.
 
 ## Enlaces
 
@@ -60,4 +62,6 @@ Cada página tiene el suyo: `https://caudillos.xyz/cartilla/fundar`. Pegado en l
 | `juego/src/cartilla.js`     | Abre los enlaces dentro del juego. Es lo único que se baja siempre      |
 | `juego/src/estante.js`      | La pantalla del juego                                                   |
 | `juego/portada/cartilla.js` | Arma las páginas públicas; `lector.js` es lo que hacen además de leerse |
+| `juego/portada/imprenta.js` | Cómo se escribe una página pública, para el sitio y para el servidor    |
+| `servidor/src/cartilla.ts`  | Da lo que empieza durante la temporada, recién ese día                  |
 | `juego/public/avisos.js`    | Guarda lo leído para cuando no hay conexión                             |

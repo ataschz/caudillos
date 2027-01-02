@@ -23,13 +23,13 @@ Por dentro es un pueblo más, pero sus obras no cuentan para tu límite de puebl
 
 ## Números
 
-| La ciudad vale               | La defienden                                                                       |
-| ---------------------------- | ---------------------------------------------------------------------------------- |
-| {regla(28, 3)} punto por día | {regla(25, 3, lancero)} lanceros y {regla(25, 3, fusilero)} fusileros              |
-| {regla(28, 2)}               | {regla(25, 2, lancero)}, {regla(25, 2, fusilero)} y {regla(25, 2, jinete)} jinetes |
-| {regla(28, 8)}               | {regla(25, 8, lancero)}, {regla(25, 8, fusilero)} y {regla(25, 8, jinete)}         |
-| {regla(28, 1)}               | {regla(25, 1, lancero)}, {regla(25, 1, fusilero)} y {regla(25, 1, jinete)}         |
-| {regla(28, 24)}              | {regla(25, 24, lancero)}, {regla(25, 24, fusilero)} y {regla(25, 24, jinete)}      |
+| Puntos por día             | La defienden                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| {regla(28, 3) \| por día}  | {regla(25, 3, lancero)} lanceros y {regla(25, 3, fusilero)} fusileros              |
+| {regla(28, 2) \| por día}  | {regla(25, 2, lancero)}, {regla(25, 2, fusilero)} y {regla(25, 2, jinete)} jinetes |
+| {regla(28, 8) \| por día}  | {regla(25, 8, lancero)}, {regla(25, 8, fusilero)} y {regla(25, 8, jinete)}         |
+| {regla(28, 1) \| por día}  | {regla(25, 1, lancero)}, {regla(25, 1, fusilero)} y {regla(25, 1, jinete)}         |
+| {regla(28, 24) \| por día} | {regla(25, 24, lancero)}, {regla(25, 24, fusilero)} y {regla(25, 24, jinete)}      |
 
 | Qué                                                     | Cuánto                                       |
 | ------------------------------------------------------- | -------------------------------------------- |
