@@ -32,6 +32,11 @@ fn rankfile(w: [f64], team: f64, slot: u64, ahead: f64) -> (f64, f64) {
     let col = ((slot%cols).to_f64()-(cols.to_f64()-1.0)/2.0)*near
     let row = (slot/cols).to_f64()*near
     let a = ahead-row*1.05
+    if team == 0.0 && midstream(w) {
+        let n = slot/2
+        let c = ((n%cols).to_f64()-(cols.to_f64()-1.0)/2.0)*near
+        return astream(slot,ahead-5.0-(n/cols).to_f64()*near*1.05,c)
+    }
     let ux: f64 = 0.68
     let uz: f64 = -0.733
     (s*(-13.0+ux*a-uz*col*0.98),s*(14.0+uz*a+ux*col*0.98))
