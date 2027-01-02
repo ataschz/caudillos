@@ -1,4 +1,5 @@
 // Accounts that may be run by a program, waiting for somebody to look at them.
+import { civs } from "../../juego/src/game.js";
 import { count, fmt, safe } from "./graficos.js";
 import { ORDERS } from "./nombres.js";
 
@@ -68,16 +69,29 @@ function one(c) {
       <div class="acts"><input data-note="${safe(c.name)}" maxlength="300" placeholder="Por qué" aria-label="Por qué, sobre ${safe(c.name)}">${closed && c.state === "confirmado" ? "" : '<button data-verdict="programa">Es un programa</button>'}${c.state === "descartado" ? "" : '<button data-verdict="persona">Juega a mano</button>'}</div></article>`;
 }
 
+const person = (p) =>
+  `<li><b>${safe(p.caudillo ?? p.name)}</b> ${safe(p.name)} <small>${[civs[p.faction]?.[0] ?? "sin caudillo", `entró el ${when(p.joined)}`, `${fmt(p.minutes)} min y ${count(p.orders, "orden", "órdenes")} en la última semana`].map(safe).join(", ")}</small></li>`;
+
+/** Accounts behind one device or one network, whether there is a case or not. */
+function shared(kind, name, list) {
+  const groups = list.filter((g) => g.kind === kind);
+  return groups.length
+    ? `<details data-fold="comparten ${kind}"><summary>${name}: ${count(groups.length, "grupo", "grupos")}</summary>${groups.map((g) => `<article><ul>${g.people.map(person).join("")}</ul></article>`).join("")}</details>`
+    : "";
+}
+
 const fold = (id, name, list) =>
   list.length
     ? `<details data-fold="${id}"><summary>${name}: ${list.length}</summary>${list.map(one).join("")}</details>`
     : "";
 
-export function suspectsPage({ cases, on }) {
+export function suspectsPage({ cases, on, together = [] }) {
   const of = (...states) => cases.filter((c) => states.includes(c.state)),
     waiting = of("cola");
   return `<h3>Juego limpio${waiting.length ? ` <b>${waiting.length}</b>` : ""}</h3>
     <p class="since">${on ? "Cuentas que quizá maneja un programa. Lo que decidas acá queda anotado y todavía no le cambia nada al jugador." : "El registro está apagado."}</p>
     ${waiting.length ? waiting.map(one).join("") : on ? '<p class="since">No hay nadie para revisar.</p>' : ""}
-    ${fold("observados", "Con alguna señal, sin alcanzar para revisar", of("observacion"))}${fold("resueltos", "Ya revisados", of("confirmado", "descartado"))}`;
+    ${fold("observados", "Con alguna señal, sin alcanzar para revisar", of("observacion"))}${fold("resueltos", "Ya revisados", of("confirmado", "descartado"))}
+    ${together.length ? `<h3>Cuentas que comparten</h3><p class="since">Por sí solo no es una falta: pueden ser hermanos, o vecinos con el mismo proveedor. Lo que dice algo es lo que hacen entre ellas en el juego. Una red con más de doce cuentas no aparece.</p>` : ""}
+    ${shared("equipo", "El mismo equipo", together)}${shared("red", "La misma red", together)}`;
 }

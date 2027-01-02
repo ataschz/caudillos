@@ -11,6 +11,8 @@ import { startOver, watching } from "./vigia";
 const LONGEST = 300;
 const SHOWN = 100;
 const WEEK = 7 * 86_400_000;
+/** More accounts than these on one network are a provider or a school. */
+const CROWD = 12;
 /** What a case is called once somebody looked at it. */
 const VERDICTS: Record<string, string> = {
   persona: "descartado",
@@ -27,11 +29,33 @@ const grouped = <T extends { user_id: string }>(rows: T[], id: string) =>
     .filter((row) => row.user_id === id)
     .map(({ user_id: _, ...rest }) => rest);
 
+interface Shared {
+  caudillo: string | null;
+  faction: number | null;
+  joined: number;
+  kind: string;
+  mark: string;
+  minutes: number;
+  name: string;
+  orders: number;
+}
+/** Each device or network with its accounts. What marks it stays here. */
+function together(rows: Shared[]) {
+  const groups = new Map<string, { kind: string; people: object[] }>();
+  for (const { kind, mark, ...one } of rows) {
+    const key = `${kind}:${mark}`;
+    const group = groups.get(key) ?? { kind, people: [] };
+    group.people.push(one);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
 /** The cases, those waiting first, each with all there is to judge it. */
 export async function cases(env: Bindings) {
   const db = env.DOMINIOS_DB;
   const shown = `SELECT user_id FROM vigia_caso ORDER BY state='cola' DESC, state='observacion' DESC, score DESC, last DESC LIMIT ${SHOWN}`;
-  const [people, proofs, ties, verdicts] = await db.batch([
+  const [people, proofs, ties, verdicts, shared] = await db.batch([
     db
       .prepare(
         `SELECT c.user_id AS id, u.name, c.score, c.state, c.opened, c.last,
@@ -55,6 +79,20 @@ export async function cases(env: Bindings) {
     db.prepare(
       `SELECT user_id, verdict, note, staff, at FROM vigia_fallo WHERE user_id IN (${shown}) ORDER BY id DESC`
     ),
+    db
+      .prepare(
+        `SELECT l.kind, l.mark, u.name, CAST(unixepoch(u.createdAt)*1000 AS INTEGER) AS joined,
+           json_extract(p.caudillo,'$.first')||' '||json_extract(p.caudillo,'$.last') AS caudillo,
+           json_extract(p.caudillo,'$.faction') AS faction,
+           (SELECT COALESCE(SUM(minutes),0) FROM visit WHERE user_id=l.user_id AND day>=date(?1/1000,'unixepoch')) AS minutes,
+           (SELECT COALESCE(SUM(orders),0) FROM visit WHERE user_id=l.user_id AND day>=date(?1/1000,'unixepoch')) AS orders
+         FROM (SELECT kind, mark, COUNT(*) AS n, MAX(last) AS last FROM vigia_lazo GROUP BY kind, mark
+               HAVING n BETWEEN 2 AND ${CROWD} ORDER BY kind, last DESC LIMIT ${SHOWN}) g
+         JOIN vigia_lazo l ON l.kind=g.kind AND l.mark=g.mark
+         JOIN "user" u ON u.id=l.user_id LEFT JOIN player p ON p.user_id=l.user_id
+         ORDER BY g.kind, g.last DESC, g.mark, u.createdAt`
+      )
+      .bind(Date.now() - WEEK),
   ]);
   const of = <T>(answer: { results: unknown[] }) =>
     answer.results as (Row & T)[];
@@ -69,6 +107,7 @@ export async function cases(env: Bindings) {
       verdicts: grouped(of<object>(verdicts), id),
     })),
     on: watching(env),
+    together: together(shared.results as unknown as Shared[]),
   };
 }
 
