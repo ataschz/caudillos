@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test, { describe } from "node:test";
 import { sendBack, turnBack } from "../../juego/src/auxilio.js";
 import { envelope } from "../../juego/src/recado.js";
-import { dry, past, rules } from "./past.mjs";
+import { dry, harvest, past, rules } from "./past.mjs";
 import "./workers.mjs";
 
 // Soldiers that a friend lends to defend a town, on the compiled worker: who may
@@ -16,6 +16,19 @@ const rule = await rules();
 // More than there was once room for.
 const MOST = 80;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
+/** What they eat in an hour. */
+const eats = ([lancers, rifles, riders]) =>
+  (lancers + rifles) * rule(7, 2) + riders * rule(7, 4);
+/** The works bring the same, so all that changed in the food of a town is that
+ * it feeds `troops` now, and `others` before. Friends who come to help also
+ * please its people, who work a little better each hour that goes by. */
+const feeds = (town, troops, before, others) => {
+  const [now, then] = [
+    [town, troops],
+    [before, others],
+  ].map(([at, fed]) => harvest(rule, at, sum(fed.map(eats))));
+  assert.ok(Math.abs(now - then) < 0.01, `${now} is not ${then}`);
+};
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Cells of one row where people can live. */
@@ -210,7 +223,7 @@ async function lending(t) {
   let state = await look(1);
   const alone = state.towns[0];
   state = await look(0);
-  const [{ rates: before }] = state.towns;
+  const [before] = state.towns;
   await ask(0, plea(0), "Elegí qué pedir");
   state = await ask(0, plea(20));
   const [{ id }] = state.apoyo.open;
@@ -253,8 +266,7 @@ async function lending(t) {
   assert.deepEqual([mine.troops, mine.user], [[8, 2, 4], "Persona1"]);
   // They are not the host's to use, and eat from the store.
   assert.deepEqual(state.towns[0].troops, [10, 0, 0, 0, 0]);
-  const eats = 10 * rule(7, 2) + 4 * rule(7, 4);
-  assert.ok(Math.abs(before[0] - eats - state.towns[0].rates[0]) < 0.5);
+  feeds(state.towns[0], [[10, 0, 0], mine.troops], before, [[10, 0, 0]]);
   await ask(
     0,
     {
@@ -272,7 +284,7 @@ async function lending(t) {
   assert.deepEqual([away.place, away.user], ["Pueblo 1", "Persona0"]);
   assert.equal(state.towns[0].mouths, alone.mouths);
   // Whoever sends them pays them, and does not see what is around.
-  assert.ok(state.towns[0].rates[0] > alone.rates[0]);
+  feeds(state.towns[0], [[12, 8, 2]], alone, [[20, 10, 6]]);
   assert.equal(
     sum([away.x - PLACES[0][0], away.y - PLACES[0][1]].map(Math.abs)),
     0
@@ -605,8 +617,6 @@ const defend = (from, troops, food = 4000, more = {}) => ({
   y: PLACES[0][1],
   ...more,
 });
-const eats = ([lancers, rifles, riders]) =>
-  (lancers + rifles) * rule(7, 2) + riders * rule(7, 4);
 /** Some who came without being asked, some hours ago, with some food left. */
 const helper = (troops, { ago = 0, food = 900, road = 2.5, ...more } = {}) => {
   const since = Date.now() - ago * HOUR;
@@ -645,9 +655,7 @@ async function offering(t) {
   assert.deepEqual(state.towns[0].troops.slice(0, 3), [20, 5, 2]);
   // Their town gave them the food, and does not feed them besides.
   assert.ok(state.towns[0].res[0] < 9000 - 5000 + 700);
-  assert.ok(
-    Math.abs(state.towns[0].rates[0] - alone.rates[0] - eats(troops)) < 1
-  );
+  feeds(state.towns[0], [[20, 5, 2]], alone, [[120, 10, 6]]);
   state = await look(0);
   const left = tale("salida")(state);
   assert.deepEqual(
@@ -665,7 +673,7 @@ async function offering(t) {
   const [mine] = state.auxilio.aca;
   assert.deepEqual([mine.troops, mine.sinpedir], [troops, true]);
   // Whoever has them does not spend a thing.
-  assert.ok(state.towns[0].rates[0] >= before.rates[0] - 1);
+  feeds(state.towns[0], [[10, 0, 0]], before, [[10, 0, 0]]);
 
   // More than two days later they are still there, with less food.
   const [{ until, viveres }] = (await look(1)).auxilio.afuera;
