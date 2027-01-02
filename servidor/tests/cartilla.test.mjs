@@ -77,3 +77,24 @@ test("Nothing that is published has it either", async () => {
     }
   }
 });
+test("Anybody may ask whether the rules of the revision count, and nothing else", async (t) => {
+  const ago = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString();
+  for (const [date, estado] of [
+    [undefined, "no"],
+    ["", "no"],
+    [ago(-1), "no"],
+    [ago(1), "rige"],
+    [ago(73), "abierta"],
+  ]) {
+    const { mf } = await site(
+      t,
+      date === undefined ? {} : { DOMINIOS_REVISION: date }
+    );
+    // Whatever else is asked, it says the same: not even when it will begin.
+    for (const more of ["", "&mundo=uno", "&mundo=uno&pagina=pactos"]) {
+      const res = await mf.dispatchFetch(`${origin}${ASKED}?ver=rige${more}`);
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), { estado }, `${date}${more}`);
+    }
+  }
+});

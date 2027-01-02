@@ -23,7 +23,7 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const reach = (rule, town, friend, herd = false) =>
   rule(49, town.levels[SHOP], friend ? 1 : 0) *
     (herd ? rule(332) : 1) *
-    (1 + helped(town, REACH)) +
+    (1 + helped(rule, town, REACH)) +
   working({ shops: [], ...town }, STORE) +
   giftOf(rule, town, SHOP, 1);
 /** What all the carts of a market take, with the great works of the town and
@@ -31,7 +31,7 @@ export const reach = (rule, town, friend, herd = false) =>
 export const fleetOf = (rule, town, level = town.levels[SHOP]) =>
   Math.floor(
     (rule(21, level) + giftOf(rule, town, SHOP, 2)) *
-      (1 + helped(town, CARTWRIGHTS) + giftOf(rule, town, SAWMILL, 1)),
+      (1 + helped(rule, town, CARTWRIGHTS) + giftOf(rule, town, SAWMILL, 1)),
   );
 /** People a town can offer a deal to, the closest first. */
 export function partners(rule, from, towns, faction, herd = false) {
