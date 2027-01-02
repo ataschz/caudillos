@@ -52,11 +52,13 @@ Por hora y por cada nivel:
 
 ::: niveles 1 5
 
-| {rige revision} Nivel | Cualquier negocio rinde más |
-| --------------------- | --------------------------- |
-| {regla(725, 2) + n}   | {regla(724, 30, n, 0) \| %} |
+| {rige revision} Nivel | Cualquier negocio rinde más | Si es una platería          |
+| --------------------- | --------------------------- | --------------------------- |
+| {regla(725, 2) + n}   | {regla(724, 30, n, 0) \| %} | {regla(724, 30, n, 1) \| %} |
 
 :::
+
+{rige revision} Los lugares que abren las obras mayores del [mercado](mercado) quedan **a trasmano**: cada nivel vende hasta {regla(728) | por hora} de oro por hora, sea el negocio que sea. Te conviene dejar ahí los que menos venden, y los mejores en los primeros {codigo(reglas/negocios, PITCHES) | letras}.
 
 ## Palabras
 

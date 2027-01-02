@@ -48,7 +48,7 @@ Cada nivel cuesta {codigo(reglas/herreria, STEEPER) | letras} veces el anterior.
 
 Ahí también se forjan las lanzas de [los vecinos](vecinos).
 
-{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Cada uno deja que una mejora más llegue al nivel {regla(263, 1)}:
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Cada uno deja que una mejora más llegue al nivel {regla(263, 1)}. Para otra, hay que subir la herrería de nuevo:
 
 ::: niveles 1 5
 
@@ -57,6 +57,8 @@ Ahí también se forjan las lanzas de [los vecinos](vecinos).
 | {regla(725, 2) + n}   | {regla(724, herreria, n, 0)} |
 
 :::
+
+{rige revision} Ese último nivel puede pedir hasta {regla(637, 4)} [efectos de ultramar](generos). Si tu pueblo está a menos de {codigo(reglas/generos, AT_HAND)} leguas de un puerto abierto, no pide ninguno.
 
 ## De dónde sale
 

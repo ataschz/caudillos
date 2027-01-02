@@ -28,13 +28,13 @@ Cuanto más lejos estás de un puerto, más caras salen las armas. Si la guerra 
 
 ## Números
 
-| Qué                                     | Cuánto                                                        |
-| --------------------------------------- | ------------------------------------------------------------- |
-| Un tejido le dura a un soldado          | {regla(639, 1) \| horas}                                      |
-| Sueldo de más sin ropa                  | {regla(639, 2) \| %}                                          |
-| Un recluta sin tejidos suma, en oro     | {regla(635, 0) \| %} de todo su precio, no solo del oro       |
-| Un fusilero, un cañón                   | {regla(636, fusilero)} y {regla(636, canon)} de efectos       |
-| Cada nivel de una mejora de la herrería | {regla(637, 1)}, {regla(637, 2)} y {regla(637, 3)} de efectos |
+| Qué                                     | Cuánto                                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------ |
+| Un tejido le dura a un soldado          | {regla(639, 1) \| horas}                                                       |
+| Sueldo de más sin ropa                  | {regla(639, 2) \| %}                                                           |
+| Un recluta sin tejidos suma, en oro     | {regla(635, 0) \| %} de todo su precio, no solo del oro                        |
+| Un fusilero, un cañón                   | {regla(636, fusilero)} y {regla(636, canon)} de efectos                        |
+| Cada nivel de una mejora de la herrería | {regla(637, 1)}, {regla(637, 2)}, {regla(637, 3)} y {regla(637, 4)} de efectos |
 
 | Qué                                                                                 | Cuánto                                                                                              |
 | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |

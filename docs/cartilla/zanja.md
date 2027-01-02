@@ -20,6 +20,12 @@ Sirve más con fusileros adentro. Sola no para a nadie.
 2. Tené fusileros en casa: son los que más la aprovechan.
 3. Si dirigís la defensa, cuidá los portones con lanceros.
 
+### {rige pelea} Cómo cerrar las brechas de la muralla
+
+1. Esperá a que se vaya el ejército que te sitia.
+2. Tocá la zanja. Ahí dice cuántas brechas hay y qué pide cerrarlas. {ir zanja}
+3. Tocá «Cerrar». No ocupa a tus cuadrillas ni a tu maestro de obra.
+
 ### Cómo atacar un pueblo con zanja
 
 1. Entrá por los portones, o llevá [cañones](canones) para abrir una brecha. {ir mapa}
@@ -51,6 +57,14 @@ En los duelos y en la práctica no hay zanja.
 | {regla(725, 2) + n}   | {regla(724, zanja, n, 0) \| %}                |
 
 :::
+
+{rige pelea} Los cañones de un sitio le pegan primero a la muralla. Cada golpe le abre una **brecha**, que le saca un nivel de efecto. Recién cuando la muralla ya no cuenta, empieza a bajar la zanja. Lo construido no se pierde: las brechas se cierran.
+
+| {rige pelea} Cerrar una brecha | Cuánto                                                                                              |
+| ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Pide                           | {regla(726, alimento)} de alimento, {regla(726, madera)} de madera y {regla(726, cueros)} de cueros |
+| Tarda                          | {regla(727) / 3600 \| horas}                                                                        |
+| Con el pueblo sitiado          | No se puede                                                                                         |
 
 ## Palabras
 

@@ -38,7 +38,7 @@ El [almacén](negocios) mejora el cambio. Nunca pasa de {100 * codigo(reglas/epo
 
 {rige revision} Algunas [metrópolis](metropolis) también lo mejoran, si tu pueblo está cerca.
 
-{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). El cambio queda como en el nivel {regla(725, 2)} y crece lo demás:
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). El cambio queda como en el nivel {regla(725, 2)} y crece lo demás. Los lugares nuevos quedan a trasmano y [venden menos](negocios):
 
 ::: niveles 1 5
 

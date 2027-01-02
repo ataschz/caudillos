@@ -32,7 +32,7 @@ El primer nivel cuesta {precio(hospital, 1)}.
 
 {rige revision} Algunas [metrópolis](metropolis) lo hacen curar antes, si tu pueblo está cerca.
 
-{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Salvan cada vez a más:
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Salvan cada vez a más, y de a poco dejan de quedar atrás los que pierden lejos:
 
 ::: niveles 1 5
 

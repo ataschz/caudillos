@@ -453,6 +453,7 @@ const NEWS = {
       [530, 537],
       [630, 657],
       [720, 724],
+      [728, 729],
     ],
     words:
       /metr[óo]polis?|(?<!\p{L})(?:pactos?|tributos?|lealtad|obras? mayor(?:es)?|g[ée]neros?|efectos de ultramar|tasajo|oficio de la tierra)(?!\p{L})/iu,
@@ -461,6 +462,7 @@ const NEWS = {
     rules: [
       [550, 569],
       [580, 599],
+      [726, 727],
     ],
     words:
       /(?<!\p{L})(?:hostig\p{L}+|(?:salir|sal[íe]s?|salen|salga) al cruce|escoltas?|(?:a?sitia|asedia|sublev|capitul)\p{L}*|cercos?|pueblos? libres?)(?!\p{L})|\]\((?:sitio|conquista|capital)[)#]/iu,

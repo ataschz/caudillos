@@ -45,13 +45,13 @@ Por hora, con todos sus peones y sin ventajas:
 
 La ventaja de tu facción, tu caudillo, las ciudades que gobierna tu facción y la herrería se suman aparte.
 
-{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Cuánto más rinde esa obra que en el nivel {regla(725, 2)}:
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Alcanza con hacerlas en un lugar: **suben a todas las obras iguales del pueblo**. Cuánto más rinden:
 
 ::: niveles 1 5
 
-| {rige revision} Nivel | Cualquiera del campo            | Chacra, lo que se ahorra de una [sequía](sequias) | Aserradero, más carga en tus carretas | Vaquería, más alimento por cada cuero |
-| --------------------- | ------------------------------- | ------------------------------------------------- | ------------------------------------- | ------------------------------------- |
-| {regla(725, 2) + n}   | {regla(724, chacra, n, 0) \| %} | {regla(724, chacra, n, 1) \| %}                   | {regla(724, aserradero, n, 1) \| %}   | {regla(724, vaqueria, n, 1)}          |
+| {rige revision} Nivel | Cualquiera del campo            | Chacra, lo que se ahorra de una [sequía](sequias) | Aserradero, más carga en tus carretas |
+| --------------------- | ------------------------------- | ------------------------------------------------- | ------------------------------------- |
+| {regla(725, 2) + n}   | {regla(724, chacra, n, 0) \| %} | {regla(724, chacra, n, 1) \| %}                   | {regla(724, aserradero, n, 1) \| %}   |
 
 :::
 

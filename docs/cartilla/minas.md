@@ -38,7 +38,7 @@ Chacras, aserraderos y vaquerías no se agotan.
 
 Te avisa cuando llega a {fijo la mitad} y cuando toca el piso.
 
-{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Una mina o una cantera rinde más y su piso sube:
+{rige revision} Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Hacerlas en una mina sube a todas las minas del pueblo, y lo mismo con las canteras. Rinden más y su piso sube:
 
 ::: niveles 1 5
 

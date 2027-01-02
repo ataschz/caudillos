@@ -22,12 +22,12 @@ fn ward(level: f64) -> f64 { std.num.max(0.0,std.num.min(TOP+GRAND,level)) }
 /// The part of the fallen that is saved: with a hospital of some level, a chapel
 /// or not, and `where` they fell: 0 defending their town, 1 far away and they
 /// won, 2 far away and they lost, 3 neighbours at their own door. From level 11
-/// on it has carts of its own, and those who lose far away are not left behind.
+/// on it has carts of its own, and each great work leaves fewer of those behind.
 fn saved(level: f64, chapel: f64, where: f64) -> f64 {
     if where == 3.0 { return MOST_SAVED }
     let v = LUCKY+NURSED*ward(level)
     if where == 0.0 && chapel > 0.0 { v += HELP[1] }
-    if where == 2.0 && level <= TOP { v *= LEFT_BEHIND }
+    if where == 2.0 { v *= LEFT_BEHIND+(1.0-LEFT_BEHIND)*std.num.max(0.0,ward(level)-TOP)/GRAND }
     std.num.min(MOST_SAVED,v)
 }
 
@@ -57,7 +57,13 @@ test "Nobody saves more than half, whatever helps" {
     // Whatever help there is, war is not free.
     assert saved(TOP,1.0,0.0) <= MOST_SAVED && saved(TOP,0.0,1.0) < 0.4
     assert saved(TOP+GRAND,1.0,0.0) == MOST_SAVED && saved(TOP+GRAND,0.0,1.0) < MOST_SAVED
-    assert saved(TOP+1.0,0.0,2.0) == saved(TOP+1.0,0.0,1.0)
+    // The great works bring them back from far away little by little.
+    assert saved(TOP+GRAND,0.0,2.0) == saved(TOP+GRAND,0.0,1.0)
+    let whole = saved(TOP+GRAND,0.0,2.0)-saved(TOP,0.0,2.0)
+    for n in 1..6u64 {
+        let step = saved(TOP+n.to_f64(),0.0,2.0)-saved(TOP+n.to_f64()-1.0,0.0,2.0)
+        assert step > 0.16*whole && step < 0.24*whole
+    }
 }
 test "A better hospital has them on their feet sooner, but never at once" {
     for l in 1..11u64 { assert health(267,l.to_f64(),0.0,0.0,0.0) < health(267,l.to_f64()-1.0,0.0,0.0,0.0) }
