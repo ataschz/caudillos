@@ -206,7 +206,7 @@ Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando l
 | las tres armas     | 100              | 81                | 100                |
 | veteranos          | 100              | 94                | 100                |
 | montonera          | 100              | 92                | 90                 |
-| remonta            | 100              | 94                | 77                 |
+| remonta            | 100              | 94                | 90                 |
 
 **Cada unidad contra la común de su familia**, las dos solas y gastando lo mismo. Una sola contra otra sola da números extremos: un infante montado o un cazador cuesta más que un fusilero y su ventaja es contra otros. Por eso lo que manda es la tabla que sigue:
 
@@ -333,23 +333,23 @@ Cuánto gana cada 100 batallas el de la fila contra el de la columna, gastando l
 
 | una batalla    | ninguna | el puerto | las tres armas | veteranos | montonera | remonta | promedio sin «ninguna» |
 | -------------- | ------- | --------- | -------------- | --------- | --------- | ------- | ---------------------- |
-| ninguna        | -       | 38        | 38             | 38        | 50        | 31      | 39                     |
-| el puerto      | 62      | -         | 59             | 44        | 63        | 41      | 52                     |
-| las tres armas | 62      | 41        | -              | 44        | 63        | 44      | 48                     |
-| veteranos      | 62      | 56        | 56             | -         | 63        | 50      | 56                     |
-| montonera      | 50      | 37        | 37             | 37        | -         | 31      | 36                     |
-| remonta        | 69      | 59        | 56             | 50        | 69        | -       | 59                     |
+| ninguna        | -       | 38        | 47             | 38        | 50        | 38      | 42                     |
+| el puerto      | 62      | -         | 56             | 44        | 63        | 47      | 53                     |
+| las tres armas | 53      | 44        | -              | 38        | 53        | 47      | 46                     |
+| veteranos      | 62      | 56        | 62             | -         | 63        | 53      | 59                     |
+| montonera      | 50      | 37        | 47             | 37        | -         | 38      | 40                     |
+| remonta        | 62      | 53        | 53             | 47        | 62        | -       | 54                     |
 
 **Y en una campaña de cuatro batallas**, con refuerzos iguales entre una y otra, que es donde cuentan juntarse de nuevo y pagar menos:
 
 | campaña de cuatro | ninguna | el puerto | las tres armas | veteranos | montonera | remonta | promedio sin «ninguna» |
 | ----------------- | ------- | --------- | -------------- | --------- | --------- | ------- | ---------------------- |
-| ninguna           | -       | 44        | 44             | 38        | 41        | 30      | 39                     |
-| el puerto         | 56      | -         | 51             | 44        | 45        | 40      | 45                     |
-| las tres armas    | 56      | 49        | -              | 50        | 44        | 47      | 48                     |
-| veteranos         | 62      | 56        | 50             | -         | 55        | 45      | 52                     |
-| montonera         | 59      | 55        | 56             | 45        | -         | 41      | 49                     |
-| remonta           | 70      | 60        | 53             | 55        | 59        | -       | 57                     |
+| ninguna           | -       | 44        | 47             | 38        | 48        | 41      | 44                     |
+| el puerto         | 56      | -         | 51             | 44        | 52        | 47      | 49                     |
+| las tres armas    | 53      | 49        | -              | 47        | 53        | 47      | 49                     |
+| veteranos         | 62      | 56        | 53             | -         | 60        | 53      | 56                     |
+| montonera         | 52      | 48        | 47             | 40        | -         | 45      | 45                     |
+| remonta           | 59      | 53        | 53             | 47        | 55        | -       | 52                     |
 
 La marcha más rápida de la remonta no entra en la cuenta, ni que el puerto paga menos los cañones.
 
@@ -357,37 +357,37 @@ La marcha más rápida de la remonta no entra en la cuenta, ni que el puerto pag
 
 | sin doctrina       | Unitarios porteños | Liga | Bonaerenses | Litoral | Interior | promedio |
 | ------------------ | ------------------ | ---- | ----------- | ------- | -------- | -------- |
-| Unitarios porteños | -                  | 47   | 50          | 44      | 50       | 48       |
-| Liga               | 53                 | -    | 59          | 46      | 59       | 54       |
-| Bonaerenses        | 50                 | 41   | -           | 44      | 50       | 46       |
-| Litoral            | 56                 | 54   | 56          | -       | 56       | 56       |
-| Interior           | 50                 | 41   | 50          | 44      | -        | 46       |
+| Unitarios porteños | -                  | 47   | 50          | 46      | 44       | 47       |
+| Liga               | 53                 | -    | 57          | 46      | 50       | 52       |
+| Bonaerenses        | 50                 | 43   | -           | 44      | 44       | 45       |
+| Litoral            | 54                 | 54   | 56          | -       | 54       | 55       |
+| Interior           | 56                 | 50   | 56          | 46      | -        | 52       |
 
 | con doctrina       | Unitarios porteños | Liga | Bonaerenses | Litoral | Interior | promedio |
 | ------------------ | ------------------ | ---- | ----------- | ------- | -------- | -------- |
-| Unitarios porteños | -                  | 34   | 47          | 47      | 45       | 43       |
-| Liga               | 66                 | -    | 63          | 46      | 47       | 56       |
-| Bonaerenses        | 53                 | 37   | -           | 41      | 45       | 44       |
-| Litoral            | 53                 | 54   | 59          | -       | 54       | 55       |
-| Interior           | 55                 | 53   | 55          | 46      | -        | 52       |
+| Unitarios porteños | -                  | 44   | 49          | 51      | 38       | 46       |
+| Liga               | 56                 | -    | 59          | 52      | 60       | 57       |
+| Bonaerenses        | 51                 | 41   | -           | 47      | 47       | 47       |
+| Litoral            | 49                 | 48   | 53          | -       | 47       | 49       |
+| Interior           | 62                 | 40   | 53          | 53      | -        | 52       |
 
 | con lo de su tierra | Unitarios porteños | Liga | Bonaerenses | Litoral | Interior | promedio |
 | ------------------- | ------------------ | ---- | ----------- | ------- | -------- | -------- |
-| Unitarios porteños  | -                  | 48   | 44          | 69      | 49       | 53       |
-| Liga                | 52                 | -    | 55          | 55      | 48       | 53       |
-| Bonaerenses         | 56                 | 45   | -           | 39      | 34       | 44       |
-| Litoral             | 31                 | 45   | 61          | -       | 34       | 43       |
-| Interior            | 51                 | 52   | 66          | 66      | -        | 59       |
+| Unitarios porteños  | -                  | 48   | 41          | 71      | 55       | 54       |
+| Liga                | 52                 | -    | 58          | 64      | 55       | 57       |
+| Bonaerenses         | 59                 | 42   | -           | 38      | 41       | 45       |
+| Litoral             | 29                 | 36   | 62          | -       | 50       | 44       |
+| Interior            | 45                 | 45   | 59          | 50      | -        | 50       |
 
 **Lo mismo si nadie dirige la batalla:**
 
 | Facción            | Sin doctrina | Con doctrina | Con lo de su tierra |
 | ------------------ | ------------ | ------------ | ------------------- |
-| Unitarios porteños | 53           | 52           | 45                  |
-| Liga               | 52           | 51           | 52                  |
-| Bonaerenses        | 46           | 48           | 53                  |
-| Litoral            | 53           | 46           | 45                  |
-| Interior           | 46           | 54           | 55                  |
+| Unitarios porteños | 51           | 52           | 46                  |
+| Liga               | 51           | 50           | 52                  |
+| Bonaerenses        | 46           | 48           | 55                  |
+| Litoral            | 52           | 46           | 46                  |
+| Interior           | 51           | 55           | 52                  |
 
 ## El papel y el campo
 
@@ -417,25 +417,25 @@ Al lado de la tropa común de su familia, que es 1. «Lo suyo» es por cuánto m
 | Granaderos a caballo | 1,22    | 1,22 | 1    | 1,8     | 1,35      | 1,5           | 200      | 0      | 110 | 80     | 6       | 260      |
 | Gauchos de Güemes    | 0,7     | 0,65 | 1    | 2,1     | 0,8       | 1             | 140      | 0      | 20  | 40     | 4       | 130      |
 
-| Qué                                                | Cuánto                                                                                                                                                                      |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Milicia: cuánto aguanta y pega al lado de la línea | lanza 57 y 48 %, fusil 50 y 43 %, a caballo 54 y 47 %                                                                                                                       |
-| Milicia que se junta de nuevo                      | 50 %, en 6 horas                                                                                                                                                            |
-| Lo mismo, con la montonera                         | 65 % de la milicia y 12 % de la línea                                                                                                                                       |
-| Milicia en su pueblo                               | pega 15 % más                                                                                                                                                               |
-| Milicia frente a una fila cerrada                  | pega 25 % menos                                                                                                                                                             |
-| Blanco que ofrece el lancero montado a los fusiles | 30 % más                                                                                                                                                                    |
-| Lancero montado en el monte                        | va al 55 % de su paso                                                                                                                                                       |
-| Puerto                                             | armas de fuego y cañones 14 % más baratos                                                                                                                                   |
-| Las tres armas                                     | 2 % más con un 15 % de cada familia, y otro 2 % los que siguen intactos                                                                                                     |
-| Veteranos                                          | la línea aguanta 12 % más, salvo contra quien le gana, y deserta la mitad                                                                                                   |
+| Qué                                                | Cuánto                                                                                                             |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Milicia: cuánto aguanta y pega al lado de la línea | lanza 57 y 48 %, fusil 50 y 43 %, a caballo 54 y 47 %                                                              |
+| Milicia que se junta de nuevo                      | 50 %, en 6 horas                                                                                                   |
+| Lo mismo, con la montonera                         | 65 % de la milicia y 12 % de la línea                                                                              |
+| Milicia en su pueblo                               | pega 15 % más                                                                                                      |
+| Milicia frente a una fila cerrada                  | pega 25 % menos                                                                                                    |
+| Blanco que ofrece el lancero montado a los fusiles | 30 % más                                                                                                           |
+| Lancero montado en el monte                        | va al 55 % de su paso                                                                                              |
+| Puerto                                             | armas de fuego y cañones 14 % más baratos                                                                          |
+| Las tres armas                                     | 2 % más con un 15 % de cada familia, y otro 2 % los que siguen intactos                                            |
+| Veteranos                                          | la línea aguanta 12 % más, salvo contra quien le gana, y deserta la mitad                                          |
 | Remonta                                            | marcha 10 % más rápida y carga descansada 50 % más fuerte. No se suma a la de llaneros y granaderos: vale la mayor |
-| Alimento del lancero del Interior | 100; las otras facciones, 110. Hasta la fecha, 70 |
-| Armas de fuego y cañones según la distancia        | el recargo de [géneros](generos.md), una sola vez                                                                                                                           |
-| Efectos y tejidos por recluta                      | los de la tabla de arriba                                                                                                                                                   |
-| Caballería según la tierra                         | 20 % menos en la pampa, el Litoral y la Banda Oriental; 50 % más del norte a Cuyo                                                                                           |
-| Marcha del infante montado                         | 110 segundos por casilla; un fusilero, 150, y un jinete, 95                                                                                                                 |
-| Hostigar (solo el enganche)                        | gauchos 2, montoneros 1,5, milicia a caballo y llaneros 1,25, jinetes 1, lanceros 0,5                                                                                       |
+| Alimento del lancero del Interior                  | 100; las otras facciones, 110. Hasta la fecha, 70                                                                  |
+| Armas de fuego y cañones según la distancia        | el recargo de [géneros](generos.md), una sola vez                                                                  |
+| Efectos y tejidos por recluta                      | los de la tabla de arriba                                                                                          |
+| Caballería según la tierra                         | 20 % menos en la pampa, el Litoral y la Banda Oriental; 50 % más del norte a Cuyo                                  |
+| Marcha del infante montado                         | 110 segundos por casilla; un fusilero, 150, y un jinete, 95                                                        |
+| Hostigar (solo el enganche)                        | gauchos 2, montoneros 1,5, milicia a caballo y llaneros 1,25, jinetes 1, lanceros 0,5                              |
 
 ## De dónde sale
 
