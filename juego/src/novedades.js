@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2027-01-02-3",
+    title: "Una cuenta por persona",
+    items: [
+      {
+        title: "La regla, por escrito",
+        text: "Cada persona juega con una sola cuenta. En una casa, una escuela o un trabajo pueden jugar todos, cada uno con la suya: compartir la computadora o internet no es una falta. Lo preguntaron varios jugadores en el Discord.",
+      },
+      {
+        title: "Si tenés más de una",
+        text: "Elegí con cuál seguir. La otra la podés borrar entrando con ella, en Mi cuenta. Y si ves algo raro, contánoslo con la lamparita de la charla: le llega solo al equipo.",
+      },
+    ],
+  },
+  {
     id: "2027-01-02-2",
     title: "Si quien ataca se va, tu tropa vuelve",
     items: [
