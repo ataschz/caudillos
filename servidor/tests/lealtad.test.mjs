@@ -597,7 +597,8 @@ describe("In the world", { concurrency: 3 }, () => {
       HASTE,
       revised(0.01)
     );
-    const now = Date.now();
+    // It all begins in a while, once the world is awake again on any machine.
+    const now = Date.now() + 10_000;
     const alike = (id) => [
       [
         "UPDATE town SET at=?, mood=?, wares=?, people=200, folk='[]' WHERE id=?",
