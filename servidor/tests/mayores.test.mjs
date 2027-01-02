@@ -1,23 +1,34 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PLACES } from "../../reglas/lugares.js";
-import { billOf, CHAPEL, greatAt } from "../../reglas/mayores.js";
+import {
+  BREACHES,
+  billOf,
+  CHAPEL,
+  greatAt,
+  patchOf,
+} from "../../reglas/mayores.js";
 import { PUB, STALLS } from "../../reglas/negocios.js";
-import { past, rules } from "./past.mjs";
+import { past, revised, rules } from "./past.mjs";
 import "./workers.mjs";
 
 // The great works, levels 11 to 15, on the compiled worker: what they ask for,
 // one at a time for each caudillo, half back for who regrets it, and that each
 // one is felt in the town.
 
-const { wallsOf } = await import("../src/mayores.ts");
+const { breach, Masters, wallsOf } = await import("../src/mayores.ts");
+const { spyOn } = await import("../src/miradas.ts");
 const rule = await rules();
 const WORLD = "virreinato-2";
 const HOUR = 3_600_000;
+const SITTING = /sitiado/;
 /** Causes of loyalty, as reglas/lealtad.blood numbers them. */
 const [BLESSED, CHURCH] = [3, 15];
 const [HOME, FARM, SAW, STORE, HOUSES, BARRACKS] = [0, 1, 2, 5, 6, 7];
 const [TOWER, MARKET, POSTA, FORGE, STABLE, DITCH] = [8, 9, 16, 17, 32, 33];
+const [HOSPITAL, PARK, CRAFT, RANCH] = [18, 19, 34, 14];
+/** The mines of these towns, and the quarries. */
+const PITS = [3, 12];
 const [OUT, SECOND] = [20, 2];
 const GOODS = [0, 1, 2, 3, 4];
 /** Everything at level 10 but the outskirts and the shops. */
@@ -56,7 +67,7 @@ function* meadows() {
 const [ONE, TWO, THREE] = meadows();
 
 /** Two towns of the same caudillo and one of somebody else. */
-async function country(t, changes = {}) {
+async function country(t, changes = {}, since = revised(2)) {
   const row = (id, owner, [x, y]) => [
     "town",
     {
@@ -78,12 +89,12 @@ async function country(t, changes = {}) {
     rows: [row(1, 0, ONE), row(SECOND, 0, TWO), row(3, 1, THREE)],
     world: WORLD,
   });
-  let world = await alive();
+  let world = await alive(since);
   await world.play(0, { op: "estado" });
   const later = async (...queries) => {
     await world.close();
     await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
-    world = await alive();
+    world = await alive(since);
   };
   const put = (all, id = 1) => [
     `UPDATE town SET ${Object.keys(all).map((k) => `${k}=?`)} WHERE id=${id}`,
@@ -116,7 +127,9 @@ async function country(t, changes = {}) {
       ask({ nivel: undefined, op: "mayor", what, ...more }, refused),
     later,
     look: (id) => town(undefined, id),
+    play: (...order) => world.play(...order),
     put,
+    raw: (...order) => world.ask(...order),
     town,
   };
 }
@@ -137,6 +150,194 @@ test("The walls ask whoever lays a siege for more soldiers", () => {
   assert.ok(more(1) > 0 && more(5) > more(1) && more(5) < 1);
   // Guns that bring the ditch down leave it without walls until it is mended.
   assert.equal(more(5, 9), 0);
+});
+
+test("Guns open breaches in the walls before they touch the ditch", () => {
+  const town = { grand: { [DITCH]: 2 }, land: LAND, levels: LEVELS };
+  const walls = (n) => rule(724, 21, n, 0);
+  assert.equal(wallsOf(town), walls(2));
+  assert.equal(breach(town), true);
+  assert.equal(wallsOf(town), walls(1));
+  assert.equal(breach(town), true);
+  assert.equal(wallsOf(town), 0);
+  // With nothing left of the walls, it is the turn of the ditch.
+  assert.equal(breach(town), false);
+  assert.deepEqual(town.grand, { [BREACHES]: 2, [DITCH]: 2 });
+  // Nor do they take anything once the ditch is going down, or without walls.
+  const levels = LEVELS.with(DITCH, 9);
+  assert.equal(breach({ grand: { [DITCH]: 2 }, land: LAND, levels }), false);
+  assert.equal(breach({ grand: {}, land: LAND, levels: LEVELS }), false);
+});
+
+test("Breaches are closed in hours and for little", async (t) => {
+  const grand = { [BREACHES]: 2, [DITCH]: 3 };
+  const { ask, begin, later, look, put } = await country(t, { grand });
+  const order = { op: "mayor", que: "reparar" };
+  await ask({ ...order, town: SECOND }, "no tiene brechas");
+  const { goods, seconds } = patchOf(rule);
+  const town = (await ask(order)).towns[0];
+  near(
+    less(RICH, town.res),
+    goods.map((v) => v * 2),
+    "Both are paid for"
+  );
+  await ask(order, "Ya están cerrando");
+  const job = town.jobs.find((j) => j.kind === "brecha");
+  assert.equal(job.qty, 2);
+  assert.ok(job.each > 0.9 * seconds * 1000 && job.each < 9 * HOUR);
+  // The master builder is free all the same.
+  await begin(DITCH);
+  const end = [
+    "UPDATE job SET start=?1-each, done=?1 WHERE kind='brecha'",
+    [Date.now()],
+  ];
+  await later(end);
+  assert.deepEqual((await look()).grand, { [BREACHES]: 1, [DITCH]: 3 });
+  await later(end);
+  assert.deepEqual((await look()).grand, { [DITCH]: 3 });
+  // Nobody pays for what they do not have.
+  await later(put({ grand, res: [0, 0, 0, 0, 0] }));
+  await ask(order, "No te alcanzan");
+});
+
+test("With an army around the town nobody mends its walls", () => {
+  const calls = [];
+  const host = {
+    isBesieged: () => true,
+    mending: () => 0,
+    pay: () => calls.push("pay"),
+    refuse: (text) => {
+      throw new Error(text);
+    },
+  };
+  const masters = new Masters(host);
+  const town = { grand: { [BREACHES]: 1, [DITCH]: 1 }, id: 1, levels: LEVELS };
+  assert.throws(
+    () => masters.obey(town, { que: "reparar" }, Date.now()),
+    SITTING
+  );
+  assert.deepEqual(calls, []);
+  // What had begun waits for them to go, and nothing else does.
+  const job = { done: 0, id: 1, qty: 1, town: 1, what: DITCH };
+  assert.equal(masters.isStuck({ ...job, kind: "brecha" }), true);
+  assert.equal(masters.isStuck({ ...job, kind: "mayor" }), false);
+});
+
+test("Before the revision nobody hears about great works", async (t) => {
+  for (const since of [{}, revised(-1)]) {
+    const { ask, begin, later, look, put } = await country(t, {}, since);
+    await begin(STORE, {}, "página quedó vieja");
+    await ask({ op: "mayor", que: "reparar" }, "página quedó vieja");
+    const town = await look();
+    assert.ok(!("grand" in town), "It does not travel");
+    assert.deepEqual(town.jobs, []);
+    near(town.res, RICH, "Nothing was paid", 400);
+    // A fifth shop is as far as it always was.
+    await later(
+      put({
+        levels: STALLS.slice(0, 4).reduce((all, n) => all.with(n, 1), LEVELS),
+        shops: [1, 2, 3, 4],
+      })
+    );
+    await ask({ op: "construir", trade: 5, what: STALLS[4] }, "mercado");
+  }
+});
+
+test("Two orders at the same time begin a single one", async (t) => {
+  const { look, play } = await country(t);
+  const order = { op: "mayor", que: undefined };
+  const answers = await Promise.all([
+    play(0, { ...order, town: 1, what: STORE }),
+    play(0, { ...order, town: SECOND, what: HOUSES }),
+  ]);
+  const codes = answers.map((a) => a.status).sort();
+  assert.deepEqual(codes, [200, 409]);
+  const towns = [await look(1), await look(SECOND)];
+  assert.equal(towns.filter(great).length, 1);
+  // Whoever was refused kept everything.
+  const other = towns.find((o) => !great(o));
+  assert.deepEqual(other.wares.stock.map(Math.round), WARES);
+});
+
+test("A second lot of the same kind has nothing to gain", async (t) => {
+  const { begin } = await country(t, {
+    grand: { 12: 1 },
+    levels: LEVELS.with(12, 10),
+  });
+  await begin(3, {}, "Otro lote igual");
+  await begin(12, { nivel: 12 });
+});
+
+test("The walls go on as they were when the ditch is brought down", async (t) => {
+  for (const level of [10, 9]) {
+    const { ask, begin, later, look, put } = await country(t, {
+      grand: { [DITCH]: 3 },
+      res: GOODS.map(() => 36_000),
+    });
+    const { id } = great((await begin(DITCH, { nivel: 14 })).towns[0]);
+    await later(put({ levels: LEVELS.with(DITCH, level) }));
+    const before = await look();
+    const order = { obra: id, op: "mayor", que: "cancelar" };
+    const after = (await ask(order)).towns[0];
+    const { goods, wares } = asks(DITCH, 14);
+    near(less(after.res, before.res), half(goods), `Half of them, at ${level}`);
+    near(
+      less(after.wares.stock, before.wares.stock),
+      half(wares),
+      `And of each region, at ${level}`
+    );
+    assert.deepEqual(after.grand, { [DITCH]: 3 });
+  }
+  // And it ends as what it was.
+  const { ask, begin, later, put } = await country(t, {
+    grand: { [DITCH]: 3 },
+  });
+  await begin(DITCH);
+  await later(put({ levels: LEVELS.with(DITCH, 9) }), ready);
+  const { registro, towns } = await ask({ op: "estado", registro: true });
+  assert.deepEqual(towns[0].grand, { [DITCH]: 4 });
+  assert.equal(towns[0].levels[DITCH], 9);
+  assert.equal(registro.find((e) => e.type === "mayor").level, 14);
+});
+
+test("Without its chapel there is no church", async (t) => {
+  const { ask, begin, later } = await country(t);
+  await later(["INSERT INTO chapel VALUES (1,'persona-0',1,0,1)", []]);
+  await begin(CHAPEL);
+  await later("DELETE FROM chapel", ready);
+  const { registro, towns } = await ask({ op: "estado", registro: true });
+  assert.deepEqual(towns[0].grand, {});
+  assert.equal(great(towns[0]), undefined);
+  // The log does not say that it was built.
+  assert.equal(registro.find((e) => e.type === "mayor").cut, true);
+});
+
+test("Who deletes the account, or loses a city, leaves no work behind", async (t) => {
+  const city = rule(13, ...ONE) % 32;
+  const { ask, begin, later, put, raw } = await country(t, { city });
+  const before = (await begin(STORE)).towns[0];
+  // It is taken by somebody else: what was there stays, and the work is gone.
+  await later(put({ grand: { [HOUSES]: 2 }, res: before.res }), [
+    "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (70,'persona-1','ataque',3,?,?,?,?,'[400,0,400,0,0]',0,'[0,0,0,0,0]','',0,0,?,?)",
+    [...ONE, ...THREE, Date.now() - HOUR, Date.now()],
+  ]);
+  const report = await fought(ask);
+  assert.ok(report.conquered);
+  const mine = (await ask({ op: "estado" })).towns;
+  assert.deepEqual(
+    mine.map((o) => o.id),
+    [SECOND]
+  );
+  const { towns } = await ask({ op: "estado", town: 3 }, undefined, 1);
+  const taken = towns.find((o) => o.id === 1);
+  assert.deepEqual(taken.grand, { [HOUSES]: 2 });
+  assert.deepEqual(taken.jobs, []);
+  // The master builder is free for whoever lost it.
+  await begin(STORE, { town: SECOND });
+  assert.equal((await raw("olvidar", { id: "persona-0" })).status, 200);
+  await later();
+  const left = await ask({ op: "estado", town: 3 }, undefined, 1);
+  assert.ok(left.towns.every((o) => o.owner !== "persona-0" && !great(o)));
 });
 
 test("It is paid for, takes days and raises the building", async (t) => {
@@ -231,6 +432,8 @@ test("Half comes back for who regrets it, and only once", async (t) => {
 
 test("Each one is felt in the town", async (t) => {
   const { ask, later, look, put, town } = await country(t);
+  // Another chacra and another aserradero, with fewer levels.
+  await later(put({ levels: LEVELS.with(10, 7).with(11, 4) }));
   const plain = await look();
   const raised = Object.fromEntries(
     [FARM, SAW, HOUSES, BARRACKS, TOWER, MARKET, POSTA, FORGE, STABLE].map(
@@ -245,9 +448,14 @@ test("Each one is felt in the town", async (t) => {
     grand.carts,
     Math.floor((rule(21, 10) + gift(9, 2)) * (1 + gift(2, 1)))
   );
-  // One lot of each kind gives half as much again, and the others the same.
-  assert.ok(grand.gives[0] > plain.gives[0] * 1.05);
-  assert.ok(grand.gives[1] > plain.gives[1] * 1.05);
+  // The great works of one lot are for all those of its kind.
+  for (const [r, work] of [
+    [0, 1],
+    [1, 2],
+  ]) {
+    const more = grand.gives[r] / plain.gives[r] - 1;
+    assert.ok(Math.abs(more - gift(work)) < 0.01, `${r}: ${more}`);
+  }
   assert.ok(Math.abs(grand.gives[3] - plain.gives[3]) < 2);
 
   // Two batches at once, and each of them in less time.
@@ -300,7 +508,165 @@ test("Each one is felt in the town", async (t) => {
   await ask({ op: "mejorar", town: SECOND, what: 0 }, "nivel 11");
   const smith = await town({ op: "mejorar", what: 0 });
   assert.ok(smith.jobs.some((j) => j.kind === "mejora"));
+  // With one great work and one of them already there, it says what is missing.
+  await later(
+    "DELETE FROM job",
+    put({ grand: { [FORGE]: 1 } }),
+    "INSERT OR REPLACE INTO mejora (town,what,level) VALUES (1,0,4),(1,1,3)"
+  );
+  await ask({ op: "mejorar", what: 1 }, "subí la herrería al 12");
 });
+
+/** The same two towns, the first one with great works. */
+async function pair(t, grand, changes = {}) {
+  const all = await country(t);
+  await all.later(
+    all.put({ ...changes, grand }),
+    all.put({ ...changes }, SECOND)
+  );
+  return all;
+}
+const share = (a, b) => a / b - 1;
+const around = (a, b, text, slack = 0.01) =>
+  assert.ok(Math.abs(a - b) < slack, `${text}: ${a} ${b}`);
+
+test("Those who leave a great town take less time on the road", async (t) => {
+  const troops = [20, 0, 20, 0, 4];
+  const { ask, later } = await pair(
+    t,
+    { [PARK]: 1, [POSTA]: 5, [STABLE]: 5 },
+    { troops }
+  );
+  await later("UPDATE town SET herd=json_set(herd,'$.horses',40,'$.mules',40)");
+  /** What a trip takes from a town to the other one. */
+  const takes = async (order, from) => {
+    const [x, y] = from === 1 ? TWO : ONE;
+    const { marches } = await ask({
+      ...order,
+      to: from === 1 ? SECOND : 1,
+      town: from,
+      x,
+      y,
+    });
+    const last = marches.reduce((a, b) => (a.id > b.id ? a : b));
+    return last.arrive - last.depart;
+  };
+  const compare = async (order, part, text) =>
+    around(
+      (await takes(order, 1)) / (await takes(order, SECOND)),
+      1 - part,
+      text
+    );
+  const go = { kind: "refuerzo", op: "marchar" };
+  await compare({ ...go, troops: [0, 0, 5] }, rule(724, 20, 5, 1), "Riders");
+  await compare({ ...go, troops: [5, 0, 0] }, 0, "On foot nothing changes");
+  await compare(
+    { ...go, canones: 1, troops: [5, 0, 0] },
+    // With more of them, it is those on foot who hold the others back.
+    rule(724, 14, 1, 1),
+    "Guns"
+  );
+  await compare(
+    { goods: [100, 0, 0, 0, 0], op: "enviar" },
+    rule(724, 11, 5, 0),
+    "Carts"
+  );
+});
+
+test("The party, the guns, the ranches and the old mines are felt too", async (t) => {
+  const most = rule(310, 10);
+  const { ask, look, play } = await pair(
+    t,
+    { [HOME]: 5, [PARK]: 1, [PITS[1]]: 5, [RANCH]: 5 },
+    {
+      levels: [...PITS, RANCH, 15].reduce((all, n) => all.with(n, 10), LEVELS),
+      dug: Object.fromEntries(PITS.map((n) => [n, [1, 2]])),
+      troops: [0, 0, 0, 0, most],
+    }
+  );
+  const [grand, plain] = [await look(1), await look(SECOND)];
+  around(share(grand.gives[4], plain.gives[4]), rule(724, 10, 5, 0), "Hides");
+  around(share(grand.meat, plain.meat), rule(724, 10, 5, 0), "And meat");
+  // An exhausted mine gives its floor, and the great works raise it.
+  const floor = rule(398, 10, 1);
+  around(
+    grand.gives[2] / plain.gives[2],
+    ((floor + rule(724, 3, 5, 1)) / floor) * (1 + rule(724, 3, 5, 0)),
+    "Gold",
+    0.02
+  );
+  // Both parks are full, but the great one has room for another gun.
+  const guns = (count) => play(0, { count, op: "piezas", town: 1 });
+  assert.equal((await guns(2)).status, 409);
+  const { data, status } = await guns(1);
+  assert.equal(status, 200, data.error);
+  // The caudillo of a great comandancia has room for more people.
+  const { Renown } = await import("../src/respeto.ts");
+  const room = (more) =>
+    new Renown({ rows: () => [], write: () => undefined }, () => more).room(
+      "x",
+      { men: {}, value: 0 }
+    );
+  assert.equal(room(rule(724, 0, 5, 0)) - room(0), rule(724, 0, 5, 0));
+  assert.ok((await ask({ op: "estado" })).respeto);
+});
+
+test("The hospital saves more, and the tower finds more spies", async (t) => {
+  const { ask, later, put } = await country(t);
+  const troops = [200, 60, 0, 0, 0];
+  await later(put({ grand: { [HOSPITAL]: 5 }, troops }), [
+    "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (70,'persona-1','ataque',3,?,?,?,?,'[90,0,60,0,0]',0,'[0,0,0,0,0]','',0,0,?,?)",
+    [...ONE, ...THREE, Date.now() - HOUR, Date.now()],
+  ]);
+  const report = await fought(ask);
+  const count = (all) => all.reduce((n, v) => n + v, 0);
+  const fell = count(report.foe) - count(report.foeLeft);
+  assert.ok(fell > 0);
+  assert.equal(report.hurt.n, rule(269, fell, 15, 0, 0));
+  assert.ok(report.hurt.n > rule(269, fell, 10, 0, 0));
+
+  const place = { land: LAND, levels: LEVELS, mood: {}, shops: [] };
+  const chance = (rule(440, 1, 15, 50) + rule(440, 1, 10, 50)) / 200;
+  const seen = (grand) => spyOn({ ...place, grand }, 50, 1, chance).why;
+  assert.equal(seen({}), undefined);
+  assert.equal(seen({ [TOWER]: 5 }), "descubierto");
+});
+
+test("A great craft makes more of what its land knows", async (t) => {
+  const made = (x, y) => rule(630, rule(13, x, y) % 32);
+  const lands = [];
+  for (let y = 60; y < 180; y += 4) {
+    for (let x = 30; x < 110; x += 4) {
+      // Any of the vices, which the neighbours also spend.
+      if (rule(24, x, y) && made(x, y) >= 1 && made(x, y) <= 4) {
+        lands.push([x, y]);
+      }
+    }
+  }
+  const [[x, y]] = lands;
+  const { later, look, put } = await country(t);
+  const wares = pile([0, 0, 0, 0, 0, 0, 0]);
+  await later(put({ wares, x, y }));
+  const which = made(x, y) - 1;
+  const plain = (await look()).region.flow[which];
+  await later(put({ grand: { [CRAFT]: 1 }, wares }));
+  const more = (await look()).region.flow[which] - plain;
+  // What the neighbours spend is the same, so all the rest is the gift.
+  assert.ok(more > 0.5 * rule(631, 10, which) * rule(724, 22, 1, 0), `${more}`);
+  assert.ok(more <= 1.3 * rule(631, 10, which) * rule(724, 22, 1, 0));
+});
+
+/** The battle that somebody was told about, once it is over. */
+async function fought(ask, who = 0) {
+  for (const end = Date.now() + 30_000; Date.now() < end; ) {
+    const { reports } = await ask({ op: "estado" }, undefined, who);
+    const report = reports.find((r) => r.kind === "batalla");
+    if (report) {
+      return report;
+    }
+  }
+  return assert.fail("Nobody fought");
+}
 
 test("Nobody loots what the great store keeps", async (t) => {
   const { ask, later, put } = await country(t);
@@ -309,11 +675,7 @@ test("Nobody loots what the great store keeps", async (t) => {
     "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (70,'persona-1','ataque',3,?,?,?,?,'[400,0,800,0,0]',0,'[0,0,0,0,0]','',0,0,?,?)",
     [...ONE, ...THREE, Date.now() - HOUR, Date.now()],
   ]);
-  let report;
-  for (const end = Date.now() + 30_000; !report && Date.now() < end; ) {
-    const { reports } = await ask({ op: "estado" });
-    report = reports.find((r) => r.kind === "batalla");
-  }
+  const report = await fought(ask);
   assert.ok(report && !report.won, "It was lost");
   const vault = rule(724, STORE, 2, 0);
   assert.equal(vault, 12_000);
@@ -322,6 +684,15 @@ test("Nobody loots what the great store keeps", async (t) => {
   }
   assert.equal(report.loot[1], 0);
   assert.ok(report.loot[0] > 0);
+  // What comes from other regions is not in the vault: the store hides the same
+  // of it as any other, and they take the same part of all they see.
+  const hidden = rule(5, 10);
+  const part = report.loot[0] / (res[0] - vault - hidden);
+  for (const which of [0, 6]) {
+    const sight = WARES[which] - hidden / rule(633, which);
+    const taken = report.generos[which];
+    assert.ok(Math.abs(taken / sight - part) < 0.03, `${which}: ${taken}`);
+  }
 });
 
 test("A chapel grows into a church, and both go together", async (t) => {

@@ -32,53 +32,53 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 ### Chacra
 
-| Nivel | Recursos                                 | Géneros                         | Días | Qué da en total                                                      |
-| ----- | ---------------------------------------- | ------------------------------- | ---- | -------------------------------------------------------------------- |
-| 11    | 18.500 madera, 13.900 oro, 13.900 piedra | 1.000 tabaco, 1.000 aguardiente | 4    | Esta chacra rinde 10 % más, y con sequía el pueblo pierde 12 % menos |
-| 12    | 22.200 madera, 16.650 oro, 16.650 piedra | 1.500 tabaco, 1.500 aguardiente | 4,5  | Esta chacra rinde 20 % más, y con sequía el pueblo pierde 24 % menos |
-| 13    | 25.900 madera, 19.450 oro, 19.450 piedra | 2.000 tabaco, 2.000 aguardiente | 5    | Esta chacra rinde 30 % más, y con sequía el pueblo pierde 36 % menos |
-| 14    | 29.600 madera, 22.200 oro, 22.200 piedra | 2.500 tabaco, 2.500 aguardiente | 5,5  | Esta chacra rinde 40 % más, y con sequía el pueblo pierde 48 % menos |
-| 15    | 33.300 madera, 25.000 oro, 25.000 piedra | 3.000 tabaco, 3.000 aguardiente | 6    | Esta chacra rinde 50 % más, y con sequía el pueblo pierde 60 % menos |
+| Nivel | Recursos                                 | Géneros                         | Días | Qué da en total                                                                        |
+| ----- | ---------------------------------------- | ------------------------------- | ---- | -------------------------------------------------------------------------------------- |
+| 11    | 18.500 madera, 13.900 oro, 13.900 piedra | 1.000 tabaco, 1.000 aguardiente | 4    | Todas las chacras del pueblo rinden 6 % más, y con sequía el pueblo pierde 12 % menos  |
+| 12    | 22.200 madera, 16.650 oro, 16.650 piedra | 1.500 tabaco, 1.500 aguardiente | 4,5  | Todas las chacras del pueblo rinden 12 % más, y con sequía el pueblo pierde 24 % menos |
+| 13    | 25.900 madera, 19.450 oro, 19.450 piedra | 2.000 tabaco, 2.000 aguardiente | 5    | Todas las chacras del pueblo rinden 18 % más, y con sequía el pueblo pierde 36 % menos |
+| 14    | 29.600 madera, 22.200 oro, 22.200 piedra | 2.500 tabaco, 2.500 aguardiente | 5,5  | Todas las chacras del pueblo rinden 24 % más, y con sequía el pueblo pierde 48 % menos |
+| 15    | 33.300 madera, 25.000 oro, 25.000 piedra | 3.000 tabaco, 3.000 aguardiente | 6    | Todas las chacras del pueblo rinden 30 % más, y con sequía el pueblo pierde 60 % menos |
 
 ### Aserradero
 
-| Nivel | Recursos                                   | Géneros                               | Días | Qué da en total                                                                 |
-| ----- | ------------------------------------------ | ------------------------------------- | ---- | ------------------------------------------------------------------------------- |
-| 11    | 18.500 alimento, 14.250 oro, 18.500 piedra | 40 efectos de ultramar, 1.000 tabaco  | 4    | Este aserradero rinde 10 % más, y todas las carretas del pueblo cargan 8 % más  |
-| 12    | 22.200 alimento, 17.100 oro, 22.200 piedra | 60 efectos de ultramar, 1.500 tabaco  | 4,5  | Este aserradero rinde 20 % más, y todas las carretas del pueblo cargan 16 % más |
-| 13    | 25.900 alimento, 19.900 oro, 25.900 piedra | 80 efectos de ultramar, 2.000 tabaco  | 5    | Este aserradero rinde 30 % más, y todas las carretas del pueblo cargan 24 % más |
-| 14    | 29.600 alimento, 22.750 oro, 29.600 piedra | 100 efectos de ultramar, 2.500 tabaco | 5,5  | Este aserradero rinde 40 % más, y todas las carretas del pueblo cargan 32 % más |
-| 15    | 33.300 alimento, 25.600 oro, 33.300 piedra | 120 efectos de ultramar, 3.000 tabaco | 6    | Este aserradero rinde 50 % más, y todas las carretas del pueblo cargan 40 % más |
+| Nivel | Recursos                                   | Géneros                               | Días | Qué da en total                                                                  |
+| ----- | ------------------------------------------ | ------------------------------------- | ---- | -------------------------------------------------------------------------------- |
+| 11    | 18.500 alimento, 14.250 oro, 18.500 piedra | 40 efectos de ultramar, 1.000 tabaco  | 4    | Todos los aserraderos del pueblo rinden 6 % más, y las carretas cargan 8 % más   |
+| 12    | 22.200 alimento, 17.100 oro, 22.200 piedra | 60 efectos de ultramar, 1.500 tabaco  | 4,5  | Todos los aserraderos del pueblo rinden 12 % más, y las carretas cargan 16 % más |
+| 13    | 25.900 alimento, 19.900 oro, 25.900 piedra | 80 efectos de ultramar, 2.000 tabaco  | 5    | Todos los aserraderos del pueblo rinden 18 % más, y las carretas cargan 24 % más |
+| 14    | 29.600 alimento, 22.750 oro, 29.600 piedra | 100 efectos de ultramar, 2.500 tabaco | 5,5  | Todos los aserraderos del pueblo rinden 24 % más, y las carretas cargan 32 % más |
+| 15    | 33.300 alimento, 25.600 oro, 33.300 piedra | 120 efectos de ultramar, 3.000 tabaco | 6    | Todos los aserraderos del pueblo rinden 30 % más, y las carretas cargan 40 % más |
 
 ### Mina
 
-| Nivel | Recursos                                      | Géneros                       | Días | Qué da en total                                      |
-| ----- | --------------------------------------------- | ----------------------------- | ---- | ---------------------------------------------------- |
-| 11    | 13.650 alimento, 18.500 madera, 18.500 piedra | 1.000 coca, 1.000 aguardiente | 4    | Esta mina rinde 10 % más, y agotada no baja del 52 % |
-| 12    | 16.350 alimento, 22.200 madera, 22.200 piedra | 1.500 coca, 1.500 aguardiente | 4,5  | Esta mina rinde 20 % más, y agotada no baja del 57 % |
-| 13    | 19.100 alimento, 25.900 madera, 25.900 piedra | 2.000 coca, 2.000 aguardiente | 5    | Esta mina rinde 30 % más, y agotada no baja del 62 % |
-| 14    | 21.800 alimento, 29.600 madera, 29.600 piedra | 2.500 coca, 2.500 aguardiente | 5,5  | Esta mina rinde 40 % más, y agotada no baja del 67 % |
-| 15    | 24.550 alimento, 33.300 madera, 33.300 piedra | 3.000 coca, 3.000 aguardiente | 6    | Esta mina rinde 50 % más, y agotada no baja del 72 % |
+| Nivel | Recursos                                      | Géneros                       | Días | Qué da en total                                                          |
+| ----- | --------------------------------------------- | ----------------------------- | ---- | ------------------------------------------------------------------------ |
+| 11    | 13.650 alimento, 18.500 madera, 18.500 piedra | 1.000 coca, 1.000 aguardiente | 4    | Todas las minas del pueblo rinden 6 % más, y agotadas no bajan del 52 %  |
+| 12    | 16.350 alimento, 22.200 madera, 22.200 piedra | 1.500 coca, 1.500 aguardiente | 4,5  | Todas las minas del pueblo rinden 12 % más, y agotadas no bajan del 57 % |
+| 13    | 19.100 alimento, 25.900 madera, 25.900 piedra | 2.000 coca, 2.000 aguardiente | 5    | Todas las minas del pueblo rinden 18 % más, y agotadas no bajan del 62 % |
+| 14    | 21.800 alimento, 29.600 madera, 29.600 piedra | 2.500 coca, 2.500 aguardiente | 5,5  | Todas las minas del pueblo rinden 24 % más, y agotadas no bajan del 67 % |
+| 15    | 24.550 alimento, 33.300 madera, 33.300 piedra | 3.000 coca, 3.000 aguardiente | 6    | Todas las minas del pueblo rinden 30 % más, y agotadas no bajan del 72 % |
 
 ### Cantera
 
-| Nivel | Recursos                                   | Géneros                              | Días | Qué da en total                                         |
-| ----- | ------------------------------------------ | ------------------------------------ | ---- | ------------------------------------------------------- |
-| 11    | 11.300 alimento, 18.500 madera, 13.350 oro | 40 efectos de ultramar, 1.000 yerba  | 4    | Esta cantera rinde 10 % más, y agotada no baja del 52 % |
-| 12    | 13.550 alimento, 22.200 madera, 16.050 oro | 60 efectos de ultramar, 1.500 yerba  | 4,5  | Esta cantera rinde 20 % más, y agotada no baja del 57 % |
-| 13    | 15.850 alimento, 25.900 madera, 18.700 oro | 80 efectos de ultramar, 2.000 yerba  | 5    | Esta cantera rinde 30 % más, y agotada no baja del 62 % |
-| 14    | 18.100 alimento, 29.600 madera, 21.400 oro | 100 efectos de ultramar, 2.500 yerba | 5,5  | Esta cantera rinde 40 % más, y agotada no baja del 67 % |
-| 15    | 20.350 alimento, 33.300 madera, 24.050 oro | 120 efectos de ultramar, 3.000 yerba | 6    | Esta cantera rinde 50 % más, y agotada no baja del 72 % |
+| Nivel | Recursos                                   | Géneros                              | Días | Qué da en total                                                             |
+| ----- | ------------------------------------------ | ------------------------------------ | ---- | --------------------------------------------------------------------------- |
+| 11    | 11.300 alimento, 18.500 madera, 13.350 oro | 40 efectos de ultramar, 1.000 yerba  | 4    | Todas las canteras del pueblo rinden 6 % más, y agotadas no bajan del 52 %  |
+| 12    | 13.550 alimento, 22.200 madera, 16.050 oro | 60 efectos de ultramar, 1.500 yerba  | 4,5  | Todas las canteras del pueblo rinden 12 % más, y agotadas no bajan del 57 % |
+| 13    | 15.850 alimento, 25.900 madera, 18.700 oro | 80 efectos de ultramar, 2.000 yerba  | 5    | Todas las canteras del pueblo rinden 18 % más, y agotadas no bajan del 62 % |
+| 14    | 18.100 alimento, 29.600 madera, 21.400 oro | 100 efectos de ultramar, 2.500 yerba | 5,5  | Todas las canteras del pueblo rinden 24 % más, y agotadas no bajan del 67 % |
+| 15    | 20.350 alimento, 33.300 madera, 24.050 oro | 120 efectos de ultramar, 3.000 yerba | 6    | Todas las canteras del pueblo rinden 30 % más, y agotadas no bajan del 72 % |
 
 ### Galpón
 
-| Nivel | Recursos                     | Géneros                               | Días | Qué da en total                                                |
-| ----- | ---------------------------- | ------------------------------------- | ---- | -------------------------------------------------------------- |
-| 11    | 17.200 madera, 18.500 piedra | 40 efectos de ultramar, 400 tasajo    | 4    | Un depósito con 8.000 de cada recurso que nadie puede saquear  |
-| 12    | 20.600 madera, 22.200 piedra | 60 efectos de ultramar, 600 tasajo    | 4,5  | Un depósito con 12.000 de cada recurso que nadie puede saquear |
-| 13    | 24.050 madera, 25.900 piedra | 80 efectos de ultramar, 800 tasajo    | 5    | Un depósito con 16.000 de cada recurso que nadie puede saquear |
-| 14    | 27.500 madera, 29.600 piedra | 100 efectos de ultramar, 1.000 tasajo | 5,5  | Un depósito con 20.000 de cada recurso que nadie puede saquear |
-| 15    | 30.900 madera, 33.300 piedra | 120 efectos de ultramar, 1.200 tasajo | 6    | Un depósito con 24.000 de cada recurso que nadie puede saquear |
+| Nivel | Recursos                     | Géneros                               | Días | Qué da en total                                                                                                              |
+| ----- | ---------------------------- | ------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 11    | 17.200 madera, 18.500 piedra | 40 efectos de ultramar, 400 tasajo    | 4    | Un depósito con 8.000 de cada recurso que nadie puede saquear, además de lo que ya esconde el galpón. Los géneros no entran  |
+| 12    | 20.600 madera, 22.200 piedra | 60 efectos de ultramar, 600 tasajo    | 4,5  | Un depósito con 12.000 de cada recurso que nadie puede saquear, además de lo que ya esconde el galpón. Los géneros no entran |
+| 13    | 24.050 madera, 25.900 piedra | 80 efectos de ultramar, 800 tasajo    | 5    | Un depósito con 16.000 de cada recurso que nadie puede saquear, además de lo que ya esconde el galpón. Los géneros no entran |
+| 14    | 27.500 madera, 29.600 piedra | 100 efectos de ultramar, 1.000 tasajo | 5,5  | Un depósito con 20.000 de cada recurso que nadie puede saquear, además de lo que ya esconde el galpón. Los géneros no entran |
+| 15    | 30.900 madera, 33.300 piedra | 120 efectos de ultramar, 1.200 tasajo | 6    | Un depósito con 24.000 de cada recurso que nadie puede saquear, además de lo que ya esconde el galpón. Los géneros no entran |
 
 ### Casas
 
@@ -122,13 +122,13 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 ### Vaquería
 
-| Nivel | Recursos                                   | Géneros                        | Días | Qué da en total                                              |
-| ----- | ------------------------------------------ | ------------------------------ | ---- | ------------------------------------------------------------ |
-| 11    | 11.550 alimento, 18.500 oro, 18.500 piedra | 1.000 yerba, 1.000 aguardiente | 4    | Esta vaquería rinde 10 % más, y todas dan 20 % más de carne  |
-| 12    | 13.900 alimento, 22.200 oro, 22.200 piedra | 1.500 yerba, 1.500 aguardiente | 4,5  | Esta vaquería rinde 20 % más, y todas dan 40 % más de carne  |
-| 13    | 16.200 alimento, 25.900 oro, 25.900 piedra | 2.000 yerba, 2.000 aguardiente | 5    | Esta vaquería rinde 30 % más, y todas dan 60 % más de carne  |
-| 14    | 18.500 alimento, 29.600 oro, 29.600 piedra | 2.500 yerba, 2.500 aguardiente | 5,5  | Esta vaquería rinde 40 % más, y todas dan 80 % más de carne  |
-| 15    | 20.800 alimento, 33.300 oro, 33.300 piedra | 3.000 yerba, 3.000 aguardiente | 6    | Esta vaquería rinde 50 % más, y todas dan 100 % más de carne |
+| Nivel | Recursos                                   | Géneros                        | Días | Qué da en total                                                      |
+| ----- | ------------------------------------------ | ------------------------------ | ---- | -------------------------------------------------------------------- |
+| 11    | 11.550 alimento, 18.500 oro, 18.500 piedra | 1.000 yerba, 1.000 aguardiente | 4    | Todas las vaquerías del pueblo rinden 6 % más, en cueros y en carne  |
+| 12    | 13.900 alimento, 22.200 oro, 22.200 piedra | 1.500 yerba, 1.500 aguardiente | 4,5  | Todas las vaquerías del pueblo rinden 12 % más, en cueros y en carne |
+| 13    | 16.200 alimento, 25.900 oro, 25.900 piedra | 2.000 yerba, 2.000 aguardiente | 5    | Todas las vaquerías del pueblo rinden 18 % más, en cueros y en carne |
+| 14    | 18.500 alimento, 29.600 oro, 29.600 piedra | 2.500 yerba, 2.500 aguardiente | 5,5  | Todas las vaquerías del pueblo rinden 24 % más, en cueros y en carne |
+| 15    | 20.800 alimento, 33.300 oro, 33.300 piedra | 3.000 yerba, 3.000 aguardiente | 6    | Todas las vaquerías del pueblo rinden 30 % más, en cueros y en carne |
 
 ### Posta
 
@@ -152,13 +152,13 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 ### Hospital
 
-| Nivel | Recursos                                   | Géneros                                    | Días | Qué da en total                                                |
-| ----- | ------------------------------------------ | ------------------------------------------ | ---- | -------------------------------------------------------------- |
-| 11    | 18.500 alimento, 17.200 oro, 17.200 piedra | 40 efectos de ultramar, 1.000 aguardiente  | 4    | Se salva el 37 % de los que caen, también cuando pierden lejos |
-| 12    | 22.200 alimento, 20.600 oro, 20.600 piedra | 60 efectos de ultramar, 1.500 aguardiente  | 4,5  | Se salva el 39 % de los que caen, también cuando pierden lejos |
-| 13    | 25.900 alimento, 24.050 oro, 24.050 piedra | 80 efectos de ultramar, 2.000 aguardiente  | 5    | Se salva el 41 % de los que caen, también cuando pierden lejos |
-| 14    | 29.600 alimento, 27.500 oro, 27.500 piedra | 100 efectos de ultramar, 2.500 aguardiente | 5,5  | Se salva el 43 % de los que caen, también cuando pierden lejos |
-| 15    | 33.300 alimento, 30.900 oro, 30.900 piedra | 120 efectos de ultramar, 3.000 aguardiente | 6    | Se salva el 45 % de los que caen, también cuando pierden lejos |
+| Nivel | Recursos                                   | Géneros                                    | Días | Qué da en total                                              |
+| ----- | ------------------------------------------ | ------------------------------------------ | ---- | ------------------------------------------------------------ |
+| 11    | 18.500 alimento, 17.200 oro, 17.200 piedra | 40 efectos de ultramar, 1.000 aguardiente  | 4    | Se salva el 37 % de los que caen, y el 22 % si pierden lejos |
+| 12    | 22.200 alimento, 20.600 oro, 20.600 piedra | 60 efectos de ultramar, 1.500 aguardiente  | 4,5  | Se salva el 39 % de los que caen, y el 27 % si pierden lejos |
+| 13    | 25.900 alimento, 24.050 oro, 24.050 piedra | 80 efectos de ultramar, 2.000 aguardiente  | 5    | Se salva el 41 % de los que caen, y el 33 % si pierden lejos |
+| 14    | 29.600 alimento, 27.500 oro, 27.500 piedra | 100 efectos de ultramar, 2.500 aguardiente | 5,5  | Se salva el 43 % de los que caen, y el 39 % si pierden lejos |
+| 15    | 33.300 alimento, 30.900 oro, 30.900 piedra | 120 efectos de ultramar, 3.000 aguardiente | 6    | Se salva el 45 % de los que caen, y el 45 % si pierden lejos |
 
 ### Parque de artillería
 
@@ -192,13 +192,13 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 ### Oficio de la tierra
 
-| Nivel | Recursos                                 | Géneros                   | Días | Qué da en total            |
-| ----- | ---------------------------------------- | ------------------------- | ---- | -------------------------- |
-| 11    | 18.500 madera, 11.100 oro, 13.550 piedra | 100 tejidos, 1.000 tabaco | 4    | Este oficio rinde 10 % más |
-| 12    | 22.200 madera, 13.300 oro, 16.300 piedra | 150 tejidos, 1.500 tabaco | 4,5  | Este oficio rinde 20 % más |
-| 13    | 25.900 madera, 15.550 oro, 19.000 piedra | 200 tejidos, 2.000 tabaco | 5    | Este oficio rinde 30 % más |
-| 14    | 29.600 madera, 17.750 oro, 21.700 piedra | 250 tejidos, 2.500 tabaco | 5,5  | Este oficio rinde 40 % más |
-| 15    | 33.300 madera, 20.000 oro, 24.400 piedra | 300 tejidos, 3.000 tabaco | 6    | Este oficio rinde 50 % más |
+| Nivel | Recursos                                 | Géneros                   | Días | Qué da en total             |
+| ----- | ---------------------------------------- | ------------------------- | ---- | --------------------------- |
+| 11    | 18.500 madera, 11.100 oro, 13.550 piedra | 100 tejidos, 1.000 tabaco | 4    | Este oficio rinde 40 % más  |
+| 12    | 22.200 madera, 13.300 oro, 16.300 piedra | 150 tejidos, 1.500 tabaco | 4,5  | Este oficio rinde 55 % más  |
+| 13    | 25.900 madera, 15.550 oro, 19.000 piedra | 200 tejidos, 2.000 tabaco | 5    | Este oficio rinde 70 % más  |
+| 14    | 29.600 madera, 17.750 oro, 21.700 piedra | 250 tejidos, 2.500 tabaco | 5,5  | Este oficio rinde 85 % más  |
+| 15    | 33.300 madera, 20.000 oro, 24.400 piedra | 300 tejidos, 3.000 tabaco | 6    | Este oficio rinde 100 % más |
 
 ### Negocios (cada uno)
 
@@ -221,6 +221,35 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 | 15    | 23.800 madera, 21.400 oro, 33.300 piedra | 120 efectos de ultramar, 3.000 tabaco | 6    | Una iglesia: 12 puntos más de lealtad en el pueblo |
 
 <!-- fin -->
+
+## En cuánto se paga el nivel 11
+
+Medido en el primer pueblo de cualquiera, con 900 vecinos, todo en el nivel 10 y lo que elige de las afueras puesto en ese mismo trabajo. Cada recurso cuenta como uno de oro, y los géneros, lo que valen en la regla 633. La tabla la escribe `node juego/tools/mayores.mjs`, y una prueba la recalcula y avisa si lo del campo sale de 6 a 9 días.
+
+<!-- se paga -->
+
+| Nivel 11 de                             | Cuesta, en oro | Deja por día, en oro | Se paga en |
+| --------------------------------------- | -------------- | -------------------- | ---------- |
+| Chacra, con 4 lotes                     | 50.300         | 8.329                | 6 días     |
+| Aserradero, con 4 lotes                 | 54.850         | 8.329                | 6,6 días   |
+| Mina, con 4 lotes                       | 54.650         | 8.329                | 6,6 días   |
+| Cantera, con 3 lotes                    | 46.750         | 6.247                | 7,5 días   |
+| Vaquería, con 3 lotes                   | 52.550         | 8.121                | 6,5 días   |
+| Oficio de la tierra                     | 47.150         | 5.760                | 8,2 días   |
+| Pulpería                                | 54.850         | 6.480                | 8,5 días   |
+| Fonda                                   | 54.850         | 3.120                | 17,6 días  |
+| Tahona                                  | 54.850         | 4.802                | 11,4 días  |
+| Platería                                | 54.850         | 10.920               | 5 días     |
+| Almacén                                 | 54.850         | 1.440                | 38,1 días  |
+| Mercado, con platería nueva hasta el 10 | 107.060        | 54.360               | 2 días     |
+| Mercado, con fonda nueva hasta el 10    | 107.060        | 15.360               | 7 días     |
+
+<!-- fin de se paga -->
+
+- Con un lote menos tarda más: una chacra con tres lotes se paga en 8 días, y con dos, en 12. Con herramientas mejoradas o la ayuda de una ciudad tarda menos.
+- La cuenta no suma lo que no se mide en oro: la sequía en la chacra, la carga en el aserradero y el piso en las minas. Tampoco resta lo que una mina pierde cuando se agota.
+- El oficio de la tierra es uno solo por pueblo y cuesta como los demás. Por eso cada nivel le da mucho más.
+- El mercado se paga con el negocio nuevo que deja abrir, y la cuenta incluye llevarlo al nivel 10. Quien ya tenía la platería va a abrir otro que deja menos.
 
 ## Cuánto dura todo esto
 

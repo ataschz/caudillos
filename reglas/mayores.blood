@@ -22,6 +22,10 @@ const CRATES: [f64; 5] = [40.0,60.0,80.0,100.0,120.0]
 const BALES: [f64; 5] = [1000.0,1500.0,2000.0,2500.0,3000.0]
 const BOLT: f64 = 0.1
 const RASHER: f64 = 0.4
+/// The guns of a siege open a breach in the walls before they touch the ditch.
+/// Closing one takes hours, and so much of what the first walls cost.
+const BREACHED: f64 = 6.0
+const PATCH: f64 = 0.1
 fn amount_of(ware: f64, n: u64) -> f64 {
     if ware == IMPORTED { CRATES[n] } else if ware == 4.0 { BALES[n]*BOLT } else if ware == 5.0 { BALES[n]*RASHER } else { BALES[n] }
 }
@@ -61,11 +65,13 @@ fn grand_price(work: f64, n: u64, r: u64) -> f64 {
 }
 /// What n great works of a building give. `k` tells one thing from the other:
 ///   0 comandancia: 0 more men in the party of its caudillo
-///   1 chacra: 0 more harvest of that lot, 1 part of a drought that it is spared
+///   1 chacra: 0 more harvest of every chacra of the town, 1 part of a drought
+///     that it is spared
 ///   2 aserradero: 0 the same, 1 more load in the carts of the town
 ///   3 mina and 4 cantera: 0 the same, 1 what an exhausted vein still gives
-///   10 vaquería: 0 the same, 1 more meat for each hide
-///   22 trade of the land: 0 more of it
+///   10 vaquería: 0 the same, and the meat goes with the hides
+///   22 trade of the land: 0 more of it. There is only one, and it asks for as
+///     much as the others, so each level has to give a lot more
 ///   5 galpón: 0 units of each good that nobody can loot
 ///   6 houses: 0 room for more people
 ///   7 cuartel: 0 more batches trained at once, 1 time that training is spared
@@ -93,13 +99,14 @@ fn yields_of(work: f64, n: f64, k: f64) -> f64 {
         if work == 20.0 { return 30.0*n }
         if work == 21.0 || work == 30.0 { return 0.1+0.1*n }
         if work == 31.0 { return 2.0+2.0*n }
-        return if nth_grand(work) < KINDS_GRAND { 0.1*n } else { 0.0 }
+        if work == 22.0 { return 0.25+0.15*n }
+        return if nth_grand(work) < KINDS_GRAND { 0.06*n } else { 0.0 }
     }
     if k == 1.0 {
         if work == 1.0 { return 0.12*n }
         if work == 2.0 { return 0.08*n }
         if work == 3.0 || work == 4.0 { return 0.05*n }
-        if work == 7.0 || work == 10.0 || work == 14.0 { return 0.06*n }
+        if work == 7.0 || work == 14.0 { return 0.06*n }
         if work == 8.0 { return n }
         if work == 9.0 { return 3.0*n }
         if work == 20.0 { return 0.04+0.04*n }
@@ -111,10 +118,13 @@ fn yields_of(work: f64, n: f64, k: f64) -> f64 {
 /// 720: what level b (11 to 15) of building a takes of good c, or -1; 721: which
 /// good of the land it asks for, c 0 or 1; 722: how much of it; 723: seconds of
 /// level b; 724: what b great works of building a give, see `yields_of`; 725: 0 how
-/// many there are, 1 how many at once, 2 the comandancia they ask for.
+/// many there are, 1 how many at once, 2 the comandancia they ask for; 726: what
+/// closing a breach takes of good a; 727: its seconds.
 fn grand(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 724 { return yields_of(a,b,c) }
     if op == 725 { return if a == 0.0 { GRAND } else if a == 1.0 { MASTERS } else { TOP } }
+    if op == 726 { return tidy(grand_price(21.0,0,a.to_u64()%5)*PATCH,50.0) }
+    if op == 727 { return 3600.0*BREACHED }
     let n = b-TOP
     if !(n >= 1.0 && n <= GRAND) { return -1.0 }
     let i = n.to_u64()-1
@@ -192,4 +202,14 @@ test "Each level gives more than the one before, and none of them gives nothing"
     assert yields_of(5.0,GRAND,0.0) < storage(TOP) && yields_of(5.0,1.0,0.0) > 3.0*hidden(TOP)
     // Every trade has its place in the end, and not before.
     assert PITCHES+yields_of(9.0,GRAND,0.0) == TRADES && PITCHES+yields_of(9.0,4.0,0.0) < TRADES
+}
+test "A breach is closed in hours and for little, next to raising the walls" {
+    let all: f64 = 0.0
+    for r in 0..5u64 {
+        let v = grand(726,r.to_f64(),0.0,0.0)
+        assert v >= 0.0 && v <= 0.15*grand(720,21.0,11.0,r.to_f64())
+        all += v
+    }
+    assert all > 0.0
+    assert grand(727,0.0,0.0,0.0)*GRAND < grand(723,21.0,11.0,0.0)/2.0
 }

@@ -2,7 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PLACES } from "../../reglas/lugares.js";
-import { billOf, finery, greatAt, raisedAt } from "../../reglas/mayores.js";
+import {
+  billOf,
+  BREACHES,
+  finery,
+  giftAt,
+  greatAt,
+  masterOf,
+  raisedAt,
+} from "../../reglas/mayores.js";
 import { CARTS } from "../../reglas/metropolis.js";
 import { parks } from "../src/artilleria.js";
 import { behind } from "../src/enmarcha.js";
@@ -19,11 +27,18 @@ import {
 } from "../src/mayores.js";
 import { summit } from "../src/mejoras.js";
 import { fleetOf, reach } from "../src/mercado.js";
+import { inSight } from "../src/amparo.js";
 import { life } from "../src/minas.js";
-import { STALLS } from "../src/negocios.js";
+import { pitches, STALLS } from "../src/negocios.js";
 import { ledger, roomAt } from "../src/poblacion.js";
 import { nursed } from "../src/salud.js";
-import { tables, written } from "../tools/mayores.mjs";
+import {
+  paybacks,
+  payTable,
+  tables,
+  written,
+  writtenPay,
+} from "../tools/mayores.mjs";
 
 const module = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
@@ -96,9 +111,6 @@ test("Lo que falta se dice, y el botón espera", () => {
   assert.match(html, /data-level="11" disabled/);
   assert.match(html, /tratos del mercado/);
   assert.equal(html.match(/step lack/g).length, 2);
-  // A town from a server that still does not know about them.
-  const old = town(undefined, { wares: undefined });
-  assert.match(board([old]).panel(old, 5), /disabled/);
   const small = town({}, { levels: town().levels.with(0, 9) });
   html = board([small]).panel(small, 5);
   assert.match(html, /comandancia en nivel 10/);
@@ -133,6 +145,101 @@ test("En el 15 no queda nada por hacer", () => {
   const html = board([t]).panel(t, 5);
   assert.match(html, /nivel máximo/);
   assert.ok(!html.includes("data-do"));
+});
+test("Antes de la fecha de la revisión la pantalla es la de siempre", () => {
+  const before = town();
+  // The server does not send it until it begins, and `town()` has a default.
+  delete before.grand;
+  for (const place of PLACES.keys())
+    if (PLACES[place])
+      assert.equal(
+        board([before]).panel(before, place),
+        "<p>Ya está en el nivel máximo.</p>",
+      );
+  assert.equal(board([before]).panel(before, CHAPEL), "");
+  assert.equal(board([before]).over(before, 33), "");
+  // Nor does the mercado tell of a level 11, or of a fifth shop.
+  const full = { ...before, shops: [1, 2, 3, 4], jobs: [] };
+  full.levels = before.levels.map((l, n) =>
+    STALLS.indexOf(n) > 3 ? 0 : STALLS.includes(n) ? 1 : l,
+  );
+  const row = pitches(rule, full);
+  assert.deepEqual(
+    [row.taken.length, row.open, row.shut, row.next, row.total],
+    [4, [], [], 0, 4],
+  );
+  const after = pitches(rule, { ...full, grand: {} });
+  assert.deepEqual([after.shut, after.next, after.total], [[35], 11, 7]);
+});
+test("Las obras mayores de un lote valen para todos los iguales", () => {
+  // The sawmill that every town has, and lots 1, 6 and 7.
+  const t = town({ 11: 2 });
+  for (const place of [2, 11, 20, 21])
+    assert.equal(giftAt(rule, t, place), rule(724, 2, 2, 0));
+  assert.equal(giftAt(rule, t, 12), 0);
+  assert.deepEqual(
+    [11, 2, 20, 21, 12].map((n) => masterOf(t, n)),
+    [-1, 11, 11, 11, -1],
+  );
+  const html = board([t]).panel(t, 20);
+  assert.match(html, /data-site="11"/);
+  assert.ok(!html.includes("data-do"));
+  assert.ok(html.includes(tells(rule, 2, 2)));
+});
+test("Una brecha saca un nivel de efecto, y se cierra desde la zanja", () => {
+  const t = town({ 33: 3, [BREACHES]: 2 });
+  assert.equal(levelAt(t, 33), 13);
+  assert.equal(giftOf(rule, t, 21), rule(724, 21, 1, 0));
+  const html = board([t]).panel(t, 33);
+  assert.match(html, /2 brechas en la muralla/);
+  assert.match(html, /data-do="patch" >/);
+  assert.ok(html.includes(tells(rule, 21, 1)));
+  // While they are being closed there is nothing else to ask for.
+  const job = { id: 9, kind: "brecha", what: 33, qty: 2, done: 50, each: 7 };
+  const busy = { ...t, jobs: [job] };
+  const going = board([busy]).panel(busy, 33);
+  assert.match(going, /Cerrando 2 brechas/);
+  assert.match(going, /<time>57<\/time>/);
+  assert.ok(!going.includes('data-do="patch"'));
+  const open = town({ 33: 1, [BREACHES]: 1 });
+  assert.match(board([open]).panel(open, 33), /la muralla no cuenta/);
+});
+test("La muralla en obra se ve y se cancela con la zanja caída", () => {
+  const t = town(
+    { 33: 3 },
+    {
+      levels: town().levels.with(33, 9),
+      jobs: [{ id: 7, kind: "mayor", what: 33, done: 99 }],
+    },
+  );
+  const html = board([t], { halt: 7 }).over(t, 33);
+  assert.match(html, /Obra mayor: nivel 14/);
+  const { goods } = billOf(rule, 21, 14);
+  assert.ok(html.includes(`<i>${goods.map((v) => Math.floor(v / 2))}</i>`));
+  // A level 10 that is still being raised does not let anything begin.
+  const soon = town({}, { levels: town().levels.with(33, 9) });
+  assert.match(board([soon]).panel(soon, 33), /terminar el nivel 10/);
+});
+test("El galpón grande dice cuánto queda a salvo, y los géneros van aparte", () => {
+  const t = town({ 5: 1 });
+  const html = board([t]).panel(t, 5),
+    vault = rule(724, 5, 1, 0),
+    hidden = rule(5, 10);
+  assert.ok(html.includes(`${vault + hidden} de cada recurso`));
+  assert.match(html, /Los géneros no entran/);
+  const stock = [20_000, 0, 20_000, 0, 0];
+  assert.equal(
+    inSight(rule, stock, 10, 0) - inSight(rule, stock, 10, 0, vault),
+    2 * vault,
+  );
+});
+test("El hospital mejora parejo, también para los que pierden lejos", () => {
+  const saved = [10, 11, 12, 13, 14, 15].map((l) => rule(266, l, 0, 2));
+  const whole = saved[5] - saved[0];
+  for (let n = 1; n < 6; n++) {
+    const part = (saved[n] - saved[n - 1]) / whole;
+    assert.ok(part > 0.16 && part < 0.24, `${n}: ${part}`);
+  }
 });
 test("Sin los diez niveles de abajo no valen nada", () => {
   const t = town({ 5: 3 }, { levels: town().levels.with(5, 9) });
@@ -236,6 +343,22 @@ test("El documento tiene los números de las reglas", () => {
   assert.equal(
     plain(written()),
     plain(tables(rule)),
+    "Falta correr node juego/tools/mayores.mjs",
+  );
+});
+test("El nivel 11 de lo que produce se paga en seis a nueve días", () => {
+  const rows = paybacks(module);
+  const country = rows.filter((r) => r.lots || r.work === 22);
+  assert.equal(country.length, 6);
+  for (const { days, name } of country)
+    assert.ok(days >= 6 && days <= 9, `${name}: ${days}`);
+  // So do those who only have three chacras.
+  const [farm] = country;
+  assert.equal(farm.lots, 4);
+  assert.ok((farm.days * farm.lots) / 3 <= 9);
+  assert.equal(
+    writtenPay().replace(/[ -]+/g, " "),
+    payTable(module).replace(/[ -]+/g, " "),
     "Falta correr node juego/tools/mayores.mjs",
   );
 });
