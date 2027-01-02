@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { past, rules } from "./past.mjs";
+import { listens, phone } from "./telefono.mjs";
 
 // What the tests of sieges share: some neighbours in a row, with the revision
 // already going on, and a clock that runs fast.
@@ -88,10 +89,19 @@ const brief = (state) =>
     state.reports.slice(0, 5).map((r) => r.que ?? r.kind),
   ]);
 
-/** `since` is null for a world where the revision has no date. */
+/** `since` is null for a world where the revision has no date. `rings` says who
+ * of them has a phone, and `heard` keeps what it was told. */
 export async function open(
   t,
-  { env = {}, factions = [2, 3, 1], loyal = 60, rows, rush = RUSH, since }
+  {
+    env = {},
+    factions = [2, 3, 1],
+    loyal = 60,
+    rings,
+    rows,
+    rush = RUSH,
+    since,
+  }
 ) {
   const { alive, write } = await past(t, {
     factions,
@@ -102,11 +112,27 @@ export async function open(
   if (since !== null) {
     bindings.DOMINIOS_REVISION = since ?? BEGAN;
   }
-  let world = await alive(bindings);
+  const heard = [];
+  const own = rings === undefined ? undefined : phone(rings);
+  const wake = async () => {
+    const world = await alive(
+      bindings,
+      own &&
+        (async (request) => {
+          heard.push(own.read(Buffer.from(await request.arrayBuffer())));
+          return new Response(null, { status: 201 });
+        })
+    );
+    if (own) {
+      await listens(world.db, `persona-${rings}`, own);
+    }
+    return world;
+  };
+  let world = await wake();
   const edit = async (...queries) => {
     await world.close();
     await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
-    world = await alive(bindings);
+    world = await wake();
   };
   const ask = async (n, order = { op: "estado" }, refused = undefined) => {
     const { data, status } = await world.play(n, order);
@@ -156,7 +182,7 @@ export async function open(
     await edit(FEED, ...queries);
     return (await ask(n)).cercos[0];
   };
-  return { ask, camp, edit, peek: (...a) => world.ask(...a), until };
+  return { ask, camp, edit, heard, peek: (...a) => world.ask(...a), until };
 }
 /** Nobody rules a town any more, as when it rose and nobody went in. */
 export const loose = (id) => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CHAPEL } from "../../reglas/mayores.js";
 import {
   besiege,
   FEED,
@@ -22,7 +23,8 @@ const count = (troops) => troops[0] + troops[1] + troops[2];
 const risen = (s) => s.cercos[0]?.etapa === "alzado";
 
 test("The last town is lost, and its caudillo begins again far away", async (t) => {
-  const { ask, camp, until } = await open(t, {
+  const { ask, camp, heard, until } = await open(t, {
+    rings: 1,
     rows: [
       town(1, 0, [300, 20, 0, 0], RICH),
       town(2, 1, [30, 0, 0, 0], RICH),
@@ -37,6 +39,9 @@ test("The last town is lost, and its caudillo begins again far away", async (t) 
   theirs = await until(1, (s) => told(s, "afuera"), 40);
   assert.deepEqual(theirs.towns, []);
   assert.ok(theirs.fuera, "the page knows that they are out");
+  const isLost = ({ body, title }) =>
+    title === "Persona0 se quedó con Pueblo 2" && body.includes("último");
+  await until(1, () => heard.some(isLost), 10);
   const lost = { x: PLACES[1][0], y: PLACES[1][1] };
   // Like somebody who begins: with a place of their own, and protected.
   await ask(1, { name: "Volver", op: "fundacion", province: landFor(3) });
@@ -54,7 +59,8 @@ test("The last town is lost, and its caudillo begins again far away", async (t) 
 });
 
 test("Nobody can pay to go in, and the town is on its own", async (t) => {
-  const { ask, camp, until } = await open(t, {
+  const { ask, camp, heard, peek, until } = await open(t, {
+    rings: 1,
     rows: [
       town(1, 0, [200, 20, 0, 0], RICH),
       town(2, 1, [30, 0, 0, 0], RICH),
@@ -67,8 +73,21 @@ test("Nobody can pay to go in, and the town is on its own", async (t) => {
     besiege(2, [170, 0, 0]),
     nearly(2, 30),
     // They have nothing left to give to its people.
-    "UPDATE town SET res='[0,0,0,0,0]', levels=json_set(levels,'$[1]',0,'$[2]',0,'$[3]',0,'$[4]',0) WHERE id=1"
+    "UPDATE town SET res='[0,0,0,0,0]', levels=json_set(levels,'$[1]',0,'$[2]',0,'$[3]',0,'$[4]',0) WHERE id=1",
+    // It has a church, and somebody protects it for a part of what it makes.
+    `UPDATE town SET grand='{"${CHAPEL}":2}' WHERE id=2`,
+    "INSERT INTO chapel VALUES (2,'persona-1',1,0,1)",
+    `INSERT INTO tributo VALUES ('persona-1','persona-2','pacto',0.1,${Date.now()},${Date.now()},NULL,'[0,0,0,0,0]')`
   );
+  const chapel = async () => {
+    const { tables } = (await peek("respaldo")).data;
+    const { grand } = tables.town.find((x) => x.id === 2);
+    return [
+      tables.chapel.find((c) => c.town === 2)?.owner,
+      JSON.parse(grand)[CHAPEL],
+      tables.tributo.length,
+    ];
+  };
   const mine = await until(0, (s) => told(s, "falta"), 40);
   assert.equal(told(mine, "falta").short, "obsequio");
   assert.equal(mine.towns.length, 1);
@@ -78,6 +97,10 @@ test("Nobody can pay to go in, and the town is on its own", async (t) => {
     theirs.towns.map((x) => x.id),
     [3]
   );
+  // Their phone rings, and nobody is paid any more to protect them.
+  const rang = () => heard.map(({ title }) => title);
+  await until(1, () => rang().includes("Pueblo 2 ya no es tuyo"), 10);
+  assert.deepEqual(await chapel(), ["", 2, 0]);
   // Whoever comes with a present and a garrison keeps it.
   await ask(
     0,
@@ -87,6 +110,8 @@ test("Nobody can pay to go in, and the town is on its own", async (t) => {
   await ask(2, { ...march(2, [250, 0, 0]), sitio: { hace: "tomar" }, town: 4 });
   const taken = await until(2, (s) => s.towns.length === 2, 40);
   assert.ok(told(taken, "tomado"));
+  // The church goes with the town.
+  assert.deepEqual(await chapel(), ["persona-2", 2, 0]);
 });
 
 test("Two besiege together, and one lets the other have the town", async (t) => {

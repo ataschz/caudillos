@@ -235,7 +235,7 @@ test("Wares stay out of a closed town, and whoever takes it keeps them", async (
   assert.ok(won.towns.find((x) => x.id === 2).wares.stock[6] >= 299);
 });
 
-test("Walls ask for more people, a vault pays and a church goes with its chapel", async (t) => {
+test("Walls ask for more people, a vault pays and a town keeps its great works", async (t) => {
   const { ask, camp, edit, peek, until } = await open(t, { rows: TWO });
   const { camps, hace } = await camp(0, besiege(2, [280, 0, 0]));
   const grand = { [CHAPEL]: 3, [DEPOT]: 5, [DITCH]: 5 };
@@ -257,9 +257,9 @@ test("Walls ask for more people, a vault pays and a church goes with its chapel"
   );
   // They may pay with everything they have, also with what is in the vault.
   await ask(1, { ...offer, pago, que: "ofrecer" });
-  // It changes hands with all its works but that one.
+  // It changes hands with all its works.
   await edit(nearly(2, 1), "UPDATE campamento SET food=1000000");
   await until(0, (s) => s.towns.length === 2, 90);
   const [taken] = (await tables(peek)).town.filter((x) => x.id === 2);
-  assert.deepEqual(JSON.parse(taken.grand), { [DEPOT]: 5, [DITCH]: 5 });
+  assert.deepEqual(JSON.parse(taken.grand), grand);
 });
