@@ -22,6 +22,7 @@ export const WORKS = [
 ];
 WORKS[20] = "Establo";
 WORKS[21] = "Zanja y palo a pique";
+WORKS[22] = "Oficio de la tierra";
 // The shops, by their trade, as servidor/src/censo.ts numbers them.
 for (const [n, trade] of TRADES.entries()) if (trade) WORKS[40 + n] = trade;
 export const ORDERS = {
@@ -31,6 +32,7 @@ export const ORDERS = {
   desistir: "Cerrar un pedido de ayuda",
   devolver: "Hacer volver tropa prestada",
   elegir: "Elegir con qué pueblo se queda",
+  pactar: "Proponer, contestar o denunciar un pacto",
   defender: "Mandar a defender sin pedido",
   tranquera: "Recibir o no tropa sin pedido",
   pedir: "Pedir ayuda a un grupo",
@@ -53,10 +55,15 @@ export const ORDERS = {
   lanzas: "Encargar lanzas en la herrería",
   licenciar: "Licenciar tropa",
   marchar: "Marchar",
+  cruce: "Salir al cruce",
+  alcruzarse: "Elegir si la tropa pelea o vuelve",
+  vigilar: "Cambiar la guardia de chasquis",
+  chasquidetenido: "Retener al chasqui o dejarlo seguir",
   mejorar: "Mejorar armas, ropa o herramientas",
   milicia: "Decidir si los vecinos salen a defender",
   negocio: "Abrir, cerrar o dejar un negocio",
   nombrar: "Poner nombre",
+  oficio: "Cerrar o abrir el oficio, o guardar tasajo",
   ofrecer: "Ofrecer en el mercado",
   parlamentar: "Parlamentar",
   partida: "Manejar la partida del caudillo",

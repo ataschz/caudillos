@@ -29,6 +29,7 @@ import {
   Flag,
   Handshake,
   LocateFixed,
+  BookMarked,
   BookOpen,
   Home,
   Hand,
@@ -77,6 +78,7 @@ import {
   wanted,
 } from "./sonido.js";
 import { DISCORD, playerAccounts } from "./accounts.js";
+import { bookLink } from "./ayuda.js";
 import {
   byTouch,
   commandsTroops,
@@ -121,6 +123,7 @@ import {
 } from "./tema.js";
 import { mostSize, rearrange, size } from "./tamano.js";
 import { workshop } from "./taller.js";
+import { handbook, requested, TITLE as CARTILLA } from "./cartilla.js";
 import { chronicle } from "./cronica.js";
 import { ending } from "./epoca.js";
 import { inviting } from "./invitaciones.js";
@@ -2061,6 +2064,26 @@ const table = scoreboard({
     user: accounts.player.user,
   }),
 });
+/** Everything that the game explains, with the numbers of the world they are in.
+ * In a battle and in practice it says nothing about their town. */
+const manual = handbook({
+  modal,
+  icon,
+  notice,
+  leave: () => (!realm.on && (!game || w[2]) ? menu() : close()),
+  ready: () => !!accounts.player?.caudillo && (realm.on || !!game) && !building,
+  reading: async () => ({
+    mine: realm.on ? realm.standing : null,
+    pace: accounts.realm.haste || 1,
+    realm: accounts.realm.id ?? "",
+    rule: (await getEngine()).rule,
+    world: accounts.realm.name ?? "tu mundo",
+  }),
+  go(where) {
+    if (where === "marcador") table.open();
+    else realm.go(where);
+  },
+});
 // Frames, costs and network, over whatever is on screen. F2 opens it.
 const panel = workshop({
   icon,
@@ -2245,6 +2268,9 @@ async function home(report = false) {
     $("#loading").hidden = true;
     ready();
     phone.mend();
+    // Whoever came for a page reads it before the news.
+    const page = mode ? null : requested();
+    if (page !== null) manual.open(page);
     // Whoever comes back from a battle wants its report, not the news.
     if (!report && !mode && !newSeason() && !realm.elect())
       news.greet(realm.leaderLocked, realm.peace);
@@ -2433,6 +2459,7 @@ function bindPreferences(back) {
 const rows = () =>
   `<button id="tuning">${icon(Settings)}Ajustes<small>Tamaño, papel, sonido</small></button>
  <button id="guide">${icon(BookOpen)}Cómo jugar</button>
+ <button id="manual">${icon(BookMarked)}${CARTILLA}</button>
  <button id="updates">${icon(Megaphone)}Novedades</button>
  ${realm.on && realm.leaderLocked ? `<button id="chat-settings">${icon(AtSign)}Ajustes de la charla</button>` : ""}
  <button id="discord">${icon(MessagesSquare)}Sumate al Discord</button>
@@ -2441,6 +2468,7 @@ function bindRows(back) {
   accounts.bind();
   $("#tuning").onclick = () => tuning(back);
   $("#guide").onclick = guide;
+  $("#manual").onclick = () => manual.open("", back);
   $("#updates").onclick = () => news.open();
   if ($("#chat-settings"))
     $("#chat-settings").onclick = () => {
@@ -2679,7 +2707,8 @@ function rules() {
   modal(
     "Cómo jugar",
     "help",
-    `<p>${icon(Castle)} Tu pueblo produce solo, aunque cierres el juego. Entrá un rato, ordená obras y tropa, y volvé después.</p>
+    `<p>${icon(BookMarked)} <span>Esto es lo básico. Todo lo demás, con sus números, está en la ${bookLink("", CARTILLA)}.</span></p>
+ <p>${icon(Castle)} Tu pueblo produce solo, aunque cierres el juego. Entrá un rato, ordená obras y tropa, y volvé después.</p>
  <p>${icon(Pickaxe)} Tocá un edificio para ampliarlo. Podés tener dos obras a la vez y dejar una más en espera, que se paga recién cuando empieza. El galpón marca cuánto podés guardar. Si te falta algo y lo tenés en otro pueblo con mercado, desde la misma obra lo mandás a traer. Con más de un pueblo, el panel suma los recursos y la tropa de todos: tocá la suma para ver qué hay en cada uno.</p>
  <p>${icon(Users)} Los que trabajan y los soldados cobran en oro, y todos comen. La tropa sale de los hombres de 18 a 49 años: si reclutás a muchos, faltan brazos en el campo. Sin alimento la gente muere de a poco, y sin oro el trabajo rinde menos y la tropa se va. Tocá la gente, arriba, para ver quiénes son, qué los trae y en qué se gasta.</p>
  <p>${icon(ChevronRight)} Con la flecha del borde escondés el panel y ves más pueblo o más mapa. Con teclado, es la P. Vuelve solo cuando tocás algo, y si te atacan la flecha te avisa.</p>
@@ -2687,6 +2716,7 @@ function rules() {
  <p>${icon(Swords)} Cada batalla se puede dirigir en persona. Tenés dos horas para entrar desde que llegan. Si va uno solo, la IA maneja al otro. Si no va nadie, se resuelve por la fuerza de cada uno y un poco de suerte.</p>
  <p>${icon(Star)} Tu caudillo gana respeto peleando parejo, tratando bien a los vecinos y ayudando a las ciudades. No pega más fuerte: con 25 de respeto lo empieza a seguir una partida de bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Se cuentan con la tropa del pueblo, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel para ver cómo le va.</p>
  <p>${icon(Handshake)} Una nación que tiene tratado con vos y te tiene confianza te puede mandar auxiliares: jinetes que pelean con vos sin cobrar ni ocupar lugar. No son tuyos. Se vuelven a su tierra si se vence o se rompe el tratado, si te quedás sin comida o si cae la mitad.</p>
+ ${realm.pacts ? `<p>${icon(Handshake)} Podés hacer pactos con hasta 12 caudillos, de cualquier facción. Mientras duran no se atacan, no se saquean ni se espían, y se pueden prestar tropa. Cada uno se entera cuando al otro lo atacan. Están en el panel de tu pueblo, en Pactos.</p>` : ""}
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
  ${battleHelp()}
  ${command()}

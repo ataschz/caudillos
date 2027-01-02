@@ -1,0 +1,47 @@
+---
+titulo: Mandar recursos
+grupo: comercio
+orden: 20
+resumen: Carretas entre tus pueblos, una vez o solas cada tantas horas.
+buscar: carretas, envíos programados, mandar, transporte, automático, volver
+---
+
+## Qué es
+
+Las carretas llevan recursos y [géneros](generos) de un pueblo tuyo a otro. Podés mandarlas una vez o dejar que **salgan solas** cada tantas horas, o todos los días a la misma hora.
+
+## Cómo hago
+
+### Cómo mandar recursos a otro pueblo mío
+
+1. Entrá al mercado y elegí **Mandar**. {ir mercado}
+2. Elegí el pueblo, qué y cuánto. Los géneros van en el mismo viaje.
+3. Para un solo viaje, tocá **Sumar escolta** si querés que vaya tropa. La escolta lleva comida para ir y volver.
+4. Si querés que se repita, elegí cada cuánto. Los envíos programados salen sin escolta.
+
+Si les [salen al cruce](cruce) y nadie los defiende, los carreteros entregan lo que el atacante puede cargar. Siguen con el resto y te cuentan quién fue.
+
+### Cómo hacer volver una carreta
+
+1. Abrí **En camino**, en el pueblo.
+2. Tocá **Que vuelvan**. Lo que al volver no entre en el galpón se pierde. Las de un trato no vuelven.
+
+### Cómo arreglar que no entra en las carretas
+
+1. Están ocupadas con otros viajes y ofertas.
+2. Esperá a que vuelvan, retirá una oferta o subí el mercado. {ir mercado}
+
+## Números
+
+| Qué                              | Cuánto                                                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------- |
+| Carga total por nivel de mercado | {regla(21, 1)}                                                                     |
+| {fijo 10} leguas en carreta      | {10 * regla(12, 0) \| segundos}                                                    |
+| Envíos programados por mercado   | Hasta {codigo(servidor/mundo, CONVOYS)}                                            |
+| Salen                            | Cada {codigo(servidor/mundo, EVERY, 0)} a {codigo(servidor/mundo, EVERY, 7)} horas |
+
+Las horas de un envío programado son las del reloj, en cualquier mundo. También llevan géneros. Los animales se mandan aparte y no ocupan carretas.
+
+## Palabras
+
+- **Carreta:** carro grande de carga, tirado por bueyes.

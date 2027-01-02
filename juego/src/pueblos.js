@@ -163,7 +163,7 @@ export function peoples(on) {
       friends = kin(n, 1),
       foes = kin(n, -1);
     return `<article class="nation"><img src="${VIEWS[home(n)]}" alt="" width="960" height="400">
-      ${on.head(home(n), -1, title ?? nation.name, `${nation.self}. ${nation.land}.`)}
+      ${on.head(home(n), -1, title ?? nation.name, `${nation.self}. ${nation.land}.`, "", "naciones")}
       ${note}
       <p>${nation.text}</p>${nation.war ? `<p>${nation.war}</p>` : ""}
       <div class="step stand ${TONES[mood]}"><span>Con vos</span><b>${STANCES[mood]}</b></div>${scale(p.value)}

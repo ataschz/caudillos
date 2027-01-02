@@ -1,22 +1,33 @@
 // A small world with fog: a few towns in a row and somebody who looks around.
 import assert from "node:assert/strict";
-import { past, rules } from "./past.mjs";
+import { dry, past, rules, ways } from "./past.mjs";
 
 const NEW = "virreinato-2";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rule = await rules();
+const way = await ways();
 const PLENTY = 50_000;
 
 /** A row of cells where people can live, so distances are easy to tell. */
 export function row(...distances) {
   for (let y = 60; y < 180; y++) {
     for (let x = 40; x < 90; x++) {
-      if (distances.every((d) => rule(24, x + d, y))) {
+      if (
+        distances.every((d) => rule(24, x + d, y)) &&
+        dry(rule, x, y, Math.max(...distances))
+      ) {
         return distances.map((d) => [x + d, y]);
       }
     }
   }
   return assert.fail("There is no such place");
+}
+
+/** A cell next to the middle of the way from one place to another. */
+export function midway(a, b) {
+  const { cells } = way(a, b);
+  const [x, y] = cells[Math.floor(cells.length / 2)];
+  return [x, y + 1];
 }
 
 /** Everything of a town except the works of now, which come later. */
@@ -38,11 +49,11 @@ export const town = (id, owner, [x, y], more = {}) => [
   },
 ];
 
-export async function open(t, { factions, haste, riders = 0, rows }) {
+export async function open(t, { env = {}, factions, haste, riders = 0, rows }) {
   const { alive, write } = await past(t, { factions, rows, world: NEW });
   let world;
   const wake = async (speed = haste) => {
-    world = await alive({ DOMINIOS_PRISA: String(speed) });
+    world = await alive({ ...env, DOMINIOS_PRISA: String(speed) });
   };
   const ask = async (n, order, refused) => {
     const { data, status } = await world.play(n, order);

@@ -2,14 +2,16 @@
 // was recruited, and what they all eat and are paid. The sums are the same the
 // server makes, in reglas/poblacion.blood, so that whoever is about to give an
 // order can be told first what will come of it.
-import { ask, points } from "./ayuda.js";
+import { ask, bookLink, points } from "./ayuda.js";
 import { less, more } from "./cuenta.js";
 import { start } from "./motor.js";
 import { herdSlots } from "./establo.js";
+import { slotsOf } from "./generos.js";
 import { zeal } from "./lealtad.js";
 import { chill, hearth } from "./lena.js";
 import { manned } from "./minas.js";
 import { claimed } from "./obras.js";
+import { KEPT, waresFrom } from "../../reglas/generos.js";
 import { OUTER } from "../../reglas/lugares.js";
 import { street } from "../../reglas/negocios.js";
 import { placesOf } from "./tierra.js";
@@ -24,7 +26,7 @@ const HOUSES = 6,
   CART = 5,
   LANCER = 2;
 /** Numbers that a settlement takes in the memory of the rules. */
-const LIFE = 172;
+export const LIFE = 200;
 const FIVE = [0, 1, 2, 3, 4];
 /** The groups of age and sex, as the rules count them: the women first in each
  * pair. After them comes the part of a person each is owed. */
@@ -144,11 +146,13 @@ export function ledger(module) {
       128,
     );
     if (t.loyalty) a.set(t.loyalty.slots, 144);
+    a.set(slotsOf(rule, t), KEPT);
     live(page, LIFE);
     const needed = a[55],
       at = [...a.slice(50, 55)],
-      // Whoever looks after a shop is not in the country.
-      clerks = a[128] * rule(307, 0, 0, 0, 0, 0) * a[140],
+      // Whoever looks after a shop, or after the craft, is not in the country.
+      posted = () => (a[128] + a[181]) * rule(307, 0, 0, 0, 0, 0) * a[140],
+      clerks = posted(),
       left = a[84] - clerks;
     const result = {
       people,
@@ -187,6 +191,7 @@ export function ledger(module) {
       /** The shops: their people, the gold they leave, and what they buy. */
       clerks,
       shops: { gold: a[137], [FOOD]: a[138], [HIDES]: a[139] },
+      wares: waresFrom(a),
     };
     /** Hours until something is no longer short, at most so many. */
     const until = (short, most) => {
@@ -200,11 +205,7 @@ export function ledger(module) {
       }
       return short() ? Infinity : hours;
     };
-    if (wait)
-      result.wait = until(
-        () => a[84] - a[128] * rule(307, 0, 0, 0, 0, 0) * a[140] < a[55],
-        wait,
-      );
+    if (wait) result.wait = until(() => a[84] - posted() < a[55], wait);
     if (mend)
       result.mend = until(
         () =>
@@ -599,7 +600,7 @@ export function household({
           "Salen vecinos cuando reclutás tropa o mandás a fundar. Y con hambre, mueren.",
         ],
       ])}`,
-      { key: "crece", draft: draft?.() },
+      { key: "crece", draft: draft?.(), page: "gente" },
     );
   }
   /** The men of a town who are soldiers, with the wounded apart. */
@@ -777,7 +778,7 @@ export function household({
       // It is told once: with the peons who are missing, or by itself.
       closed = t.barred > now(),
       told = closed && first.includes(shut(t));
-    return `<header>${tile("casa")}<div><h2>La gente</h2><small>${plural(t.people + t.mouths, "habitante", "habitantes")} en ${safe(t.name)}. Hay lugar para ${fmt(t.room)}.</small></div></header>
+    return `<header>${tile("casa")}<div><h2>La gente${bookLink("gente")}</h2><small>${plural(t.people + t.mouths, "habitante", "habitantes")} en ${safe(t.name)}. Hay lugar para ${fmt(t.room)}.</small></div></header>
       ${first}
       ${defenders(t)}
       ${heart?.section(t) ?? ""}

@@ -1,0 +1,44 @@
+---
+titulo: El galpón
+grupo: pueblo
+orden: 30
+resumen: Cuánto guardás de cada cosa, qué géneros tenés y cuánto escondés de un saqueo.
+buscar: depósito, almacén, capacidad, lleno, límite, esconder, botín, saqueo
+---
+
+## Qué es
+
+Guarda lo que produce el pueblo. Tiene un tope para cada recurso por separado. **Lo que no entra, se pierde.**
+
+Ahí también están tus [géneros](generos), con el mismo tope para cada uno.
+
+Además esconde una parte: si te saquean, eso no se lo pueden llevar.
+
+## Cómo hago
+
+### Cómo no perder lo que produzco
+
+1. Mirá la barra de arriba: dice «lleno» cuando un recurso llegó al tope.
+2. Gastalo antes de irte: una obra, tropa o un [cambio en el mercado](mercado).
+3. Si se llena mientras no estás, subí el galpón. {ir galpon}
+
+## Números
+
+::: niveles 1 10
+
+| Nivel | Guarda de cada cosa | Esconde       |
+| ----- | ------------------- | ------------- |
+| {n}   | {regla(4, n)}       | {regla(5, n)} |
+
+:::
+
+Sin galpón guardás {regla(4, 0)} y escondés {regla(5, 0)}. Los [negocios](negocios) hacen que esconda menos oro. De los géneros esconde según lo que valen: pocos efectos de ultramar, mucho tabaco.
+
+::: tuyo
+Hoy guardás {regla(4, nivel(galpon))} de cada cosa. De un saqueo están a salvo {entero(regla(5, nivel(galpon)) * regla(306, negocios))} de oro y {regla(5, nivel(galpon))} de cada una de las demás. El oro puede ser menos porque una parte está a la vista en tus [negocios](negocios).
+
+:::
+
+## Palabras
+
+- **Galpón:** donde se guarda todo. Su nivel dice cuánto entra y cuánto queda escondido si te saquean.

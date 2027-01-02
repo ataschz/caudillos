@@ -23,8 +23,10 @@ const PARTS = {
   "fundar.js": "founding",
   "hallazgos.js": "findings",
   "iglesia.js": "church",
+  "metropolis.js": "metropolises",
   "minas.js": "mines",
   "miradas.js": "glances",
+  "pactos.js": "diplomacy",
   "poblacion.js": "household",
   "provisiones.js": "provisions",
   "pueblos.js": "peoples",
@@ -55,6 +57,7 @@ const { headline, knows } = reports({
 const SAMPLES = {
   agotada: { mine: true, what: 0 },
   agravio: { nation: 1 },
+  alianza: { que: "firmado" },
   auxiliares: { n: 2, nation: 1 },
   batalla: { name: "Ata", side: 0, won: true },
   ciudad: { city: 1, stage: "anuncio", what: 1 },
@@ -63,12 +66,14 @@ const SAMPLES = {
   faena: { what: 0 },
   hallazgo: { lista: [{ how: "nuevo", what: "pueblo" }] },
   malon: { name: "Malón ranquel" },
+  metropoli: { left: "Córdoba" },
   mina: { places: [3], stage: 1, works: [3] },
   mirada: { manner: "espiar", n: 1, obras: [0] },
   mision: { mission: 1 },
   pacto: { name: "Malón ranquel" },
   parcela: { mission: 1 },
   partida: { gone: [1, 0, 0, 0] },
+  rezagados: { ill: 1, lost: 2 },
   peaje: { tolls: [{ place: "Paso" }] },
   veta: { size: 1, what: 0 },
   visita: { nation: 1 },
@@ -108,6 +113,7 @@ test("Si no se puede atacar, el parte dice por qué", () => {
   assert.match(says("nuevo"), /protección de los recién llegados/);
   assert.match(says("faccion"), /es de tu facción/);
   assert.match(says("coalicion"), /Coalición/);
+  assert.match(says("pacto"), /tenés un pacto con su dueño/);
   // Those from before do not have it.
   assert.equal(says(), "Luján no se puede atacar. Tu ejército vuelve.");
 });

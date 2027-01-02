@@ -7,7 +7,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { rules } from "./cabeceras.js";
+import { HOME, rules } from "./cabeceras.js";
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 rmSync(at("public"), { recursive: true, force: true });
@@ -30,6 +30,19 @@ for (const file of [
 ]) {
   cpSync(at(`../juego/public/${file}`), at(`public/${file}`));
 }
+// Each page of the Cartilla that can be read today, for whoever looks it up.
+const leaves = readdirSync(at("public/cartilla")).map(
+  (name) => `cartilla/${name.replace(".html", "")}`
+);
+writeFileSync(
+  at("public/sitemap.xml"),
+  readFileSync(at("public/sitemap.xml"), "utf8").replace(
+    "</urlset>",
+    `${["cartilla", ...leaves]
+      .map((path) => `  <url><loc>https://${HOME}/${path}</loc></url>\n`)
+      .join("")}</urlset>`
+  )
+);
 const pages = readdirSync(at("public"))
   .filter((name) => name.endsWith(".html"))
   .map((name) => readFileSync(at(`public/${name}`), "utf8"));

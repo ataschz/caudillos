@@ -1,3 +1,10 @@
+import {
+  GUNS,
+  isMetropolis,
+  MULES,
+  SALES,
+  timeOf,
+} from "../../reglas/metropolis.js";
 import type { Report } from "../../reglas/partes.js";
 import type { Fortune } from "./ciudades";
 import {
@@ -10,8 +17,11 @@ import {
   wholeLoad,
   worthOf,
 } from "./establo";
+import type { Depot } from "./generos";
 import { rule } from "./motor";
+import type { Manner } from "./peaje";
 import type { Host } from "./pueblos";
+import { type Choice, WAY, type Way } from "./rutas";
 
 // Trade with the historic cities: how well each caudillo is known in them, what
 // their carts change there, the houses they open and what the ruler of a city
@@ -22,7 +32,7 @@ const HOUR = 3_600_000;
  * `fisco` what its ruler decided, which only counts while they rule it, and
  * `arreos` the animals that a city still sells to somebody today. */
 export const TRADING = `CREATE TABLE IF NOT EXISTS fama (owner TEXT NOT NULL, city INTEGER NOT NULL, value REAL NOT NULL, peak REAL NOT NULL, at INTEGER NOT NULL, room REAL NOT NULL, aid REAL NOT NULL, PRIMARY KEY (owner, city));
-CREATE TABLE IF NOT EXISTS casa (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, city INTEGER NOT NULL, tier INTEGER NOT NULL, done INTEGER NOT NULL, told INTEGER NOT NULL, stock REAL NOT NULL, at INTEGER NOT NULL, town INTEGER NOT NULL, every INTEGER NOT NULL, next INTEGER NOT NULL, pass TEXT NOT NULL, why TEXT NOT NULL, seen INTEGER NOT NULL, took INTEGER NOT NULL, paid INTEGER NOT NULL, shut INTEGER NOT NULL, ruler TEXT NOT NULL, UNIQUE (owner, city));
+CREATE TABLE IF NOT EXISTS casa (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, city INTEGER NOT NULL, tier INTEGER NOT NULL, done INTEGER NOT NULL, told INTEGER NOT NULL, stock REAL NOT NULL, at INTEGER NOT NULL, town INTEGER NOT NULL, every INTEGER NOT NULL, next INTEGER NOT NULL, pass TEXT NOT NULL, ${WAY}, why TEXT NOT NULL, seen INTEGER NOT NULL, took INTEGER NOT NULL, paid INTEGER NOT NULL, shut INTEGER NOT NULL, ruler TEXT NOT NULL, UNIQUE (owner, city));
 CREATE TABLE IF NOT EXISTS fisco (city INTEGER PRIMARY KEY, owner TEXT NOT NULL, tax INTEGER NOT NULL, got INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS arreos (owner TEXT NOT NULL, city INTEGER NOT NULL, room REAL NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (owner, city));`;
 
@@ -50,16 +60,25 @@ export interface Market extends Place {
   name: string;
   owner: string | null;
   res: number[];
+  wares: Depot;
 }
 export interface Errand {
   /** The kind of animal it is about, if it is not about goods. */
   animal?: number;
   city: number;
+  /** Goods that a great city takes for gold, and what those around another one
+   * get besides. */
+  extra?: number;
+  gold?: boolean;
   /** Room kept in the carts that go for what a house has made. Those with
    * something to change have none. */
   hold?: number;
-  /** Gold for each one, agreed when they left, if they go to buy some. */
+  /** Which of those it is about, and with what it is paid, if they buy it. */
+  pay?: number;
+  /** Gold for each one, agreed when they left, if they go to buy some. Of the
+   * wares of a region, what is paid or given for each. */
   price?: number;
+  ware?: number;
 }
 interface Fame {
   aid: number;
@@ -79,7 +98,7 @@ interface House {
   next: number;
   owner: string;
   paid: number;
-  pass: string;
+  pass: Manner;
   ruler: string;
   /** When its carts were last there, what they took and what was charged. */
   seen: number;
@@ -89,6 +108,7 @@ interface House {
   told: number;
   took: number;
   town: number;
+  way: Way;
   why: "" | "carretas" | "destino" | "lleno" | "poco";
 }
 interface Purse {
@@ -111,12 +131,19 @@ type Order = Record<string, unknown>;
 /** What the world already knows how to do. */
 export interface World<T extends Market> extends Host {
   carts: (town: T) => number;
+  /** The chapter of now, as the great cities count them, or nothing while they
+   * are still like all the others. */
+  chapter: (now: number) => number | undefined;
   /** What happened to a city, as long as it is remembered. */
   crises: (city: number) => Fortune[];
   /** When nobody trades any more. */
   end: () => number;
   /** Whether somebody helped in one of those. */
   helped: (event: number, owner: string) => boolean;
+  /** How much a great city close to a town helps it with something. */
+  helps: (town: T, perk: number, now: number) => number;
+  /** A city thinks of somebody in another way. */
+  liked: (city: number, now: number) => void;
   /** Whether an army of somebody is on its way to a cell, or fighting there. */
   marching: (owner: string, spot: Place) => boolean;
   names: string[];
@@ -132,7 +159,7 @@ export interface World<T extends Market> extends Host {
     town: T,
     trade: Errand,
     loot: number[],
-    trip: Drove & { auto?: boolean; pass: string },
+    trip: Drove & { auto?: boolean } & Choice,
     now: number
   ) => void;
   settle: (town: T, now: number) => T;
@@ -285,6 +312,33 @@ export class Commerce<T extends Market> {
       room,
       aid
     );
+    this.world.liked(city, at);
+  }
+
+  /** Whoever ruled a city that nobody rules any more stays as a neighbour of
+   * note, with a house that costs them nothing. */
+  honour(owner: string, city: number, town: number, now: number) {
+    this.world.renamed?.(owner, now);
+    const value = Math.max(rule(204, 3), this.value(owner, city, now));
+    const fame = this.fame(owner, city, now);
+    this.keep({ ...fame, peak: Math.max(fame.peak, value), value });
+    if (!this.houseOf(owner, city)) {
+      // The first and cheapest: nobody pays more for the next ones because of it.
+      this.build({ city, done: now, owner, tier: 1, town });
+    }
+  }
+
+  /** What is given in a city for each unit of a plain good. */
+  private rate({ city, extra = 0, gold }: Errand, owner: string, now: number) {
+    const fame = this.value(owner, city, now);
+    const chapter = this.world.chapter(now);
+    const usual =
+      chapter !== undefined && isMetropolis(rule, city)
+        ? rule(650, city, chapter, fame)
+        : rule(205, fame);
+    return gold || rule(200, city) === GOLD
+      ? Math.min(rule(652, 2), usual * (1 + extra))
+      : usual;
   }
 
   /** Some goods were changed in a city. Going back and forth all day does not
@@ -362,6 +416,22 @@ export class Commerce<T extends Market> {
     }
   }
 
+  bandit(owner: string, x: number, y: number, now: number) {
+    const province = rule(13, x, y) % 32;
+    const distance = (city: number) =>
+      Math.hypot(spot(city).x - x, spot(city).y - y);
+    const [city] = this.world.names
+      .map((_, n) => n + 1)
+      .filter((id) => rule(13, spot(id).x, spot(id).y) % 32 === province)
+      .sort((a, b) => distance(a) - distance(b));
+    if (!city || this.over(now)) {
+      return;
+    }
+    this.world.renamed?.(owner, now);
+    const fame = this.fame(owner, city, now);
+    this.keep({ ...fame, value: Math.max(0, fame.value - rule(589)) });
+  }
+
   /** A town was plundered. The cities close to it take note. */
   sacked(owner: string, { x, y }: Place, now: number) {
     if (!this.world.player(owner)) {
@@ -437,7 +507,7 @@ export class Commerce<T extends Market> {
   private save(house: House) {
     this.first = undefined;
     this.world.write(
-      "UPDATE casa SET told=?, stock=?, at=?, town=?, every=?, next=?, pass=?, why=?, seen=?, took=?, paid=?, shut=?, ruler=? WHERE id=?",
+      "UPDATE casa SET told=?, stock=?, at=?, town=?, every=?, next=?, pass=?, way=?, why=?, seen=?, took=?, paid=?, shut=?, ruler=? WHERE id=?",
       house.told,
       house.stock,
       house.at,
@@ -445,6 +515,7 @@ export class Commerce<T extends Market> {
       house.every,
       house.next,
       house.pass,
+      JSON.stringify(house.way),
       house.why,
       house.seen,
       house.took,
@@ -552,7 +623,7 @@ export class Commerce<T extends Market> {
 
   /** The time has come for the carts that go on their own. */
   private load(house: House, now: number) {
-    const { city, every, owner, pass } = house;
+    const { city, every, owner, pass, way } = house;
     const town = this.world.town(house.town);
     if (this.over(now) || !every) {
       house.next = 0;
@@ -583,7 +654,7 @@ export class Commerce<T extends Market> {
         town,
         { city, hold },
         only(0, 0),
-        { auto: true, pass },
+        { auto: true, pass, way },
         now
       );
       this.world.note("casa:acopio", now);
@@ -603,7 +674,7 @@ export class Commerce<T extends Market> {
   /** Carts get to a city. Says what they take back with them. */
   arrive(cargo: Cargo, isAuto: boolean, now: number): number[] {
     const { city, hold, loot, owner } = cargo;
-    const good = rule(200, city);
+    const good = cargo.gold ? GOLD : rule(200, city);
     const told = {
       city,
       kind: "comercio" as const,
@@ -615,7 +686,7 @@ export class Commerce<T extends Market> {
         return loot;
       }
       const units = sum(loot);
-      const rate = rule(205, this.value(owner, city, now));
+      const rate = this.rate(cargo, owner, now);
       const more = this.sold(owner, city, units, now);
       const back = only(good, Math.floor(units * rate));
       this.world.note("trato:ciudad", now);
@@ -705,15 +776,21 @@ export class Commerce<T extends Market> {
   }
 
   /** Something that a city lacks goes there, to be changed for what it has. */
-  trade(owner: string, town: T, order: Order, pass: string, now: number) {
+  trade(owner: string, town: T, order: Order, choice: Choice, now: number) {
     this.inTime(now);
     if (order.animal !== undefined) {
-      this.droves(owner, town, order, pass, now);
+      this.droves(owner, town, order, choice, now);
       return;
     }
     const city = this.cityOf(order);
     const { amount, give } = order;
-    if (!(whole(give, GOODS - 1) && rule(201, city, give))) {
+    const chapter = this.world.chapter(now);
+    const gold =
+      order.oro === true &&
+      chapter !== undefined &&
+      isMetropolis(rule, city) &&
+      timeOf(rule, city, chapter).plain.includes(Number(give));
+    if (!(whole(give, GOODS - 1) && (gold || rule(201, city, give)))) {
       return this.world.refuse(`${this.name(city)} no compra eso.`);
     }
     if (!whole(amount, 1e6) || amount < rule(171)) {
@@ -725,7 +802,9 @@ export class Commerce<T extends Market> {
     const load = only(give, amount);
     this.haul(town, amount);
     this.world.pay(town, load);
-    this.world.send(town, { city }, load, { pass }, now);
+    const extra = this.world.helps(town, SALES, now) || undefined;
+    const errand = { city, extra, gold: gold || undefined };
+    this.world.send(town, errand, load, choice, now);
   }
 
   // Animals -------------------------------------------------------------------
@@ -756,7 +835,7 @@ export class Commerce<T extends Market> {
     owner: string,
     town: T,
     order: Order,
-    pass: string,
+    choice: Choice,
     now: number
   ) {
     const city = this.cityOf(order);
@@ -784,7 +863,7 @@ export class Commerce<T extends Market> {
       }
       // It costs nothing, but the town has to be kept without them.
       this.world.pay(town, only(0, 0));
-      const trip = { ...drove(animal, count), pass };
+      const trip = { ...drove(animal, count), ...choice };
       this.world.send(town, { animal, city }, only(0, 0), trip, now);
       return;
     }
@@ -796,14 +875,21 @@ export class Commerce<T extends Market> {
           : `Por hoy en ${this.name(city)} no te venden más. Probá más tarde.`
       );
     }
-    const price = rule(335, animal, this.value(owner, city, now));
+    // Mules are cheaper for those who live near the fair.
+    const less =
+      animal === MULE
+        ? this.world.helps(town, MULES, now) + this.world.helps(town, GUNS, now)
+        : 0;
+    const price = Math.ceil(
+      rule(335, animal, this.value(owner, city, now)) * (1 - less)
+    );
     this.haul(town, price * count);
     this.world.pay(town, only(GOLD, price * count));
     this.world.send(
       town,
       { animal, city, price },
       only(GOLD, price * count),
-      { pass },
+      choice,
       now
     );
   }
@@ -905,6 +991,17 @@ export class Commerce<T extends Market> {
       only(0, 0).map((_, r) => rule(213, tier, r))
     );
     const done = now + this.term(BUILD);
+    this.build({ city, done, owner, tier, town: town.id });
+    this.world.note("casa:abierta", now);
+  }
+
+  private build({
+    city,
+    done,
+    owner,
+    tier,
+    town,
+  }: Pick<House, "city" | "done" | "owner" | "tier" | "town">) {
     const [house] = this.world.rows<House>(
       "INSERT INTO casa (owner,city,tier,done,told,stock,at,town,every,next,pass,why,seen,took,paid,shut,ruler) VALUES (?,?,?,?,0,0,?,?,0,0,'pagar','',0,0,0,0,'') RETURNING *",
       owner,
@@ -912,32 +1009,46 @@ export class Commerce<T extends Market> {
       tier,
       done,
       done,
-      town.id
+      town
     );
     this.houses().set(house.id, house);
     this.first = undefined;
-    this.world.note("casa:abierta", now);
   }
 
   /** Empty carts go for what a house has made, once or every few hours. */
-  fetch(owner: string, town: T, order: Order, pass: string, now: number) {
+  /** It tells whether anything changed. */
+  fetch(owner: string, town: T, order: Order, choice: Choice, now: number) {
     this.inTime(now);
     const house = this.mine(owner, order, now);
+    const free = this.world.carts(town);
     const { every } = order;
     if (every !== undefined) {
       if (every !== 0 && !EVERY.some((n) => n === every)) {
         this.world.refuse("Elegí cada cuánto ir.");
       }
+      const way = choice.way ?? {};
+      const same =
+        every === house.every &&
+        (!every ||
+          (house.town === town.id &&
+            house.pass === choice.pass &&
+            JSON.stringify(house.way) === JSON.stringify(way)));
       const next = every ? now : 0;
-      Object.assign(house, { every, next, pass, town: town.id, why: "" });
+      Object.assign(house, {
+        every,
+        next,
+        pass: choice.pass,
+        town: town.id,
+        way,
+        why: "",
+      });
       this.save(house);
       if (every) {
         this.load(house, now);
       }
-      return;
+      return !same || this.world.carts(town) < free;
     }
     const has = this.expected(house, town, now);
-    const free = this.world.carts(town);
     if (has < rule(171)) {
       this.world.refuse(`Esperá a que junte por lo menos ${rule(171)}.`);
     }
@@ -950,9 +1061,10 @@ export class Commerce<T extends Market> {
       town,
       { city: house.city, hold: Math.min(has, free) },
       only(0, 0),
-      { pass },
+      choice,
       now
     );
+    return true;
   }
 
   /** Whoever opened it leaves. Nobody gives them back what it cost. */

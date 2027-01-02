@@ -2,6 +2,8 @@
 // somebody attacks their town. Whatever else it makes is another section below,
 // with its own orders. The numbers are in reglas/milicia.blood.
 import { less, more } from "./cuenta.js";
+import { SOONER } from "../../reglas/metropolis.js";
+import { helped } from "./generos.js";
 import { FORGE, HOSPITAL } from "./plano.js";
 import { recruitable } from "./poblacion.js";
 
@@ -24,7 +26,13 @@ export function rack(rule, t) {
       : 0,
     // Not all of them would risk their lives for a caudillo they do not want.
     ready = t.loyalty ? rule(502, able, t.loyalty.value) : able;
-  return { coming, free: Math.max(0, room - lances - coming), ready, room };
+  return {
+    able,
+    coming,
+    free: Math.max(0, room - lances - coming),
+    ready,
+    room,
+  };
 }
 /** How it went for the neighbours, for whoever reads about a battle. */
 export function defence({ militia, side }, { clockTag, left, plural }) {
@@ -54,7 +62,7 @@ export function smithy(on) {
   function militia(t) {
     const { rule } = on,
       { lances, out } = t.forge,
-      { coming, free, ready, room } = rack(rule, t),
+      { able, coming, free, ready, room } = rack(rule, t),
       price = on.each((r) => rule(251, r)),
       most = Math.max(
         0,
@@ -65,14 +73,14 @@ export function smithy(on) {
         ),
       ),
       count = Math.max(1, Math.min(on.draft[`n${BATCH}`] ?? 1, 50)),
-      each = rule(252, t.levels[FORGE]) / on.pace();
+      each = (rule(252, t.levels[FORGE]) * (1 - helped(t, SOONER))) / on.pace();
     const now = !out
       ? "Ahora nadie sale: se quedan en sus casas."
       : !lances
         ? "Todavía no hay lanzas para repartir."
         : ready
-          ? `Si te atacan ahora, ${ready === 1 ? "sale un vecino" : `salen ${ready} vecinos`}.${on.shy?.(t) || (ready < lances ? " Hay más lanzas que manos libres." : "")}`
-          : `Si te atacan ahora no sale nadie: ${on.shy?.(t) ? "el pueblo te quiere poco." : "faltan hombres en el pueblo o ya hay soldados de sobra."}`;
+          ? `Si te atacan ahora, ${ready === 1 ? "sale un vecino" : `salen ${ready} vecinos`}.${ready < able ? on.shy(t) : ready < lances ? " Hay más lanzas que manos libres." : ""}`
+          : `Si te atacan ahora no sale nadie: ${able ? "el pueblo te quiere poco." : "faltan hombres en el pueblo o ya hay soldados de sobra."}`;
     const order = t.jobs.filter((j) => j.kind === "lanza").at(-1);
     return `<section class="rack"><h3>Lanzas para los vecinos</h3>
       <p>Tener lanzas no le saca gente al pueblo: siguen trabajando y no cobran. Cuando atacan el pueblo, cada hombre toma una lanza y pelea al lado de tu tropa. Valen la mitad que un lancero, y no salen de campaña.</p>

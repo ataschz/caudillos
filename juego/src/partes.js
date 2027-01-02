@@ -9,7 +9,9 @@ const GOODS = 5;
 /** Why an army came back without a fight. Older reports do not say it. */
 const REFUSALS = {
   coalicion: ": su dueño está con vos en la Coalición",
+  metropoli: ": es una metrópoli",
   faccion: ": su dueño es de tu facción",
+  pacto: ": tenés un pacto con su dueño",
   nuevo: ": su dueño tiene la protección de los recién llegados",
   propia: ": ya está en tus manos",
 };
@@ -17,15 +19,19 @@ const REFUSALS = {
 const TAKERS = {
   coalicion: "alguien de la Coalición",
   faccion: "alguien de tu facción",
+  pacto: "alguien que tiene un pacto con vos",
   propia: "otro ejército tuyo",
 };
 /** An army that came back because its own side had taken the city: while it
  * waited to fight, or on its way there. */
 const taken = ({ reason, taken: when }, place) =>
-  when === "espera"
-    ? `Mientras tu ejército esperaba para pelear, ${TAKERS[reason] ?? "alguien de los tuyos"} tomó ${place}. Tu tropa vuelve entera`
-    : when === "viaje" &&
-      `Mientras tu ejército viajaba, ${TAKERS[reason] ?? "alguien de los tuyos"} tomó ${place}. Tu tropa vuelve entera`;
+  reason === "metropoli"
+    ? when &&
+      `${place} ya es una metrópoli y no se ataca. Tu tropa vuelve entera`
+    : when === "espera"
+      ? `Mientras tu ejército esperaba para pelear, ${TAKERS[reason] ?? "alguien de los tuyos"} tomó ${place}. Tu tropa vuelve entera`
+      : when === "viaje" &&
+        `Mientras tu ejército viajaba, ${TAKERS[reason] ?? "alguien de los tuyos"} tomó ${place}. Tu tropa vuelve entera`;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 export function reports({ provinces, safe, tellers }) {
@@ -58,7 +64,9 @@ export function reports({ provinces, safe, tellers }) {
         : `en ${place}`;
   /** Whether a report tells of animals and nothing else. */
   const flock = ({ loot = [] }) =>
-    loot.length > GOODS && !sum(loot.slice(0, GOODS));
+    loot.length > GOODS &&
+    !sum(loot.slice(0, GOODS)) &&
+    !sum(loot.slice(GOODS + 2));
   function title(r) {
     const place = safe(r.place ?? "");
     const theirs = first(r);
@@ -87,6 +95,7 @@ export function reports({ provinces, safe, tellers }) {
     }
     const where = provinces[r.province];
     return {
+      cruce: safe(r.text ?? "Noticias del camino"),
       malon: `${the(r.name ?? "")} ${gang(r.name) ? "van" : "va"} hacia ${place}`,
       pacto: `${the(r.name ?? "")} ${gang(r.name) ? "cobraron y se fueron" : "aceptó tus raciones y se volvió"}`,
       trato: `Hay contrabandistas cerca de ${place}`,
@@ -103,6 +112,7 @@ export function reports({ provinces, safe, tellers }) {
       vencida: `Nadie tomó tu trato. Lo que ofrecías volvió a ${place}.`,
       refuerzo: `Llegaron refuerzos a ${place}`,
       retirada: `Quien atacaba ${place} se retiró. Tu tropa vuelve entera a su puesto`,
+      rezagados: `Por ir fuera del camino ${r.lost + r.ill === 1 ? "se quedó atrás 1 soldado" : `se quedaron atrás ${r.lost + r.ill} soldados`}${r.place ? `, rumbo a ${place}` : ""}`,
       sobra: `En ${place} no llegaron a pelear todos. Los que esperaban en la reserva salieron y vuelven enteros`,
       tarde: r.place
         ? `Tu tropa llegó tarde a ${place} y vuelve entera`

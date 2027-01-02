@@ -57,6 +57,7 @@ function worker(pages = [], more = {}) {
     addEventListener: (what, fn) => (on[what] = fn),
     skipWaiting() {},
     clients: {
+      claim: async () => {},
       matchAll: async () => pages,
       openWindow: async (url) => opened.push(url),
     },
@@ -124,13 +125,16 @@ function keeper(online = true) {
         if (!net.online) throw new TypeError("Failed to fetch");
         box.set(url, "la página guardada");
       },
+      put: async (asked, answer) => box.set(asked.url ?? asked, answer),
     };
   };
   const caches = {
     delete: async (name) => boxes.delete(name),
     keys: async () => [...boxes.keys()],
-    match: async (url) =>
-      [...boxes.values()].map((box) => box.get(url)).find(Boolean),
+    match: async (asked) =>
+      [...boxes.values()]
+        .map((box) => box.get(asked.url ?? asked))
+        .find(Boolean),
     open,
   };
   const fetch = async () => {
@@ -161,6 +165,59 @@ test("Sin conexión se abre la página guardada, y con conexión el juego", asyn
   // Everything else goes on its own, as if this was not here.
   const order = { request: { mode: "cors" } };
   assert.equal(await fire("fetch", order), undefined);
+});
+test("Lo que se leyó de la cartilla se lee sin conexión", async () => {
+  const { boxes, more, net } = keeper(),
+    read = { clone: () => "una hoja", ok: true };
+  const { fire } = worker([], { ...more, fetch: async () => read });
+  const ask = (path) => ({
+    request: { mode: "navigate", url: `https://caudillos.xyz${path}` },
+  });
+  await fire("install");
+  for (const path of ["/cartilla/fundar", "/cartilla", "/cartillas", "/"])
+    await fire("fetch", ask(path));
+  assert.deepEqual(
+    [...boxes.get("cartilla-1").keys()],
+    ["https://caudillos.xyz/cartilla/fundar", "https://caudillos.xyz/cartilla"],
+  );
+  // The new one of the game throws away what it does not know, and not this.
+  boxes.set("vieja", new Map());
+  await fire("activate");
+  assert.deepEqual([...boxes.keys()], ["sin-conexion-2", "cartilla-1"]);
+  net.online = false;
+  const away = worker([], more);
+  assert.equal(await away.fire("fetch", ask("/cartilla/fundar")), "una hoja");
+  assert.equal(
+    await away.fire("fetch", ask("/cartilla/zanja")),
+    "la página guardada",
+  );
+});
+test("De cada hoja queda una sola copia, la última, venga como venga el enlace", async () => {
+  const { boxes, more, net } = keeper();
+  let version = 0;
+  const fetch = async () => {
+    const said = `versión ${++version}`;
+    return { clone: () => said, ok: true };
+  };
+  const { fire } = worker([], { ...more, fetch }),
+    ask = (path) => ({
+      request: { mode: "navigate", url: `https://caudillos.xyz${path}` },
+    });
+  for (const path of ["?de=amigo", "", "/?de=otro", "?de=x#como"])
+    await fire("fetch", ask(`/cartilla/fundar${path}`));
+  // Keeping them goes on after the page was given.
+  await new Promise((done) => setTimeout(done));
+  assert.deepEqual(
+    [...boxes.get("cartilla-1")],
+    [["https://caudillos.xyz/cartilla/fundar", "versión 4"]],
+  );
+  net.online = false;
+  const away = worker([], more);
+  for (const path of ["", "?de=amigo", "/"])
+    assert.equal(
+      await away.fire("fetch", ask(`/cartilla/fundar${path}`)),
+      "versión 4",
+    );
 });
 test("Si no pudo guardarla, los avisos andan igual", async () => {
   const { more } = keeper(false),

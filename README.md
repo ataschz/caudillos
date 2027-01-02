@@ -31,10 +31,13 @@ Llegás con seis lanceros y dos fusileros, elegís una provincia de la tierra de
 - **Todo lo tuyo en una lista.** Con más de un pueblo, el panel muestra la suma de recursos y de tropa. Al tocarla se ve lo que hay en cada uno, y la tropa que está en camino, de guardia, en batalla o entrenando. Si te falta algo para una obra, ofrece traerlo de los que lo tengan, con lo que tarda cada uno. El pueblo que manda se guarda un día de comida y de sueldos si gasta más de lo que le entra. Las cuentas están en [juego/src/reservas.js](juego/src/reservas.js).
 - **Mapa.** El Virreinato del Río de la Plata, Chile y el sur del Imperio del Brasil. Hay bandoleros para saquear, 36 ciudades históricas y lugar para miles de pueblos. No se puede fundar en tierras del Imperio.
 - **Coordenadas y buscador.** Cada casillero tiene su X, que crece hacia el este, y su Y, que crece hacia el sur. Los números están en los bordes del mapa. En el buscador ponés «120, 85», el nombre de un lugar o el de un jugador, y elegís de la lista adónde va el mapa. Al tocar un casillero, sus coordenadas se copian para pasárselas a alguien. Por nombre aparece solo lo que ya conocés, y de un jugador, solo los pueblos suyos que ya viste: la niebla vale también para el buscador. Está en [juego/src/buscador.js](juego/src/buscador.js).
-- **Ciudades históricas.** Tienen guarnición y se conquistan. Le dan recursos y voluntarios a quien las tiene, y una ventaja a toda su facción.
+- **Géneros.** Cada tierra hace lo suyo: tabaco, aguardiente, yerba, coca, tejidos o tasajo. Los vicios ponen contenta a la gente, los tejidos visten a la tropa y los efectos de ultramar, que llegan por mar, abaratan las armas lejos de un puerto. Ninguno es obligatorio. Las fuentes, los números y lo que se midió están en [docs/generos.md](docs/generos.md).
+- **Metrópolis.** Las catorce ciudades más grandes no se atacan ni se gobiernan. Compran y venden géneros, ayudan a los pueblos de cerca y dan sus puntos a la facción con mejor nombre ahí. Cada una cambia con la historia.
+- **Ciudades históricas.** Las demás tienen guarnición y se conquistan. Le dan recursos y voluntarios a quien las tiene, y una ventaja a toda su facción.
 - **El Cabildo.** Desde la comandancia en nivel 3, los vecinos del primer pueblo traen asuntos con dos respuestas, y cada una deja algo distinto: recursos, gente, tropa, tiempo de obra o respeto. Llega uno cada 20 horas, esperan hasta tres y nadie pierde nada por no contestar ([docs/cabildo.md](docs/cabildo.md)).
 - **Invitar amigos.** Cada jugador tiene un link, en el menú. Quien crea su cuenta con él puede elegir la misma facción y fundar en el lugar libre más cercano al pueblo de quien lo invitó, hasta diez casilleros. Si elige otra facción, arranca en la tierra de esa. Una invitación cuenta cuando el amigo sigue jugando a la semana y ya tiene una comandancia en nivel 5; se revisa cada noche. Da un título y laureles en el escudo y en la charla, nunca recursos ni tropa. El servidor lo lleva en [servidor/src/invitaciones.ts](servidor/src/invitaciones.ts).
-- **Pueblos.** Se saquean, pero nadie te puede quitar uno. Los primeros tres días nadie puede atacarte, salvo que ataques vos a otra persona. No se puede atacar a alguien de la misma facción.
+- **Pueblos.** Se saquean, pero nadie te puede quitar uno. Los primeros tres días nadie puede atacarte, salvo que ataques vos a otra persona. No se puede atacar a alguien de la misma facción hasta 72 horas después de que empiece la revisión general: desde ahí, lo que une a dos caudillos es un pacto.
+- **Pactos.** Dos caudillos de cualquier facción acuerdan no atacarse, no saquearse ni espiarse, y se ayudan. Se propone con un chasqui, lo saben solo los dos y se puede romper. También se puede pagar un tributo a cambio de protección ([docs/pactos.md](docs/pactos.md)).
 
 ### Lo que se sabe y lo que no
 
@@ -43,6 +46,7 @@ El mapa tiene niebla. La geografía, los caminos, las ciudades históricas y los
 - **Lo que tenés a la vista.** Cada pueblo tuyo ve ocho casilleros alrededor, y más con el mangrullo mejorado. Un **mangrullo de campaña** ve catorce. Se levanta en el mapa con madera, gente y comida; si se quedan sin comida, se vuelven. Lo que se ve desde ahí está al día.
 - **Lo que viste una vez.** Una columna o una carreta anota lo que tiene cerca y lo cuenta cuando vuelve, o antes si manda un chasqui. Queda en el mapa apagado y con fecha: «avistado hace 3 días». Si después cambia de dueño, no te enterás hasta que alguien pase de nuevo.
 - **Chasquis.** Se entrenan en la **posta**. Van a mirar un lugar, hacen de correo cada seis horas y alcanzan a un ejército en marcha para cambiarle el rumbo.
+- **La Cartilla del caudillo.** Explica cada mecánica, con árboles, recetas paso a paso y los números que dan las reglas. Está en el menú, detrás de cada «?» y en [caudillos.xyz/cartilla](https://caudillos.xyz/cartilla), sin cuenta. Con tu pueblo abierto, dice qué tenés y qué te falta ([docs/cartilla.md](docs/cartilla.md)).
 - **Mirar un pueblo ajeno.** Se lo puede espiar, con riesgo de que descubran a los chasquis, o visitar si el dueño quiere. Lo que traen es una foto con fecha, solo de quien los mandó. Los números están en [docs/miradas.md](docs/miradas.md).
 - **Provisiones.** Para atacar lejos hay que cargar comida para la ida y la vuelta en mulas. Cerca van con lo puesto. En el camino la gastan, y al volver lo que sobra va al galpón. Si llevan de más, algunos de los vencidos se suman a tu pueblo. Las cuentas y las fuentes están en [docs/provisiones.md](docs/provisiones.md).
 - **Caminos.** Todos van por la ruta que se dibuja antes de mandarlos. Por camino se tarda menos que a campo traviesa, y hay que buscar el vado y el paso de la sierra.
@@ -506,12 +510,13 @@ node discord/foro.js                       # quién espera respuesta en #ideas y
 node discord/foro.js responder HILO texto.md  # contesta en ese hilo
 node discord/foro.js contestar MENSAJE texto.md  # contesta un mensaje de #general
 node discord/foro.js marcar HILO Hecha     # le pone la etiqueta de cómo va
-node discord/ensayo.js                     # prueba modelos con la guía, sin tocar Discord
+node discord/ensayo.js                     # prueba modelos con la cartilla y la guía, sin tocar Discord
+node discord/ensayo.js paginas "¿cómo fundo?"  # qué páginas leería el bot, sin preguntarle a nadie
 ```
 
 **Respuestas en Discord.** Caudillos · Comunidad responde a los jugadores con la cuenta de caudi-bot. El [Worker del mismo nombre](discord/bot/worker.js) quedó sin cron. Aunque se publique con `CAUDI_PRENDIDO=si`, no lee Discord, no consulta Workers AI ni envía respuestas pendientes o avisos de preguntas a #moderación. Se conserva el Durable Object `Memoria` con sus datos.
 
-Los avisos de «Mandar al equipo» a #moderación y las publicaciones en #novedades funcionan por separado. El ensayo manual sigue usando [guia.md](discord/bot/guia.md), que se actualiza con cada novedad.
+Los avisos de «Mandar al equipo» a #moderación y las publicaciones en #novedades funcionan por separado. Las dudas se contestan con la [Cartilla](docs/cartilla.md): para cada pregunta se eligen unas pocas páginas públicas. De [guia.md](discord/bot/guia.md) se usa solo lo que la cartilla no cuenta. Está en [docs/bot-cartilla.md](docs/bot-cartilla.md).
 
 ## Cómo está hecho
 
@@ -533,6 +538,7 @@ Los avisos de «Mandar al equipo» a #moderación y las publicaciones en #noveda
   - [reglas/respeto.blood](reglas/respeto.blood): cuánto respeto da o quita cada cosa, cuánto se puede ganar por día, qué batalla cuenta como pareja y cuántos siguen al caudillo.
   - [reglas/auxiliares.blood](reglas/auxiliares.blood): qué naciones mandan jinetes, con cuántos caídos se vuelven, cómo dejan la batalla y cuánto le pesan los muertos a su nación.
   - [reglas/milicia.blood](reglas/milicia.blood): cuántas lanzas entran en la herrería, qué cuestan, quién sale a defender, cuánto pelea un vecino y cuántos de los que caen mueren.
+  - [reglas/generos.blood](reglas/generos.blood) y [reglas/metropolis.blood](reglas/metropolis.blood): qué hace cada tierra, qué se gasta, cuánto suben las armas lejos de un puerto, y qué compra, vende y ayuda cada metrópoli en cada época.
   - [reglas/herreria.blood](reglas/herreria.blood): qué mejora la herrería, cuánto cuesta y tarda cada nivel, y por qué el equipo no cambia quién le gana a quién.
   - [reglas/artilleria.blood](reglas/artilleria.blood): el cañón en la batalla, a quién apunta, cuánto rompe, cómo ataca con él la IA, qué cuesta, cuánta gente lo sirve y cuántos se queda el que gana.
   - [reglas/ciudades.blood](reglas/ciudades.blood): qué les pasa a las ciudades históricas, cuánto dura, cuánta tropa falta y cuánto hace falta para cortarlo.
@@ -553,6 +559,7 @@ Los avisos de «Mandar al equipo» a #moderación y las publicaciones en #noveda
 - [respeto.ts](servidor/src/respeto.ts) lleva el respeto de cada caudillo y su partida. La gente de la partida ya está contada en la tropa del pueblo donde para, y ahí solo se anota cuántos son, de dónde salieron y dónde están. Las pantallas están en [juego/src/respeto.js](juego/src/respeto.js).
 - [auxiliares.ts](servidor/src/auxiliares.ts) anota los jinetes que mandó una nación. Nunca están en la tropa del pueblo ni de la marcha: van aparte, y así no pueden terminar siendo soldados de nadie. Las pantallas están en [juego/src/auxiliares.js](juego/src/auxiliares.js).
 - [herreria.ts](servidor/src/herreria.ts) guarda las lanzas de cada pueblo y cuenta quién salió y quién cayó. La ventana está en [juego/src/herreria.js](juego/src/herreria.js), hecha de secciones: cada cosa nueva que se forje es otra sección, con su propia tabla.
+- [generos.ts](servidor/src/generos.ts), [lonja.ts](servidor/src/lonja.ts), [favor.ts](servidor/src/favor.ts) y [regiones.ts](servidor/src/regiones.ts): los géneros de un pueblo, el comercio con las metrópolis, a quién favorecen y qué puerto y qué ciudad le quedan cerca ([docs/generos-interfaz.md](docs/generos-interfaz.md)).
 - [registro.ts](servidor/src/registro.ts) anota lo que cada uno puso en marcha y cuándo terminó, y [juego/src/enmarcha.js](juego/src/enmarcha.js) lo muestra junto con las colas de todos los pueblos. Ninguna regla lo lee. Está explicado en [docs/registro.md](docs/registro.md).
 - [mejoras.ts](servidor/src/mejoras.ts) guarda lo que mejoró cada pueblo. Cada marcha se lleva anotado con qué salió, y cada batalla, con qué pelea cada lado. La ventana está en [juego/src/mejoras.js](juego/src/mejoras.js).
 - [artilleria.ts](servidor/src/artilleria.ts) cuenta los cañones de un ejército, que van en quinto lugar después de las carretas, y dice qué fue de ellos después de una batalla. Las ventanas están en [juego/src/artilleria.js](juego/src/artilleria.js). La figura la arma `node tools/canon.mjs` y el estampido `node tools/canonazo.mjs`, los dos desde `juego/`.

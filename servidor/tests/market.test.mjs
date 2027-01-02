@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules } from "./past.mjs";
+import { dry, past, rules } from "./past.mjs";
 
 const NEW = "virreinato-2";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -16,7 +16,10 @@ const CARTS = rule(21, 3);
 function row(...distances) {
   for (let y = 60; y < 180; y++) {
     for (let x = 30; x < 80; x++) {
-      if (distances.every((d) => rule(24, x + d, y))) {
+      if (
+        distances.every((d) => rule(24, x + d, y)) &&
+        dry(rule, x, y, Math.max(...distances))
+      ) {
         return distances.map((d) => [x + d, y]);
       }
     }
@@ -111,7 +114,7 @@ test("Two caudillos trade", async (t) => {
   await ask(1, offer(4), "nivel 3");
   for (const wrong of [
     { give: 4 },
-    { give: 7 },
+    { give: 14 },
     { ask: -1 },
     { given: 0 },
     { given: 1.5 },
@@ -412,7 +415,7 @@ test("Somebody leaves in the middle of their deals", async (t) => {
     [2, 3, 4],
     [town(1, 0, a), town(2, 1, b), town(3, 2, c)],
     // Slow enough for the loads to be on the road for a few seconds.
-    rule(12, 0, 3, 0)
+    rule(12, 0, 3, 0) * rule(602, 2)
   );
   const [{ id }] = (await ask(0, offer(1))).offers;
   await ask(1, { offer: id, op: "aceptar", town: 2 });

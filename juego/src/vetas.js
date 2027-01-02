@@ -98,7 +98,7 @@ export function veins(on) {
     plural(on.rule(395, which) / on.pace(), "hora", "horas");
   const lode = (v) => on.rule(391, v.kind, v.size);
   const head = (v, text, skin = -1) =>
-    on.head(KINDS[v.kind].face, skin, title(v), text);
+    on.head(KINDS[v.kind].face, skin, title(v), text, "", "lugares-ricos");
   /** What happens once there is nothing left. */
   const after = ({ kind }) =>
     kind < MINERAL
@@ -162,7 +162,10 @@ export function veins(on) {
     const { kinds } = on.going(t),
       stop = verdict(v),
       hands = Math.min(most, draft.brazos),
-      price = cabins(v);
+      price = cabins(v),
+      seconds = kinds.length
+        ? on.march([...kinds, 2], v.x, v.y, false, t, true)
+        : 0;
     return `<form data-form="faena" class="army"><h3>Mandar gente desde ${safe(t.name)}</h3>
       <label>${tile("peon")}<span>Personas</span><input type="number" name="brazos" min="${rule(395, EACH_ONE)}" max="${most}" value="${draft.brazos}"><small>hasta ${most}</small></label>
       <p>Salen de tu pueblo, de 18 a 49 años. Mientras tanto comen de tu galpón y no trabajan en otra cosa.</p>
@@ -171,7 +174,7 @@ export function veins(on) {
       <h3>Para los ranchos</h3>${on.priceTag(t, price)}
       ${kinds.length ? on.passage() : ""}
       <p class="why" data-check="faena">${stop}</p>
-      <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${kinds.length ? span(on.march([...kinds, 2], v.x, v.y)) : "elegí la guardia"}</small></button></form>
+      <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${kinds.length ? span(seconds) : "elegí la guardia"}</small></button></form>
       <p>Otro caudillo puede atacarlos. Si pierde la guardia, tu gente vuelve sana y el que ganó se lleva lo que estaba listo para mandar y tiene ${hours(CLAIM)} de prioridad.</p>`;
   }
   /** A place with nobody of mine. */
@@ -218,11 +221,12 @@ export function veins(on) {
     return `${known ? head(v, text, faction) : on.head(KINDS[v.kind].face, faction, name, text)}
       ${seen ? on.stale(seen) : ""}
       ${known && v.left >= 0 && !seen ? row("Queda", `${v.left} %`) : ""}
-      ${
-        faction === on.me().faction
-          ? "<p>Es de tu facción. No se atacan entre ustedes.</p>"
-          : `<p>Si le ganás a la guardia, te llevás lo que tenían listo para mandar y tenés ${hours(CLAIM)} para mandar a los tuyos antes que nadie. Los que trabajan se vuelven sanos.</p>${on.road(x, y)}${on.army(x, y, "ataque")}`
-      }
+      ${on.gate(
+        user,
+        faction,
+        () =>
+          `<p>Si le ganás a la guardia, te llevás lo que tenían listo para mandar y tenés ${hours(CLAIM)} para mandar a los tuyos antes que nadie. Los que trabajan se vuelven sanos.</p>${on.road(x, y)}${on.army(x, y, "ataque")}`,
+      )}
       ${seen ? on.scout(x, y) : ""}`;
   }
 

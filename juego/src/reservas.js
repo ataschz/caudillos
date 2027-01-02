@@ -2,6 +2,7 @@
 // of them can send what another one is missing for a work.
 import { GUNS } from "./artilleria.js";
 import { abroad } from "./auxilio.js";
+import { bookLink } from "./ayuda.js";
 
 const FOOD = 0,
   GOLD = 2;
@@ -17,6 +18,7 @@ const ERRANDS = [
   "fundar",
   "mangrullo",
   "persecucion",
+  "cruce",
   "puesto",
   "refuerzo",
   "veta",
@@ -316,7 +318,7 @@ export function stores({
   /** Everything one has, one thing at a time. */
   function everything() {
     const at = draft().counter === "tropa" ? "tropa" : "recursos";
-    return `<header>${tile(at === "tropa" ? "cuartel" : "galpon")}<div><h2>${at === "tropa" ? "Tu tropa" : "Tus recursos"}</h2><small>Lo que hay en tus ${towns().length} pueblos.</small></div></header>
+    return `<header>${tile(at === "tropa" ? "cuartel" : "galpon")}<div><h2>${at === "tropa" ? "Tu tropa" : "Tus recursos"}${bookLink(at === "tropa" ? "limite" : "envios")}</h2><small>Lo que hay en tus ${towns().length} pueblos.</small></div></header>
       <div class="counter"><div role="group" aria-label="Qué mirar">${[
         ["recursos", "Recursos"],
         ["tropa", "Tropa"],

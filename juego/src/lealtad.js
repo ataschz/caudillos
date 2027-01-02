@@ -1,7 +1,7 @@
 // How loyal a town is to its caudillo: the number, with a word besides the
 // colour, and what it is made of. The server sends the points of each cause and
 // reglas/lealtad.blood has what they are worth.
-import { ask, points } from "./ayuda.js";
+import { ask, bookLink, points } from "./ayuda.js";
 
 const [FOOD, WAGES, COLD, CHAPEL, LEADER, GUARD, FRIENDS] = [
   0, 1, 2, 3, 4, 5, 6,
@@ -42,7 +42,7 @@ const ADVICE = {
   [FOOD]: "Que no falte alimento en el galpón.",
   [WAGES]: "Que alcance el oro para todos.",
   [COLD]: "Juntá madera.",
-  [NEGLECT]: "Dales una orden: una obra, tropa o un envío.",
+  [NEGLECT]: "Hacé algo en el pueblo: una obra, tropa o un envío.",
   [SEIZED]: "Dejá más soldados.",
 };
 
@@ -103,14 +103,14 @@ export function loyalty({ draft, fmt, pace, plural, rule, span }) {
         ],
         [
           "El descuido",
-          `Si pasás ${plural(all(509, 2), "hora", "horas")} sin dar una orden en el pueblo, pierde ${fmt(-all(500, NEGLECT, all(509, 2)))} por día, hasta ${fmt(-all(500, NEGLECT, 1e4))}. Entrar a mirar no alcanza.`,
+          `Si pasás ${plural(all(509, 2), "hora", "horas")} sin hacer nada en el pueblo, pierde ${fmt(-all(500, NEGLECT, all(509, 2)))} por día, hasta ${fmt(-all(500, NEGLECT, 1e4))}. Entrar a mirar no alcanza.`,
         ],
         [
           "Cómo cambia",
           `De a ${plural(all(508), "punto", "puntos")} cada ${span(3600 / pace())}. Nadie pierde un pueblo solo por esto.`,
         ],
       ])}`,
-      { key: "lealtad", draft: draft() },
+      { key: "lealtad", draft: draft(), page: "lealtad" },
     );
   }
   return {
@@ -127,7 +127,7 @@ export function loyalty({ draft, fmt, pace, plural, rule, span }) {
     /** In the panel of the town, and in that of its people. */
     section: (t) =>
       t.loyalty
-        ? `<section class="loyal"><div class="step"><span><strong>Lealtad</strong><small>${effect(t.loyalty.value)} ${trend(t.loyalty)}</small></span>${badge(t.loyalty.value)}</div>${why(t.loyalty)}</section>`
+        ? `<section class="loyal"><div class="step"><span><strong>Lealtad</strong>${bookLink("lealtad")}<small>${effect(t.loyalty.value)} ${trend(t.loyalty)}</small></span>${badge(t.loyalty.value)}</div>${why(t.loyalty)}</section>`
         : "",
     /** Below the button of the people, in a line. */
     tip: (t) =>

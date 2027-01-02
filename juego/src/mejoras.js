@@ -1,6 +1,8 @@
 // What the smithy improves for a whole town: what its soldiers carry and the
 // tools of whoever works. The numbers are in reglas/herreria.blood and the
 // reasons in docs/herreria.md.
+import { SOONER } from "../../reglas/metropolis.js";
+import { helped } from "./generos.js";
 import { FORGE } from "./plano.js";
 
 /** Each improvement: its name, how it is told, and what it does. */
@@ -58,12 +60,16 @@ export function crafts(on) {
     const button = `<button class="step craft" data-craft="${i}" aria-expanded="${open}">${head}</button>`;
     if (!open) return button;
     const need = rule(262, i, level + 1),
-      price = on.each((r) => rule(260, i, level + 1, r)),
-      takes = rule(261, i, level + 1) / on.pace();
+      usual = on.each((r) => rule(260, i, level + 1, r)),
+      needs = { imports: rule(637, level + 1) },
+      // With what the iron costs there: see generos.js.
+      price = on.region?.pay(t, usual, needs).price ?? usual,
+      terms = on.region?.terms(t, usual, needs),
+      takes = (rule(261, i, level + 1) * (1 - helped(t, SOONER))) / on.pace();
     return `${button}<div class="upgrade"><p>Nivel ${level + 1}: ${what(rule, i, level + 1).replace(/^./, (c) => c.toLowerCase())}.</p>${
       t.levels[FORGE] < need
         ? `<p class="why">Necesitás la herrería en nivel ${need}.</p>`
-        : `${on.priceTag(t, price)}<button class="go" data-do="mejorar" ${busy ? "disabled" : ""}>Mejorar <small>${span(takes)}</small></button><p class="why">${busy ? "El herrero hace una mejora a la vez." : on.short(t, price)}</p>`
+        : `${on.priceTag(t, price)}<button class="go" data-do="mejorar" ${busy ? "disabled" : ""}>Mejorar <small>${span(takes)}</small></button><p class="why">${busy ? "El herrero hace una mejora a la vez." : on.short(t, price)}</p>${terms ? `<p class="why">${terms}</p>` : ""}`
     }</div>`;
   }
 

@@ -14,6 +14,7 @@ import {
   TRADES,
   tradeAt,
 } from "../../reglas/negocios.js";
+import { bookLink } from "./ayuda.js";
 import { claimed, held } from "./obras.js";
 
 export { STALLS, stallAt, STORE, tradeAt, TRADES };
@@ -74,6 +75,8 @@ const tradeIn = (t, place) =>
   tradeAt(t.shops ?? [], place) ||
   (held(t)?.what === place ? held(t).trade : 0);
 export const tradeName = (t, place) => TRADES[tradeIn(t, place)] || "Negocio";
+/** Whether it is the house that salts the meat. */
+export const salts = (t, place) => tradeAt(t.shops ?? [], place) === SALTING;
 const shut = (t, place) => (t.shops?.[stallAt(place)] ?? 0) < 0;
 
 /** Which places are taken, which can be opened now, and which one is next. */
@@ -179,7 +182,7 @@ export function shops(on) {
       ${on.reason(t)}${on.bring(t, price)}`;
   }
   const head = (face, name, about) =>
-    `<header>${tile(face)}<div><h2>${name}</h2><small>${about}</small></div></header>`;
+    `<header>${tile(face)}<div><h2>${name}${bookLink("negocios")}</h2><small>${about}</small></div></header>`;
   const cost = () =>
     `<p>Cada nivel ocupa a ${on.clerks() === 1 ? "un vecino" : `${on.clerks()} vecinos`}. A la vista queda más oro: lo que esconde el galpón baja un poco con cada nivel.</p>`;
 

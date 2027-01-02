@@ -30,8 +30,9 @@ test("El camino dibujado es el que usan las reglas", () => {
     }
   assert(cells > 1000);
   for (const [x, y, kind, name] of stops) {
-    assert.equal(rule(52, x, y), kind + 1, name);
-    assert.equal(rule(58, x, y), 1, name);
+    // For the rules a ford, the canoes and a bridge are all a river to cross.
+    assert.equal(rule(52, x, y), [1, 2, 3, 2, 2][kind], name);
+    assert(rule(58, x, y) === 1 || rule(600, x, y) > 0, name);
   }
 });
 test("Se encuentra el mejor camino y se puede rodear un lugar", () => {
@@ -43,7 +44,7 @@ test("Se encuentra el mejor camino y se puede rodear un lugar", () => {
   assert(cost > straight * 0.7 && cost < straight * 1.3);
   const half = Math.floor(route.length / 6) * 3,
     middle = [route[half], route[half + 1]];
-  const around = ways(from, to, [middle]);
+  const around = ways(from, to, { around: [middle] });
   assert(around.cost > cost);
   for (let n = 0; n < around.route.length; n += 3)
     assert(

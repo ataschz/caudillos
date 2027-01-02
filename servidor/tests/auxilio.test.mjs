@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test, { describe } from "node:test";
 import { sendBack, turnBack } from "../../juego/src/auxilio.js";
 import { envelope } from "../../juego/src/recado.js";
-import { past, rules } from "./past.mjs";
+import { dry, harvest, past, rules } from "./past.mjs";
 import "./workers.mjs";
 
 // Soldiers that a friend lends to defend a town, on the compiled worker: who may
@@ -16,13 +16,29 @@ const rule = await rules();
 // More than there was once room for.
 const MOST = 80;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
+/** What they eat in an hour. */
+const eats = ([lancers, rifles, riders]) =>
+  (lancers + rifles) * rule(7, 2) + riders * rule(7, 4);
+/** The works bring the same, so all that changed in the food of a town is that
+ * it feeds `troops` now, and `others` before. Friends who come to help also
+ * please its people, who work a little better each hour that goes by. */
+const feeds = (town, troops, before, others) => {
+  const [now, then] = [
+    [town, troops],
+    [before, others],
+  ].map(([at, fed]) => harvest(rule, at, sum(fed.map(eats))));
+  assert.ok(Math.abs(now - then) < 0.01, `${now} is not ${then}`);
+};
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Cells of one row where people can live. */
 function row(...distances) {
   for (let y = 60; y < 180; y++) {
     for (let x = 30; x < 80; x++) {
-      if (distances.every((d) => rule(24, x + d, y))) {
+      if (
+        distances.every((d) => rule(24, x + d, y)) &&
+        dry(rule, x, y, Math.max(...distances))
+      ) {
         return distances.map((d) => [x + d, y]);
       }
     }
@@ -203,11 +219,11 @@ describe("Lent soldiers", { concurrency: 4 }, () => {
 });
 
 async function lending(t) {
-  const { ask, edit, look, raw, wait } = await open(t, [], { haste: 300 });
+  const { ask, edit, look, raw, wait } = await open(t, [], { haste: 600 });
   let state = await look(1);
   const alone = state.towns[0];
   state = await look(0);
-  const [{ rates: before }] = state.towns;
+  const [before] = state.towns;
   await ask(0, plea(0), "Elegí qué pedir");
   state = await ask(0, plea(20));
   const [{ id }] = state.apoyo.open;
@@ -250,8 +266,7 @@ async function lending(t) {
   assert.deepEqual([mine.troops, mine.user], [[8, 2, 4], "Persona1"]);
   // They are not the host's to use, and eat from the store.
   assert.deepEqual(state.towns[0].troops, [10, 0, 0, 0, 0]);
-  const eats = 10 * rule(7, 2) + 4 * rule(7, 4);
-  assert.ok(Math.abs(before[0] - eats - state.towns[0].rates[0]) < 0.5);
+  feeds(state.towns[0], [[10, 0, 0], mine.troops], before, [[10, 0, 0]]);
   await ask(
     0,
     {
@@ -269,7 +284,7 @@ async function lending(t) {
   assert.deepEqual([away.place, away.user], ["Pueblo 1", "Persona0"]);
   assert.equal(state.towns[0].mouths, alone.mouths);
   // Whoever sends them pays them, and does not see what is around.
-  assert.ok(state.towns[0].rates[0] > alone.rates[0]);
+  feeds(state.towns[0], [[12, 8, 2]], alone, [[20, 10, 6]]);
   assert.equal(
     sum([away.x - PLACES[0][0], away.y - PLACES[0][1]].map(Math.abs)),
     0
@@ -602,8 +617,6 @@ const defend = (from, troops, food = 4000, more = {}) => ({
   y: PLACES[0][1],
   ...more,
 });
-const eats = ([lancers, rifles, riders]) =>
-  (lancers + rifles) * rule(7, 2) + riders * rule(7, 4);
 /** Some who came without being asked, some hours ago, with some food left. */
 const helper = (troops, { ago = 0, food = 900, road = 2.5, ...more } = {}) => {
   const since = Date.now() - ago * HOUR;
@@ -642,9 +655,7 @@ async function offering(t) {
   assert.deepEqual(state.towns[0].troops.slice(0, 3), [20, 5, 2]);
   // Their town gave them the food, and does not feed them besides.
   assert.ok(state.towns[0].res[0] < 9000 - 5000 + 700);
-  assert.ok(
-    Math.abs(state.towns[0].rates[0] - alone.rates[0] - eats(troops)) < 1
-  );
+  feeds(state.towns[0], [[20, 5, 2]], alone, [[120, 10, 6]]);
   state = await look(0);
   const left = tale("salida")(state);
   assert.deepEqual(
@@ -662,7 +673,7 @@ async function offering(t) {
   const [mine] = state.auxilio.aca;
   assert.deepEqual([mine.troops, mine.sinpedir], [troops, true]);
   // Whoever has them does not spend a thing.
-  assert.ok(state.towns[0].rates[0] >= before.rates[0] - 1);
+  feeds(state.towns[0], [[10, 0, 0]], before, [[10, 0, 0]]);
 
   // More than two days later they are still there, with less food.
   const [{ until, viveres }] = (await look(1)).auxilio.afuera;
@@ -670,11 +681,12 @@ async function offering(t) {
   assert.ok(Math.abs(hours - viveres / eats(troops)) < 2, `${hours}`);
   const ms = Math.round((60 * HOUR) / 1500);
   await edit(
-    `UPDATE auxilio SET food=${eats(troops) * 70}, since=since-${ms}, fed=since-${ms}, until=${Date.now() + 14_000}, due=${Date.now()}`
+    `UPDATE auxilio SET food=${eats(troops) * 70}, since=since-${ms}, fed=since-${ms}, until=${Date.now() + HOUR}, due=${Date.now()}`
   );
   state = await look(1);
   assert.equal(state.auxilio.afuera.length, 1);
   // Once it is over they go home, and tell why.
+  await edit(`UPDATE auxilio SET until=${Date.now()}, due=${Date.now()}`);
   state = await wait(1, tale("vuelta"));
   assert.equal(tale("vuelta")(state).why, "viveres");
   assert.equal(tale("vuelta")(await look(0)).why, "viveres");
@@ -818,7 +830,7 @@ async function turning(t) {
 async function secret(t) {
   const { ask, look, raw } = await open(t, [
     knows(1, HOST),
-    "UPDATE town SET troops='[77,0,0,0,0]', res='[4321,4321,4321,4321,4321]' WHERE id=1",
+    "UPDATE town SET troops='[977,0,0,0,0]', res='[4321,4321,4321,4321,4321]' WHERE id=1",
     guest([33, 0, 0], { id: 9, origin: 4, owner: "persona-3" }),
     [
       "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (71,'persona-2','ataque',3,?,?,?,?,'[66,0,0,0]',0,'[0,0,0,0,0]','',0,0,?,?)",
@@ -834,7 +846,7 @@ async function secret(t) {
   assert.deepEqual([data.threats, data.incoming], [[], []]);
   assert.deepEqual(data.map.armies, []);
   const told = JSON.stringify(data);
-  for (const hidden of ["4321", "77", "Persona3", "Persona2"]) {
+  for (const hidden of ["4321", "977", "Persona3", "Persona2"]) {
     // Not as a part of some date.
     assert.ok(!new RegExp(`(?<![\\d.])${hidden}(?![\\d.])`).test(told), hidden);
   }
@@ -958,7 +970,7 @@ async function hungry(t) {
 
   // Farther than what they can do on an empty stomach.
   await edit(
-    `UPDATE auxilio SET food=0, fed=${Date.now()}, until=${Date.now() + 9000} WHERE id=2`,
+    `UPDATE auxilio SET food=0, fed=${Date.now()} WHERE id=2`,
     `UPDATE town SET x=${PLACES[1][0] + 60} WHERE id=2`
   );
   const { home, march } = await pays(2);

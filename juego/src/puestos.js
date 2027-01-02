@@ -5,7 +5,7 @@ import { entrance, whereabouts } from "./caminos.js";
 import { ago } from "./niebla.js";
 import { safe } from "./game.js";
 import { rideKey } from "./encuentro.js";
-import { crammed } from "./mercado.js";
+import { crammed, fleetOf } from "./mercado.js";
 import { LOOK, SPY } from "./miradas.js";
 
 export const POSTA = 16; // place of the posta in the plan
@@ -33,6 +33,9 @@ export function lasting(rule, food, troops, pace = 1) {
     ? `${Math.max(1, Math.round(days * 24))} horas`
     : `${Math.round(days)} días`;
 }
+/** Of a river: its name comes with the article. */
+const by = (river) =>
+  river.replace(/^el /, "del ").replace(/^(la|las|los) /, "de $1 ");
 /** What an outpost asks, in words. */
 export const toll = (n, trade) =>
   n === CLOSED
@@ -115,6 +118,12 @@ export function objection({
   if (food > store) return `Entran hasta ${store} de alimento.`;
   return "";
 }
+
+/** What a chasqui takes to another caudillo. */
+const LETTERS = {
+  denuncia: (user) => `Le avisa a ${user} que el pacto termina`,
+  propuesta: (user) => `Lleva tu propuesta de pacto a ${user}`,
+};
 
 /** The panels. `on` gives what the rest of the board already knows how to do. */
 export function outposts(on) {
@@ -272,6 +281,25 @@ export function outposts(on) {
         "",
       )}<p>Les lleva la orden un chasqui. Cambian de rumbo cuando los alcanza.</p></section>`;
   }
+  /** Whoever is on the way could be told to go by here. */
+  function detour(x, y) {
+    const all = on.state.marches.filter(
+      (m) =>
+        !/^(chasqui|vuelta)$/.test(m.kind) &&
+        !m.word &&
+        !(m.x === x && m.y === y) &&
+        m.arrive > on.now(),
+    );
+    if (!all.length || !riders()) return "";
+    return `<section class="scout"><h3>Que pasen por acá</h3>${all
+      .map(
+        (m) =>
+          `<button class="write" data-detour="${m.id}">Los que van a ${on.name(m.x, m.y)}</button>`,
+      )
+      .join(
+        "",
+      )}<p>Les lleva la orden un chasqui. Cambian de camino cuando los alcanza.</p></section>`;
+  }
   /** What a chasqui is up to, in words. */
   function doing(m) {
     const resting = m.depart > on.now(),
@@ -279,14 +307,23 @@ export function outposts(on) {
       called = m.x === m.fx && m.y === m.fy && !m.orden,
       back = called || on.now() > (m.depart + m.arrive) / 2,
       many = m.jinetes > 1,
-      { what, how } = m.mira
-        ? on.glances.errand(m)
-        : m.orden
-          ? {
-              what: "Chasqui",
-              how: `Lleva a tu tropa la orden de ir a ${safe(m.orden.to || on.name(m.orden.x, m.orden.y))}`,
-            }
-          : { what: m.mail ? "Correo" : "Chasqui", how: "Va a mirar" };
+      { what, how } = m.carta
+        ? {
+            what: "Chasqui",
+            how:
+              LETTERS[m.carta.que]?.(safe(m.carta.user)) ??
+              "Lleva un pedido de ayuda",
+          }
+        : m.mira
+          ? on.glances.errand(m)
+          : m.orden
+            ? {
+                what: "Chasqui",
+                how: m.orden.way
+                  ? "Lleva la orden de cambiar de camino"
+                  : `Lleva a tu tropa la orden de ir a ${safe(m.orden.to || on.name(m.orden.x, m.orden.y))}`,
+              }
+            : { what: m.mail ? "Correo" : "Chasqui", how: "Va a mirar" };
     return {
       back,
       resting,
@@ -298,9 +335,11 @@ export function outposts(on) {
           ? `${many ? "Vuelven" : "Vuelve"} sin haber llegado`
           : !back
             ? how
-            : m.orden
-              ? "Vuelve de llevar una orden"
-              : `${many ? "Vuelven" : "Vuelve"} con noticias`,
+            : m.carta
+              ? "Vuelve de llevar tu mensaje"
+              : m.orden
+                ? "Vuelve de llevar una orden"
+                : `${many ? "Vuelven" : "Vuelve"} con noticias`,
     };
   }
   /** A line about a chasqui on his way, with what can be asked of him. With
@@ -314,7 +353,7 @@ export function outposts(on) {
           ? `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Cortar el correo: ${title}">Cortar el correo</button></div>`
           : back
             ? ""
-            : `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Que vuelva: ${title}">Que vuelva</button></div>${m.orden ? '<p class="why">Si lo hacés volver, la orden se cancela.</p>' : ""}`
+            : `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Que vuelva: ${title}">Que vuelva</button></div>${m.orden ? '<p class="why">Si lo hacés volver, la orden se cancela.</p>' : m.carta ? '<p class="why">Si lo hacés volver, el mensaje no llega.</p>' : ""}`
     }</div>`;
   }
 
@@ -342,7 +381,7 @@ export function outposts(on) {
       return crammed({
         carts,
         load: total(price),
-        fleet: on.rule(21, t.levels[SHOP]),
+        fleet: fleetOf(on.rule, t, t.levels[SHOP]),
         need: "hacen falta",
         fixed: true,
       });
@@ -356,10 +395,10 @@ export function outposts(on) {
       .map((p) => ({ ...p, asks: p.fee?.[trade ? 0 : 1] ?? 0 }))
       .filter((p) => p.asks);
   /** Those that they would rather not meet on the way to a place. */
-  const avoided = (trade, x, y, pass = "pagar") => {
+  const avoided = (trade, x, y, pass = "pagar", thrifty = false) => {
     if (pass === "fuerza" && !trade) return [];
     return barriers(trade)
-      .filter((p) => pass === "rodear" || p.asks === CLOSED)
+      .filter((p) => thrifty || pass === "rodear" || p.asks === CLOSED)
       .filter((p) => !(p.x === x && p.y === y))
       .map((p) => [p.x, p.y]);
   };
@@ -392,8 +431,8 @@ export function outposts(on) {
           (p) =>
             `<div class="step toll"><span>Pasan por ${safe(p.name)}<small>De ${safe(p.user)}</small></span><b>${toll(p.asks, trade)}</b></div>`,
         )
-        .join("")}${choice}`;
-    return `<details class="pass" ${on.draft.pass ? "open" : ""}><summary>Si hay un puesto en el camino: ${words[pass].toLowerCase()}</summary>${choice}</details>`;
+        .join("")}${choice}${on.lanes.chooser()}`;
+    return `${on.lanes.chooser()}<details class="pass" ${on.draft.pass ? "open" : ""}><summary>Si hay un puesto en el camino: ${words[pass].toLowerCase()}</summary>${choice}</details>`;
   }
   /** What could be seen from a place, or how far it stops people. */
   function ring([x, y]) {
@@ -409,16 +448,25 @@ export function outposts(on) {
   }
 
   /** What the postas, fords and passes that the map shows are good for. */
-  function stop([, , kind, name]) {
+  function stop([x, y, kind, name, river]) {
     const { rule } = on,
       need = (k) => fmt(rule(55, PUESTO, k)),
       price = (r) => fmt(rule(54, PUESTO, r)),
       what = [
         /^Posta/.test(name) ? "Es una posta" : "Es una parada",
-        "Es un cruce de río",
+        "Es un vado",
         "Es un paso de montaña",
-      ][kind];
-    return `<p>${what} de los caminos viejos. Acá podés levantar un puesto de avanzada.</p>${ask(
+        "Es un paso de canoas",
+        "Es un puente",
+      ][kind],
+      over =
+        rule(600, x, y) === 4
+          ? "La cordillera se cruza solo por sus pasos: son el único lugar para ir de un lado al otro."
+          : kind && kind !== 2
+            ? "Los ríos grandes se cruzan solo por un vado, un paso de canoas o un puente. Los arroyos, por cualquier lado."
+            : "",
+      paved = rule(58, x, y);
+    return `<p>${what}${river ? ` ${by(river)}` : " de los caminos viejos"}.${over ? ` ${over}` : ""}${paved ? " Acá podés levantar un puesto de avanzada." : ""}</p>${ask(
       "¿Para qué sirve este lugar?",
       `${points([
         [
@@ -435,7 +483,7 @@ export function outposts(on) {
         ],
         ["Bandoleros", "Nunca acampan en estos lugares."],
       ])}<p>No es la Posta de tu pueblo, que es el edificio donde se entrenan los chasquis.</p>`,
-      { key: "paradas", draft: on.draft },
+      { key: "paradas", draft: on.draft, page: "puestos" },
     )}`;
   }
 
@@ -460,7 +508,7 @@ export function outposts(on) {
       price = ruin ? [0, 0, 0, 0, 0] : cost(kind);
     price[FOOD] += draft.food;
     const wait = lasting(rule, draft.food, troops, on.pace()),
-      seconds = kinds.length ? on.march(kinds, x, y) : 0;
+      seconds = kinds.length ? on.march(kinds, x, y, false, t, true) : 0;
     return `<form data-form="levantar" class="army"><h3>${ruin ? "Volver a ocuparlo" : `Levantar un ${CALLED[kind]}`} desde ${safe(t.name)}</h3>
       <p>${
         kind === PUESTO
@@ -501,12 +549,14 @@ export function outposts(on) {
         : "<p>Todavía no pasó nadie que pague.</p>"
     }
       <h3>Los últimos que pasaron</h3>${passers(p.pasaron, on)}
+      ${on.cross?.guard(-p.id) ?? ""}
       <form data-form="reglas" class="army rules"><h3>Quién pasa</h3>
         <table><thead><tr><th></th><th>Carretas</th><th>Ejércitos</th></tr></thead><tbody>
         ${row("Tu facción", "faccion", faccion)}${row("Los demás", "resto", resto)}
         ${salvo.map((o, n) => row(safe(o.user), `salvo.${n}.pago`, o.pago, `<button type="button" class="quiet" data-deals="${n}">Quitar</button>`)).join("")}
         </tbody></table>
         <div class="named"><input name="guest" type="text" maxlength="24" placeholder="Trato aparte con…" value="${safe(draft.guest ?? "")}" aria-label="Nombre de otra persona"><button type="button" class="quiet" data-deals="add">Agregar</button></div>
+        ${on.state.pactos ? "<p>Con quien tengas un pacto pasa gratis, salvo que le pongas un trato aparte.</p>" : ""}
         <p>Las carretas dejan parte de la carga. Los ejércitos pagan en oro por cada soldado.</p>
         <p>Nunca pagan los chasquis, quienes vuelven a su casa, las carretas vacías, los malones y bandoleros, quien recién llega al juego ni quien ya pagó dos peajes en el viaje.</p>
         <p>Se cobra a ${on.rule(57)} leguas o menos. Tu guardia ve hasta ${on.rule(53, PUESTO)}: a quien rodea el puesto lo ves pasar cerca, pero no paga.</p>
@@ -559,6 +609,7 @@ export function outposts(on) {
       <form data-form="abastecer" class="army"><h3>Mandar víveres desde ${safe(t.name)}</h3>
         <label>${tile("alimento")}<span>Alimento</span><input type="number" name="food" min="1" max="${most}" value="${draft.food}"><small>${lasts && `para ${lasts}`}</small></label>
         <label class="check"><input type="checkbox" name="refill" ${(draft.refill ?? p.refill > 0) ? "checked" : ""}><span>Mandar lo mismo cada vez que les quede para medio día</span></label>
+        ${on.cross?.escort(t, "abasto") ?? ""}
         <p class="why" data-check="abastecer">${stop}</p>
         <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${span(on.travel([0], p.x, p.y))}</small></button></form>
       ${p.refill ? '<button class="quiet" data-pack="stop">No mandar más solo</button>' : ""}
@@ -579,13 +630,12 @@ export function outposts(on) {
       return crammed({
         carts: on.carts(t),
         load: food,
-        fleet: on.rule(21, t.levels[SHOP]),
+        fleet: fleetOf(on.rule, t, t.levels[SHOP]),
       });
     return on.short(t, [food, 0, 0, 0, 0]);
   };
   /** Somebody else's. */
   function theirs({ kind, x, y, faction, name, user, at, fee }) {
-    const friend = faction === on.me().faction;
     return `${on.head(
       FACES[kind],
       faction >= 0 ? faction : 11,
@@ -594,7 +644,7 @@ export function outposts(on) {
     )}
       ${at ? stale(at) : `<p>Hay soldados de guardia. ${kind === PUESTO ? "Paran a quien pase por el camino." : "Ven a todo el que pasa cerca."}</p>`}
       ${fee ? `<div class="step"><span>Tus carretas</span><b>${toll(fee[0], true)}</b></div><div class="step"><span>Tus ejércitos</span><b>${toll(fee[1], false)}</b></div>` : ""}
-      ${friend ? "<p>Es de tu facción. No se atacan entre ustedes.</p>" : on.road(x, y) + on.army(x, y, "ataque")}
+      ${on.gate(user, faction, () => on.road(x, y) + on.army(x, y, "ataque"))}
       ${at ? scout(x, y) : ""}`;
   }
   const stale = (at) =>
@@ -644,21 +694,41 @@ export function outposts(on) {
     if (form === "abastecer")
       return {
         op: "abastecer",
+        ...on.cross?.chosen("abasto"),
         town: t.id,
         post: post.id,
         food: draft.food,
         repetir: draft.refill ?? post.refill > 0,
       };
   }
+  /** What becomes of whatever a chasqui was taking. */
+  function called(id) {
+    const { carta, orden } = on.state.marches.find((m) => m.id === id) ?? {};
+    if (orden) return "El chasqui vuelve y la orden queda cancelada.";
+    return carta ? "El chasqui vuelve sin dar tu mensaje." : "Le avisamos.";
+  }
   /** What a button asks for, or nothing if it was only about the panel. */
-  function press({ divert, ride, way, whistle, pack }, cell) {
+  function press({ detour, divert, ride, way, whistle, pack }, cell) {
     const t = on.town(),
       { draft } = on;
     if (divert)
       return [
-        { op: "desviar", march: Number(divert), x: cell[0], y: cell[1] },
+        {
+          op: "desviar",
+          march: Number(divert),
+          x: cell[0],
+          y: cell[1],
+          ...(draft.traicion && { traicion: true }),
+        },
         "Salió un chasqui con la orden.",
       ];
+    if (detour) {
+      const m = on.state.marches.find(({ id }) => id === Number(detour));
+      return [
+        { op: "desviar", march: m.id, x: m.x, y: m.y, ruta: { por: [cell] } },
+        "Salió un chasqui con la orden.",
+      ];
+    }
     if (ride === "hire")
       return [{ op: "chasquis", town: t.id, count: 1 }, "Se está entrenando."];
     if (ride)
@@ -679,9 +749,7 @@ export function outposts(on) {
     if (whistle)
       return [
         { op: "volver", march: Number(whistle) },
-        on.state.marches.some((m) => m.orden && m.id === Number(whistle))
-          ? "El chasqui vuelve y la orden queda cancelada."
-          : "Le avisamos.",
+        called(Number(whistle)),
       ];
     if (pack === "ask" || pack === "0") {
       draft.pack = pack === "ask";
@@ -718,9 +786,11 @@ export function outposts(on) {
   }
   return {
     avoided,
+    barriers,
     check,
     crossed,
     deals,
+    detour,
     errand,
     known: () => on.known(),
     list,

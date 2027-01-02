@@ -1,9 +1,13 @@
 // Runs in the browser when a notice arrives, also with the game closed, and when
-// the game is opened without a connection. It keeps a single page, the one that
-// says so, and does not touch anything else that the game asks for.
+// the game is opened without a connection. It keeps the page that says so and the
+// ones of the Cartilla that somebody read, and does not touch anything else that
+// the game asks for.
 const AWAY = "/sin-conexion",
   // Another number when that page changes, so that everybody gets the new one.
-  KEPT = "sin-conexion-1";
+  KEPT = "sin-conexion-2",
+  // The game also puts there what is read inside: src/cartilla.js.
+  SHELF = "cartilla-1",
+  LEAF = /^https?:\/\/[^/]+\/cartilla(?:[/?#]|$)/;
 const HOUR = /\{hora\}/g;
 
 /** "hoy a las 18:40", in the time of the phone. */
@@ -31,16 +35,35 @@ async function keep() {
 }
 async function begin() {
   for (const name of await caches.keys())
-    if (name !== KEPT) await caches.delete(name);
+    if (name !== KEPT && name !== SHELF) await caches.delete(name);
   // The page is asked for while this wakes up, so nobody waits for it.
   await self.registration.navigationPreload?.enable();
   await self.clients.claim();
 }
-async function arrive({ preloadResponse, request }) {
+/** Where a page of the Cartilla is kept: the same place whatever came after the
+ * address, like the mark of who shared it. So there is one of each, the last. */
+function spot(address) {
+  const { origin, pathname } = new URL(address);
+  return origin + pathname.replace(/\/$/, "");
+}
+/** It is always asked for, and the last one that came is for when there is no
+ * connection. */
+async function shelve(request, answer) {
   try {
-    return (await preloadResponse) ?? (await fetch(request));
+    await (await caches.open(SHELF)).put(spot(request.url), answer);
+  } catch {}
+}
+async function arrive(e) {
+  const { preloadResponse, request } = e,
+    leaf = LEAF.test(request.url);
+  try {
+    const answer = (await preloadResponse) ?? (await fetch(request));
+    if (leaf && answer.ok) e.waitUntil(shelve(request, answer.clone()));
+    return answer;
   } catch (err) {
-    const page = await caches.match(AWAY);
+    const page =
+      (leaf && (await caches.match(spot(request.url)))) ||
+      (await caches.match(AWAY));
     if (page) return page;
     throw err;
   }

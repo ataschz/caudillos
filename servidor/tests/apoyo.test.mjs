@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules } from "./past.mjs";
+import { dry, past, rules } from "./past.mjs";
 import { answered, heard, plaza, said, warned } from "./plaza.mjs";
 
 const NEW = "virreinato-2";
@@ -16,7 +16,10 @@ const LEAST = 1500;
 function row(...distances) {
   for (let y = 60; y < 180; y++) {
     for (let x = 30; x < 80; x++) {
-      if (distances.every((d) => rule(24, x + d, y))) {
+      if (
+        distances.every((d) => rule(24, x + d, y)) &&
+        dry(rule, x, y, Math.max(...distances))
+      ) {
         return distances.map((d) => [x + d, y]);
       }
     }
@@ -43,7 +46,7 @@ const town = (id, owner, more = {}) => [
   },
 ];
 
-async function open(t, factions, rows, haste = 60) {
+async function open(t, factions, rows, haste = 150) {
   const { alive, write } = await past(t, { factions, rows, world: NEW });
   const wake = async () => {
     const {

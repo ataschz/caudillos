@@ -83,8 +83,13 @@ export class Wards {
     return this.first;
   }
 
-  private stay(level: number, now: number, road: number) {
-    return now + road + Math.round((rule(267, level) * 1000) / this.host.haste);
+  /** `sooner` is the part that a great city close by takes off. */
+  private stay(level: number, now: number, road: number, sooner = 0) {
+    return (
+      now +
+      road +
+      Math.round((rule(267, level) * (1 - sooner) * 1000) / this.host.haste)
+    );
   }
 
   private admit(town: number, troops: Troops, folk: number, done: number) {
@@ -102,17 +107,33 @@ export class Wards {
   soldiers(
     town: number,
     fell: number[],
-    care: { chapel: boolean; level: number; road: number; where: number },
+    care: {
+      chapel: boolean;
+      level: number;
+      road: number;
+      sooner?: number;
+      where: number;
+    },
     now: number
   ): Hurt | undefined {
-    const { chapel, level, road, where } = care;
+    const { chapel, level, road, sooner, where } = care;
     const n = rule(269, total(fell), level, Number(chapel), where);
     if (!n) {
       return;
     }
-    const until = this.stay(level, now, road);
+    const until = this.stay(level, now, road, sooner);
     this.admit(town, rescued(fell, n), 0, until);
     return { n, until };
+  }
+
+  /** Soldiers who fell ill on the way. All of them get there. */
+  ill(town: number, sick: number[], level: number, road: number, now: number) {
+    this.admit(
+      town,
+      sick.slice(0, 3) as Troops,
+      0,
+      this.stay(level, now, road)
+    );
   }
 
   /** Neighbours who fell at their own door. */
@@ -120,13 +141,14 @@ export class Wards {
     town: number,
     fell: number,
     level: number,
-    now: number
+    now: number,
+    sooner = 0
   ): Hurt | undefined {
     const n = rule(269, fell, level, 0, FELL.door);
     if (!n) {
       return;
     }
-    const until = this.stay(level, now, 0);
+    const until = this.stay(level, now, 0, sooner);
     this.admit(town, [0, 0, 0], n, until);
     return { n, until };
   }

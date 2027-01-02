@@ -542,12 +542,14 @@ test("It does not matter how many times somebody looks", async (t) => {
 test("A city that falls has half its people and hires nobody", async (t) => {
   const { ask, edit, wait } = await open(
     t,
-    [row(1, 0, { troops: [0, 0, 90, 0] }), cityRow(2, 5)],
+    [row(1, 0, { troops: [0, 0, 90, 0] }), cityRow(2, 6)],
     3000
   );
-  const [x, y] = [rule(22, 5, 0), rule(22, 5, 1)];
+  const [x, y] = [rule(22, 6, 0), rule(22, 6, 1)];
   await edit(
-    "UPDATE town SET troops='[1,0,0,0]', people=200, hands='[1,1,1,1,0]' WHERE id=2"
+    "UPDATE town SET troops='[1,0,0,0]', people=200, hands='[1,1,1,1,0]' WHERE id=2",
+    // Enough of them to go around the rivers.
+    `UPDATE town SET herd='{"horses":90,"mares":0,"mules":60,"owed":[0,0,0,0],"plan":[2,1,1]}' WHERE id=1`
   );
   await ask({
     hero: false,

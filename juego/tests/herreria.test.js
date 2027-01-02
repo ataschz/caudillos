@@ -42,6 +42,7 @@ const on = (more = {}) => ({
 test("La herrería cuenta las lanzas que hay, las que vienen y quién sale", () => {
   const most = rule(250, 3);
   assert.deepEqual(rack(rule, town()), {
+    able: 6,
     coming: 0,
     free: most - 6,
     ready: 6,
@@ -81,6 +82,27 @@ test("La ventana ofrece lo que entra y lo que alcanza", () => {
   assert.match(full, /nadie sale/);
   assert.doesNotMatch(full, /data-do="lanzas"/);
   assert.doesNotMatch(html + full, /undefined|NaN|—/);
+});
+
+test("Cuando nadie sale a defender, dice lo que falta de verdad", () => {
+  const { panel } = smithy(on({ shy: () => " Con más lealtad saldrían más." }));
+  const few = { folk: [5, 5, 5, 5, 5, 5, 30, 0, 5] },
+    cold = { loyalty: { value: 5 } },
+    warm = { loyalty: { value: 90 } };
+  // Without free men, loyalty has nothing to do with it.
+  for (const more of [{}, cold, warm]) {
+    const html = panel(town({ ...few, ...more }));
+    assert.match(html, /no sale nadie: faltan hombres/);
+    assert.doesNotMatch(html, /te quiere poco|lealtad/);
+  }
+  assert.match(panel(town(cold)), /no sale nadie: el pueblo te quiere poco\./);
+  const half = panel(town({ loyalty: { value: 30 } }));
+  assert.match(half, /salen 3 vecinos\. Con más lealtad saldrían más\./);
+  // Under 60, but all of those who can come out do.
+  const two = panel(
+    town({ forge: { lances: 1, out: true }, loyalty: { value: 60 } }),
+  );
+  assert.match(two, /sale un vecino\.<\/p>/);
 });
 
 test("El parte cuenta cómo les fue a los vecinos", () => {

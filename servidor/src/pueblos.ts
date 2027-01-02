@@ -1,4 +1,4 @@
-import { type Moving, travel, whereabouts } from "./camino";
+import { type Moving, travel, WARRIORS, whereabouts } from "./camino";
 import { rule } from "./motor";
 import type { Eye, Memory } from "./niebla";
 
@@ -101,6 +101,9 @@ export interface Watcher extends Place {
 }
 /** What the nations need from the world. */
 export interface Host {
+  /** Before somebody is respected more or less. The town where they live feels
+   * it. */
+  famed?: (owner: string, now: number) => void;
   haste: number;
   /** Before somebody is thought of in another way. What went by until then went
    * by with their old name. */
@@ -454,7 +457,9 @@ export class Peoples {
   /** The way warriors take, and when they leave and arrive. */
   sally(camp: Camp, town: Place, warning: number, now: number) {
     const [fx, fy] = [Math.round(camp.x), Math.round(camp.y)];
-    const { cost, route } = travel([fx, fy], [town.x, town.y]);
+    const { cost, route } = travel([fx, fy], [town.x, town.y], {
+      who: WARRIORS,
+    });
     const least = (cost * rule(111, 0) * 1000) / this.host.haste;
     const depart = now + this.term("gather");
     const arrive = Math.round(
@@ -467,7 +472,9 @@ export class Peoples {
   homeward(camp: number, from: Place, now: number) {
     const spot = this.camp(camp, now + this.term("back"));
     const [x, y] = [Math.round(spot.x), Math.round(spot.y)];
-    const { cost, route } = travel([from.x, from.y], [x, y]);
+    const { cost, route } = travel([from.x, from.y], [x, y], {
+      who: WARRIORS,
+    });
     const lasts = Math.max(
       this.term("back"),
       (cost * rule(111, 1) * 1000) / this.host.haste
