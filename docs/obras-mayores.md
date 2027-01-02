@@ -11,11 +11,31 @@ Cada edificio llega al nivel 10 como siempre. De ahí en más vienen cinco nivel
 - Se paga todo al empezar: los recursos del galpón del pueblo y los géneros de su depósito.
 - El Cabildo no la apura, porque apura cuadrillas. El clima y la época sí cambian lo que tarda, como en cualquier obra.
 - Cancelarla devuelve la mitad de todo, como las demás. De la mitad de los recursos, lo que no entra en el galpón se pierde. La mitad de los géneros vuelve siempre.
+- Se puede [apurar](#apurar) cuando ya está en marcha, y dejar de apurarla cuando quieras.
 - Lo que da cada nivel reemplaza a lo del anterior, no se suma.
 - Las de una chacra, un aserradero, una mina, una cantera o una vaquería valen para **todas las iguales del pueblo**. Por eso se hacen en un solo lugar: el servidor no deja empezar otras en un segundo lote del mismo tipo, que no darían nada.
 - El depósito del galpón es para los cinco recursos. De los géneros queda escondido lo mismo que con un galpón de nivel 10.
 - Si el pueblo cambia de dueño, las obras mayores hechas quedan en pie para el nuevo. La que estaba en marcha se pierde, como las demás obras.
 - Dejar un negocio o sacar una capilla borra sus obras mayores. Avisa antes.
+
+## Apurar
+
+> Espera el sí de Ata.
+
+Es para quien tiene el galpón lleno y nada en qué gastarlo. Quien juega en serio pasa de perder 84 de cada 100 recursos que produce a perder 56, y hace 25,3 obras en la temporada. A quien entra una vez por día no le cambia nada. Se midió con `node simulacion/dedicado.mjs --revision --perfiles --por-hora 10 --apuro 2`, antes de escribir la regla.
+
+- Se prende y se apaga en la obra mayor en curso. Al prenderla no se paga nada.
+- **Cuando se cumple cada hora apurada**, el galpón del pueblo paga y la obra se adelanta una hora más. Así cada hora vale por dos (regla 729).
+- Apurada de punta a punta termina en la mitad del tiempo y cuesta **10 veces** los recursos: uno es el que se pagó al empezar y los otros nueve se reparten entre sus horas. Del recurso que más pide, el nivel 11 gasta unos 3.470 por hora y el 15, unos 4.160.
+- Los géneros no se vuelven a pagar. El alimento sí, en las obras que lo piden, y puede dejar el galpón en cero: la página lo avisa.
+- **Si falta aunque sea uno de los recursos, esa hora no gasta nada** y la obra avanza a su ritmo. A la hora siguiente prueba de nuevo, sin que nadie toque nada.
+- Una hora que no se cumplió no se cobra ni se gana. Por eso prender y apagar muchas veces no da nada. Pedir lo que ya está puesto no cambia nada.
+- Sacar el apuro deja lo avanzado y no devuelve lo gastado. Cancelar la obra devuelve la mitad de lo que se pagó al empezar, apurada o no.
+- Si al final queda menos de una hora por ganar, se paga solo esa parte.
+- Si el pueblo cambia de dueño, el apuro se va con la obra.
+- En un mundo al doble de velocidad, la hora dura la mitad del reloj, como todo.
+- La orden es `{ op: "mayor", que: "apurar", obra, si }`. Pesa como cualquier otra: no busca caminos, así que no gasta de los [90 puntos por minuto](caminos.md#cuánto-le-cuesta-al-servidor).
+- Al servidor le cuesta despertarse una vez por hora por cada obra apurada, y hay una sola por caudillo.
 
 ## Qué pide y qué da cada una
 
@@ -300,6 +320,8 @@ Ata no eligió estos números. Cada uno está en una sola regla y se cambia ahí
 | De 40 a 120 efectos de ultramar, o de 1.000 a 3.000 de un vicio                         | 721 y 722                 | Es mucho para juntarlo de paso y no frena a quien comercia                                       |
 | Cada edificio pide géneros que no se hacen todos en una región                          | 721                       | Ninguna tierra alcanza sola                                                                      |
 | Piden la comandancia en nivel 10                                                        | 725                       | Es el centro del pueblo: primero se termina lo principal                                         |
+| Apurar: 10 veces los recursos y el doble de rápido                                      | 729                       | Medido. Con 15 veces y el triple, o con dos a la vez, también se ganaba más por jugar más horas  |
+| Apurada, cada hora se paga cuando se cumple                                             | `servidor/src/apuro.ts`   | Nadie gana nada prendiendo y apagando, y es lo que se midió                                      |
 | Cancelar devuelve la mitad                                                              | `servidor/src/mayores.ts` | Lo mismo que las obras comunes                                                                   |
 | Lo que da cada nivel                                                                    | 724                       | Entre 6 y 60 % según el edificio: se nota y no decide sola una batalla                           |
 | El campo: 6 % más por nivel, en todos los lotes iguales                                 | 724                       | El nivel 11 se paga en 6 a 8 días, como la platería y la pulpería. Con 7 % la chacra bajaba de 6 |
@@ -317,13 +339,14 @@ Ata no eligió estos números. Cada uno está en una sola regla y se cambia ahí
 
 ## Dónde está cada cosa
 
-| Qué                                                     | Dónde                                                                                             |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Precios, días y lo que da cada nivel (reglas 720 a 728) | `reglas/mayores.blood`                                                                            |
-| Las mismas cuentas para el servidor y el navegador      | `reglas/mayores.js`                                                                               |
-| Empezar, cancelar y los enganches                       | `servidor/src/mayores.ts`                                                                         |
-| El panel y los textos                                   | `juego/src/mayores.js`                                                                            |
-| Cuántas tiene cada lugar                                | columna `town.grand`, un JSON por lugar. La capilla es el 100 y las brechas de la muralla, el 101 |
+| Qué                                                     | Dónde                                                                                                                       |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Precios, días y lo que da cada nivel (reglas 720 a 729) | `reglas/mayores.blood`                                                                                                      |
+| Las mismas cuentas para el servidor y el navegador      | `reglas/mayores.js`                                                                                                         |
+| Empezar, cancelar y los enganches                       | `servidor/src/mayores.ts`                                                                                                   |
+| Apurar                                                  | `servidor/src/apuro.ts` y `juego/src/apuro.js`. Cuándo se cumple la hora va en la columna `job.apuro`, 0 si no está apurada |
+| El panel y los textos                                   | `juego/src/mayores.js`                                                                                                      |
+| Cuántas tiene cada lugar                                | columna `town.grand`, un JSON por lugar. La capilla es el 100 y las brechas de la muralla, el 101                           |
 
 `town.levels` no pasa nunca de 10. Por eso todo lo que ya leía niveles (límite de tropa, puntos, malones, dibujo del pueblo) sigue igual y solo cambia lo que una obra mayor dice que cambia.
 

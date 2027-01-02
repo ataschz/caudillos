@@ -54,7 +54,7 @@ export const ORDERS = {
   gobernar: "Impuesto o cierre de casas de comercio",
   lanzas: "Encargar lanzas en la herrería",
   licenciar: "Licenciar tropa",
-  mayor: "Empezar o cancelar una obra mayor",
+  mayor: "Empezar, apurar o cancelar una obra mayor",
   marchar: "Marchar",
   cruce: "Salir al cruce",
   viveres: "Mandar víveres a una columna",

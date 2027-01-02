@@ -88,6 +88,8 @@ interface Host<T extends Place> {
   drop: (town: T, job: Job, now: number) => void;
   /** Whether a town has a chapel that is done. */
   hasChapel: (town: number, now: number) => boolean;
+  /** A work begins to hurry, or stops. Says whether anything changed. */
+  hurry: (job: number, isOn: boolean, now: number) => boolean;
   /** Whether an army is camped around a town. */
   isBesieged: (town: number) => boolean;
   /** The great works that somebody has going on, in any of their towns. */
@@ -141,6 +143,8 @@ export class Masters<T extends Place> {
       this.cancel(town, order.obra, now);
     } else if (order.que === "reparar") {
       this.mend(town, now);
+    } else if (order.que === "apurar") {
+      this.rush(town, order, now);
     } else {
       this.begin(town, order, now);
     }
@@ -240,14 +244,30 @@ export class Masters<T extends Place> {
 
   /** Calls one off. Half of what it cost comes back, as with any other work. */
   cancel(town: T, id: unknown, now: number) {
+    this.undo(town, this.find(town, id), false, now);
+    this.host.note("mayor:cancelada", now);
+  }
+
+  private find(town: T, id: unknown) {
     const job = this.host
       .jobs(town.owner ?? "")
       .find((j) => j.id === id && j.town === town.id);
-    if (!job) {
-      return this.host.refuse("Esa obra ya no está: terminó o la cancelaste.");
+    return (
+      job ?? this.host.refuse("Esa obra ya no está: terminó o la cancelaste.")
+    );
+  }
+
+  /** Hurries one, or lets it go on at its usual pace. Nothing is paid now: each
+   * hour is, when it is over. */
+  private rush(town: T, { obra, si }: Record<string, unknown>, now: number) {
+    const { host } = this;
+    const { id } = this.find(town, obra);
+    if (typeof si !== "boolean") {
+      return host.refuse("Decí si querés apurarla o no.");
     }
-    this.undo(town, job, false, now);
-    this.host.note("mayor:cancelada", now);
+    if (host.hurry(id, si, now)) {
+      host.note(si ? "mayor:apurada" : "mayor:sin apuro", now);
+    }
   }
 
   private undo(town: T, job: Job, isLeaving: boolean, now: number) {

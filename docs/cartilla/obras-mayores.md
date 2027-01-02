@@ -3,19 +3,19 @@ titulo: Las obras mayores
 grupo: pueblo
 orden: 12
 resumen: Los últimos niveles de cada edificio. Tardan días, piden géneros de otras regiones y no alcanza la temporada para todos.
-buscar: obra mayor, maestro de obra, niveles altos, nivel máximo, subir más del 10, pasar del nivel 10, especializar, cuánto tarda una obra mayor, dos obras mayores a la vez, cancelar una obra mayor
+buscar: obra mayor, maestro de obra, niveles altos, nivel máximo, subir más del 10, pasar del nivel 10, especializar, cuánto tarda una obra mayor, dos obras mayores a la vez, apurar una obra mayor, cancelar una obra mayor
 rige: revision
 ---
 
 ## Qué es
 
-Cuando un edificio llega al nivel {regla(725, 2)}, todavía puede crecer {regla(725, 0) | letras} niveles más. Son las obras mayores: cada una tarda días, pide géneros que no se hacen en tu tierra y le da al pueblo algo que no se consigue de otra forma.
+Cuando un edificio llega al nivel {regla(725, 2)}, todavía puede crecer {regla(725, 0) | letras} niveles más. Son las obras mayores: cada una tarda días, pide géneros que no se hacen en tu tierra y le da al pueblo algo único.
 
-Hacés una a la vez entre todos tus pueblos. En una temporada no entran todas, así que elegís en qué se destaca el tuyo: el comercio, la defensa, la guerra o el campo.
+Hacés una a la vez entre todos tus pueblos, aparte de tus cuadrillas. En una temporada no entran todas: elegís en qué se destaca el tuyo.
 
 Las del campo y las minas se hacen en un solo lugar y suben a todas las iguales.
 
-Van aparte de tus cuadrillas. Mientras dura una, el pueblo sigue construyendo lo demás.
+La que está en marcha se puede **apurar**: va {regla(729, 1) | letras} veces más rápido. Apurada de punta a punta, cuesta {regla(729, 0) | letras} veces los recursos. Si alguno falta, no se para: sigue a su ritmo hasta que haya.
 
 ## Cómo hago
 
@@ -23,9 +23,14 @@ Van aparte de tus cuadrillas. Mientras dura una, el pueblo sigue construyendo lo
 
 1. Llevá la comandancia al nivel {regla(725, 2)}, y también el edificio que elegiste. {pide comandancia regla(725, 2)}
 2. Tocá el edificio. Ahí dice qué pide el próximo nivel, qué da y qué dan los que siguen.
-3. Juntá los recursos. Piden mucho: conviene tener el galpón ampliado. {pide galpon regla(725, 2)}
+3. Juntá los recursos. Conviene tener el galpón ampliado. {pide galpon regla(725, 2)}
 4. Conseguí los géneros que no hace tu tierra, con tratos del mercado o en las ciudades. {ir mercado}
 5. Tocá «Empezar».
+
+### Cómo apurar una obra mayor
+
+1. Tocá el edificio que está en obra. Ahí dice qué gasta por hora y cuándo termina con y sin apuro. {ir pueblo}
+2. Tocá «Apurar». Lo sacás cuando quieras: lo que avanzó queda y lo que gastó no vuelve.
 
 ### Cómo cancelar una obra mayor
 
@@ -37,8 +42,7 @@ Van aparte de tus cuadrillas. Mientras dura una, el pueblo sigue construyendo lo
 1. Si te atacan seguido: la zanja, el galpón o el hospital.
 2. Si vivís del comercio: el mercado, la posta o un negocio.
 3. Si salís a pelear: el cuartel, la herrería, el establo o la comandancia.
-4. Si querés más gente y más comida: las casas o una chacra.
-5. Tocá ese edificio en tu pueblo para ver qué pide. {ir pueblo}
+4. Si querés más gente y más comida: las casas o una chacra. {ir pueblo}
 
 ## Números
 
@@ -65,4 +69,4 @@ Qué géneros pide cada edificio, cuántos y qué da en cada nivel está en [la 
 
 ## De dónde sale
 
-Las murallas de adobe, las iglesias de material y las casas de comercio grandes existieron en las ciudades del Río de la Plata, y llevaban años. Los géneros que pide cada una, los días y lo que dan los decidió el juego.
+Las murallas de adobe y las iglesias de material existieron en el Río de la Plata, y llevaban años. Los géneros, los días y lo que dan los decidió el juego.

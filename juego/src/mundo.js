@@ -1593,13 +1593,16 @@ export function realm({
   /** Levels 11 to 15 of everything. */
   const greats = greatworks({
     bring: (t, price) => depot.bring(t, price),
+    cap,
     clockTag: workTag,
     get draft() {
       return draft;
     },
     fmt,
     hammer: icon(Hammer, 16),
+    has,
     loot: (goods) => loot(goods),
+    now,
     pace,
     priceTag,
     rule: (...a) => rule(...a),
@@ -1610,6 +1613,8 @@ export function realm({
     get state() {
       return state;
     },
+    wares,
+    when: onDay,
   });
   const street = shops({
     ask: (...a) => works.ask(...a),
@@ -4044,7 +4049,8 @@ export function realm({
     if (isWork(j))
       return [
         icon(Hammer, 16),
-        j.what === CHAPEL ? "Iglesia" : titleOf(t, j.what),
+        (j.what === CHAPEL ? "Iglesia" : titleOf(t, j.what)) +
+          (j.apuro ? ", apurada" : ""),
       ];
     if (j.kind === "brecha")
       return [
@@ -4557,6 +4563,23 @@ export function realm({
       const [what, said] = sly.admit(dataset.doors, checked);
       return send(what, () => notice(said));
     }
+    // If it was refused, the switch goes back to how it is.
+    if (dataset.rush)
+      return send(
+        {
+          op: "mayor",
+          que: "apurar",
+          town: town().id,
+          obra: Number(dataset.rush),
+          si: checked,
+        },
+        () =>
+          notice(
+            checked
+              ? "La obra va apurada."
+              : "La obra vuelve a su ritmo de siempre.",
+          ),
+      ).then((ok) => ok || show());
     if ("gatepost" in dataset)
       return send({ op: "tranquera", abierta: checked }, () =>
         notice(

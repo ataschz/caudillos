@@ -2,6 +2,7 @@
 // for, before and while it is raised. One at a time for each caudillo, in any of
 // their towns. The numbers are in reglas/mayores.blood and the reasons in
 // docs/obras-mayores.md.
+import { rushing } from "./apuro.js";
 import { bookLink } from "./ayuda.js";
 import { WARES as NAMED } from "../../reglas/generos.js";
 import {
@@ -162,7 +163,8 @@ export function greatworks(on) {
     return `<details class="tuck" data-fold="mayores" ${on.draft.mayores ? "open" : ""}><summary>Qué dan los niveles que siguen</summary><ul class="ladder">${rows.join("")}</ul></details>`;
   }
   /** The one that is being raised here, and how to call it off. */
-  function working(t, { done, id, what }) {
+  function working(t, job) {
+    const { done, id, what } = job;
     const level = nextAt(t, what),
       work = greatAt(what, t.land),
       { goods, wares } = billOf(on.rule, work, level),
@@ -172,7 +174,7 @@ export function greatworks(on) {
         ? `<section class="halting"><h3>¿Cancelar esta obra mayor?</h3><p>Vuelve la mitad de lo que costó:</p>${on.loot(goods.map((v) => Math.floor(v * back)))}<p>${wares.map(([which, v]) => `${WARES[which]}: ${fmt(Math.floor(v * back))}`).join(". ")}. De los otros recursos, lo que no entre en tu galpón se pierde.</p>
           <div class="sure"><button class="go" data-do="fell" data-job="${id}">Sí, cancelar</button><button class="quiet" data-do="unhalt">Seguir la obra</button></div></section>`
         : "";
-    return `<section class="grand"><div class="line">${on.hammer}<span>Obra mayor: nivel ${level}<small>${tells(on.rule, work, level - TOP, tradeIn(t, what))}.</small></span>${asked ? "" : `<button class="quiet halt" data-do="halt" data-job="${id}" aria-label="Cancelar la obra mayor">Cancelar</button>`}${clockTag(done)}</div>${asked}</section>`;
+    return `<section class="grand"><div class="line">${on.hammer}<span>Obra mayor: nivel ${level}<small>${tells(on.rule, work, level - TOP, tradeIn(t, what))}.</small></span>${asked ? "" : `<button class="quiet halt" data-do="halt" data-job="${id}" aria-label="Cancelar la obra mayor">Cancelar</button>`}${clockTag(done)}</div>${asked || rushing(on, t, job, level)}</section>`;
   }
   const here = (t, place) => {
     const going = ongoing(on.state.towns);
