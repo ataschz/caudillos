@@ -80,6 +80,12 @@ fn fording(x: f64, y: f64, u: f64, v: f64) -> f64 {
     if !over(here,next,d) { return 0.0 }
     if RIVERS[here].to_u64() >= 128 || RIVERS[next].to_u64() >= 128 { 2.0 } else { 1.0 }
 }
+/// Whether people can go from a cell to another one that touches it.
+fn step(x: f64, y: f64, u: f64, v: f64) -> f64 {
+    if !(inside(x,y) && inside(u,v) && apart(x,y,u,v) == 1.0) { return 0.0 }
+    let d = ((v-y+1.0)*3.0+u-x+1.0).to_u64()
+    if may(y.to_u64()*COLS+x.to_u64(),v.to_u64()*COLS+u.to_u64(),d) { 1.0 } else { 0.0 }
+}
 /// What it takes to cross a cell, against one in a straight line.
 fn toil(x: f64, y: f64, who: f64) -> f64 {
     if road(x,y) { return ROAD }
@@ -330,6 +336,7 @@ fn ways(op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
     if op == 606 { return VIAS }
     if op == 607 { return WAYS }
     if op == 608 { return PASSES.to_f64() }
+    if op == 609 { return step(a,b,c,d) }
     0.0
 }
 
