@@ -40,7 +40,7 @@ const town = (id, owner, [x, y], troops, more = {}) => [
     at: Date.now(),
     city: 0,
     id,
-    levels: [9, 3, 3, 3, 3, 9, 9, 9, 0, 0],
+    levels: [9, 3, 3, 3, 3, 9, 9, 9, 0, 3],
     name: `Pueblo ${id}`,
     owner: `persona-${owner}`,
     res: new Array(5).fill(9000),
@@ -147,12 +147,10 @@ test("The militia asks for no wages", async (t) => {
     rows: [town(1, 0, near(CORDOBA), [30, 0, 0, 0])],
   });
   const paid = here(await look());
-  await edit(
-    [
-      "UPDATE town SET troops=?",
-      [JSON.stringify([30, 0, 0, 0, 0, ...some({ [MILITIA]: 30 })])],
-    ]
-  );
+  await edit([
+    "UPDATE town SET troops=?",
+    [JSON.stringify([30, 0, 0, 0, 0, ...some({ [MILITIA]: 30 })])],
+  ]);
   const free = here(await look());
   assert.ok(rule(87, 2) > 0);
   const saved = free.rates[2] - paid.rates[2];
@@ -221,7 +219,11 @@ test("The militia that scatters gathers again in its town", async (t) => {
   const home = near(CORDOBA);
   const all = [30, 0, 0, 0, 0, ...some({ [MILITIA]: 30 })];
   const { edit, look, wait } = await open(t, {
-    rows: [town(1, 0, home, [0, 0, 0, 0], { levels: [5, 3, 3, 3, 3, 5, 5, 3, 0, 0] })],
+    rows: [
+      town(1, 0, home, [0, 0, 0, 0], {
+        levels: [5, 3, 3, 3, 3, 5, 5, 3, 0, 0],
+      }),
+    ],
   });
   await edit(
     ["UPDATE town SET calm=0, barred=0, troops=?", [JSON.stringify(all)]],
@@ -252,16 +254,92 @@ test("The militia that scatters gathers again in its town", async (t) => {
   assert.deepEqual((await look()).towns.length, 1);
 });
 
+test("They fight, look after a place and help a friend, and all are counted", async (t) => {
+  const home = near(CORDOBA);
+  const friend = near(CORDOBA, 8);
+  const troops = [40, 20, 20, 0, 0, ...some({ [CAZADOR]: 15, [MILITIA]: 20 })];
+  const { ask, edit, hurry, look, wait } = await open(t, {
+    factions: [2, 2],
+    rows: [town(1, 0, home, [0, 0, 0, 0]), town(2, 1, friend, [30, 0, 0, 0])],
+  });
+  await edit(
+    ["UPDATE town SET troops=? WHERE id=1", [JSON.stringify(troops)]],
+    "UPDATE player SET home=0, shield=0"
+  );
+  let camp;
+  for (let y = home[1] - 9; y < home[1] + 9 && !camp; y++) {
+    for (let x = home[0] - 9; x < home[0] + 9 && !camp; x++) {
+      camp = rule(15, x, y) === 1 ? [x, y] : undefined;
+    }
+  }
+  const go = (kind, [x, y], going, unidades, more) => ({
+    ...{ hero: false, kind, op: "marchar", play: false, town: 1 },
+    ...{ troops: going, unidades, x, y },
+    ...more,
+  });
+  await ask(
+    go("ataque", camp, [15, 5, 10], some({ [CAZADOR]: 5, [MILITIA]: 15 }))
+  );
+  await hurry();
+  const fought = await wait((s) => s.reports.some((r) => r.kind === "batalla"));
+  const fight = fought.reports.find((r) => r.kind === "batalla");
+  assert.deepEqual(fight.sent, [
+    ...[15, 5, 10, 0, 0],
+    ...some({ [CAZADOR]: 5, [MILITIA]: 15 }),
+  ]);
+  const n = (list, unit) => list[5 + unit - MILITIA] ?? 0;
+  const gone = (unit) => n(fight.sent, unit) - n(fight.left, unit);
+  assert.ok(gone(MILITIA) >= 0 && gone(MILITIA) <= 15);
+  await hurry();
+  await wait((s) => !s.marches.length);
+  await edit("UPDATE herido SET done=1");
+  const rested = here(await wait((s) => !here(s).beds.length));
+  const up = (fight.hurt?.n ?? 0) + (fight.juntan?.n ?? 0);
+  const fell = sum(fight.sent.slice(0, 3)) - sum(fight.left.slice(0, 3));
+  assert.equal(sum(rested.troops.slice(0, 3)), 80 - fell + up);
+
+  // A post that only the hunters of Córdoba look after.
+  const post = near(CORDOBA, 5);
+  await ask({
+    ...{ food: 2000, kind: "puesto", name: "La Tranca", op: "levantar" },
+    ...{ town: 1, troops: [0, 10, 0], unidades: some({ [CAZADOR]: 10 }) },
+    ...{ x: post[0], y: post[1] },
+  });
+  await hurry();
+  const { posts } = await wait((s) => s.posts.length);
+  assert.deepEqual(posts[0].troops.slice(5), some({ [CAZADOR]: 10 }));
+
+  // Of those who go to a friend, each one is still who he was.
+  const [x, y] = friend;
+  const lent = some({ [MILITIA]: 4 });
+  const [out] = (
+    await ask({
+      ...{ food: 3000, op: "defender", town: 1, x, y },
+      ...{ troops: [6, 0, 0], unidades: lent },
+    })
+  ).marches;
+  assert.deepEqual(out.troops, [6, 0, 0, 0, 0, ...lent]);
+  await hurry();
+  const host = await wait((s) => s.auxilio?.aca?.length, 1);
+  assert.deepEqual(host.auxilio.aca[0].troops, [6, 0, 0, 0, 0, ...lent]);
+  const last = here(await look());
+  assert.equal(
+    sum(last.troops.slice(0, 3)),
+    sum(rested.troops.slice(0, 3)) - 16
+  );
+  assert.equal(n(last.troops, MILITIA), n(rested.troops, MILITIA) - 4);
+});
+
 test("A battle that had begun goes on with its rules", async (t) => {
   const home = near(CORDOBA);
   const there = near(CORDOBA, 7);
   const { ask, edit, hurry, raw, wait } = await open(t, {
-    rows: [
-      town(1, 0, home, [30, 0, 0, 0]),
-      town(2, 1, there, [20, 0, 0, 0]),
-    ],
+    rows: [town(1, 0, home, [30, 0, 0, 0]), town(2, 1, there, [20, 0, 0, 0])],
   });
-  await edit("UPDATE town SET calm=0, barred=0", "UPDATE player SET home=0, shield=0");
+  await edit(
+    "UPDATE town SET calm=0, barred=0",
+    "UPDATE player SET home=0, shield=0"
+  );
   await ask({
     hero: false,
     kind: "ataque",
@@ -275,7 +353,10 @@ test("A battle that had begun goes on with its rules", async (t) => {
   await hurry();
   const { battles } = await wait((s) => s.battles?.length);
   const enter = async () => {
-    const { data } = await raw("entrar", { id: battles[0].id, seat: seat(0, 2) });
+    const { data } = await raw("entrar", {
+      id: battles[0].id,
+      seat: seat(0, 2),
+    });
     return data.fight.setup;
   };
   const now = await enter();

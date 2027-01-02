@@ -35,6 +35,15 @@ export const costs = {
   line: [2, 3, 4].map(spent),
   kinds: NAMES.map((_, n) => spent(20 + n)),
 };
+/** With the port firearms are cheaper. */
+function costsOf(creed) {
+  if (creed !== 1) return costs;
+  const less = (k) => spentBy(k, 0) / spentBy(k, 2);
+  return {
+    line: costs.line.map((c, n) => c * (n === 1 ? less(3) : 1)),
+    kinds: costs.kinds.map((c, n) => c * (n === 1 ? less(21) : 1)),
+  };
+}
 const SIZES = [2000, 3500, 5500];
 
 /** How often a beats b with the same money, half of the times attacking. */
@@ -49,7 +58,7 @@ export async function odds(
       for (const money of sizes)
         for (const turned of [false, true]) {
           const sides = (turned ? [b, a] : [a, b]).map((x) =>
-            recruits(money * (x.share ?? 1), x, costs),
+            recruits(money * (x.share ?? 1), x, costsOf(x.creed)),
           );
           list.push({ setup: setupOf({ ground, sides, ...more }) });
           whose.push([n, turned]);
@@ -83,8 +92,9 @@ const versus = (pairs, got, a, b) => {
 };
 /** The army of a campaign: two thirds of the line and one of militia, in money. */
 const WAR = { mix: [0.25, 0.25, 0.2], kinds: { 1: 0.1, 2: 0.1, 3: 0.1 } };
-const LOT = 3000,
-  AGAIN = 1100,
+// Large enough for what the port saves to be somebody more.
+const LOT = 8000,
+  AGAIN = 3000,
   ROUNDS = 4;
 /** Battles won in campaigns of ROUNDS between every pair of doctrines. */
 async function campaigns(pairs, creeds, passives = false) {
@@ -122,15 +132,7 @@ async function campaigns(pairs, creeds, passives = false) {
     );
   });
 }
-/** What money buys with a doctrine: firearms are cheaper with the port. */
-function buy(money, creed) {
-  const less = creed === 1 ? spentBy(3, 0) / costs.line[1] : 1,
-    raw = creed === 1 ? spentBy(21, 0) / costs.kinds[1] : 1;
-  return recruits(money, WAR, {
-    line: [costs.line[0], costs.line[1] * less, costs.line[2]],
-    kinds: costs.kinds.map((c, n) => (n === 1 ? c * raw : c)),
-  });
-}
+const buy = (money, creed) => recruits(money, WAR, costsOf(creed));
 function after(side, left) {
   const back = (militia) => rule(680, militia ? 1 : 0, side.creed - 1);
   const fresh = buy(AGAIN, side.creed);
@@ -367,7 +369,7 @@ const tests = {
         { ...WAR, creed: a },
         { ...WAR, creed: b },
       ]),
-      { sizes: [3000, 5000] },
+      { sizes: [5000, 9000] },
     );
     const long = await campaigns(pairs, 1);
     const table = (got) =>

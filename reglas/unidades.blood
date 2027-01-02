@@ -273,7 +273,7 @@ fn horse_land(x: f64, y: f64) -> f64 {
     if p == 1 || p == 2 || p == 3 || p == 4 || p == 14 { HORSES_AT_HAND } else if p >= 7 && p <= 12 { HORSES_DEAR } else { 1.0 }
 }
 /// What the doctrine of the port leaves of the price of firearms.
-const WHOLESALE: f64 = 0.86
+const WHOLESALE: f64 = 0.75
 /// What one costs in a place, of each good. This is the only place where the land
 /// changes a price: goods from overseas will be one more line here. Whoever has
 /// no place, as -1, pays what it costs next to the port.
