@@ -25,13 +25,13 @@ Cada facción tiene además su [manera de pelear](doctrinas), que vale para toda
 
 ## Números
 
-| Facción                | Ventaja                                                                                                                                                                                     | Primer pueblo                                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Federales bonaerenses  | {regla(3, alimento, 10, 2) / regla(3, alimento, 10) - 1 \| %} más de alimento                                                                                                               | Buenos Aires                                      |
+| Facción                | Ventaja                                                                                                                                                                                       | Primer pueblo                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Federales bonaerenses  | {regla(3, alimento, 10, 2) / regla(3, alimento, 10) - 1 \| %} más de alimento                                                                                                                 | Buenos Aires                                      |
 | Federales del Litoral  | Marchan {1 / (regla(684, lancero, 3) / regla(684, lancero)) - 1 \| %} más rápido y tienen {regla(3, madera, 10, 3) / regla(3, madera, 10) - 1 \| %} más de madera. Sus edificios aguantan más | Santa Fe, Entre Ríos o Corrientes                 |
-| Federales del Interior | Lanceros a {regla(8, lancero, alimento, 4)} de alimento en vez de {regla(8, lancero, alimento)}, y {regla(3, oro, 10, 4) / regla(3, oro, 10) - 1 \| %} más de oro                           | La Rioja, Catamarca, San Juan, Mendoza o San Luis |
-| Unitarios porteños     | La caballería pega más fuerte                                                                                                                                                               | Buenos Aires o Banda Oriental                     |
-| Liga del Interior      | Los fusileros pegan más fuerte                                                                                                                                                              | Córdoba, Santiago del Estero, Tucumán o Salta     |
+| Federales del Interior | Lanceros a {regla(8, lancero, alimento, 4)} de alimento en vez de {regla(8, lancero, alimento)}, y {regla(3, oro, 10, 4) / regla(3, oro, 10) - 1 \| %} más de oro                             | La Rioja, Catamarca, San Juan, Mendoza o San Luis |
+| Unitarios porteños     | La caballería pega más fuerte                                                                                                                                                                 | Buenos Aires o Banda Oriental                     |
+| Liga del Interior      | Los fusileros pegan más fuerte                                                                                                                                                                | Córdoba, Santiago del Estero, Tucumán o Salta     |
 
 | Facción                | Su manera de pelear                                                                |
 | ---------------------- | ---------------------------------------------------------------------------------- |

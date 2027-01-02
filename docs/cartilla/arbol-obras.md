@@ -49,7 +49,7 @@ Cada obra pide que la comandancia esté en cierto nivel, y algunas abren cosas a
     - La platería, un [negocio](negocios)
   - {Pide comandancia regla(725, 2)}
     - Lugar para [un pueblo más](fundar)
-    - Las [obras mayores](obras-mayores), del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} de cada edificio que ya esté en {regla(725, 2)}
+    - Las [obras mayores](obras-mayores), del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} de cada edificio que ya esté en {regla(725, 2)}. [La tabla](obras-mayores-tabla) dice qué géneros pide cada uno
       - Comandancia: más gente en [la partida](respeto)
       - [Obras del campo](campo) y oficio de la tierra: rinden más
       - [Galpón](galpon): un depósito que nadie saquea

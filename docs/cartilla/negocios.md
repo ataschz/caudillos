@@ -47,7 +47,7 @@ Por hora y por cada nivel:
 | Vecinos que ocupa                            | {regla(307)} por nivel                                                                                                                                                                                                          |
 | Oro que deja de esconder el [galpón](galpon) | {1 - regla(306, 1) \| %} por nivel                                                                                                                                                                                              |
 
-Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones. Con la misma gente adentro:
+Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Con la misma gente adentro:
 
 ::: niveles 1 5
 

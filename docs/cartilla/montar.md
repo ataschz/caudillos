@@ -22,12 +22,12 @@ Los [infantes montados](unidades) de la Banda Oriental ya viajan así: no piden 
 
 ## Números
 
-| Qué                            | Cuánto                                 |
-| ------------------------------ | -------------------------------------- |
+| Qué                            | Cuánto                                  |
+| ------------------------------ | --------------------------------------- |
 | {fijo 10} leguas a pie         | {10 * regla(684, fusilero) \| segundos} |
 | {fijo 10} leguas a caballo     | {10 * regla(684, jinete) \| segundos}   |
 | {fijo 10} leguas de un lancero | {10 * regla(684, lancero) \| segundos}  |
-| {fijo 10} leguas de un infante | {10 * regla(684, 26) \| segundos}      |
+| {fijo 10} leguas de un infante | {10 * regla(684, 26) \| segundos}       |
 
 En viajes largos piden más comida y más mulas. A un puesto o a un mangrullo no van con caballos prestados. Los de los que caen se pierden si no vuelve nadie: se los queda quien ganó.
 

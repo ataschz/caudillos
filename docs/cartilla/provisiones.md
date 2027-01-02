@@ -23,12 +23,12 @@ En lugar de alimento podés mandar [tasajo](generos): pesa menos y pide menos mu
 
 ## Números
 
-| Qué                                                                               | Cuánto                                                                                                                                     |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Van con lo puesto hasta unas                                                      | {redondo(regla(292) * 1800 / regla(684, fusilero))} leguas de ida a pie, o {redondo(regla(292) * 1800 / regla(684, jinete))} a caballo       |
-| Comida de más, por las dudas                                                      | {codigo(reglas/provisiones, RESERVE) \| %}                                                                                                 |
-| Lo que carga cada mula                                                            | {regla(295)} de alimento                                                                                                                   |
-| Un tasajo alimenta como                                                           | {regla(639, 4)} de alimento                                                                                                                |
+| Qué                                                                                | Cuánto                                                                                                                                     |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Van con lo puesto hasta unas                                                       | {redondo(regla(292) * 1800 / regla(684, fusilero))} leguas de ida a pie, o {redondo(regla(292) * 1800 / regla(684, jinete))} a caballo     |
+| Comida de más, por las dudas                                                       | {codigo(reglas/provisiones, RESERVE) \| %}                                                                                                 |
+| Lo que carga cada mula                                                             | {regla(295)} de alimento                                                                                                                   |
+| Un tasajo alimenta como                                                            | {regla(639, 4)} de alimento                                                                                                                |
 | Por ejemplo, {fijo 30} lanceros a {redondo(3 * 3600 / regla(684, lancero))} leguas | {regla(290, 30 * regla(7, lancero), 6)} de alimento y {regla(291, regla(290, 30 * regla(7, lancero), 6), 30 * regla(7, lancero), 6)} mulas |
 
 Si no vuelve nadie, la comida y las mulas quedan para quien se defendió.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules, seat } from "./past.mjs";
+import { past, revised, rules, seat } from "./past.mjs";
 import "./workers.mjs";
 
 // The units on the compiled worker: where each one is recruited, what it costs,
@@ -52,13 +52,15 @@ const town = (id, owner, [x, y], troops, more = {}) => [
   },
 ];
 
-async function open(t, { factions = [2, 4], haste = 1, rows }) {
+/** A world where the revision began `days` ago, or has no date yet. */
+async function open(t, { days = 1, factions = [2, 4], haste = 1, rows }) {
   const { alive, write } = await past(t, {
     factions,
     rows,
     world: "virreinato-2",
   });
-  const wake = () => alive({ DOMINIOS_PRISA: String(haste) });
+  let dated = days ? revised(days) : {};
+  const wake = () => alive({ DOMINIOS_PRISA: String(haste), ...dated });
   let world = await wake();
   const ask = async (order, refused, n = 0) => {
     const { data, status } = await world.play(n, order);
@@ -95,7 +97,12 @@ async function open(t, { factions = [2, 4], haste = 1, rows }) {
       `UPDATE march SET depart=${Date.now()}-(arrive-depart), arrive=${Date.now() + 20}`
     );
   const raw = (...of) => world.ask(...of);
-  return { ask, edit, hurry, look, raw, wait };
+  /** The day of the revision comes. */
+  const begin = () => {
+    dated = revised(1);
+    return edit();
+  };
+  return { ask, begin, edit, hurry, look, raw, wait };
 }
 const here = (state, id = 1) => state.towns.find((t) => t.id === id);
 

@@ -693,9 +693,7 @@ export function realm({
     const guide = hero || kinds[0] === 6 ? me().skill : 0;
     const slow = Math.max(
       ...kinds.map(
-        (k) =>
-          paceIn(rule, k, me().faction, guide) *
-          (1 - spared(t, k)),
+        (k) => paceIn(rule, k, me().faction, guide) * (1 - spared(t, k)),
       ),
     );
     // The gift of the cities is for soldiers: carts go at their own pace.

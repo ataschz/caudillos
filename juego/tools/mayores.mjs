@@ -9,7 +9,7 @@ import { billOf } from "../../reglas/mayores.js";
 import { tells } from "../src/mayores.js";
 
 const DOC = new URL("../../docs/obras-mayores.md", import.meta.url);
-const WORKS = {
+export const WORKS = {
   0: "Comandancia",
   1: "Chacra",
   2: "Aserradero",
