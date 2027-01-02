@@ -52,7 +52,7 @@ const other = alone
       );
     });
 
-const { clock, HOUR, stopwatch, world } = await import("./mundo.mjs");
+const { clock, HOUR, rule, stopwatch, world } = await import("./mundo.mjs");
 const copy = readCopy(path),
   took = stopwatch(),
   checks = [];
@@ -133,10 +133,25 @@ const loose = (all) => {
   }
   return found;
 };
+/** The same of every town that is not a great city. */
+function plainly(all) {
+  const towns = all(
+    "SELECT id, city, levels FROM town WHERE owner IS NOT NULL",
+  ).filter((t) => !(t.city && rule(640, t.city) === 1));
+  const mine = new Set(towns.map((t) => t.id));
+  return {
+    obras: all("SELECT id, town FROM job")
+      .filter((j) => mine.has(j.town))
+      .map((j) => j.id),
+    niveles: sum(towns.map((t) => sum(JSON.parse(t.levels)))),
+    pueblos: towns.length,
+  };
+}
 const raw = new DatabaseSync(file);
 const was = (query) => raw.prepare(query).all();
 const start = account(was),
   hung = loose(was),
+  quiet = plainly(was),
   going = {
     battle: was("SELECT id FROM battle").map((r) => r.id),
     job: was("SELECT id FROM job").map((r) => r.id),
@@ -158,10 +173,23 @@ await w.ask("caudillos");
 check("El mundo abre", w.faults.total === 0, `${Math.round(opening())} ms`);
 const open = account(w.all);
 const moved = Object.keys(start).filter((k) => start[k] !== open[k]);
+// The great cities are set free that day, with all that was going on in them.
+// A recruit under way there goes to another town of whoever ruled it, so what
+// counts is that nobody else lost a job, not how many each has.
+const apart = plainly(w.all);
+const kept = new Set(apart.obras);
+apart.obras = quiet.obras.filter((id) => kept.has(id)).length;
+quiet.obras = quiet.obras.length;
 check(
-  "Al abrir no cambia ninguna cuenta",
-  !moved.length,
-  moved.map((k) => `${k}: ${start[k]} → ${open[k]}`).join("; "),
+  "Al abrir no cambia nada de los demás pueblos",
+  Object.keys(apart).every((k) => apart[k] === quiet[k]),
+  Object.keys(apart)
+    .filter((k) => apart[k] !== quiet[k])
+    .map((k) => `${k}: ${quiet[k]} → ${apart[k]}`)
+    .join("; ") ||
+    (moved.length
+      ? `con las metrópolis, sí: ${moved.map((k) => `${k} ${start[k]} → ${open[k]}`).join("; ")}`
+      : ""),
 );
 
 const seats = w.all("SELECT * FROM player").map((p) => ({
