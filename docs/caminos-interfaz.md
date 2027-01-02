@@ -1,0 +1,74 @@
+# Los caminos, para quien programa otra pieza
+
+Las cuentas están en `reglas/caminos.blood` y `reglas/rios.blood` (reglas 600 a 629). En el servidor, en `servidor/src/camino.ts` y `servidor/src/rutas.ts`.
+
+## Calcular una ruta
+
+```ts
+import { FEET, travel, WARRIORS, WHEELS } from "./camino";
+
+const { cost, route, steps } = travel([x, y], [u, v], {
+  who: WHEELS, // FEET si no se dice
+  via: [[a, b]], // lugares por donde pasar, en orden
+  around: [[c, d]], // lugares que rodea si puede
+  shy: [[e, f]], // lugares que evita si no es mucho más largo
+});
+```
+
+- `cost` son celdas de campo abierto. Para el tiempo: `cost * pace * mud` segundos de juego, y después se divide por `this.haste`.
+- `who` es lo que cuesta salir del camino: `WARRIORS` (0) cruza por donde quiere, como los malones; `FEET` (1) es gente de a pie, a caballo y chasquis, el doble; `WHEELS` (2) son carretas y cañones, el triple. El número sale de `treadOf(march)`, en `mundo.ts`.
+- `FEET` y `WHEELS` cruzan los ríos grandes y la cordillera solo por un paso. Los arroyos, por cualquier lado.
+- Siempre devuelve una ruta. Si no hay ninguna (una isla), la hace como los guerreros.
+
+Cada búsqueda tarda unos milisegundos: no la hagas para muchos viajes juntos, ni en cada paso. Descartá antes con la distancia en línea recta, como hace `cutOff` en `pueblos.ts`.
+
+### La distancia por camino entre dos puntos
+
+`travel(desde, hasta, { who }).cost`. Da lo mismo de ida que de vuelta. En el navegador es `find(desde, hasta, { who }).cost`, de `juego/src/caminos.js`, y da el mismo número.
+
+## Qué se guarda de un viaje
+
+En la columna `trip` de `march`, que es un texto JSON:
+
+| Campo   | Qué es                                                                                                                                                                                                           |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `route` | La ruta: una lista plana `[x, y, parte, x, y, parte, ...]` con cada vuelta del camino. `parte` va de 0 a 10.000 y es qué parte del tiempo del viaje pasó al llegar ahí.                                          |
+| `tread` | El `who` con el que salió. Los viajes anteriores al cambio no lo tienen: conservan su ruta y su hora, y no pierden rezagados.                                                                                    |
+| `way`   | Lo que eligió el jugador: `{ via, mode, shut }`. `mode` es `barata` o `aliada`, y `shut` es `esperar` o `volver`. Sin `way` va por la más corta y, si está cerrada, busca otra. Las vueltas a casa no lo llevan. |
+| `pass`  | Qué hace con los peajes, como antes: `pagar`, `rodear` o `fuerza`.                                                                                                                                               |
+| `shun`  | Los puestos que ya está rodeando.                                                                                                                                                                                |
+| `pace`  | Milisegundos por celda de campo abierto.                                                                                                                                                                         |
+
+Una orden trae lo mismo en `paso` y en `ruta: { por: [[x, y]], modo, cierre }`, y la lee `readWay(order)`, que devuelve `{ pass, way }` para poner en `trip`.
+
+## Dónde está alguien en un momento
+
+`whereabouts(march, now)` devuelve `{ x, y, next, until }`: dónde está (con decimales), la próxima vuelta y cuándo llega ahí. Sirve para todas las marchas: ejércitos, carretas, chasquis, malones y vueltas. Un chasqui va y vuelve en una sola marcha, con la ruta de ida y vuelta adentro.
+
+- `closest(route, x, y)`: qué tan cerca pasa de un punto y en qué parte del viaje.
+- `onwards(march, now, resto, dura)`: la ruta de quien cambia de idea a mitad de camino, con lo andado adentro.
+- `backwards(march, now)`: lo ya andado, al revés, para volver.
+- `cutOff(prey, from, pace, now)`, en `pueblos.ts`: dónde alcanza alguien a una marcha.
+
+Para cambiarle el camino a una marcha: `this.recount(march, now)` antes, guardar `x`, `y`, `arrive` y `trip`, y después `this.track(id)`. Si cambia adónde va, también `this.alert(id)`.
+
+## Por qué pasos cruza
+
+`crossings(route)` devuelve, en orden, `[{ kind, share, x, y }]`: 1 vado, 2 paso de canoas, 3 puente, 4 paso de montaña. `share` es la parte del viaje en la que llega: el momento es `depart + (share / 10_000) * (arrive - depart)`. Se calcula de la ruta, así que también sirve para la de un viaje viejo.
+
+- `rule(600, x, y)`: qué paso hay en una celda, 0 si ninguno.
+- `rule(601, x, y, u, v)`: qué hay entre dos celdas que se tocan: 0 nada, 1 un río grande, 2 la cordillera.
+- `wild(route)`: qué parte del tiempo, de 0 a 1, va fuera del camino.
+- `juego/src/pasos.js` tiene la lista con los nombres, para el mapa: `[x, y, clase, nombre, río]`.
+
+## Enganches en `mundo.ts`
+
+| Dónde                           | Qué                                                                                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `treadOf(march)`                | Si va de a pie, con carretas o es un malón.                                                                                                                   |
+| `voyage(march, now)`            | Lo que se le pasa a `travel`: qué rodea, por dónde pasa y quién es. Úsenla para recalcular cualquier viaje en marcha: saltea los lugares por los que ya pasó. |
+| `depart(march, ...)`            | Calcula la ruta al salir y la guarda. Una marcha nueva solo tiene que poner `...readWay(order)` en su `trip`.                                                 |
+| `divert`, `turn`                | El chasqui que le cambia el destino a un ejército, y el ejército que dobla.                                                                                   |
+| `gate`, `sidestep`              | Alguien llega a un puesto que no lo deja pasar.                                                                                                               |
+| `undone(trip)`                  | El mismo viaje sin la ruta elegida, para la vuelta.                                                                                                           |
+| `alliesOf(id)`, en `aliados.ts` | Con quién tiene pacto. Hoy no devuelve a nadie: la completa la pieza de pactos.                                                                               |

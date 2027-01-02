@@ -11,7 +11,7 @@ import type { Host } from "./pueblos";
 // that is coming, which nobody is told about, and then the storm itself.
 const HOUR = 3_600_000;
 const [LASTS, LEAST, WHIM] = [0, 1, 2];
-const FORD = 2;
+const RIVER = 1;
 const RIDDEN = 4;
 const CARTS = 0;
 export const LUSH = () => rule(486);
@@ -87,7 +87,8 @@ export class Storms {
     for (const [n, [x, y, spent]] of steps.entries()) {
       if (rule(13, x, y) % 32 === land) {
         under += n ? spent - steps[n - 1][2] : 0;
-        fords += Number(rule(52, x, y) === FORD);
+        const [u, v] = steps[Math.max(0, n - 1)];
+        fords += Number(rule(601, u, v, x, y) === RIVER);
       }
     }
     return Math.max(...kinds.map((k) => rule(485, k, cost, under, fords)));
