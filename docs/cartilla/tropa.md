@@ -53,7 +53,7 @@ Sin tejidos en el pueblo de donde salió, la tropa cobra {regla(639, 2) | %} má
 
 Un ejército va al paso del más lento. Por camino se tarda menos.
 
-**El cuartel.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones. Entrena {regla(724, cuartel, 1, 0) + 1 | letras} tandas a la vez y tarda menos:
+**El cuartel.** Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden [géneros de otras regiones](obras-mayores-tabla). Entrena {regla(724, cuartel, 1, 0) + 1 | letras} tandas a la vez y tarda menos:
 
 ::: niveles 1 5
 
