@@ -9,7 +9,7 @@ Cada edificio llega al nivel 10 como siempre. De ahí en más vienen cinco nivel
 - Va aparte de las dos cuadrillas y de la obra en espera: mientras tanto el pueblo sigue construyendo lo demás.
 - Se paga todo al empezar: los recursos del galpón del pueblo y los géneros de su depósito.
 - El Cabildo no la apura, porque apura cuadrillas. El clima y la época sí cambian lo que tarda, como en cualquier obra.
-- Cancelarla devuelve la mitad de todo, como las demás. Los recursos que no entran en el galpón se pierden; los géneros vuelven enteros.
+- Cancelarla devuelve la mitad de todo, como las demás. De la mitad de los recursos, lo que no entra en el galpón se pierde. La mitad de los géneros vuelve siempre.
 - Lo que da cada nivel reemplaza a lo del anterior, no se suma.
 - Si el pueblo cambia de dueño, las obras mayores hechas quedan en pie para el nuevo. La que estaba en marcha se pierde, como las demás obras.
 - Dejar un negocio o sacar una capilla borra sus obras mayores. Avisa antes.

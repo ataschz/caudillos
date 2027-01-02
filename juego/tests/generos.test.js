@@ -122,6 +122,19 @@ test("Una orden gasta tejidos y efectos si los hay, y si no cobra de más", () =
   assert.deepEqual(free.wares, stocked());
 });
 
+test("Un fusil recuperado ahorra su oro y nadie tiene que traerlo", () => {
+  const price = [10, 0, 100, 0, 0],
+    at = { now, stock: stocked({ [CLOTH]: 50, [IMPORTS]: 50 }) },
+    needs = { cloth: 1, count: 10, imports: 1 };
+  const some = kit(rule, town(SANTA_FE), price, { ...needs, armed: 4 }, at);
+  assert.deepEqual(some.price.map(Math.abs), [100, 0, 600, 0, 0]);
+  assert.deepEqual(some.wares, stocked({ [CLOTH]: 10, [IMPORTS]: 6 }));
+  // There may be more than are needed.
+  const all = kit(rule, town(SANTA_FE), price, { ...needs, armed: 30 }, at);
+  assert.deepEqual(all.price.map(Math.abs), [100, 0, 0, 0, 0]);
+  assert.deepEqual(all.wares, stocked({ [CLOTH]: 10 }));
+});
+
 test("Antes de reclutar dice qué falta y por qué cuesta más", () => {
   const { most, terms } = board(1000);
   const price = [0, 0, 100, 0, 0],
