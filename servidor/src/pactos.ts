@@ -38,11 +38,21 @@ export const hostile = (act: string, words: string) => {
   HOSTILE.set(act, words);
 };
 
-/** What a chasqui takes to somebody: a proposal, or that the pact is over. */
+/** What a chasqui takes to somebody: a proposal, that the pact is over, or that
+ * somebody besieged needs help. */
 export interface Letter {
   /** The proposal. */
   id?: number;
-  what: "denuncia" | "propuesta";
+  /** How the besieged were when it left: see parlamento.ts. */
+  parte?: {
+    afuera: number;
+    cerrado: boolean;
+    comida: number;
+    lealtad: number;
+  };
+  /** The town that is besieged. */
+  town?: number;
+  what: "auxilio" | "denuncia" | "propuesta";
   who: string;
 }
 /** Why some lent soldiers go home: the pact is over, or whoever lent them is
