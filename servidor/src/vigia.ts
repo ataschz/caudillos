@@ -405,7 +405,7 @@ export class Vigia {
     );
     try {
       const told = await warn(
-        this.env.DOMINIOS_DB,
+        this.env,
         memory.user,
         { rules: rules.version, score: found.score, signs },
         now

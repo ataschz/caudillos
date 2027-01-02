@@ -304,7 +304,7 @@ function doings(m) {
 }
 
 const ROOMS = { m: "world", f: "faction", g: "group", d: "letter" };
-function talk(m) {
+export function talk(m) {
   const byDay = new Map();
   for (const c of m.chat) {
     const d = byDay.get(c.day) ?? {

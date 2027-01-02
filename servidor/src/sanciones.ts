@@ -1,6 +1,9 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import type { Audit } from "./auditoria";
 import { clean } from "./charla";
+import type { Bindings } from "./cuentas";
 import { Refusal } from "./mundo";
+import { roleOf } from "./roles";
 
 // The warnings an account gets when a program seems to play for it, and the
 // suspensions. Warnings come alone. To suspend, or to lift it, is always for a
@@ -162,22 +165,23 @@ export async function respond(
 /** Warns somebody, if they may be warned now: once a day at most, never to the
  * team nor to whoever a person has just said that plays by hand. */
 export async function warn(
-  db: D1Database,
+  env: Bindings,
   id: string,
   found: { rules: string; score: number; signs: Record<string, number> },
   now: number
 ) {
-  const row = await db
-    .prepare(
-      `INSERT INTO vigia_alerta (user_id,at,score,rules,signs) SELECT ?1,?2,?3,?4,?5
+  if (await roleOf(env, id)) {
+    return false;
+  }
+  const row = await env.DOMINIOS_DB.prepare(
+    `INSERT INTO vigia_alerta (user_id,at,score,rules,signs) SELECT ?1,?2,?3,?4,?5
        WHERE NOT EXISTS(SELECT 1 FROM vigia_exenta WHERE user_id=?1 AND (until IS NULL OR until>?2))
-         AND NOT EXISTS(SELECT 1 FROM staff WHERE user_id=?1)
          AND NOT EXISTS(SELECT 1 FROM vigia_fallo WHERE user_id=?1 AND verdict='persona' AND at>?2-${14 * DAY})
          AND NOT EXISTS(SELECT 1 FROM vigia_alerta WHERE user_id=?1 AND at>?2-${DAY})
          AND NOT EXISTS(SELECT 1 FROM sancion WHERE user_id=?1 AND ${ACTIVE}?2)
          AND (SELECT COUNT(*) FROM vigia_alerta WHERE user_id=?1 AND at>?2-${VALID} AND (${COUNTS} OR ${PENDING}))<${LIMIT}
        RETURNING id`
-    )
+  )
     .bind(id, now, found.score, found.rules, JSON.stringify(found.signs))
     .first();
   return row !== null;
@@ -240,34 +244,37 @@ interface Act {
   days?: number;
   message?: number;
   nota?: unknown;
-  who?: string;
 }
 
 async function suspend(
-  db: D1Database,
+  env: Bindings,
+  { days, nota }: Act,
+  audit: Audit,
   staff: string,
-  { days, nota, who }: Act,
   now: number
 ) {
+  const db = env.DOMINIOS_DB;
   const reason = textOf(nota, REASON, "Escribí el motivo: lo lee el jugador.");
   if (!(typeof days === "number" && LENGTHS.has(days))) {
     throw new Refusal("Elegí por cuántos días.");
   }
+  audit.detail = `suspender · ${days} días`;
+  audit.reason = reason;
   const found = await db
     .prepare(
-      'SELECT id, (id IN (SELECT user_id FROM staff) OR id IN (SELECT user_id FROM cartero)) AS team FROM "user" WHERE username=?'
+      'SELECT id, EXISTS(SELECT 1 FROM cartero WHERE user_id=id) AS team FROM "user" WHERE username=?'
     )
-    .bind(typeof who === "string" ? who.toLowerCase() : "")
+    .bind(audit.target.toLowerCase())
     .first<{ id: string; team: number }>();
   if (!found) {
     throw new Refusal("No hay ninguna cuenta con ese nombre.");
   }
-  if (found.team) {
+  const { id } = found;
+  if (found.team || (await roleOf(env, id))) {
     throw new Refusal("Esa cuenta es del equipo.");
   }
-  const { id } = found;
-  // Both or none, and never two at once.
-  const [made] = await db.batch([
+  // All or nothing, and never two at once.
+  const made = await audit.write(
     db
       .prepare(
         `INSERT INTO sancion (user_id,reason,days,started,until,staff) SELECT ?1,?2,?3,?4,?5,?6
@@ -279,64 +286,71 @@ async function suspend(
       .prepare(
         `UPDATE vigia_alerta SET state='cumplida', decided=?2 WHERE user_id=?1 AND (${COUNTS} OR ${PENDING})`
       )
-      .bind(id, now),
-  ]);
+      .bind(id, now)
+  );
   if (!made.meta.changes) {
     throw new Refusal("Esa cuenta ya está suspendida.");
   }
   return id;
 }
 
-/** Something done to a single warning or suspension that is still waiting. */
-async function settle(db: D1Database, query: string, values: unknown[]) {
-  const { meta } = await db
-    .prepare(query)
-    .bind(...values)
-    .run();
-  if (!meta.changes) {
-    throw new Refusal("Eso ya lo resolvió alguien.");
-  }
-}
+/** What may be done to a warning or a suspension that exists: where it is, and
+ * how it changes. Each one takes the reason, who, when and which. */
+const CHANGES: Record<string, [table: string, query: string]> = {
+  desestimar: [
+    "vigia_alerta",
+    `UPDATE vigia_alerta SET state='desestimada', note=NULLIF(?1,''), staff=?2, decided=?3 WHERE id=?4 AND (${COUNTS} OR ${PENDING})`,
+  ],
+  levantar: [
+    "sancion",
+    `UPDATE sancion SET why=?1, lifter=?2, lifted=?3 WHERE id=?4 AND ${ACTIVE}?3`,
+  ],
+  mantener: [
+    "vigia_alerta",
+    `UPDATE vigia_alerta SET state='mantenida', note=?1, staff=?2, decided=?3 WHERE id=?4 AND ${PENDING}`,
+  ],
+  rechazar: [
+    "sancion",
+    "UPDATE sancion SET answer=?1, answerer=?2, answered=?3 WHERE id=?4 AND appeal IS NOT NULL AND answer IS NULL AND lifted IS NULL",
+  ],
+};
 
 /** Somebody of the team decides. Gives the account that was thrown out now. */
 export async function punish(
-  db: D1Database,
-  staff: string,
+  env: Bindings,
   input: Act,
+  audit: Audit,
+  staff: string,
   now = Date.now()
 ): Promise<string | null> {
-  const { act, message, nota } = input;
-  const id = typeof message === "number" ? message : 0;
-  const why = () => textOf(nota, REASON, "Escribí por qué.");
+  const { act = "", message, nota } = input;
   if (act === "suspender") {
-    return suspend(db, staff, input, now);
+    return suspend(env, input, audit, staff, now);
   }
-  if (act === "levantar") {
-    await settle(
-      db,
-      `UPDATE sancion SET why=?1, lifter=?2, lifted=?3 WHERE id=?4 AND ${ACTIVE}?3`,
-      [why(), staff, now, id]
-    );
-  } else if (act === "rechazar") {
-    await settle(
-      db,
-      "UPDATE sancion SET answer=?, answerer=?, answered=? WHERE id=? AND appeal IS NOT NULL AND answer IS NULL AND lifted IS NULL",
-      [why(), staff, now, id]
-    );
-  } else if (act === "mantener") {
-    await settle(
-      db,
-      `UPDATE vigia_alerta SET state='mantenida', note=?, staff=?, decided=? WHERE id=? AND ${PENDING}`,
-      [why(), staff, now, id]
-    );
-  } else if (act === "desestimar") {
-    await settle(
-      db,
-      `UPDATE vigia_alerta SET state='desestimada', note=?, staff=?, decided=? WHERE id=? AND (${COUNTS} OR ${PENDING})`,
-      [clean(nota, REASON) || null, staff, now, id]
-    );
-  } else {
+  if (!Object.hasOwn(CHANGES, act)) {
     throw new Refusal("No se entendió qué querías hacer.");
+  }
+  const [table, query] = CHANGES[act];
+  const db = env.DOMINIOS_DB;
+  const id = typeof message === "number" ? message : 0;
+  const why =
+    act === "desestimar"
+      ? clean(nota, REASON)
+      : textOf(nota, REASON, "Escribí por qué.");
+  audit.target =
+    (await db
+      .prepare(
+        `SELECT u.name FROM ${table} t JOIN "user" u ON u.id=t.user_id WHERE t.id=?`
+      )
+      .bind(id)
+      .first<string>("name")) ?? "";
+  audit.detail = act;
+  audit.reason = why;
+  const { meta } = await audit.write(
+    db.prepare(query).bind(why, staff, now, id)
+  );
+  if (!meta.changes) {
+    throw new Refusal("Eso ya lo resolvió alguien.");
   }
   return null;
 }

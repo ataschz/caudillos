@@ -1,4 +1,5 @@
 import type { ExecutionContext, Fetcher } from "@cloudflare/workers-types";
+import { forgetAudit } from "./auditoria";
 import { keepers } from "./avisos";
 import { chat } from "./charla";
 import { emptyOld, freeTowns, keepCopy } from "./copias";
@@ -9,6 +10,7 @@ import { countGuests } from "./invitaciones";
 import { forgetSamples, stumble } from "./metricas";
 import { world } from "./mundo";
 import { forgetNotes } from "./recados";
+import { PANEL } from "./roles";
 import { forgetSanctions } from "./sanciones";
 import { opened, remember } from "./temporadas";
 import { forgetRemovals, removals } from "./traslado";
@@ -24,10 +26,7 @@ export { Vigia } from "./vigia";
 type Site = Bindings & { ASSETS: Fetcher };
 
 /** Where the pages were while the game lived in ataschz.me. */
-const MOVED = new Map([
-  ["/dominios", "/"],
-  ["/dominios/panel", "/panel"],
-]);
+const MOVED = new Map([["/dominios", "/"]]);
 
 const PLAYS = /(?:^|;\s*)caudillos-juega=1(?:;|$)/;
 /** The same address holds the page that tells about the game and the game. It
@@ -90,6 +89,11 @@ export default {
   fetch(request: Request, env: Site, ctx: ExecutionContext) {
     const url = new URL(request.url);
     const { hostname, origin, pathname, search } = url;
+    if (
+      ["/panel", "/panel/", "/panel.html", "/dominios/panel"].includes(pathname)
+    ) {
+      return Response.redirect(`${PANEL}/`, 302);
+    }
     const place = MOVED.get(pathname);
     // Neither www nor plain http may talk to the server.
     if (place || (origin !== ORIGIN && hostname.endsWith("caudillos.xyz"))) {
@@ -139,6 +143,7 @@ export default {
     );
     ctx.waitUntil(sweep(env.DOMINIOS_DB));
     ctx.waitUntil(forgetSamples(env.DOMINIOS_DB));
+    ctx.waitUntil(forgetAudit(env.DOMINIOS_DB));
     ctx.waitUntil(forgetCodes(env.DOMINIOS_DB));
     ctx.waitUntil(forgetNotes(env.DOMINIOS_DB));
     ctx.waitUntil(forgetRemovals(env.DOMINIOS_DB));

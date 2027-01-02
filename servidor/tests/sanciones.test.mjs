@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
+import { endpoint } from "./panel.mjs";
 import { RULES } from "./reglas-vigia.mjs";
 import { listen, origin, site, version } from "./site.mjs";
 
@@ -40,9 +41,10 @@ async function team(t) {
       ...SCRIPT,
     });
     const ask = async (action, body = {}) => {
-      const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+      const { url, from } = endpoint(action);
+      const res = await mf.dispatchFetch(url, {
         body: JSON.stringify({ name, ...body }),
-        headers: headers(),
+        headers: { ...headers(), origin: from },
         method: "POST",
       });
       for (const cookie of res.headers.getSetCookie()) {
@@ -70,7 +72,7 @@ async function team(t) {
   };
   const boss = await join("jefa");
   await db
-    .prepare("INSERT INTO staff (user_id) VALUES (?)")
+    .prepare("INSERT INTO panel_roles VALUES (?, 'admin', 'seed', 1)")
     .bind(boss.id)
     .run();
   const robot = await join("robot");

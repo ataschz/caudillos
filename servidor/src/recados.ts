@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import type { Audit } from "./auditoria";
 import { clean } from "./charla";
 import { familyOf, VERSION } from "./metricas";
 import { Refusal } from "./mundo";
@@ -96,17 +97,19 @@ export const isCarrier = async (db: D1Database, user: string) =>
   );
 
 /** The new ones first. Marks those asked for as read before that. */
-export async function notes(db: D1Database, read: unknown) {
+export async function notes(db: D1Database, read: unknown, audit: Audit) {
   const ids = Array.isArray(read)
     ? read.filter(Number.isSafeInteger).slice(0, SHOWN)
     : [];
   if (ids.length) {
-    await db
-      .prepare(
-        "UPDATE recado SET seen=1 WHERE id IN (SELECT value FROM json_each(?))"
-      )
-      .bind(JSON.stringify(ids))
-      .run();
+    audit.target = ids.join(",");
+    await audit.write(
+      db
+        .prepare(
+          "UPDATE recado SET seen=1 WHERE id IN (SELECT value FROM json_each(?))"
+        )
+        .bind(JSON.stringify(ids))
+    );
   }
   const { results } = await db
     .prepare(

@@ -70,7 +70,15 @@ test("Newcomers read about the game and players go straight to it", async (t) =>
   const news = await open("/novedades");
   assert.equal(news.status, 200);
   assert.match(news.text, FIRST);
-  for (const path of ["/privacidad", "/panel", "/robots.txt", "/sitemap.xml"]) {
+  for (const path of ["/panel", "/panel.html", "/panel/", "/dominios/panel"]) {
+    const redirect = await open(path);
+    assert.equal(redirect.status, 302);
+    assert.equal(
+      redirect.headers.get("location"),
+      "https://panel.caudillos.xyz/"
+    );
+  }
+  for (const path of ["/privacidad", "/robots.txt", "/sitemap.xml"]) {
     assert.equal((await open(path)).status, 200, path);
   }
   const moved = await mf.dispatchFetch(
