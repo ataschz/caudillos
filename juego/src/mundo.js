@@ -2534,7 +2534,7 @@ export function realm({
       label = unitName(k, me().faction);
     if (level < need)
       return `<section class="recruit off">${tile(FACES[k], me().faction)}<div><h3>${label}</h3><small>Con el cuartel en nivel ${need}</small></div>${matchup(k)}</section>`;
-    const rifles = k === 3 ? state.cruce?.rifles ?? 0 : 0;
+    const rifles = k === 3 ? (state.cruce?.rifles ?? 0) : 0;
     const price = each((r) => rule(8, k, r, me().faction)),
       seconds =
         (rule(9, k, t.levels[BARRACKS]) *
@@ -2548,7 +2548,9 @@ export function realm({
         recruitable(rule, t, k),
         spareRanks(state),
         k === RIDER ? herdOf(t).horses : 50,
-        ...price.map((v, r) => (v ? Math.floor(has(t, r) / v) + (r === GOLD ? rifles : 0) : 50)),
+        ...price.map((v, r) =>
+          v ? Math.floor(has(t, r) / v) + (r === GOLD ? rifles : 0) : 50,
+        ),
       ),
     );
     const count = clamp(draft["n" + k] ?? 1, 1, 50);
@@ -3678,7 +3680,7 @@ export function realm({
           ? `Desde ${safe(m.from)}`
           : "",
       who = SOLDIERS.includes(m.kind) ? crew(m) : "";
-    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ${m.word.way ? "cambiar de camino" : `ir a ${nameOf(m.word.x, m.word.y)}`}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}${starving(m)}</span>${clockTag(m.arrive)}</div>${!bare && recallable(m, state.towns) ? marchOrders(m, what) : ""}${bare?"":cross.answer(m)}</div>`;
+    return `<div class="trip"><div class="line" data-go="${m.x},${m.y}">${mark(wayOf(m, state.towns, town()))}${tile(faceOf(m))}<span>${safe(what)}${m.gente ? `<small>${fmt(m.gente)} personas${m.kind === "veta" ? " y su guardia" : " con sus cosas"}</small>` : ""}${from || who ? `<small>${[from, who].filter(Boolean).join(": ")}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ${m.word.way ? "cambiar de camino" : `ir a ${nameOf(m.word.x, m.word.y)}`}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}${driven(m)}${cavalry.line(m)}${larder.line(m)}${starving(m)}</span>${clockTag(m.arrive)}</div>${!bare && recallable(m, state.towns) ? marchOrders(m, what) : ""}${bare ? "" : cross.answer(m)}</div>`;
   };
   /** Those who will die of hunger before they get there. */
   const starving = ({ llegan, troops }) =>

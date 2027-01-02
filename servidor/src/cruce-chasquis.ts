@@ -237,6 +237,9 @@ export class Guards {
         : "Propone un pacto.";
     }
     if (bid) {
+      if (bid.way) {
+        return "Lleva una orden de cambiar de camino.";
+      }
       return `Mandá la tropa a (${bid.x}, ${bid.y}).`;
     }
     if (aim) {
@@ -254,7 +257,12 @@ export class Guards {
       jinetes: trip.riders,
       mira: (aim ?? trip.picture)?.manner,
       carta: carta && { que: carta.what, user: this.w.player(carta.who)?.user },
-      orden: bid && { x: bid.x, y: bid.y, to: label(bid.x, bid.y) },
+      orden: bid && {
+        x: bid.x,
+        y: bid.y,
+        to: label(bid.x, bid.y),
+        way: bid.way,
+      },
     };
   }
   view(owner: string, now: number) {

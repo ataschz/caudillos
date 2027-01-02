@@ -308,17 +308,22 @@ export function outposts(on) {
       back = called || on.now() > (m.depart + m.arrive) / 2,
       many = m.jinetes > 1,
       { what, how } = m.carta
-        ? { what: "Chasqui", how: LETTERS[m.carta.que]?.(safe(m.carta.user)) ?? "Lleva un pedido de ayuda" }
+        ? {
+            what: "Chasqui",
+            how:
+              LETTERS[m.carta.que]?.(safe(m.carta.user)) ??
+              "Lleva un pedido de ayuda",
+          }
         : m.mira
-        ? on.glances.errand(m)
-        : m.orden
-          ? {
-              what: "Chasqui",
-              how: m.orden.way
-                ? "Lleva la orden de cambiar de camino"
-                : `Lleva a tu tropa la orden de ir a ${safe(m.orden.to || on.name(m.orden.x, m.orden.y))}`,
-            }
-          : { what: m.mail ? "Correo" : "Chasqui", how: "Va a mirar" };
+          ? on.glances.errand(m)
+          : m.orden
+            ? {
+                what: "Chasqui",
+                how: m.orden.way
+                  ? "Lleva la orden de cambiar de camino"
+                  : `Lleva a tu tropa la orden de ir a ${safe(m.orden.to || on.name(m.orden.x, m.orden.y))}`,
+              }
+            : { what: m.mail ? "Correo" : "Chasqui", how: "Va a mirar" };
     return {
       back,
       resting,

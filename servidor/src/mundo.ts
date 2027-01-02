@@ -98,7 +98,12 @@ import {
 import { Commerce, TRADING, type Errand as Trading } from "./comercio";
 import { Crossings, type Orders } from "./cruce";
 import { WATCH } from "./cruce-chasquis";
-import { borders as limitsOf, position, siegeMessage } from "./cruce-enganches";
+import {
+  borders as limitsOf,
+  position,
+  siegeMessage,
+  unloadSpoils,
+} from "./cruce-enganches";
 import type { Bindings } from "./cuentas";
 import {
   both,
@@ -8137,7 +8142,7 @@ export class Mundo {
       (foe !== undefined && this.bond(foe, player, now) !== "") ||
       (foe?.shield ?? 0) > now;
     const armed = sum(march.troops.slice(0, 3)) + march.hero > 0;
-    if (pass === "fuerza" && armed && !friends) {
+    if (pass === "fuerza" && armed && !friends && !march.trip.guard) {
       this.force(march, post, now);
       return;
     }
@@ -10050,10 +10055,15 @@ export class Mundo {
     this.untrack(id);
     const player = this.player(march.owner);
     const target = this.townAt(march.x, march.y);
-    this.crossing.unhitch(march, now);
-    this.crossing.storeRifles(march.owner, march.trip.rifles);
-    march.trip.rifles = undefined;
+    if (!march.trip.guard) {
+      this.crossing.storeRifles(march.owner, march.trip.rifles);
+      march.trip.rifles = undefined;
+    }
     if (march.kind === "venta") {
+      if (player && march.trip.guard) {
+        this.lag(player, march, now);
+      }
+      this.crossing.unhitch(march, now);
       this.deliver(march, target, now);
       return;
     }
@@ -10066,6 +10076,7 @@ export class Mundo {
       return;
     }
     this.lag(player, march, now);
+    this.crossing.unhitch(march, now);
     this.finishMarch(player, march, target, tale, now);
   }
 
@@ -10257,6 +10268,7 @@ export class Mundo {
 
   private receive(player: Player, march: March, town: Town, now: number) {
     this.settle(town, now);
+    unloadSpoils(town, march.trip.spoils);
     town.troops = add(town.troops, march.troops);
     if (march.trip.party) {
       this.encamp(player.id, town);
@@ -13717,7 +13729,11 @@ export class Mundo {
     const paid = this.outposts().map((p) => p.id);
     for (const march of this.heading(town.x, town.y)) {
       // Nobody attacks a place by following it.
-      if (march.kind === "chasqui" || march.kind === "ataque") {
+      if (
+        march.kind === "chasqui" ||
+        march.kind === "ataque" ||
+        march.kind === "cruce"
+      ) {
         continue;
       }
       this.recount(march, now);

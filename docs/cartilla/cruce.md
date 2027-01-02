@@ -32,17 +32,17 @@ Sin escolta, los carreteros entregan lo que el atacante puede cargar y siguen co
 
 ## Números
 
-| Qué | Cuánto |
-| --- | --- |
-| Desde el arranque de la revisión | {regla(530) \| horas} |
-| Alcance de la guardia | {regla(580)} leguas |
-| Posibilidad de detenerlo | {regla(581) \| %} |
-| Intentos por viaje | {regla(582)} |
-| Víveres y animales que saca el primer hostigamiento | {regla(584, 0) \| %} |
-| Demora sobre lo que falta | {regla(586) \| %} |
-| Cuánto dura el efecto que achica cada hostigamiento | {regla(583) \| horas} |
-| Posibilidad de que te persigan si llevan caballería | {regla(585) \| %} |
-| Demora por pelear | {regla(587) \| minutos} |
-| Respeto que perdés por asaltar carretas | {regla(588)} |
-| Reputación que perdés con la ciudad | {regla(589)} |
-| Fusiles que recuperás de los muertos del otro bando | {regla(590) \| %} |
+| Qué                                                 | Cuánto                  |
+| --------------------------------------------------- | ----------------------- |
+| Desde el arranque de la revisión                    | {regla(530) \| horas}   |
+| Alcance de la guardia                               | {regla(580)} leguas     |
+| Posibilidad de detenerlo                            | {regla(581) \| %}       |
+| Intentos por viaje                                  | {regla(582)}            |
+| Víveres y animales que saca el primer hostigamiento | {regla(584, 0) \| %}    |
+| Demora sobre lo que falta                           | {regla(586) \| %}       |
+| Cuánto dura el efecto que achica cada hostigamiento | {regla(583) \| horas}   |
+| Posibilidad de que te persigan si llevan caballería | {regla(585) \| %}       |
+| Demora por pelear                                   | {regla(587) \| minutos} |
+| Respeto que perdés por asaltar carretas             | {regla(588)}            |
+| Reputación que perdés con la ciudad                 | {regla(589)}            |
+| Fusiles que recuperás de los muertos del otro bando | {regla(590) \| %}       |

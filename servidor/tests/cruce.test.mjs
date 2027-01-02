@@ -75,7 +75,11 @@ async function open(t, rows = [], hours = 73, extra = []) {
   if (extra.length) {
     await edit(extra);
   }
-  return { ask, edit };
+  return {
+    ask,
+    edit,
+    saved: async () => (await world.ask("respaldo")).data.tables,
+  };
 }
 
 test("El alcance sigue cada recodo y llega antes que la columna", () => {
@@ -298,4 +302,41 @@ test("Dejar seguir el pedido de ayuda conserva la bienvenida y agota los intento
   assert.equal((await ask(0)).cruce.letters.length, 0);
   assert.equal((await ask(1)).marches[0].carta.que, "auxilio");
   await ask(2, { op: "vigilar", town: 1, detener: true }, "tuyo");
+});
+
+test("Al entregar, los soldados vuelven sin llevarse la carga", async (t) => {
+  const { ask, edit } = await open(t);
+  const started = await ask(1, {
+    op: "enviar",
+    town: 2,
+    to: 3,
+    goods: [5, 0, 0, 0, 0],
+    escolta: [2, 0, 0],
+  });
+  const cart = started.marches[0];
+  await edit([
+    ["UPDATE march SET arrive=? WHERE id=?", [Date.now() - 1, cart.id]],
+  ]);
+  const end = await ask(1);
+  assert.ok(end.reports.some((r) => r.kind === "comercio" && r.loot[0] === 5));
+  const guard = end.marches.find((m) => m.kind === "vuelta");
+  assert.deepEqual(guard.troops, [2, 0, 0, 0, 0]);
+  assert.deepEqual(guard.loot, empty);
+  assert.equal(guard.origin, 2);
+});
+
+test("La guardia intenta una vez en ese lugar, aunque cambie la orden", async (t) => {
+  const { ask, saved } = await open(t, [ride(1, "chasqui")]);
+  const watch = { op: "vigilar", town: 1, detener: true };
+  await ask(0, watch);
+  const state = await ask(0);
+  if (state.cruce.letters.length) {
+    await ask(0, { op: "chasquidetenido", march: 1, retener: false });
+  }
+  await ask(0, { ...watch, detener: false });
+  await ask(0, watch);
+  await ask(0);
+  const trip = JSON.parse((await saved()).march[0].trip);
+  assert.deepEqual(trip.attempted, [1]);
+  assert.ok(!trip.stop);
 });

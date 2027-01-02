@@ -5,7 +5,7 @@ import {
   routeOf,
   whereabouts,
 } from "./camino";
-import type { March, Player } from "./mundo";
+import type { March, Player, Town } from "./mundo";
 import { hostile } from "./pactos";
 import { type Dates, isOpen } from "./revision";
 
@@ -86,4 +86,14 @@ export function siegeMessage({ trip }: March) {
     return;
   }
   return `Pide ayuda. Afuera hay ${report.afuera}. El cerco está ${report.cerrado ? "cerrado" : "abierto"}. Lealtad: ${Math.floor(report.lealtad)}. Comida: ${Math.floor(report.comida)}.`;
+}
+
+// Recovered trade goods are not part of the seller's delivery.
+export function unloadSpoils(town: Town, load?: number[]) {
+  const stock = (town as { wares?: { stock: number[] } }).wares?.stock;
+  if (stock && load) {
+    for (const [k, v] of load.entries()) {
+      stock[k] += v;
+    }
+  }
 }
