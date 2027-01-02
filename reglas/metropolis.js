@@ -3,6 +3,8 @@
 // reglas/metropolis.blood, and whoever calls these passes its `rule`. Only the
 // time of today is ever shown: what comes later is a surprise.
 
+import { isFirearm } from "./generos.js";
+
 /** @typedef {import("./generos.js").Rule} Rule */
 
 export const GREAT = [1, 14, 5, 7, 8, 12, 4, 15, 19, 16, 17, 18, 22, 31];
@@ -20,6 +22,8 @@ export const [
   GUNS,
   MULE_FAIR,
 ] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+/** Kinds of troops, as the barracks count them. */
+const [CANNON, RIDER] = [3.5, 4];
 /** What each of them does, with its amount as a percentage. The fair of Salta
  * does two things, each with its own. */
 export const PERKS = [
@@ -33,7 +37,7 @@ export const PERKS = [
   (/** @type {number} */ n) => `Te dan ${n} % más de oro por lo que vendés.`,
   (/** @type {number} */ n) => `El hospital cura en ${n} % menos de tiempo.`,
   (/** @type {number} */ n) => `Los jinetes te cuestan ${n} % menos.`,
-  (/** @type {number} */ n) => `Los fusileros te cuestan ${n} % menos.`,
+  (/** @type {number} */ n) => `Las armas de fuego te cuestan ${n} % menos: la tropa con fusil y los cañones.`,
   (/** @type {number} */ n) =>
     `Los cañones y las mulas te cuestan ${n} % menos.`,
   (/** @type {number} */ n, /** @type {number} */ more = 0) =>
@@ -51,6 +55,19 @@ export function helpWith(rule, help, perk) {
   if (perk === MULES) return part;
   return perk === SALES ? (part * rule(644, SALES)) / rule(644, kind) : 0;
 }
+/** Which helps make some troop cheaper. Whatever is a firearm has the one of its
+ * factory, of every kind, and `arm` is the kind that it fights as, if they are
+ * not the same.
+ * @param {Rule} rule
+ * @param {number} kind
+ * @param {number} [arm]
+ * @returns {number[]} */
+export const cheaperWith = (rule, kind, arm = kind) => [
+  ...(isFirearm(rule, kind) ? [RIFLES] : []),
+  ...(arm === CANNON ? [GUNS] : []),
+  ...(arm === RIDER ? [RIDERS] : []),
+];
+
 /** The amounts of a help, as they are told: one, or two in Salta.
  * @param {Rule} rule
  * @param {number} kind
@@ -107,7 +124,9 @@ export const TIMES = [
   // Corrientes.
   ["Puerto del alto Paraná", "Salen tabaco y maderas río abajo."],
   ["La puerta de la yerba", "Revende la yerba que baja por el río Uruguay."],
-  ["Guerra en el río", "Sigue vendiendo yerba, pero la guerra frena el río."],
+  ["El río bloqueado", "La guerra con el Brasil frena los barcos del Paraná: vende y compra la mitad."],
+  ["La puerta de la yerba", "Revende la yerba que baja por el río Uruguay."],
+  ["Guerra en el río", "Sigue vendiendo yerba, pero la guerra frena el río. También la cambia por caballos y mulas."],
   // Asunción.
   ["Yerba y tabaco", "Bajan baratos por el río."],
   ["El Paraguay de Francia", "El país está cerrado: vende poco y solo por trueque."],

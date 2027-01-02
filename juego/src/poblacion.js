@@ -6,7 +6,7 @@ import { ask, bookLink, points } from "./ayuda.js";
 import { less, more } from "./cuenta.js";
 import { start } from "./motor.js";
 import { herdSlots } from "./establo.js";
-import { slotsOf } from "./generos.js";
+import { saltingOf, slotsOf } from "./generos.js";
 import { zeal } from "./lealtad.js";
 import { chill, hearth } from "./lena.js";
 import { manned } from "./minas.js";
@@ -162,6 +162,7 @@ export function ledger(module) {
         { levels: t.levels, shops: t.shops ?? [] },
         t.traffic ?? 0,
         finery((op, x, y, z) => rule(op, x, y, z, 0, 0), t),
+        saltingOf(rule, t),
       ),
       128,
     );
@@ -338,10 +339,12 @@ export function callUp(button, { draft, least, taps = 1, town }) {
 }
 /** What makes people come, and how much each thing adds to the usual pace or
  * takes from it: the Church, a chapel, the nations, the cities, the bread to
- * spare, the soldiers at home and the want of firewood. */
+ * spare, the soldiers at home, the want of firewood and a Guaraní town. */
 export function draws(rule, t, sums) {
+  const [church = 0, chapel = 0, nations = 0, cities = 0, mission = 0] =
+    t.draw ?? [];
   return [
-    ...(t.draw ?? [0, 0, 0, 0]),
+    ...[church, chapel, nations, cities],
     rule(
       134,
       4,
@@ -350,6 +353,7 @@ export function draws(rule, t, sums) {
     ),
     rule(134, 5, sum(t.troops.slice(0, 3)), t.people),
     chill(rule, sums),
+    mission,
   ];
 }
 /** People who come to live in an hour, and children who are born: nobody if
@@ -588,6 +592,15 @@ export function household({
         "Pueblos originarios",
         "Regalos y tratados. Pelear con ellos espanta.",
       ],
+      ...(t.region
+        ? [
+            [
+              7,
+              "Misión cercana",
+              `Un pueblo guaraní de misión a menos de ${rule()(654, 1)} leguas. Su gente se muda a los pueblos de alrededor.`,
+            ],
+          ]
+        : []),
       ...(all[6] ? [[6, "Falta de leña", "Pasa cuando haya madera."]] : []),
     ];
     return `<div class="draws"><div class="step total"><span>Qué trae gente<small>${total ? `Hoy crece ${total < 0 ? "más lento" : "más rápido"} de lo normal.` : "Hoy crece al ritmo normal."}</small></span><b class="${total < 0 ? "less" : total ? "more" : ""}">${sign(total)}</b></div>

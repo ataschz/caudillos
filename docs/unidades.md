@@ -101,7 +101,7 @@ Lo que sigue vale para la línea común y las unidades que llevan. Montoneros, l
 - **Recluta sin tejidos:** cuesta la mitad más, y el doble con el puerto bloqueado. A un granadero vestido a medias se le cobra la mitad de eso.
 - **Ropa de todos los días:** un tejido por soldado cada 5 días, también el granadero. La milicia trae la suya: no gasta ni pide más sueldo. Lo cuenta `clothed`, en casa y afuera.
 - **Armas de los caídos:** la herrería recompone las de los muertos propios y quien gana se lleva el 30 % de las del otro, contadas con `firearms`. Entran las de blandengues, infantes, cazadores y granaderos. Las de la milicia no le sirven a nadie. Los heridos y los que se vuelven a juntar conservan la suya.
-- **Ayuda de una metrópoli:** la rebaja de fusileros, jinetes o cañones vale para toda la familia.
+- **Ayuda de una metrópoli:** la rebaja de armas vale para quien lleva una de fuego, también blandengues y granaderos, y no para la milicia con fusil. La de jinetes, para todos los de a caballo que no son lanceros. Si valen las dos, cuenta la mayor.
 
 ## Con las obras mayores
 

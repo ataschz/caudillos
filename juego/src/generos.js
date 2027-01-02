@@ -10,13 +10,14 @@ import {
   knownFor,
   noWares,
   outfitting,
+  saltingAt,
   VICES,
   WARES,
   wareIn,
   waresSlots,
 } from "../../reglas/generos.js";
 import { giftAt } from "../../reglas/mayores.js";
-import { helpWith } from "../../reglas/metropolis.js";
+import { cheaperWith, helpWith } from "../../reglas/metropolis.js";
 import { ask, points } from "./ayuda.js";
 
 export { CRAFT_PLACE, FIRST_WARE, wareIn };
@@ -42,6 +43,14 @@ export const depotOf = (t) => t.wares ?? NONE;
 
 /** How much a great city close by helps a town with one thing. */
 export const helped = (rule, t, perk) => helpWith(rule, t.region?.help, perk);
+/** How much cheaper it makes one kind of troop. Units count as their arm too. */
+export const lessFor = (rule, t, kind) =>
+  Math.max(
+    0,
+    ...cheaperWith(rule, kind, rule(670, kind)).map((perk) =>
+      helped(rule, t, perk),
+    ),
+  );
 /** Of one of them, as it is now. A full store keeps what it has. */
 export function wareNow(t, which, { cap, now, pace }) {
   const had = depotOf(t).stock[which] ?? 0,
@@ -85,7 +94,7 @@ export function kit(
 export function slotsOf(rule, t) {
   const slots = waresSlots(rule, {
     clad: t.clad ?? 0,
-    land: rule(13, t.x, t.y, 0, 0, 0) % 32,
+    land: landOf(rule, t),
     level: t.levels[CRAFT_PLACE] ?? 0,
     // Before they begin nobody is asked for cloth.
     spare: t.region?.spare ?? AGES,
@@ -95,15 +104,31 @@ export function slotsOf(rule, t) {
   return slots;
 }
 
-/** The craft of the land where a town is, or nothing. */
+const landOf = (rule, { x, y }) => rule(13, x, y, 0, 0, 0) % 32;
+/** What works the land where a town is, or nothing. */
 export const craftIn = (rule, t) =>
-  WARES[craftOf(rule, rule(13, t.x, t.y) % 32)]?.craft;
+  WARES[knownFor(rule, landOf(rule, t))]?.craft;
+/** What comes out of it, in the middle of a sentence, or nothing. */
+export const knownIn = (rule, t) =>
+  WARES[knownFor(rule, landOf(rule, t))]?.name;
+/** Whether the Saladero has a place of its own there and is not a shop. */
+export const saltsApart = (rule, t) =>
+  !!t.region && knownFor(rule, landOf(rule, t)) === JERKY;
+/** What `street` has to know of it. */
+export const saltingOf = (rule, t) => ({
+  level: saltingAt(rule, {
+    land: landOf(rule, t),
+    level: t.levels[CRAFT_PLACE] ?? 0,
+    wares: t.wares,
+  }),
+  more: giftAt((op, a, b, c) => rule(op, a, b, c, 0, 0), t, CRAFT_PLACE),
+});
 
 /** The panels. `on` gives what the rest of the board already knows how to do. */
 export function regional(on) {
   const { clockTag, fmt, plural, span, tile } = on;
   const has = (t, which) => on.has(t, FIRST_WARE + which);
-  const land = (t) => on.rule(13, t.x, t.y) % 32;
+  const land = (t) => landOf(on.rule, t);
   const stock = (t) => WARES.map((_, n) => has(t, n));
   const percent = (part) => `${fmt(Math.round(part * 100))} %`;
   const hourly = (n) => {
@@ -154,15 +179,35 @@ export function regional(on) {
 
   // The craft of the land ---------------------------------------------------------
 
-  const ware = (t) => craftOf(on.rule, land(t));
+  const ware = (t) => knownFor(on.rule, land(t));
+  /** Whether it is the Saladero of the plains, which works the meat that is left
+   * of the harvest instead of the ground. */
+  const cured = (t) => ware(t) === JERKY;
   /** What the craft of a town is called. */
   const craft = (t) => craftIn(on.rule, t) ?? "Oficio de la tierra";
   const gives = (t, level) =>
-    `${hourly(on.rule(631, level, ware(t)) * (level === t.levels[CRAFT_PLACE] ? 1 + giftAt(on.rule, t, CRAFT_PLACE) : 1))} de ${WARES[ware(t)].name} por hora`;
+    cured(t)
+      ? on.salted(
+          { ...t, wares: { ...depotOf(t), shut: undefined } },
+          CRAFT_PLACE,
+          level,
+        )
+      : `${hourly(on.rule(631, level, ware(t)) * (level === t.levels[CRAFT_PLACE] ? 1 + giftAt(on.rule, t, CRAFT_PLACE) : 1))} de ${WARES[ware(t)].name} por hora`;
   const about = (t) =>
     ware(t) < 0
       ? "En esta tierra no hay uno."
-      : `Da ${WARES[ware(t)].name}, lo que se sabe hacer en esta tierra.`;
+      : cured(t)
+        ? "Sala la carne: compra el alimento que te sobra cada hora. Acá no ocupa un lugar de negocio."
+        : `Da ${WARES[ware(t)].name}, lo que se sabe hacer en esta tierra.`;
+  /** What a place of the map is known for, before settling there and after. */
+  function native(spot) {
+    const made = knownIn(on.rule, spot);
+    return `<div class="step"><span>Género de la tierra<small>${
+      made
+        ? `${made === WARES[JERKY].name ? "Lo hace el saladero, con la carne que sobra" : `Lo da el ${craftIn(on.rule, spot).toLowerCase()}`}. Los demás se compran o se cambian.`
+        : "Acá no hay ninguno propio. Se compran o se cambian."
+    }</small></span><b>${made ? capital(made) : "Ninguno"}</b></div>`;
+  }
   /** What is told of it in its own panel, between its name and the next level. */
   function works(t) {
     const which = ware(t),
@@ -170,16 +215,21 @@ export function regional(on) {
     if (which < 0) return "";
     const shut = depotOf(t).shut;
     const today = level
-      ? `<div class="step"><span>Hoy${shut ? "<small>Está cerrado: no ocupa gente ni da nada.</small>" : `<small>Lo atienden ${plural(level * on.rule(307), "vecino", "vecinos")}.</small>`}</span><b>${shut ? "–" : gives(t, level)}</b></div>
+      ? cured(t)
+        ? `<div class="step"><span>Hoy<small>${shut ? "Está cerrado: no ocupa gente ni deja nada." : `${gives(t, level)}. Lo atienden ${plural(level * on.rule(307), "vecino", "vecinos")}.`}</small></span></div>
+        <div class="keep"><button class="quiet" data-ware="${shut ? "abrir" : "cerrar"}">${shut ? "Volver a abrir" : "Cerrar por un tiempo"}</button></div>${salting(t)}`
+        : `<div class="step"><span>Hoy${shut ? "<small>Está cerrado: no ocupa gente ni da nada.</small>" : `<small>Lo atienden ${plural(level * on.rule(307), "vecino", "vecinos")}.</small>`}</span><b>${shut ? "–" : gives(t, level)}</b></div>
         <div class="step"><span>En el galpón</span><b>${fmt(has(t, which))} de ${WARES[which].name}</b></div>
         <div class="keep"><button class="quiet" data-ware="${shut ? "abrir" : "cerrar"}">${shut ? "Volver a abrir" : "Cerrar por un tiempo"}</button></div>`
       : "";
+    if (cured(t))
+      return `${today}${level || has(t, JERKY) ? `<p>El tasajo se vende en las metrópolis o a otros caudillos.</p>${on.buyers(t, JERKY)}` : ""}`;
     return `${today}<p>${USES[which]} Lo que sobra se vende en las metrópolis o a otros caudillos. Cuanto más lejos de donde se hace, mejor lo pagan.</p>
       ${level || has(t, which) ? on.buyers(t, which) : ""}`;
   }
   /** What the Saladero does with the meat, where they know how to dry it. */
   function salting(t) {
-    if (!t.region || knownFor(on.rule, land(t)) !== JERKY) return "";
+    if (!saltsApart(on.rule, t)) return "";
     const dry = !!depotOf(t).dry,
       choice = (que, label, on) =>
         `<button data-ware="${que}" aria-pressed="${on}">${label}</button>`;
@@ -292,10 +342,12 @@ export function regional(on) {
     about,
     brief,
     craft,
+    cured,
     depot,
     detail,
     gives,
     most,
+    native,
     order,
     pay,
     salting,

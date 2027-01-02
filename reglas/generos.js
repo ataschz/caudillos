@@ -61,17 +61,32 @@ export const bill = ({
 }) => [tobacco, liquor, yerba, coca, cloth, jerky, imports];
 
 /** The ware that people can work in a province, or -1. On the plains it is dried
- * meat, which has no craft of its own: it is done in the Saladero.
+ * meat, and the Saladero that makes it stands where the craft of the land does.
  * @param {Rule} rule
  * @param {number} land */
 export const knownFor = (rule, land) => rule(630, land) - 1;
-/** The same, only if it has a craft.
+/** The same, only if it comes out of the ground: a Saladero works what is left of
+ * the harvest, as the shop that it was.
  * @param {Rule} rule
  * @param {number} land */
 export function craftOf(rule, land) {
   const ware = knownFor(rule, land);
   return ware === JERKY ? -1 : ware;
 }
+
+/** The level at which the Saladero of the plains works, in the place of the craft,
+ * or 0. In other lands it is one more shop.
+ * @param {Rule} rule
+ * @param {{ land: number, level: number, wares?: { shut?: number } }} town */
+export const saltingAt = (rule, { land, level, wares }) =>
+  knownFor(rule, land) === JERKY && !wares?.shut ? level : 0;
+
+/** Whether some troop is a firearm, which comes by sea and is dearer far from a
+ * port: riflemen, cannons and whoever else carries one. Whoever asks it, asks it
+ * here.
+ * @param {Rule} rule
+ * @param {number} kind */
+export const isFirearm = (rule, kind) => rule(636, kind) > 0;
 
 /** What `live` wants to know of a town, from its number 172: see
  * reglas/generos.blood.

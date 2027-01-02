@@ -116,5 +116,6 @@ Sobre el ritmo normal, cada cosa suma o resta. Todo junto nunca llega a duplicar
 | Alimento de sobra      | 15 %       |             | Al máximo si sobra la mitad de lo que se come                           |
 | Capilla                | 10 %       |             | Mientras la Iglesia no esté ofendida                                    |
 | Tropa en el pueblo     | 10 %       |             | Al máximo con un soldado cada cinco habitantes                          |
+| Misión cercana         | 10 %       |             | A diez leguas o menos de un pueblo guaraní de misión                    |
 
 Cuando algo cambia tu nombre, lo que ya creció no se toca: cuenta desde ese momento.

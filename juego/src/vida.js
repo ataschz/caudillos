@@ -214,7 +214,10 @@ export class Life {
     const hood = grow(map, id, crowd, this.stage, taken);
     this.houses = hood.houses;
     this.pieces = [
-      ...pieces(map, levels, this.lots, o.chapel, o.shops).filter(
+      ...pieces(
+        ...[map, levels, this.lots, o.chapel, o.shops],
+        ...[this.stage, o.craft],
+      ).filter(
         // Whoever builds clears the ground first.
         (p) =>
           (!busy.includes(p.wild) ||

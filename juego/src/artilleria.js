@@ -4,8 +4,7 @@
 import { less, more } from "./cuenta.js";
 import { herdOf } from "./establo.js";
 import { spareRanks } from "./limite.js";
-import { GUNS as GUNNERS } from "../../reglas/metropolis.js";
-import { helped } from "./generos.js";
+import { lessFor } from "./generos.js";
 import { PARK } from "./plano.js";
 import { recruitable } from "./poblacion.js";
 import { priceOf } from "./unidades.js";
@@ -89,7 +88,7 @@ export function artillery(on) {
       crew = rule(311),
       free = Math.max(0, room - guns),
       whole = priceOf(rule, CANNON, on.faction(), t),
-      cheaper = helped(rule, t, GUNNERS),
+      cheaper = lessFor(rule, t, CANNON),
       // Whoever serves it was a neighbour with something to wear.
       needs = { imports: rule(636, CANNON), less: cheaper },
       price = whole.map((v) => Math.ceil(v * (1 - cheaper) - 1e-6)),
