@@ -26,6 +26,7 @@ const on = {
   pace: () => 1,
   ways: () => ({ route: [1, 0, 0] }),
   seconds: () => 1,
+  cartMs: () => 1000,
   rule: (k) => ({ 58: 1, 313: 2, 295: 60, 292: 2 })[k],
   cross: { escort: () => "<details>Sumar escolta</details>" },
 };
@@ -66,4 +67,37 @@ test("Podés cambiar de pueblo si el cerco está cerrado o el pueblo se sublevó
   }
   const state = { ...on.state, cercos: [{ town: town.id, cerrado: false }] };
   assert.match(supplies({ ...on, state }, m), /name="carga"/);
+});
+
+test("No ofrece víveres si la tropa come del pueblo, incluso con lo puesto", () => {
+  for (const viveres of [undefined, { guests: 1 }, { light: true }])
+    assert.equal(supplies(on, { ...m, viveres }), "");
+  assert.match(
+    supplies(on, { ...m, viveres: { food: 0, each: 2 } }),
+    /Mandar víveres/,
+  );
+});
+
+test("Al redibujar no vuelve a buscar todos los caminos de una columna larga", () => {
+  let searches = 0;
+  const long = {
+    ...m,
+    route: [1, 0, 0, 201, 0, 8000, 201, 50, 10000],
+    arrive: 1_000_000,
+  };
+  const page = {
+    ...on,
+    ways: () => {
+      searches++;
+      return { route: [], isLost: true };
+    },
+  };
+  assert.match(supplies(page, long), /No la alcanzás/);
+  const count = searches;
+  assert.ok(count > 60);
+  supplies({ ...page, now: 20 }, long);
+  assert.equal(searches, count);
+  const far = { ...town, x: 190, y: 242 };
+  supplies({ ...page, town: far }, { ...long, arrive: 10000 });
+  assert.equal(searches, count);
 });

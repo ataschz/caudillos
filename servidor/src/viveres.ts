@@ -1,11 +1,18 @@
 import { bale, JERKY } from "../../reglas/generos.js";
-import { catchUp, column, roomFor, SUPPLY_CART } from "../../reglas/viveres.js";
+import {
+  access,
+  catchUp,
+  column,
+  roomFor,
+  SUPPLY_CART,
+} from "../../reglas/viveres.js";
 import type { Army } from "./artilleria";
 import { travel } from "./camino";
 import type { World } from "./cruce";
 import { position, remaining } from "./cruce-enganches";
+import { jerkyBack } from "./generos";
 import { rule } from "./motor";
-import type { March, Player, Town } from "./mundo";
+import type { March, Player, Post, Town } from "./mundo";
 import { appetite, leftover } from "./provisiones";
 
 export interface Supplies {
@@ -48,6 +55,11 @@ export function sendFood(
   ) {
     return w.refuse("Elegí una columna tuya en marcha.");
   }
+  if (m.trip.food === undefined) {
+    return w.refuse(
+      "Esa tropa come de tu pueblo, aunque salga con lo puesto. No necesita víveres."
+    );
+  }
   if (typeof food !== "number" || !Number.isSafeInteger(food) || food < 1) {
     return w.refuse("Elegí cuántos víveres mandar.");
   }
@@ -57,11 +69,10 @@ export function sendFood(
     remaining(m, now),
     now,
     m.arrive,
-    (x, y) => rule(58, x, y),
-    (x, y, until) => {
-      if (Math.hypot(x - town.x, y - town.y) * ms * 0.5 > until - now) {
-        return;
-      }
+    rule,
+    town,
+    ms,
+    (x, y) => {
       const goal = {
         kind: "abasto" as const,
         owner: player.id,
@@ -82,7 +93,9 @@ export function sendFood(
     }
   );
   if (!spot) {
-    return w.refuse("No la alcanzás por camino antes de que llegue.");
+    return w.refuse(
+      "No la alcanzás a tiempo. La carreta necesita un camino a una legua o menos del pueblo y del encuentro."
+    );
   }
   if (!space(m, spot.at, w.haste).fits) {
     return w.refuse("A la columna no le van a caber más víveres.");
@@ -122,8 +135,8 @@ function missed(m: March | undefined, cart: March, now: number) {
     return "Cambió el camino.";
   }
   const p = position(m, now);
-  if (!rule(58, Math.round(p.x), Math.round(p.y))) {
-    return "La columna salió del camino.";
+  if (!access(rule, Math.round(p.x), Math.round(p.y))) {
+    return "La columna se alejó del camino.";
   }
   if (Math.round(p.x) !== cart.x || Math.round(p.y) !== cart.y) {
     return "No coincidieron en el lugar del encuentro.";
@@ -139,11 +152,19 @@ export function deliverFood(w: World, cart: March, now: number) {
   const m = w.marches().get(follow.id);
   const tell = (text: string) => w.report(cart.owner, now, text);
   const reason = missed(m, cart, now);
-  if (reason || !m) {
-    tell(`${reason} La carreta vuelve con lo que lleva.`);
+  if (reason || !m || m.trip.food === undefined) {
+    tell(
+      `${reason ?? "Esa tropa come de su pueblo."} La carreta vuelve con lo que lleva.`
+    );
     return;
   }
-  const { left, fits } = space(m, now, w.haste);
+  // Food can save the hungry, never bring back those who already died.
+  const fed = m.trip.offered ? w.prepare(m, now) : m;
+  if (!column(fed)) {
+    tell("Ya no queda tropa. La carreta vuelve con lo que lleva.");
+    return;
+  }
+  const { left, fits } = space(fed, now, w.haste);
   const { dried } = follow;
   const load = dried ? (cart.trip.wares?.[JERKY] ?? 0) : cart.loot[0];
   const given = Math.min(fits, load);
@@ -160,17 +181,33 @@ export function deliverFood(w: World, cart: March, now: number) {
   } else {
     cart.loot[0] -= given;
   }
-  // Settle the food paid by the town before the column starts feeding itself.
-  if (m.trip.food === undefined) {
-    const player = w.player(m.owner);
-    if (player) {
-      w.hometown(player, m.origin, now);
-    }
-  }
-  m.trip.food = left + given * (dried ? rule(639, 4) : 1);
-  m.trip.fedAt = now;
-  w.save(m);
+  fed.trip.light = undefined;
+  fed.trip.food = left + given * (dried ? rule(639, 4) : 1);
+  fed.trip.fedAt = now;
+  w.save(fed);
   tell(
     `La columna recibió ${given} de ${dried ? "tasajo" : "alimento"}. ${given < load ? `Vuelven ${load - given} al pueblo.` : "La carreta vuelve vacía."}`
   );
+}
+
+// A full post keeps the excess in its chest for the next cart.
+export function storeFood(post: Post, food = 0) {
+  if (food <= 0) {
+    return;
+  }
+  const stock = Math.min(food, Math.max(0, rule(55, post.kind, 3) - post.food));
+  post.food += stock;
+  post.chest[0] += food - stock;
+  post.warned = 0;
+}
+
+// A host that asked for troops feeds them. Send their supplies back separately.
+export function spareFood({ food = 0, dried, offered }: March["trip"]) {
+  const count = dried ? jerkyBack(food) : Math.floor(food);
+  if (!offered && count > 0) {
+    return {
+      loot: [dried ? 0 : count, 0, 0, 0, 0] as March["loot"],
+      trip: { wares: dried ? bale(JERKY, count) : undefined },
+    };
+  }
 }

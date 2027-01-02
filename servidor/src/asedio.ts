@@ -700,6 +700,10 @@ export class Asedio {
       return;
     }
     this.tell(player.id, now, "tomado", town);
+    if (!(soldiers(left) || left[4] || march.hero)) {
+      this.fights.receive(player, { ...march, troops: left }, town, now);
+      return;
+    }
     this.back(player, { ...march, troops: left }, now);
   }
 

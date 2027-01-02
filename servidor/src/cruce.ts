@@ -14,7 +14,13 @@ import { headcount } from "./poblacion";
 import { appetite, outfit } from "./provisiones";
 import { readWay } from "./rutas";
 import { rescued } from "./salud";
-import { deliverFood, type Market, type Supplies, sendFood } from "./viveres";
+import {
+  deliverFood,
+  type Market,
+  type Supplies,
+  sendFood,
+  storeFood,
+} from "./viveres";
 
 const HOUR = 3_600_000;
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
@@ -345,10 +351,7 @@ export class Crossings {
       return;
     }
     p.troops = p.troops.map((n, i) => n + m.troops[i]) as Troops;
-    const leftover = m.trip.food ?? 0;
-    const stock = Math.min(leftover, Math.max(0, rule(55, p.kind, 3) - p.food));
-    p.food += stock;
-    m.loot[0] += leftover - stock;
+    storeFood(p, m.trip.food);
     this.stow(p, m);
     this.w.ration(p);
   }

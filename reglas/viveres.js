@@ -1,6 +1,6 @@
 import { intercept } from "./alcance.js";
 
-// Same search as wheels, confined to roads after the first step.
+// Same search as wheels, confined to roads between the endpoints.
 export const SUPPLY_CART = 3;
 
 export function column(m) {
@@ -23,21 +23,29 @@ export function roomFor(
   return Math.max(0, Math.floor((carried - left) / (dried ? rule(639, 4) : 1)));
 }
 
+// A neighbouring road has to be on the same side of the river.
+export function access(rule, x, y) {
+  if (rule(58, x, y)) return true;
+  for (let a = x - 1; a <= x + 1; a++)
+    for (let b = y - 1; b <= y + 1; b++)
+      if (rule(58, a, b) && rule(609, x, y, a, b)) return true;
+  return false;
+}
+
 /**
  * @template T
  * @param {number[]} route
  * @param {number} now
  * @param {number} arrive
- * @param {(x:number,y:number)=>number} road
- * @param {(x:number,y:number,until:number)=>{ms:number,way:T}|undefined} ride
+ * @param {Function} rule
+ * @param {{x:number,y:number}} from
+ * @param {number} ms
+ * @param {(x:number,y:number)=>{ms:number,way:T}|undefined} ride
  */
-export function catchUp(route, now, arrive, road, ride) {
-  let onRoad = true;
+export function catchUp(route, now, arrive, rule, from, ms, ride) {
+  if (!access(rule, from.x, from.y)) return;
   return intercept(route, now, arrive, (x, y, until) => {
-    if (!onRoad || !road(x, y)) {
-      onRoad = false;
-      return;
-    }
-    return ride(x, y, until);
+    if (Math.hypot(x - from.x, y - from.y) * ms * 0.5 > until - now) return;
+    if (access(rule, x, y)) return ride(x, y);
   });
 }

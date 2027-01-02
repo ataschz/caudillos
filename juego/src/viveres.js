@@ -5,7 +5,17 @@ import { safe } from "./game.js";
 import { room } from "./mercado.js";
 import { appetite } from "./provisiones.js";
 
+// Keep only travel times while this column is on screen.
+const estimates = new WeakMap();
 function estimate(on, m, t, now) {
+  const ms = on.cartMs(t);
+  const key = [t.id, t.x, t.y, ms, on.weather, m.arrive, m.depart].join("/");
+  let saved = estimates.get(m);
+  if (saved?.key !== key || saved.ways !== on.ways || saved.route !== m.route) {
+    saved = { key, ways: on.ways, route: m.route, rides: new Map() };
+    estimates.set(m, saved);
+  }
+  if (saved.miss <= now) return;
   const { x, y, passed } = whereabouts(m, now);
   const fraction = (now - m.depart) / (m.arrive - m.depart);
   const route = [
@@ -19,18 +29,23 @@ function estimate(on, m, t, now) {
       ),
   ];
   const { rule } = on;
-  const spot = catchUp(
-    route,
-    now,
-    m.arrive,
-    (a, b) => rule(58, a, b),
-    (a, b) => {
+  const spot = catchUp(route, now, m.arrive, rule, t, ms, (a, b) => {
+    const cell = a + "," + b;
+    if (!saved.rides.has(cell)) {
       const way = on.ways([t.x, t.y], [a, b], { who: SUPPLY_CART });
-      if (!way.route.length || way.isLost) return;
-      return { ms: on.seconds(t, way) * 1000, way };
-    },
-  );
-  if (!spot) return;
+      saved.rides.set(
+        cell,
+        way.route.length && !way.isLost
+          ? { ms: on.seconds(t, way) * 1000, way: null }
+          : undefined,
+      );
+    }
+    return saved.rides.get(cell);
+  });
+  if (!spot) {
+    saved.miss = now;
+    return;
+  }
   const {
     dried,
     mules,
@@ -54,6 +69,7 @@ export function supplies(on, m) {
   if (
     !state.revision?.desde ||
     !column(m) ||
+    m.viveres?.food === undefined ||
     m.arrive <= on.now ||
     m.depart > on.now
   )
@@ -76,7 +92,7 @@ export function supplies(on, m) {
       : siege?.cerrado
         ? "No salen víveres con el cerco cerrado. Elegí otro pueblo."
         : !spot
-          ? "No la alcanzás por camino desde acá."
+          ? "No la alcanzás a tiempo. El pueblo y el encuentro tienen que quedar a una legua o menos del camino."
           : !spot.fits
             ? "No le van a caber más víveres."
             : !max

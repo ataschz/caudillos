@@ -26,7 +26,7 @@ const ROAD: f64 = 0.72
 /// on foot or on horseback; 2 whoever takes carts or guns.
 const WARRIORS: f64 = 0.0
 const WHEELS: f64 = 2.0
-/// Supply carts may enter the road from a neighbouring town.
+/// Supply carts may step off the road only at either end.
 const SUPPLY_CART: f64 = 3.0
 /// How many times slower everybody is off the road, on open ground.
 const OFF_ROAD: [f64; 3] = [1.0,2.0,3.0]
@@ -207,7 +207,7 @@ pub fn way(mut b: [f64], ax: f64, ay: f64, bx: f64, by: f64, who: f64) -> f64 {
             let v = y+(d/3).to_f64()-1.0
             if d != 4 && u >= 0.0 && v >= 0.0 && u < wide && v < tall {
                 let next = v.to_u64()*COLS+u.to_u64()
-                if b[LANDS*4+next] >= 0.0 && (who != SUPPLY_CART || road(u,v)) && (who == WARRIORS || may(here,next,d)) {
+                if b[LANDS*4+next] >= 0.0 && (who != SUPPLY_CART || road(u,v) || (next == goal && road(x,y))) && (who == WARRIORS || may(here,next,d)) {
                     let cost = b[here]+(hard+toil(u,v,who))*(if d%2 == 0 { 0.70710678 } else { 0.5 })+b[LANDS*5+next]
                     if cost < b[next]-0.0000001 {
                         b[next] = cost

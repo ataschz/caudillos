@@ -392,6 +392,7 @@ import {
   Veins,
   reach as wayTo,
 } from "./vetas";
+import { spareFood, storeFood } from "./viveres";
 
 // The shared world. One object keeps every settlement, march and battle, and
 // wakes up only when something is due. All amounts come from the Blood rules.
@@ -407,15 +408,15 @@ const GUESTS = 5000;
  * is told to go somewhere else has to be found first. */
 const SEARCHES = new Map<unknown, number>([
   ["desviar", 5],
+  ["viveres", 5],
+  ["cruce", 5],
   ...[
     "abastecer",
-    "viveres",
     "acopiar",
     "aceptar",
     "apoyar",
     "chasqui",
     "comerciar",
-    "cruce",
     "defender",
     "enviar",
     "faena",
@@ -6349,7 +6350,7 @@ export class Mundo {
     if (
       march.owner === id ||
       march.arrive <= now ||
-      march.depart > now ||
+      (march.depart > now && this.reformed(now) !== undefined) ||
       march.trip.intercepted
     ) {
       return [];
@@ -6826,6 +6827,16 @@ export class Mundo {
     const origin = this.homeFor(player, march.origin);
     if (origin) {
       this.tend(origin.id, now);
+    }
+    const spare = spareFood(march.trip);
+    if (origin && spare) {
+      this.sell(
+        player,
+        { id: 0, x: target.x, y: target.y },
+        origin,
+        spare,
+        now
+      );
     }
     const until = this.lent.lodge({
       food: isOffered ? food : null,
@@ -10069,7 +10080,7 @@ export class Mundo {
 
   /** What an army brought is put away where it stays. Those who came along
    * live there if there is room, and if not they go on their way. */
-  private unloadArmy(town: Town, { dried, food = 0, guests = 0 }: Load) {
+  private unloadArmy(town: Town, { dried, food = 0, guests = 0 }: Load, keepAll = false) {
     if (guests) {
       const { mouths } = this.dependents(town);
       const room = Math.max(0, roomOf(town) - town.people - mouths);
@@ -10078,7 +10089,10 @@ export class Mundo {
     if (dried) {
       credit(town, bale(JERKY, jerkyBack(food)));
     }
-    this.stow(town, only(0, dried ? 0 : Math.floor(food)));
+    const stock = only(0, dried ? 0 : Math.floor(food));
+    if (!keepAll) return this.stow(town, stock);
+    town.res = add(town.res, stock);
+    this.store(town);
   }
 
   /** Whether an army has something to do where it is being sent. */
@@ -11959,6 +11973,7 @@ export class Mundo {
     }
     this.tend(post.town, now);
     kept.troops = add(kept.troops, march.troops);
+    storeFood(kept, march.trip.food);
     this.ration(kept);
     this.report(player.id, now, {
       kind: "refuerzo",
@@ -11987,7 +12002,7 @@ export class Mundo {
       this.store(town);
     } else {
       this.stow(town, march.loot);
-      this.unloadArmy(town, march.trip);
+      this.unloadArmy(town, march.trip, this.reformed(now) !== undefined);
     }
     if (march.hero) {
       this.storeHero({ ...player, home: town.id }, now);

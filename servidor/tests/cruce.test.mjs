@@ -1362,3 +1362,46 @@ test("Se puede apagar la vigilancia mientras está peleando la guardia", async (
   assert.ok(!state.cruce.places.includes(-9));
   await ask(0, { op: "vigilar", post: 9, detener: true }, "con guardia");
 });
+
+test("Sin fecha se sigue viendo al chasqui ajeno que espera su hora, solo dentro de la vista propia", async (t) => {
+  const future = () =>
+    ride(1, "chasqui", {
+      depart: Date.now() + hour,
+      arrive: Date.now() + hour * 2,
+    });
+  for (const hours of [null, 73]) {
+    const { ask } = await open(t, [future()], hours);
+    const shown = (await ask(0)).map.armies.find((m) => m[0] === 1);
+    assert.equal(shown?.[7], hours === null ? "Persona1" : undefined);
+    assert.ok(!(await ask(2)).map.armies.some((m) => m[0] === 1));
+  }
+});
+
+test("Después de diecisiete cruces en un minuto todavía se puede mandar un refuerzo", async (t) => {
+  const carts = Array.from({ length: 18 }, (_, i) =>
+    ride(1 + i, "venta", { fx: a[0] + 2 })
+  );
+  const { ask } = await open(t, [
+    ...carts,
+    town(
+      5,
+      0,
+      far.map((v, i) => (i ? v : v - 5))
+    ),
+  ]);
+  const meet = (march) => ({ ...attack, march, troops: [1, 0, 0] });
+  for (let n = 1; n <= 17; n++) {
+    await ask(0, meet(n));
+  }
+  const sent = await ask(0, {
+    op: "marchar",
+    kind: "refuerzo",
+    town: 1,
+    troops: [1, 0, 0],
+    x: far[0] - 5,
+    y: far[1],
+  });
+  assert.ok(sent.marches.some((m) => m.kind === "refuerzo"));
+  await ask(0, meet(18), "muchas órdenes");
+  await ask(0);
+});

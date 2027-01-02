@@ -38,7 +38,7 @@ const send = {
   food: 100,
   escolta: [1, 0, 0],
 };
-async function prepare(t) {
+async function prepare(t, days = 1) {
   const { alive, write } = await past(t, {
     world: "virreinato-2",
     factions: [2, 3],
@@ -69,7 +69,7 @@ async function prepare(t) {
   async function edit(...queries) {
     await world.close();
     await write(queries);
-    world = await alive(revised(1));
+    world = await alive(revised(days));
   }
   await ask();
   await ask(send, "Todavía");
@@ -77,7 +77,12 @@ async function prepare(t) {
     "UPDATE march SET trip=? WHERE id=1",
     [JSON.stringify({ mules: 1, food: 10 })],
   ]);
-  return { ask, edit };
+  return {
+    ask,
+    edit,
+    saved: async () => (await world.ask("respaldo")).data.tables,
+    other: async () => (await world.play(1, { op: "estado" })).data,
+  };
 }
 
 test("Por camino hay acceso desde la celda vecina, pero no se puede cruzar el campo", () => {
@@ -85,16 +90,22 @@ test("Por camino hay acceso desde la celda vecina, pero no se puede cruzar el ca
   assert.ok(
     road.cost > 0 && road.cells.slice(1).every(([x, y]) => rule(58, x, y))
   );
-  assert.equal(path([122, 23], [125, 23], [], SUPPLY_CART).cost, -1);
+  const last = path([122, 23], [125, 23], [], SUPPLY_CART);
+  assert.ok(
+    last.cost > 0 && last.cells.slice(1, -1).every(([x, y]) => rule(58, x, y))
+  );
+  assert.equal(path([122, 23], [125, 24], [], SUPPLY_CART).cost, -1);
   assert.equal(
     catchUp(
       [0, 0, 0, 4, 0, 10_000],
       0,
       60_000,
-      (x) => Number(x !== 1),
+      (op, x) => (op === 58 ? Number(x === 3) : 1),
+      { x: 3, y: 1 },
+      500,
       (x) => (x > 1 ? { ms: 1, way: 1 } : undefined)
-    ),
-    undefined
+    )?.x,
+    2
   );
 });
 
@@ -116,7 +127,7 @@ test("Desde el día del cambio la carreta alcanza solo a la tropa propia y vuelv
   for (const march of [2, 3, 5]) {
     await ask({ ...send, march }, "columna tuya");
   }
-  await ask({ ...send, march: 4 }, "camino");
+  await ask({ ...send, march: 4 }, "come de tu pueblo");
   await ask({ ...send, food: 0 }, "cuántos");
   await ask({ ...send, food: 9_999_999 }, "carretas");
   const sent = await ask(send);
@@ -162,7 +173,7 @@ test("Si ya llegaron, salieron del camino o se demoraron, nadie se queda con los
   const now = Date.now();
   for (const [changes, why] of [
     [{ arrive: now }, "ya llegó"],
-    [{ fy: 23 }, "salió del camino"],
+    [{ fy: 28 }, "alejó del camino"],
     [{ fx: 124 }, "No coincidieron"],
   ]) {
     const m = ride(1, "ataque", {

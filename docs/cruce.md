@@ -27,11 +27,13 @@ Sin escolta o si pierde, los carreteros entregan hasta lo que carga la tropa (11
 
 ### Mandar víveres a una columna
 
-Desde el día del cambio, sin esperar la apertura del cruce, podés mandar víveres desde un mercado propio en **En camino**. Si el pueblo está sublevado o tiene el cerco cerrado, elegí otro. Elegí una columna tuya que todavía vaya de ida. La carreta puede entrar al camino por la celda vecina del pueblo. Desde ahí y hasta el encuentro, tanto la columna como la carreta tienen que seguir por camino. Si no la alcanza antes de que llegue, no sale.
+Desde el día del cambio, sin esperar la apertura del cruce, podés mandar víveres desde un mercado propio en **En camino**. Si el pueblo está sublevado o tiene el cerco cerrado, elegí otro. Elegí una columna tuya de ida que salió con provisiones. La tropa que salió del pueblo con lo puesto come del pueblo. Si salió de un puesto con comida puede recibir víveres y pierde el límite de viaje corto al recibirlos. La carreta va por camino. Tanto el pueblo como el encuentro pueden estar hasta a una legua del camino. La tropa puede venir a campo traviesa. Si no la alcanza antes de que llegue, no sale.
 
-La cantidad que ves antes de mandar es una estimación. Al encontrarse se descuenta lo comido y se vuelve a contar el lugar que queda, entre lo que carga la tropa encima (292) y las mulas de carga (295). Las que tiran de cañones no cuentan. Si salieron con tasajo, reciben tasajo, con su peso y rendimiento de siempre (639).
+La cantidad que ves antes de mandar es una estimación. Al encontrarse se descuenta lo comido y se vuelve a contar el lugar que queda, entre lo que carga la tropa encima (292) y las mulas de carga (295). Sin mulas de carga cabe comida para dos horas. Las que tiran de cañones no cuentan. Si salieron con tasajo, reciben tasajo, con su peso y rendimiento de siempre (639).
 
 Podés sumar escolta. Rigen los mismos tiempos, clima, peajes y asaltos que para las demás carretas. Si la columna cambió de camino, llegó antes o una pelea los demoró y no coinciden, te avisan y la carreta vuelve con lo que lleva. Si se encuentran, lo que sobra vuelve al pueblo con la escolta. Los viajes en marcha conservan la ruta y la hora.
+
+Al terminar, la comida queda en el pueblo, puesto o campamento propio. Lo que no entra en el puesto va al cofre. Si te pidieron la tropa prestada, el sobrante vuelve en carreta a tu pueblo. La que mandaste sin pedido vive de lo suyo y se vuelve con lo que sobra. Si no queda nadie vivo, la comida queda como botín.
 
 ## Chasquis
 
