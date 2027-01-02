@@ -583,6 +583,12 @@ test("A chasqui takes new orders to an army", async (t) => {
 
 /** Five minutes later. */
 const ALONG = "UPDATE march SET depart=depart-300000, arrive=arrive-300000";
+/** Some time later, also for the orders that are on their way. */
+const later = (ms) => [
+  `UPDATE march SET depart=depart-?1, arrive=arrive-?1,
+   trip=iif(json_extract(trip,'$.word') IS NULL, trip, json_set(trip,'$.word.at',json_extract(trip,'$.word.at')-?1))`,
+  [ms],
+];
 
 test("The order goes back with whoever was taking it", async (t) => {
   const [a, b, c] = row(0, 24, 25);
@@ -638,6 +644,8 @@ test("The order goes back with whoever was taking it", async (t) => {
   state = await ask(0, turn(two));
   const second = bearers().find((m) => m.id !== first.id);
   await ask(1, back(first.id), "no es tuya");
+  // Far enough from home for the way back to last as long as the test does.
+  await edit([later(60_000)]);
   state = await ask(0, back(first.id));
   assert.equal(find(one).word, undefined, "nobody tells them anything");
   assert.deepEqual([find(one).x, find(one).y], b);
@@ -661,11 +669,12 @@ test("The order goes back with whoever was taking it", async (t) => {
     "Pueblo 3"
   );
 
-  // One that left before orders knew whose they were.
+  // One that left before orders knew whose they were. He would get there at the
+  // very moment of the other order, but that one already has its own chasqui.
   await edit([
     [
-      "UPDATE march SET trip=json_remove(trip,'$.bid.march') WHERE id=?",
-      [second.id],
+      "UPDATE march SET arrive=?-depart, trip=json_remove(trip,'$.bid.march') WHERE id=?",
+      [2 * find(one).word.at, second.id],
     ],
   ]);
   state = await ask(0, back(second.id));
@@ -675,14 +684,7 @@ test("The order goes back with whoever was taking it", async (t) => {
   // Too late: the army has the order, or is about to.
   const [third] = bearers();
   const { arrive, depart } = third;
-  const by = Math.ceil((arrive + depart) / 2 - Date.now());
-  await edit([
-    [
-      `UPDATE march SET depart=depart-?1, arrive=arrive-?1,
-       trip=iif(json_extract(trip,'$.word') IS NULL, trip, json_set(trip,'$.word.at',json_extract(trip,'$.word.at')-?1))`,
-      [by],
-    ],
-  ]);
+  await edit([later(Math.ceil((arrive + depart) / 2 - Date.now()))]);
   await ask(0, back(third.id), "Ya está volviendo");
   state = await wait(0, (s) => !s.marches.find((m) => m.id === one)?.word);
   assert.deepEqual([find(one).x, find(one).y], other, "they were told");
