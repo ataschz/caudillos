@@ -4,6 +4,7 @@ grupo: ciudades
 orden: 20
 resumen: Las ciudades más grandes no se atacan. Se ganan comerciando.
 buscar: buenos aires, montevideo, córdoba, tucumán, salta, mendoza, corrientes, asunción, potosí, la paz, cochabamba, chuquisaca, santiago, valparaíso, favor, reputación, puerto, vender, comprar, época, épocas de las ciudades, atacar buenos aires, conquistar buenos aires, qué vende, qué compra
+rige: revision
 ---
 
 ## Qué es
@@ -14,7 +15,7 @@ Buenos Aires, Montevideo, Córdoba, Tucumán, Salta, Mendoza, Corrientes, Asunci
 - **Ayudan a los pueblos de cerca**, cada una con algo suyo.
 - **Favorecen a una facción**, y le dan sus puntos.
 
-Cada una pasa por distintas épocas, con la Crónica: cambia lo que vende, lo que compra y con qué ayuda. Su ficha dice siempre cómo está hoy.
+Cada una pasa por distintas épocas, con la Crónica: cambia lo que vende, lo que compra y con qué ayuda. Su ficha dice siempre cómo está hoy. La guerra puede cerrar alguna por un tiempo: mientras está cerrada no compra, no vende ni deja abrir casas de comercio.
 
 ## Cómo hago
 
@@ -33,21 +34,22 @@ Cada una pasa por distintas épocas, con la Crónica: cambia lo que vende, lo qu
 ### Cómo ganar el favor de una metrópoli
 
 1. Comerciá ahí: sube tu reputación.
-2. Cuentan las mejores reputaciones de cada facción, así que conviene que varios comercien en la misma.
+2. Cuentan las mejores reputaciones de cada facción, desde {regla(657)}. Conviene que varios comercien en la misma. Con la [protección de bienvenida](empezar) todavía no cuenta la tuya.
 3. Si ya son muchos en una, probá en otra.
 
 ### Cómo aprovechar que tengo una cerca
 
 1. Abrí su ficha: dice con qué ayuda a tu pueblo y cuánto.
-2. Solo cuenta la que te queda más cerca. Con más reputación, ayuda más.
+2. Solo cuenta la que te queda más cerca, en línea recta. Con más reputación, ayuda más.
 
 ## Números
 
 | Qué                                   | Cuánto                                                             |
 | ------------------------------------- | ------------------------------------------------------------------ |
 | Reputaciones que se suman por facción | Las {regla(651)} mejores                                           |
+| Desde qué reputación cuenta cada una  | {regla(657)}                                                       |
 | Los puntos de la ciudad               | Van a esa facción, repartidos entre esos caudillos                 |
-| La ayuda llega entera hasta           | {regla(652, 1)} leguas                                             |
+| La ayuda llega entera hasta           | {regla(652, 1)} leguas en línea recta                              |
 | Y se termina a                        | {regla(652)} leguas                                                |
 | Sin nada de reputación, ayuda         | {regla(643, 1, 0, 0) \| parte} de lo que puede                     |
 | Lo que viene de lejos se paga         | Hasta {1 + codigo(reglas/metropolis, FAR_TIMES)} veces lo que vale |

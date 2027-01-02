@@ -181,7 +181,8 @@ test("Wares stay out of a closed town, and whoever takes it keeps them", async (
   const { camps } = await camp(
     0,
     besiege(2, [280, 0, 0]),
-    `UPDATE town SET ${wares(plenty)} WHERE id IN (2,3)`
+    `UPDATE town SET ${wares(plenty)} WHERE id IN (2,3)`,
+    nearly(2, 90)
   );
   const grip = async () => {
     const [{ mood }] = (await tables(peek)).town.filter((x) => x.id === 2);
@@ -191,7 +192,10 @@ test("Wares stay out of a closed town, and whoever takes it keeps them", async (
   await sleep(1.5 * HOUR);
   await ask(1);
   const calm = await grip();
-  await edit(`UPDATE town SET ${wares([0, 0, 0, 0, 0, 0, 300])} WHERE id=2`);
+  await edit(
+    `UPDATE town SET ${wares([0, 0, 0, 0, 0, 0, 300])} WHERE id=2`,
+    nearly(2, 90)
+  );
   const start = (await ask(1)).cercos[0].lealtad;
   const at = Date.now();
   await sleep(6 * HOUR);
@@ -204,7 +208,7 @@ test("Wares stay out of a closed town, and whoever takes it keeps them", async (
   const generos = [100, 0, 0, 0, 0, 0, 0];
   const trip = { mules: 2, wares: generos };
   const [x, y] = PLACES[1];
-  await edit([
+  await edit(nearly(2, 90), [
     "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,depart,arrive,play,name,trip) VALUES ('persona-2','abasto',3,?1,?2,?1,?2,'[0,0,0,0,0]',0,'[0,50,0,0,0]',?3,?3,0,'',?4)",
     [x, y, Date.now(), JSON.stringify(trip)],
   ]);
@@ -239,14 +243,18 @@ test("Walls ask for more people, a vault pays and a church goes with its chapel"
     .map((place) => `'$[${place}]',10`)
     .join();
   await edit(
-    `UPDATE town SET grand='${JSON.stringify(grand)}', levels=json_set(levels,${levels}) WHERE id=2`
+    `UPDATE town SET grand='${JSON.stringify(grand)}', levels=json_set(levels,${levels}) WHERE id=2`,
+    nearly(2, 90)
   );
   const [held] = (await until(0, (s) => s.cercos[0].hace > hace * 1.5, 10))
     .cercos;
   assert.ok(Math.abs(held.hace / hace - 1.6) < 0.05, `${held.hace} ${hace}`);
   const offer = { camp: camps[0].id, dias: 7, op: "cerco", parte: 0 };
   const pago = [0, 500, 0, 0, 0];
-  await edit("UPDATE town SET res='[150000,600,9000,9000,9000]'");
+  await edit(
+    nearly(2, 90),
+    "UPDATE town SET res='[150000,600,9000,9000,9000]'"
+  );
   // They may pay with everything they have, also with what is in the vault.
   await ask(1, { ...offer, pago, que: "ofrecer" });
   // It changes hands with all its works but that one.

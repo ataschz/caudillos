@@ -1,9 +1,10 @@
 ---
-titulo: Sitiar un pueblo
+titulo: El sitio
 grupo: guerra
 orden: 40
-resumen: Rodear un pueblo hasta que se rinda o se subleve, y cómo resistir cuando el rodeado sos vos.
-buscar: sitio, asedio, cerco, sitiar, campamento, capitular, rendición, rendirse, asalto, refuerzos, socorro, romper el cerco
+resumen: Rodear un pueblo hasta que se rinda o se subleve, y cómo resistir cuando te rodean.
+buscar: sitio, sitiar, sitiado, asedio, asediar, cerco, cercar, rodear, rendir, rendición, campamento, asalto, refuerzos, socorrer, levantar el sitio
+rige: pelea
 ---
 
 ## Qué es
@@ -89,7 +90,7 @@ Con un trato esa tropa se va, y no se pueden atacar mientras dure. Si hay otros 
 - **Cerco:** los soldados que rodean un pueblo. Cerrado, no pasa nada.
 - **Capitular:** rendirse con condiciones, para que se levante el sitio.
 - **Intimar:** exigirle a un pueblo que se rinda.
-- **Asalto:** entrar a pelear sin esperar a que el pueblo se rinda.
+- **Asalto:** entrar a pelear sin esperar a que se rinda.
 
 ## De dónde sale
 

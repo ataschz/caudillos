@@ -19,6 +19,7 @@ import type { Choice } from "./rutas";
 // pay is in reglas/metropolis.blood, and changes with the times.
 
 const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 /** What a city still sells to somebody today, or buys from them. */
 export const BOURSE =
   "CREATE TABLE IF NOT EXISTS lonja (owner TEXT NOT NULL, city INTEGER NOT NULL, ware INTEGER NOT NULL, buys INTEGER NOT NULL, room REAL NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (owner, city, ware, buys)) WITHOUT ROWID;";
@@ -32,6 +33,13 @@ const only = (which: number, amount: number) =>
 const whole = (n: unknown, max: number): n is number =>
   Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
 
+interface Used {
+  at: number;
+  buys: number;
+  city: number;
+  room: number;
+  ware: number;
+}
 interface Merchant {
   levels: number[];
   res: number[];
@@ -81,30 +89,42 @@ export class Lonja<T extends Merchant> {
     return rule(648, city, ware, this.world.chapter(now), Number(buys));
   }
 
+  /** All that somebody has sold or bought and still counts. After a day there is
+   * as much again. */
+  private used(owner: string, now: number) {
+    return this.world
+      .rows<Used>(
+        "SELECT city, ware, buys, room, at FROM lonja WHERE owner=?",
+        owner
+      )
+      .filter(({ at }) => at > now - DAY / this.world.haste);
+  }
+
   /** What is left for today, without what is on its way. */
   private room(
-    owner: string,
+    used: Used[],
     city: number,
     ware: number,
     buys: boolean,
     now: number
   ) {
     const most = this.most(city, ware, buys, now);
-    const [old] = this.world.rows<{ at: number; room: number }>(
-      "SELECT room, at FROM lonja WHERE owner=? AND city=? AND ware=? AND buys=?",
-      owner,
-      city,
-      ware,
-      Number(buys)
+    const old = used.find(
+      (u) => u.city === city && u.ware === ware && u.buys === Number(buys)
     );
     const hours = old ? ((now - old.at) * this.world.haste) / HOUR : 0;
     return old ? rule(649, old.room, hours, most) : most;
   }
 
   /** The same, as somebody is told. */
-  left(owner: string, city: number, ware: number, buys: boolean, now: number) {
-    const sent = this.world
-      .going(owner)
+  private left(
+    { going, used }: { going: Cargo[]; used: Used[] },
+    city: number,
+    ware: number,
+    buys: boolean,
+    now: number
+  ) {
+    const sent = going
       .filter(
         ({ trade }) =>
           trade.city === city && trade.ware === ware && !trade.pay === buys
@@ -112,7 +132,7 @@ export class Lonja<T extends Merchant> {
       .reduce((all, cargo) => all + this.units(cargo), 0);
     return Math.max(
       0,
-      Math.floor(this.room(owner, city, ware, buys, now) - sent)
+      Math.floor(this.room(used, city, ware, buys, now) - sent)
     );
   }
 
@@ -159,7 +179,11 @@ export class Lonja<T extends Merchant> {
         `Hoy en ${place} no ${buys ? "compran" : "venden"} ${name}.`
       );
     }
-    const left = this.left(owner, city, ware, buys, now);
+    const mine = {
+      going: this.world.going(owner),
+      used: this.used(owner, now),
+    };
+    const left = this.left(mine, city, ware, buys, now);
     if (count > left) {
       const what = buys ? "compran" : "venden";
       return refuse(
@@ -253,7 +277,12 @@ export class Lonja<T extends Merchant> {
       });
       return { loot, wares };
     }
-    const room = this.room(owner, city, ware, buys, now);
+    const room = this.room(this.used(owner, now), city, ware, buys, now);
+    this.world.write(
+      "DELETE FROM lonja WHERE owner=? AND at<=?",
+      owner,
+      Math.floor(now - DAY / this.world.haste)
+    );
     this.world.write(
       "INSERT INTO lonja (owner,city,ware,buys,room,at) VALUES (?1,?2,?3,?4,?5,?6) ON CONFLICT(owner,city,ware,buys) DO UPDATE SET room=?5, at=?6",
       owner,
@@ -308,14 +337,12 @@ export class Lonja<T extends Merchant> {
   /** What is left for today of whatever somebody has already sold or bought. Of
    * the rest there is as much as rule 648 says. */
   view(owner: string, now: number) {
-    const rows = this.world.rows<{ buys: number; city: number; ware: number }>(
-      "SELECT city, ware, buys FROM lonja WHERE owner=?",
-      owner
-    );
+    const used = this.used(owner, now);
+    const going = this.world.going(owner);
     const all = new Map(
       [
-        ...rows,
-        ...this.world.going(owner).map(({ trade }) => ({
+        ...used,
+        ...going.map(({ trade }) => ({
           buys: Number(!trade.pay),
           city: trade.city,
           ware: trade.ware ?? 0,
@@ -325,7 +352,7 @@ export class Lonja<T extends Merchant> {
     return [...all.values()].map(({ buys, city, ware }) => ({
       buys: buys > 0,
       city,
-      left: this.left(owner, city, ware, buys > 0, now),
+      left: this.left({ going, used }, city, ware, buys > 0, now),
       ware,
     }));
   }

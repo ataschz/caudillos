@@ -4,6 +4,7 @@ grupo: pueblo
 orden: 58
 resumen: Es el pueblo que rinde entero. Se puede mudar, y si la perdés pasa a otro.
 buscar: capital, primer pueblo, mudar, cambiar capital, rinde entero, pueblo principal
+rige: pelea
 ---
 
 ## Qué es

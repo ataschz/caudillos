@@ -1,4 +1,4 @@
-import { bale, VICES, type Wares, wareIn } from "../../reglas/generos.js";
+import { bale, dealWorth, type Wares, wareIn } from "../../reglas/generos.js";
 import { charge, credit, type Depot, unlessNone } from "./generos";
 import { giftOf, WORK } from "./mayores";
 import { rule } from "./motor";
@@ -115,13 +115,7 @@ export const drove = (kind: number, count: number): Drove => ({
 });
 /** What one of anything counts as in a deal, in units of any good. */
 export const worthOf = (kind: number) =>
-  isWare(kind) ? rule(633, wareIn(kind)) : rule(331, kind);
-/** How many times dearer a deal may be for one side. What comes from another
- * region is worth what somebody gives for it. */
-export const fairness = (...kinds: number[]) =>
-  kinds.some((kind) => wareIn(kind) >= 0 && wareIn(kind) < VICES)
-    ? rule(639, 7)
-    : rule(50);
+  isWare(kind) ? dealWorth(rule, wareIn(kind)) : rule(331, kind);
 /** And all that a load has besides the goods. */
 export const priceOf = ({ horses = 0, mules = 0, wares = [] }: Drove) =>
   horses * worthOf(HORSE) +

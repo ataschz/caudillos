@@ -1775,16 +1775,14 @@ export class Asedio {
     }
   }
 
-  /** The team took an account out until some moment, or let it back in. Nobody
+  /** The team took an account out for some days, or let it back in. Nobody
    * takes a town from who cannot defend it. */
-  setAside(id: string, until: number, now: number) {
-    this.book.setAside(id, until);
+  lookAgain(id: string, now: number) {
     for (const town of this.m["townsOf"](id)) {
       if (this.book.around(town.id).length && !this.isBusy(town.id)) {
         this.review(town.id, now);
       }
     }
-    this.m["refresh"]();
   }
 
   /** An account is gone, and its camps with it. */

@@ -16,7 +16,6 @@ CREATE TABLE IF NOT EXISTS campamento (id INTEGER PRIMARY KEY AUTOINCREMENT, tow
 CREATE TABLE IF NOT EXISTS consigna (town INTEGER PRIMARY KEY, sally INTEGER NOT NULL, aside INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS tregua (a TEXT NOT NULL, b TEXT NOT NULL, until INTEGER NOT NULL, PRIMARY KEY (a, b));
 CREATE TABLE IF NOT EXISTS rescate (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, ${PAID}, PRIMARY KEY (a, b));
-CREATE TABLE IF NOT EXISTS apartado (owner TEXT PRIMARY KEY, until INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS capital (owner TEXT PRIMARY KEY, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS afuera (owner TEXT PRIMARY KEY, rival TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS traspaso (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, name TEXT NOT NULL, loser TEXT, winner TEXT, at INTEGER NOT NULL);`;
@@ -531,21 +530,13 @@ export class Sieges {
 
   // Accounts that the team took out for some days -----------------------------------
 
-  /** Until when somebody cannot play, or 0. */
+  /** Until when somebody cannot play, or 0. See favor.ts, which keeps it. */
   awayUntil(owner: string | null) {
     return (
       this.host.rows<{ until: number }>(
         "SELECT until FROM apartado WHERE owner=?",
         owner
       )[0]?.until ?? 0
-    );
-  }
-
-  setAside(owner: string, until: number) {
-    this.host.write(
-      "INSERT OR REPLACE INTO apartado (owner,until) VALUES (?,?)",
-      owner,
-      until
     );
   }
 
@@ -560,7 +551,6 @@ export class Sieges {
   erase(owner: string) {
     this.forget(owner);
     this.host.write("DELETE FROM rescate WHERE a=?1 OR b=?1", owner);
-    this.host.write("DELETE FROM apartado WHERE owner=?", owner);
   }
 
   /** And of a town that is not there any more. */

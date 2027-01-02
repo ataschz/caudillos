@@ -50,6 +50,17 @@ export async function standing(db: D1Database, id: string, now = Date.now()) {
   return { news: Boolean(row?.news), until: row?.until ?? null };
 }
 
+/** Every account that is out now, with until when. */
+export async function outcasts(db: D1Database, now = Date.now()) {
+  const { results } = await db
+    .prepare(
+      `SELECT user_id AS id, MAX(until) AS until FROM sancion WHERE ${ACTIVE}? GROUP BY user_id`
+    )
+    .bind(now)
+    .all<{ id: string; until: number }>();
+  return results;
+}
+
 interface Alert {
   at: number;
   id: number;
@@ -315,12 +326,7 @@ const CHANGES: Record<string, [table: string, query: string]> = {
   ],
 };
 
-/** Until when an account is out, or 0. */
-export const outUntil = async (db: D1Database, id: string) =>
-  (await standing(db, id)).until ?? 0;
-
-/** Somebody of the team decides. Gives the account that was thrown out now, or
- * let back in. */
+/** Somebody of the team decides. Gives the account that was thrown out now. */
 export async function punish(
   env: Bindings,
   input: Act,
@@ -342,13 +348,13 @@ export async function punish(
     act === "desestimar"
       ? clean(nota, REASON)
       : textOf(nota, REASON, "Escribí por qué.");
-  const found = await db
-    .prepare(
-      `SELECT u.name, u.id FROM ${table} t JOIN "user" u ON u.id=t.user_id WHERE t.id=?`
-    )
-    .bind(id)
-    .first<{ id: string; name: string }>();
-  audit.target = found?.name ?? "";
+  audit.target =
+    (await db
+      .prepare(
+        `SELECT u.name FROM ${table} t JOIN "user" u ON u.id=t.user_id WHERE t.id=?`
+      )
+      .bind(id)
+      .first<string>("name")) ?? "";
   audit.detail = act;
   audit.reason = why;
   const { meta } = await audit.write(
@@ -357,5 +363,5 @@ export async function punish(
   if (!meta.changes) {
     throw new Refusal("Eso ya lo resolvió alguien.");
   }
-  return act === "levantar" ? (found?.id ?? null) : null;
+  return null;
 }
