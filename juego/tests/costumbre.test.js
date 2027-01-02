@@ -72,9 +72,11 @@ test("Solo la tropa sale con la costumbre: las carretas empiezan pagando", () =>
   const camp = (draft) =>
     outposts({
       draft,
-      heading: () => ({}),
+      heading: () => ({ route: [] }),
       known: () => [post],
       lanes: { chooser: () => "" },
+      revised: () => true,
+      rule: () => 0,
       usual: habits(memory('{"play":true,"pass":"rodear"}')),
     });
   const marked = (html) => html.match(/value="(\w+)" checked/)[1];
