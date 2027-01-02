@@ -21,17 +21,17 @@ Un cañón de campaña con la gente que lo sirve. Abre defensas: llega más lejo
 
 ## Números
 
-| Qué                                    | Cuánto                                   |
-| -------------------------------------- | ---------------------------------------- |
-| Cuesta, cerca del puerto               | {precio(canon)}                          |
-| En lo más lejano, hasta                | {1 + regla(677, 51, 20) \| veces} eso    |
-| Tarda, con el parque en nivel {fijo 1} | {regla(9, canon, 1) \| segundos}         |
-| Lo sirven                              | {regla(311)} hombres, que comen y cobran |
-| Lo tiran                               | {regla(313)} mulas                       |
-| Tarda en acomodarse antes de tirar     | {regla(316, 0, 1) \| segundos fijos}     |
-| Entre tiro y tiro                      | {regla(316, 0, 0) \| segundos fijos}     |
-| {fijo 10} leguas de marcha             | {10 * regla(12, canon) \| segundos}      |
-| Si perdés, le quedan al otro           | {regla(312, 100) / 100 \| parte}         |
+| Qué                                    | Cuánto                                                |
+| -------------------------------------- | ----------------------------------------------------- |
+| Cuesta                                 | {precio(canon)}                                       |
+| Lejos de un puerto cuesta más, o pide  | {regla(636, canon)} de [efectos de ultramar](generos) |
+| Tarda, con el parque en nivel {fijo 1} | {regla(9, canon, 1) \| segundos}                      |
+| Lo sirven                              | {regla(311)} hombres, que comen y cobran              |
+| Lo tiran                               | {regla(313)} mulas                                    |
+| Tarda en acomodarse antes de tirar     | {regla(316, 0, 1) \| segundos fijos}                  |
+| Entre tiro y tiro                      | {regla(316, 0, 0) \| segundos fijos}                  |
+| {fijo 10} leguas de marcha             | {10 * regla(12, canon) \| segundos}                   |
+| Si perdés, le quedan al otro           | {regla(312, 100) / 100 \| parte}                      |
 
 No se pueden llevar contra un pueblo con la comandancia en menos de {codigo(reglas/artilleria, WORTHY)}, ni a un puesto, ni a perseguir un malón.
 

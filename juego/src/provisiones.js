@@ -3,9 +3,13 @@
 // and the server has the last word (servidor/src/provisiones.ts).
 import { GUNS, kindOf, teams } from "./artilleria.js";
 import { herdOf, STABLE } from "./establo.js";
+import { FIRST_WARE } from "./generos.js";
 import { OPENS } from "./mercado.js";
+import { JERKY } from "../../reglas/generos.js";
 
 const KEY = "caudillos-provisiones";
+/** Of food that one of dried meat is worth, among the rules of the wares. */
+const [DRIED, FILLING] = [3, 4];
 const total = (list) => list.reduce((a, b) => a + b, 0);
 
 /** What some horses eat in an hour. */
@@ -40,26 +44,39 @@ export function outfit(rule, troops, hours, more, mounts = 0, allied = 0) {
   };
 }
 
+/** The same with dried meat, which feeds more and weighs less: the animals that
+ * pull the guns are as many as always. */
+export function salted(rule, load, troops) {
+  if (!load.food) return load;
+  const guns = teams(rule, troops);
+  return {
+    ...load,
+    food: Math.ceil(load.food / rule(639, FILLING)),
+    mules: Math.ceil((load.mules - guns) / rule(639, DRIED)) + guns,
+  };
+}
+
 /** The most of the chosen soldiers that can go with what there is, in the same
  * parts as they were chosen. `party` are those who go with the caudillo whoever
  * else goes, and the guns. */
 export function fewer(
   rule,
-  { allied = 0, chosen, hours, more, mounts = 0, party, stock },
+  { allied = 0, chosen, dried, hours, more, mounts = 0, party, stock },
 ) {
   const all = total(chosen);
   for (let n = all - 1; n > 0; n--) {
     const some = chosen.map((k) => Math.floor((k * n) / all));
     if (!total(some)) break;
     const troops = party.map((n, i) => n + (some[i] ?? 0));
-    const { food, mules } = outfit(
-      rule,
-      troops,
-      hours,
-      more,
-      Math.min(mounts, troops[1]),
-      allied,
-    );
+    const load = outfit(
+        rule,
+        troops,
+        hours,
+        more,
+        Math.min(mounts, troops[1]),
+        allied,
+      ),
+      { food, mules } = dried ? salted(rule, load, troops) : load;
     if (food <= stock.food && mules <= stock.mules) return some;
   }
 }
@@ -96,6 +113,10 @@ export function provisions(on) {
       <li>${tile("galpon")}<span><b>Vuelve lo que sobra</b>Y las mulas. Si alcanza la comida, algunos de los vencidos se vienen a vivir a tu pueblo.</span></li>
     </ol><button type="button" class="quiet" data-lesson="0">Entendido</button></div>`;
 
+  const jerky = (t) => Math.floor(on.has(t, FIRST_WARE + JERKY) || 0);
+  /** Whether they eat dried meat on the way. */
+  const dries = (t) => !!on.draft.tasajo && jerky(t) > 0;
+
   /** What the army in the form needs. `seconds` is how long it takes to arrive.
    * It returns its part of the form, and whether something stops it. */
   function pack(t, { all, allied = 0, mounts, troops }, seconds) {
@@ -105,8 +126,14 @@ export function provisions(on) {
       both = seconds + seconds / on.slow(),
       hours = (both * on.pace()) / 3600,
       more = !!on.draft.demas,
-      load = outfit(rule, all, hours, more, mounts, allied),
-      stock = { food: Math.floor(on.has(t, 0)), mules: herdOf(t).mules };
+      dried = dries(t),
+      fresh = outfit(rule, all, hours, more, mounts, allied),
+      load = dried ? salted(rule, fresh, all) : fresh,
+      stock = {
+        food: dried ? jerky(t) : Math.floor(on.has(t, 0)),
+        mules: herdOf(t).mules,
+      },
+      what = dried ? "tasajo" : "alimento";
     const lacks = {
       food: load.food > stock.food,
       mules: load.mules > stock.mules,
@@ -121,12 +148,13 @@ export function provisions(on) {
     );
     const board = load.light
       ? `<p><b>Hasta acá van con lo puesto.</b> ${load.mules ? `No hace falta comida. Las mulas son para los cañones.</p><div class="needs">${team}</div>` : "No hacen falta mulas ni comida.</p>"}`
-      : `<div class="needs">${need("alimento", `${fmt(load.food)} de alimento`, `Tenés ${fmt(stock.food)}`, lacks.food)}${load.mules ? team : ""}</div><p>Es para ${span(both)} de ida y vuelta. Lo que sobra vuelve al galpón.</p>`;
+      : `<div class="needs">${need(what, `${fmt(load.food)} de ${what}`, `Tenés ${fmt(stock.food)}`, lacks.food)}${load.mules ? team : ""}</div><p>Es para ${span(both)} de ida y vuelta. Lo que sobra vuelve al galpón.</p>`;
     return {
       html: `<div class="rations"><h3>Comida para el viaje${lesson() ? "" : '<button type="button" class="quiet" data-lesson="1">¿Cómo es?</button>'}</h3>
         ${lesson() ? steps() : ""}${board}
-        <label class="check"><input type="checkbox" name="demas" ${more ? "checked" : ""}><span>Llevar comida de más<small>${gain(load, more)}</small></span></label>
-        ${lacks.food || lacks.mules ? wanting(t, { all, allied, chosen: troops, hours, lacks, load, more, mounts, stock }) : ""}</div>`,
+        <label class="check"><input type="checkbox" name="demas" ${more ? "checked" : ""}><span>Llevar comida de más<small>${gain(fresh, more)}</small></span></label>
+        ${jerky(t) && !fresh.light ? `<label class="check"><input type="checkbox" name="tasajo" ${dried ? "checked" : ""}><span>Llevar tasajo<small>Uno alimenta como ${fmt(rule(639, FILLING))}, y hacen falta menos mulas. Tenés ${fmt(jerky(t))}.</small></span></label>` : ""}
+        ${lacks.food || lacks.mules ? wanting(t, { all, allied, chosen: troops, dried, hours, lacks, load, more, mounts, stock, what }) : ""}</div>`,
       stop: lacks.food || lacks.mules,
     };
   }
@@ -141,11 +169,24 @@ export function provisions(on) {
   /** What to do when there is not enough: send fewer, or get more. */
   function wanting(
     t,
-    { all, allied, chosen, hours, lacks, load, more, mounts, stock },
+    {
+      all,
+      allied,
+      chosen,
+      dried,
+      hours,
+      lacks,
+      load,
+      more,
+      mounts,
+      stock,
+      what,
+    },
   ) {
     const some = fewer(on.rule, {
         allied,
         chosen,
+        dried,
         hours,
         more,
         mounts,
@@ -154,7 +195,7 @@ export function provisions(on) {
       }),
       missing = [
         lacks.mules && mules(load.mules - stock.mules),
-        lacks.food && `${fmt(load.food - stock.food)} de alimento`,
+        lacks.food && `${fmt(load.food - stock.food)} de ${what}`,
       ].filter(Boolean),
       one =
         missing.length === 1 && lacks.mules && load.mules - stock.mules === 1;
@@ -179,7 +220,7 @@ export function provisions(on) {
     const told = [
       food !== undefined &&
         each > 0 &&
-        `Les queda${left >= 1 && left < 2 ? "" : "n"} ${fmt(left)} de alimento, para ${span(((left / each) * 3600) / on.pace())} de viaje`,
+        `Les queda${left >= 1 && left < 2 ? "" : "n"} ${fmt(left)} de alimento, para ${span(((left / each) * 3600) / on.pace())} de viaje${viveres.dried ? ". Llevan tasajo" : ""}`,
       guests &&
         `${guests === 1 ? "Viene" : "Vienen"} con ellos ${people(guests)}`,
     ].filter(Boolean);
@@ -216,5 +257,5 @@ export function provisions(on) {
     return told.map((text) => `<p>${text}</p>`).join("");
   }
 
-  return { detail, headline, line, pack, press };
+  return { detail, dries, headline, line, pack, press };
 }

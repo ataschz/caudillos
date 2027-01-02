@@ -20,6 +20,8 @@ export const seasonDay = (start: number, now: number, haste: number) =>
   Math.max(0, ((now - start) * haste) / DAY);
 
 interface Holder {
+  /** Among how many its points are shared, if nobody rules it. */
+  among?: number;
   city: number;
   faction: number;
   owner: string;
@@ -68,14 +70,25 @@ export class Score {
     this.known = undefined;
   }
 
+  /** The great cities that favour a faction, once for each of the caudillos who
+   * make it so: see favor.ts. */
+  private favoured(): Holder[] {
+    return this.host.rows<Holder>(
+      "SELECT city, player.id AS owner, user, faction, json_array_length(names) AS among FROM favor, json_each(names) AS one JOIN player ON player.id=one.value WHERE faction>=0"
+    );
+  }
+
   private read(): Known {
     this.known ??= {
       ...this.host.rows<{ at: number; start: number }>(
         "SELECT at, start FROM marcador, era"
       )[0],
-      held: this.host.rows<Holder>(
-        "SELECT city, owner, user, json_extract(leader,'$.faction') AS faction FROM town JOIN player ON player.id=town.owner WHERE city>0"
-      ),
+      held: [
+        ...this.host.rows<Holder>(
+          "SELECT city, owner, user, json_extract(leader,'$.faction') AS faction FROM town JOIN player ON player.id=town.owner WHERE city>0"
+        ),
+        ...this.favoured(),
+      ],
       marks: this.host.rows<Mark>(
         "SELECT puntos.*, user, json_extract(leader,'$.faction') AS current FROM puntos LEFT JOIN player ON player.id=puntos.owner"
       ),
@@ -94,8 +107,8 @@ export class Score {
     const all = new Map(
       marks.map((mark) => [`${mark.faction}:${mark.owner}`, { ...mark }])
     );
-    for (const { city, faction, owner, user } of held) {
-      const n = rule(75, city, from, to);
+    for (const { among = 1, city, faction, owner, user } of held) {
+      const n = rule(75, city, from, to) / among;
       for (const who of [ALL, owner]) {
         const key = `${faction}:${who}`;
         const mark = all.get(key) ?? {
@@ -178,8 +191,11 @@ export class Score {
       const own = held.filter((h) => h.faction === faction);
       const mark = all.find((m) => m.owner === ALL && m.faction === faction);
       return {
-        cities: own.length,
-        daily: own.reduce((n, h) => n + rule(28, h.city) * times, 0),
+        cities: new Set(own.map((h) => h.city)).size,
+        daily: own.reduce(
+          (n, h) => n + (rule(28, h.city) * times) / (h.among ?? 1),
+          0
+        ),
         faction,
         points: mark?.n ?? 0,
       };

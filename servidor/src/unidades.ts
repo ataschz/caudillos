@@ -150,6 +150,13 @@ export const forNothing = (troops: number[]) =>
 export const herded = (troops: number[]) =>
   reckoned(fighters(troops), (kind) => rule(676, kind));
 
+/** Those who wear the cloth of their town: the militia has its own clothes. */
+export const clothed = (troops: number[]) =>
+  reckoned(fighters(troops), (kind) => Number(rule(682, kind) > 0));
+/** Firearms from overseas that some soldiers carry. */
+export const firearms = (troops: number[]) =>
+  reckoned(fighters(troops), (kind) => rule(636, kind));
+
 /** Whether the rules know this kind of soldier, and whether he is of a land. */
 export const isUnit = (kind: unknown): kind is number =>
   Number.isInteger(kind) &&
@@ -227,7 +234,8 @@ export function scattered(
 /** Hours until they are home again. */
 export const regathering = () => rule(681);
 
-/** Price of a soldier in a place: see outfit in reglas/unidades.blood. */
+/** Price of a soldier in a place, next to a port and with cloth: see outfit in
+ * reglas/unidades.blood. The rest is added by `recruits`, in regiones.ts. */
 export const recruitPrice = (
   kind: number,
   good: number,

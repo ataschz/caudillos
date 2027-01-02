@@ -166,6 +166,7 @@ test("Cada ficha dice a quién le gana, con quién pierde y cómo sirve", () => 
       card({ id: 1 }, k, {
         level,
         max: 5,
+        outfit: (n) => `Suma ${n * 30} de oro.`,
         price: [1, 0, 0, 0, 0],
         ranks: 9,
         seconds: 60,
@@ -183,6 +184,7 @@ test("Cada ficha dice a quién le gana, con quién pierde y cómo sirve", () => 
     assert.match(shown(k), rule(671, k) ? /No cobra sueldo/ : /Cobra sueldo/);
   }
   assert.match(shown(23), /Usa un caballo del pueblo/);
+  assert.match(shown(23), /Suma 30 de oro/);
   assert.match(shown(30), /Viene con su caballo/);
   assert.deepEqual(offered(1), [23, 20, 21, 22]);
   assert.deepEqual(offered(20), [20, 21, 22]);
@@ -196,7 +198,9 @@ test("Cada ficha dice a quién le gana, con quién pierde y cómo sirve", () => 
     y: rule(22, c, 1),
   }));
   assert.match(plain(haul(port)), /^Es tierra de caballos/);
-  assert.match(plain(haul(hills)), /armas de fuego/);
+  assert.match(plain(haul(hills)), /^Acá los caballos escasean/);
+  // What arms cost far from a port is told with the wares, and nowhere else.
+  assert.doesNotMatch(plain(haul(hills)), /armas|puerto/);
   assert.ok(doctrine().includes("Veteranos"));
 });
 test("Cada doctrina se explica con sus números", () => {

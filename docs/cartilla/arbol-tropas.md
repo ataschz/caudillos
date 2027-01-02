@@ -29,7 +29,7 @@ Cada familia viene en **línea** y en [milicia](unidades), y cada tierra suma un
     - Se especializa en [fusilero o jinete](tropa)
   - [Milicia con lanza y con fusil](unidades): barata, para cuidar tu pueblo
   - {Pide cuartel regla(10, fusilero)}
-    - [Fusilero](tropa): le gana al lancero
+    - [Fusilero](tropa): le gana al lancero. Sus armas vienen de [un puerto](generos)
       - [Viaja a caballo](montar) si le prestás uno del establo
   - {Pide cuartel regla(10, jinete)}
     - [Jinete](tropa): le gana al fusilero. Usa un caballo del [establo](establo)

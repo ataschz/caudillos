@@ -4,6 +4,8 @@
 import { less, more } from "./cuenta.js";
 import { herdOf } from "./establo.js";
 import { spareRanks } from "./limite.js";
+import { GUNS as GUNNERS } from "../../reglas/metropolis.js";
+import { helped } from "./generos.js";
 import { PARK } from "./plano.js";
 import { recruitable } from "./poblacion.js";
 import { priceOf } from "./unidades.js";
@@ -80,18 +82,20 @@ export function artillery(on) {
       { guns, room } = parks(rule, on.state),
       crew = rule(311),
       free = Math.max(0, room - guns),
-      price = priceOf(rule, CANNON, on.faction(), t),
+      whole = priceOf(rule, CANNON, on.faction(), t),
+      cheaper = helped(t, GUNNERS),
+      // Whoever serves it was a neighbour with something to wear.
+      needs = { imports: rule(636, CANNON), less: cheaper },
+      price = whole.map((v) => Math.ceil(v * (1 - cheaper) - 1e-6)),
       hands = Math.floor(recruitable(rule, t, 2) / crew),
       places = Math.floor(spareRanks(on.state) / crew),
-      most = Math.max(
-        0,
-        Math.min(
-          free,
-          hands,
-          places,
-          ...price.map((v, r) => (v ? Math.floor(on.has(t, r) / v) : 50)),
-        ),
-      ),
+      limit = Math.max(0, Math.min(free, hands, places)),
+      most = on.region
+        ? on.region.most(t, whole, needs, limit)
+        : Math.min(
+            limit,
+            ...price.map((v, r) => (v ? Math.floor(on.has(t, r) / v) : 50)),
+          ),
       count = Math.max(1, Math.min(on.draft[`n${BATCH}`] ?? 1, free || 1)),
       each = rule(9, CANNON, t.levels[PARK]) / on.pace();
     return `<section class="rack"><h3>Cañones</h3>
@@ -102,7 +106,8 @@ export function artillery(on) {
         free
           ? `${on.priceTag(t, price)}
       <div class="count">${less}<input type="number" name="n${BATCH}" min="1" max="${free}" value="${count}" aria-label="Cantidad de cañones">${more}<button data-max="${BATCH}" data-n="${most}">Máx. ${most}</button><button class="go" data-do="piezas">Encargar <small>${span(each)} cada uno</small></button></div>
-      <p class="why">${on.short(t, price) || (!hands ? `Faltan hombres: cada cañón lleva ${crew}.` : places ? "" : `No entran más artilleros en tu tropa. En el cuartel ves el límite de todos tus pueblos.`)}</p>`
+      <p class="why">${on.short(t, price) || (!hands ? `Faltan hombres: cada cañón lleva ${crew}.` : places ? "" : `No entran más artilleros en tu tropa. En el cuartel ves el límite de todos tus pueblos.`)}</p>
+      <p class="why" data-outfit="${CANNON}">${on.region?.terms(t, whole, { ...needs, count }) ?? ""}</p>`
           : `<p class="why">No podés mantener más. Ampliá un parque.</p>`
       }
       <p class="why">Cada uno lleva ${crew} hombres, y ocupa ${crew} lugares del ejército. Para salir lo tiran ${rule(313)} mulas del Establo, que después vuelven. Si perdés la batalla, la mitad queda para el que gana.</p></section>`;

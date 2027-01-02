@@ -230,8 +230,9 @@ const DUTIES: u64 = 88
 /// from 128: see establo.blood, lena.blood and negocios.blood.
 /// Hourly decline of gold and stone until the next floor.
 const DECLINE: u64 = 142
-/// And how loyal it is, from 144: see lealtad.blood.
-const LIFE: u64 = 172
+/// How loyal it is, from 144: see lealtad.blood. And what is made in the region
+/// and what an army wears, from 172: see generos.blood.
+const LIFE: u64 = 200
 /// Less than this is the dust of the sums.
 const DUST: f64 = 0.000001
 
@@ -263,6 +264,7 @@ fn balance(mut a: [f64]) {
     let fit = if wanted > idle { idle/wanted } else { 1.0 }
     let guard = a[GUARD]*wage(2.0)+a[GUARD+1]*wage(3.0)+a[GUARD+2]*wage(4.0)
     let troops = a[WAGES]+std.num.max(0.0,guard-a[FREELY])
+    troops += clothe(mut a,troops)
     let taxes = a[PEOPLE]*DUTY
     // What people leave in the shops comes in every hour too.
     let duties = taxes+a[TAKINGS]
@@ -312,8 +314,10 @@ fn balance(mut a: [f64]) {
     // What is paid out of today's gold is exactly today's gold.
     if even { a[NET+2] = 0.0 }
     burn(mut a)
+    chew(mut a)
     graze(mut a)
     buy_spare(mut a,paid < 1.0 || honest < 1.0)
+    reckon_wares(mut a)
 }
 fn lacks(a: [f64], r: u64) -> bool { a[STOCK+r] <= 0.0 && a[NET+r] < -DUST }
 
@@ -484,6 +488,14 @@ pub fn live(mut a: [f64]) -> f64 {
         a[GIVES+2] -= a[DECLINE]*step/2.0
         a[GIVES+3] -= a[DECLINE+1]*step/2.0
         balance(mut a)
+        // Something of the region runs out before that.
+        let before = sooner(a,step)
+        if before < step {
+            step = before
+            a[GIVES+2] = initial_gold-a[DECLINE]*step/2.0
+            a[GIVES+3] = initial_stone-a[DECLINE+1]*step/2.0
+            balance(mut a)
+        }
         let broke = false
         if a[STOCK+2] > 0.0 && a[NET+2] < 0.0 && a[STOCK+2] <= -a[NET+2]*step {
             // The chest is empty before that, and then the hands stop.
@@ -505,6 +517,7 @@ pub fn live(mut a: [f64]) -> f64 {
             a[STOCK+r] = std.num.max(0.0,std.num.min(std.num.max(a[LIMIT],v),v+a[NET+r]*step))
         }
         if broke { a[STOCK+2] = 0.0 }
+        spend(mut a,step)
         a[GIVES+2] = initial_gold-a[DECLINE]*step
         a[GIVES+3] = initial_stone-a[DECLINE+1]*step
         left -= step

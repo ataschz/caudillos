@@ -6,13 +6,15 @@ import { ask, bookLink, points } from "./ayuda.js";
 import { less, more } from "./cuenta.js";
 import { start } from "./motor.js";
 import { herdSlots } from "./establo.js";
+import { slotsOf } from "./generos.js";
 import { zeal } from "./lealtad.js";
 import { chill, hearth } from "./lena.js";
 import { manned } from "./minas.js";
 import { claimed } from "./obras.js";
+import { DRESSED, KEPT, waresFrom } from "../../reglas/generos.js";
 import { OUTER } from "../../reglas/lugares.js";
 import { street } from "../../reglas/negocios.js";
-import { armOf, forNothing } from "./unidades.js";
+import { armOf, forNothing, isMilitia } from "./unidades.js";
 import { placesOf } from "./tierra.js";
 
 const HOUSES = 6,
@@ -25,7 +27,7 @@ const HOUSES = 6,
   CART = 5,
   LANCER = 2;
 /** Numbers that a settlement takes in the memory of the rules. */
-const LIFE = 172;
+export const LIFE = 200;
 const FIVE = [0, 1, 2, 3, 4];
 /** The groups of age and sex, as the rules count them: the women first in each
  * pair. After them comes the part of a person each is owed. */
@@ -97,6 +99,7 @@ export function ledger(module) {
       hands,
       lads = false,
       mend = 0,
+      plain = 0,
       recruits = [0, 0, 0, 0],
       saddles = recruits[2],
       training = false,
@@ -158,11 +161,23 @@ export function ledger(module) {
       128,
     );
     if (t.loyalty) a.set(t.loyalty.slots, 144);
+    a.set(slotsOf(rule, t), KEPT);
+    // `plain` are the recruits who come with their own clothes, as the militia.
+    a[DRESSED] -=
+      plain +
+      (training
+        ? sum(
+            t.jobs.map((j) =>
+              j.kind === "tropa" && isMilitia(rule, j.what) ? j.qty : 0,
+            ),
+          )
+        : 0);
     live(page, LIFE);
     const needed = a[55],
       at = [...a.slice(50, 55)],
-      // Whoever looks after a shop is not in the country.
-      clerks = a[128] * rule(307, 0, 0, 0, 0, 0) * a[140],
+      // Whoever looks after a shop, or after the craft, is not in the country.
+      posted = () => (a[128] + a[181]) * rule(307, 0, 0, 0, 0, 0) * a[140],
+      clerks = posted(),
       left = a[84] - clerks;
     const result = {
       people,
@@ -201,6 +216,7 @@ export function ledger(module) {
       /** The shops: their people, the gold they leave, and what they buy. */
       clerks,
       shops: { gold: a[137], [FOOD]: a[138], [HIDES]: a[139] },
+      wares: waresFrom(a),
     };
     /** Hours until something is no longer short, at most so many. */
     const until = (short, most) => {
@@ -214,11 +230,7 @@ export function ledger(module) {
       }
       return short() ? Infinity : hours;
     };
-    if (wait)
-      result.wait = until(
-        () => a[84] - a[128] * rule(307, 0, 0, 0, 0, 0) * a[140] < a[55],
-        wait,
-      );
+    if (wait) result.wait = until(() => a[84] - posted() < a[55], wait);
     if (mend)
       result.mend = until(
         () =>
@@ -944,6 +956,7 @@ export function household({
       unpaid = count * rule()(87, armOf(kind)) - gold,
       after = sums()(t, {
         lads,
+        plain: isMilitia(rule(), kind) ? count : 0,
         recruits,
         // The militia comes on a horse of its own.
         saddles: count * rule()(676, kind),

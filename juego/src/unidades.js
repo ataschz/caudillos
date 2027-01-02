@@ -323,13 +323,11 @@ export function units(on) {
     ...[native(on.rule, province)].filter(Boolean),
     ...Array.from({ length: MILITIA }, (_, n) => NAMED + n),
   ];
-  /** Why arms or horses cost what they cost in a town. */
+  /** Why horses cost what they cost in a town. What arms cost is told with the
+   * wares: see `supply` in generos.js. */
   function haul({ x, y }) {
-    const far = on.rule(677, x, y),
-      horse = on.rule(678, x, y),
+    const horse = on.rule(678, x, y),
       said = [
-        far > 0.005 &&
-          `El puerto queda lejos: las armas de fuego cuestan un ${part(far)} más.`,
         horse < 1 &&
           "Es tierra de caballos: los de a caballo salen más baratos.",
         horse > 1 &&
@@ -345,7 +343,7 @@ export function units(on) {
       : "";
   }
   /** One of them in the barracks. */
-  function card(t, k, { level, price, max, seconds, value, ranks }) {
+  function card(t, k, { level, max, outfit, price, ranks, seconds, value }) {
     const need = on.rule(675, k),
       head = `${face(k, on.faction())}<div><h3>${title(k)}</h3>`;
     if (level < need)
@@ -354,6 +352,7 @@ export function units(on) {
       ${versus(k)}<p class="versus">${service(k)}</p>
       ${on.priceTag(t, price)}
       <div class="count">${less}<input type="number" name="n${k}" min="1" max="50" value="${value}" aria-label="Cantidad de ${UNITS[k - NAMED].many}">${more}<button data-max="${k}" data-n="${max}">Máx. ${max}</button><button class="go" data-do="train" data-k="${k}" ${ranks ? "" : "disabled"}>Reclutar</button></div>
+      <p class="why" data-outfit="${k}">${outfit(value)}</p>
       <p class="why" data-toll="${k}">${on.levying(t, k, value)}</p></section>`;
   }
   /** What a report says of those who scattered. */

@@ -69,38 +69,31 @@ Fuera del camino todas las unidades tardan el doble, como cualquier tropa. Las c
 
 ## Los precios según el lugar
 
-Hay **una sola función** que pone el precio: `outfit(k, r, civ, x, y)`, la regla 673. El servidor la llama desde `recruitPrice` y el navegador desde `priceOf`.
+Hay **una sola lista de precios**: `outfit(k, r, civ, x, y)`, la regla 673. El servidor la lee desde `recruitPrice` y el navegador desde `priceOf`. Dice lo que cuesta cada uno al lado de un puerto abierto y con tejidos en el galpón.
 
-- **Armas de fuego y cañones:** hasta 20 casillas de un puerto (Buenos Aires, Montevideo o Valparaíso) valen lo de siempre. Suben parejo hasta el doble a 120 casillas. Es la regla 677, `freight`.
 - **Jinetes:** un 20 % menos en Buenos Aires, Santa Fe, Entre Ríos, Corrientes y la Banda Oriental. Un 50 % más de Tucumán a Mendoza. Es la regla 678.
-- **Lanza y alimento:** igual en todos lados.
+- **Lo demás:** igual en todos lados.
+
+La distancia al puerto **no está en la lista**. La suman los [géneros](generos.md) al cobrar, una sola vez: nada hasta 25 leguas, el doble desde 95, y 50 puntos más con el puerto bloqueado. El cobro entero sale de `recruits`, en `servidor/src/regiones.ts`, y el navegador hace la misma cuenta con `kit`, en `juego/src/generos.js`. La regla 677, que sumaba la distancia por su cuenta, se sacó.
 
 El precio se paga al encargar la tropa. Los entrenamientos en marcha no cambian.
 
-## Lo que queda listo para otras piezas
-
-### Géneros
-
-No se cobra nada todavía. Cada unidad ya dice cuánto lleva:
+## La ropa y las armas de cada una
 
 | Regla          | Qué da                                      | Línea común               | Milicia | Montoneros, llaneros y gauchos | Blandengues | Correntinos | Infantes y cazadores | Granaderos |
 | -------------- | ------------------------------------------- | ------------------------- | ------- | ------------------------------ | ----------- | ----------- | -------------------- | ---------- |
-| `rule(682, k)` | Tejidos (`CLOTH`) por soldado               | 1                         | 0       | 0                              | 1           | 1           | 1                    | 2          |
-| `rule(683, k)` | Efectos de ultramar (`IMPORTS`) por soldado | 1 el fusilero, 0 el resto | 0       | 0                              | 1           | 0           | 1                    | 1          |
+| `rule(682, k)` | Tejidos (`CLOTH`) por recluta               | 1                         | 0       | 0                              | 1           | 1           | 1                    | 2          |
+| `rule(636, k)` | Efectos de ultramar (`IMPORTS`) por recluta | 1 el fusilero, 0 el resto | 0       | 0                              | 1           | 0           | 1                    | 1          |
 
-El cobro va en un solo lugar: `train`, en `mundo.ts`, al lado de donde se llama a `recruitPrice`. Con la forma de [generos-interfaz.md](generos-interfaz.md):
+Lo que sigue vale para la línea común y las unidades que llevan. Montoneros, llaneros y gauchos son gente suelta: en todo esto cuentan como la milicia.
 
-```ts
-outfitting(
-  town,
-  { cloth: rule(682, what) * count, gold, imports: rule(683, what) * count },
-  this.armoury(town, now),
-);
-```
+- **Recargo por el puerto:** lo paga quien lleva efectos, y se calcula sobre el precio entero. Con efectos en el galpón se gastan esos en vez del oro. La milicia con fusil trae armas viejas y no lo paga.
+- **Recluta sin tejidos:** cuesta la mitad más, y el doble con el puerto bloqueado. A un granadero vestido a medias se le cobra la mitad de eso.
+- **Ropa de todos los días:** un tejido por soldado cada 5 días, también el granadero. La milicia trae la suya: no gasta ni pide más sueldo. Lo cuenta `clothed`, en casa y afuera.
+- **Armas de los caídos:** la herrería recompone las de los muertos propios y quien gana se lleva el 30 % de las del otro, contadas con `firearms`. Entran las de blandengues, infantes, cazadores y granaderos. Las de la milicia no le sirven a nadie. Los heridos y los que se vuelven a juntar conservan la suya.
+- **Ayuda de una metrópoli:** la rebaja de fusileros, jinetes o cañones vale para toda la familia.
 
-**Ojo con cobrar dos veces la distancia.** Los efectos de ultramar ya llegan más caros lejos del puerto. Al enchufarlos hay que sacar la línea de `freight` dentro de `outfit`, o dejar los efectos sin recargo. Una de las dos.
-
-Los que gastan ropa todos los días son los que no son milicia: todos menos los de las unidades con `rule(671, k) > 0`.
+## Lo que queda listo para otras piezas
 
 ### Hostigar
 

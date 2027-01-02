@@ -4,14 +4,9 @@ import { type Army, army, barrage, GUNS, kept, teams } from "./artilleria";
 import { portions, together } from "./auxilio";
 import { type Trip, travel, type Voyage } from "./camino";
 import { Guards, type Mail, type MailWorld } from "./cruce-chasquis";
-import {
-  delay,
-  position,
-  remaining,
-  unloadSpoils,
-  wares,
-} from "./cruce-enganches";
+import { delay, position, remaining } from "./cruce-enganches";
 import { bringHerd, lendMules } from "./establo";
+import { credit } from "./generos";
 import { walkers } from "./montados";
 import { type Allied, reckon, rule, type Troops, withMore } from "./motor";
 import type { March, Player, Town } from "./mundo";
@@ -623,7 +618,7 @@ export class Crossings {
       }
       m.trip.bounty = undefined;
     }
-    unloadSpoils(town, spoils);
+    credit(town, spoils);
     m.trip.spoils = undefined;
     this.w.saveTown(town);
   }
@@ -906,7 +901,7 @@ export class Crossings {
   }
   private plunder(winner: March, loser: March, take: (n: number) => number) {
     let total = 0;
-    for (const stock of [wares(loser.trip), loser.trip.spoils]) {
+    for (const stock of [loser.trip.wares, loser.trip.spoils]) {
       if (!stock) {
         continue;
       }

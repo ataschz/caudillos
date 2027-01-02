@@ -252,18 +252,6 @@ fn sort_of(k: f64) -> u64 { if k > NAMED-0.5 && k < NAMED+SORTS.to_f64()-0.5 { (
 /// The arm of anybody: the line is its own.
 fn arm_of(k: f64) -> f64 { let v = sort_of(k); if v > 0 { ARM[v] } else { k } }
 
-/// Ports where what comes from overseas enters: Buenos Aires, Montevideo and
-/// Valparaíso, by their number of city.
-const PORTS: [u64; 3] = [1,14,23]
-/// Cells from a port within which arms cost the same, and where they cost twice.
-const NEARBY: f64 = 20.0
-const REMOTE: f64 = 120.0
-/// What is added to the arms for being far from the port, from 0 to 1.
-fn freight(x: f64, y: f64) -> f64 {
-    let d: f64 = 1000.0
-    for p in PORTS { d = std.num.min(d,hypot(CITY_X[p-1].to_f64()-x,CITY_Y[p-1].to_f64()-y)) }
-    std.num.max(0.0,std.num.min(1.0,(d-NEARBY)/(REMOTE-NEARBY)))
-}
 /// What a horseman costs for the land he is raised in: horses are plenty on the
 /// plains and the Litoral, and in the north and the mountains people ride mules.
 const HORSES_AT_HAND: f64 = 0.8
@@ -274,16 +262,15 @@ fn horse_land(x: f64, y: f64) -> f64 {
 }
 /// What the doctrine of the port leaves of the price of firearms.
 const WHOLESALE: f64 = 0.86
-/// What one costs in a place, of each good. This is the only place where the land
-/// changes a price: goods from overseas will be one more line here. Whoever has
-/// no place, as -1, pays what it costs next to the port.
+/// What one costs in a place, of each good, next to an open port and with cloth in
+/// the store. What is added for being far from it is the `surcharge` of
+/// generos.blood, and nothing of that is here. Whoever has no place is -1.
 fn outfit(k: f64, r: u64, civ: f64, x: f64, y: f64) -> f64 {
     let v = sort_of(k)
     let arm = arm_of(k)
     let base = if v > 0 { OUTFIT[v*5+r] } else { recruit(k,r,civ) }
     if k == 5.0 || base == 0.0 || r == 0 { return base }
     let firearm = arm == 3.0 || k == CANNON
-    if firearm && x >= 0.0 { base *= 1.0+freight(x,y) }
     if firearm && civ == 0.0 { base *= WHOLESALE }
     if arm == 4.0 && x >= 0.0 { base *= horse_land(x,y) }
     tidy(base,1.0)
@@ -304,10 +291,12 @@ fn regather(militia: bool, civ: f64) -> f64 {
     if militia { RALLY } else { 0.0 }
 }
 
-/// What each one needs from elsewhere when he is recruited: cloth and goods from
-/// overseas. Nobody charges for them yet, see docs/unidades.md.
+/// What each one takes from elsewhere when he is recruited: cloth, and firearms
+/// from overseas, which `firearms` tells together with those of the line. The
+/// militia comes with its clothes and its old rifles. See generos.blood.
 const CLOTHED: [f64; 12] = [1.0, 0.0,0.0,0.0, 1.0,0.0,1.0,1.0,1.0,0.0,2.0,0.0]
-const SUPPLIED: [f64; 12] = [0.0, 0.0,0.0,0.0, 1.0,0.0,0.0,1.0,1.0,0.0,1.0,0.0]
+const SHOULDERED: [f64; 12] = [0.0, 0.0,0.0,0.0, 1.0,0.0,0.0,1.0,1.0,0.0,1.0,0.0]
+fn cloth_for(k: f64) -> f64 { let v = sort_of(k); if v > 0 { CLOTHED[v] } else if k >= 2.0 && k <= 4.0 && k != CANNON { 1.0 } else { 0.0 } }
 
 /// What a kind is paid, eats, carries and takes per cell on the march. Militia
 /// is not paid, and mounted infantry goes almost as fast as the riders.
@@ -410,13 +399,11 @@ fn units(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 674 { return if v > 0 { std.f64.floor(TRAINED[v]*(1.0-0.06*std.num.max(0.0,b-1.0))) } else { drill(a,b) } }
     if op == 675 { return if v > 0 { SCHOOL[v] } else { rank(a) } }
     if op == 676 { return if v > 0 { HERDED[v] } else if a == 4.0 { 1.0 } else { 0.0 } }
-    if op == 677 { return freight(a,b) }
     if op == 678 { return horse_land(a,b) }
     if op == 679 { return if b == 0.0 { BODY[v] } else if b == 1.0 { BLOW[v] } else if b == 2.0 { QUICK[v] } else if b == 3.0 { PREY[v] } else if b == 4.0 { BANE[v] } else { ONSET[v] } }
     if op == 680 { return regather(a > 0.0,b) }
     if op == 681 { return REGROUP }
-    if op == 682 { return if v > 0 { CLOTHED[v] } else if a >= 2.0 && a <= 4.0 { 1.0 } else { 0.0 } }
-    if op == 683 { return if v > 0 { SUPPLIED[v] } else if a == 3.0 { 1.0 } else { 0.0 } }
+    if op == 682 { return cloth_for(a) }
     if op == 684 { return march_of(a,b,c) }
     if op == 685 { return paid(a) }
     if op == 686 { return if a == 0.0 { LEAGUE } else if a == 1.0 { UNTOUCHED } else if a == 2.0 { HARDENED } else if a == 3.0 { FRESH } else if a == 4.0 { WHOLESALE } else if a == 5.0 { TOGETHER } else if a == 6.0 { DOORSTEP } else if a == 7.0 { REMOUNTED } else if a == 8.0 { STAUNCH } else { -1.0 } }
@@ -496,16 +483,14 @@ test "Militia costs about half, is not paid and gathers again" {
     }
     assert regather(true,3.0) > regather(true,0.0) && regather(false,0.0) == 0.0 && regather(false,3.0) > 0.0
 }
-test "Arms are dearer far from a port, horses on the mountains and lances nowhere" {
+test "Horses are dearer on the mountains, and arms cost the same wherever the port is" {
     let (bx,by) = (CITY_X[0].to_f64(),CITY_Y[0].to_f64())
     let (sx,sy) = (CITY_X[7].to_f64(),CITY_Y[7].to_f64())
-    assert freight(bx,by) == 0.0 && freight(sx,sy) > 0.7
-    assert outfit(3.0,1,2.0,sx,sy) > outfit(3.0,1,2.0,bx,by)
-    assert outfit(CANNON,2,2.0,sx,sy) > outfit(CANNON,2,2.0,bx,by)
+    assert outfit(CANNON,2,2.0,sx,sy) == outfit(CANNON,2,2.0,bx,by)
     assert outfit(4.0,2,2.0,sx,sy) > outfit(4.0,2,2.0,bx,by)
     for r in 0..5u64 {
         assert outfit(2.0,r,2.0,sx,sy) == recruit(2.0,r,2.0)
-        assert outfit(3.0,r,2.0,-1.0,-1.0) == recruit(3.0,r,2.0)
+        assert outfit(3.0,r,2.0,sx,sy) == recruit(3.0,r,2.0)
         assert outfit(3.0,r,0.0,bx,by) <= outfit(3.0,r,2.0,bx,by)
     }
 }

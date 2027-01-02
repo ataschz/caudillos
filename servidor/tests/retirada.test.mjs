@@ -7,7 +7,7 @@ import { past, rules, seat } from "./past.mjs";
 
 const WORLD = "virreinato-2";
 const HOUR = 3_600_000;
-const CITY = 5;
+const CITY = 6;
 const FACTIONS = [3, 1, 1, 2];
 const rule = await rules();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

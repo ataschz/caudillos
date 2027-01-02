@@ -13,6 +13,7 @@ import {
   household,
   jobsFor,
   ledger,
+  LIFE,
   mended,
   peonsFor,
   reaped,
@@ -237,6 +238,19 @@ test("Antes de reclutar dice lo que cuesta y lo que se pierde", () => {
     words(toll(town({ wages: 68 }), 4, 4)),
     // The four of them also stop buying in the shops.
     /El oro va a quedar en −10 por hora/,
+  );
+});
+test("La milicia trae su ropa, y la cuenta no le cobra a nadie por ella", () => {
+  const t = (jobs = []) => town({ jobs, region: { spare: 0 } });
+  const shame = (...of) => sums(...of).wares.disgrace,
+    train = (what) => [{ kind: "tropa", qty: 6, what }];
+  const now = shame(t());
+  assert.ok(now > 0);
+  near(shame(t(train(20)), { training: true }), now);
+  near(shame(t(train(2)), { training: true }), now + 6 * rule(87, 2) * 0.5);
+  near(
+    shame(t(), { plain: 6, recruits: [6, 0, 0, 0], unpaid: 6 * rule(87, 2) }),
+    now,
   );
 });
 test("La pirámide muestra a todos y marca a la tropa entre los hombres", () => {
@@ -585,13 +599,13 @@ function* later(t) {
     works = [...t.levels.slice(1, 5), 0];
   let { folk, people, res } = t;
   for (let hour = 0; hour < 200; hour++) {
-    const a = new Float64Array(e.memory.buffer, page, 172);
+    const a = new Float64Array(e.memory.buffer, page, LIFE);
     a.fill(0);
     a.set([...t.gives, ...works, ...t.hands, ...res, t.meat, t.sky, t.room]);
     a.set([rule(4, 3), people, t.mouths, ...t.troops.slice(0, 3)], 23);
     a.set([t.rations, t.wages, hour ? 1 : 0, 1], 29);
     a.set(folk, 64);
-    e.live(page, 172);
+    e.live(page, LIFE);
     folk = [...a.slice(64, 84)];
     people = a[24];
     res = [...a.slice(15, 20)];
