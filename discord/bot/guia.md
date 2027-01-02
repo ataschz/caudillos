@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2027-01-01-3.
+Novedades incluidas hasta: 2027-01-01-4.
 
 # Qué es Caudillos
 
@@ -113,8 +113,8 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Si viene un ejército te avisa cuándo llega. Cuántos son, ahí y en el mapa, solo si lo ve un mangrullo tuyo (del pueblo o de campaña) o aliado.
 - Al mandar un ejército, o verlo venir, elegís si dirigís la batalla: hay 2 horas para entrar desde que llega. Si nadie la dirige, se resuelve al llegar; si entra uno, empieza ahí, con la IA por el que falta.
 - El próximo ejército recuerda si dirigís y si paga o rodea puestos, no quién va.
-- Si nadie la dirige cuentan la fuerza, qué tropa llevó cada uno y algo de suerte (15 % por lado). Una batalla dirigida dura 13 minutos como mucho.
-- Si cae tu caudillo no se pierde: queda herido y se repone en 6 horas (3 si el pueblo tiene capilla). En esa batalla no sigue.
+- Si nadie la dirige cuentan la fuerza, qué tropa llevó cada uno y algo de suerte (15 % por lado). Dirigida dura 13 minutos como mucho. Si quien ataca se va, tu defensa vuelve entera.
+- Si cae tu caudillo no se pierde: deja esa batalla y se repone en 6 horas (3 con capilla).
 - Respeto del caudillo (su ficha explica cómo se gana y se pierde): sube hasta 6 por día, por pelear parejo, rechazar malones, por limosnas, obsequios, trueques y tratados, y por ayudar a las ciudades. Baja si rompés un tratado, atacás una capilla o llamás a muchachos de 14 a 17. No pega más fuerte, pero lo sigue una partida: desde 25, bandoleros vencidos y desde 60, jinetes de una nación con tratado. Son hasta 4, 8 o 12, comen y cobran como los demás y solo salen con él.
 - Bandoleros: campamentos en el mapa, de nivel 1 a 5. No acampan en postas. Nivel 1: 3 lanceros, botín de hasta 110 de cada cosa. Nivel 2: 5 lanceros y 3 fusileros, 190. Nivel 3: 9, 6 y 2 jinetes, 340. Nivel 4: 14, 11 y 6, 590. Nivel 5: 22, 18 y 12, 1030. Vuelven entre 8 y 16 horas después.
 
