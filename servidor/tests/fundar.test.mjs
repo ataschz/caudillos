@@ -68,10 +68,8 @@ async function open(t, rows = [town(1, 0)], bindings = {}) {
   await ask({ op: "estado" });
   /** When each town was brought up to date for the last time. */
   const dates = async () => {
-    const { rows: all, columns } = (await world.ask("respaldo")).data.tables
-      .town;
-    const [id, at] = ["id", "at"].map((c) => columns.indexOf(c));
-    return Object.fromEntries(all.map((one) => [one[id], one[at]]));
+    const { town: all } = (await world.ask("respaldo")).data.tables;
+    return Object.fromEntries(all.map(({ at, id }) => [id, at]));
   };
   return { ask, dates, edit };
 }
