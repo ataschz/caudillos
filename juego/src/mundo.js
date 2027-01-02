@@ -1123,7 +1123,15 @@ export function realm({
     pace,
     seconds: (who, way) => walk(who, way).seconds,
     span,
-    strangers: () => [],
+    hasAllies: () => pacts.mates().size > 0,
+    /** Places of whoever is neither oneself nor somebody with a pact. */
+    strangers: () => {
+      const friends = pacts.mates(),
+        mine = new Set(state.towns.map((o) => o.id));
+      return (country.towns ?? [])
+        .filter((o) => o[6] && !mine.has(o[0]) && !friends.has(o[6]))
+        .map((o) => [o[1], o[2]]);
+    },
     toll: fee,
     trip: () => trip,
   });

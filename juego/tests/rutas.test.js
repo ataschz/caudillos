@@ -84,7 +84,13 @@ const memory = (kept) => {
     }),
   ];
 };
-function desk({ barriers = [], store, to = city(5), ...more } = {}) {
+function desk({
+  barriers = [],
+  store,
+  strangers = [],
+  to = city(5),
+  ...more
+} = {}) {
   const draft = {},
     trip = { t: town, x: to[0], y: to[1], trade: true, who: WHEELS, ...more };
   const on = {
@@ -100,7 +106,8 @@ function desk({ barriers = [], store, to = city(5), ...more } = {}) {
     pace: () => 1,
     seconds: (_, way) => way.cost * 1000,
     span: (s) => `${Math.round(s)} s`,
-    strangers: () => [],
+    hasAllies: () => strangers.length > 0,
+    strangers: () => strangers,
     toll: (n) => `${n} %`,
     trip: () => trip,
   };
@@ -128,6 +135,14 @@ test("Ofrece la más corta, y otra que no paga si alguien cobra", () => {
   assert.equal(draft.ruta.modo, "barata");
   // To walk by one that is unavoidable is still a way.
   assert.deepEqual(lanes.take().ruta, { modo: "barata" });
+});
+test("Con un pacto también se puede ir por tierra de aliados", () => {
+  const { x, y } = middle();
+  assert.ok(!/tierra de aliados/.test(desk().lanes.chooser()));
+  const { lanes, trip } = desk({ strangers: [[x, y]] });
+  assert.match(lanes.chooser(), /Por tierra de aliados/);
+  lanes.write("modo", "aliada");
+  assert.deepEqual(lanes.voyage(trip).shy, [[x, y]]);
 });
 test("La ruta se recuerda para cada destino, y la común no ocupa lugar", () => {
   const [store, open] = memory(null),
