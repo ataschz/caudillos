@@ -283,10 +283,11 @@ fn balance(mut a: [f64]) {
     for r in 0..5u64 {
         a[HANDS+r] *= fit*paid
         hired += a[HANDS+r]
-        a[GROSS+r] = a[GIVES+r]*will*share*(1.0+extra(a[HANDS+r],CREW*a[LEVELS+r]))
+        a[GROSS+r] = a[GIVES+r]*share*(1.0+extra(a[HANDS+r],CREW*a[LEVELS+r]))
     }
-    a[GROSS] += a[MEAT]*will*share*(1.0+extra(a[HANDS+4],CREW*a[LEVELS+4]))
+    a[GROSS] += a[MEAT]*share*(1.0+extra(a[HANDS+4],CREW*a[LEVELS+4]))
     if a[SKY] != 1.0 { a[GROSS] = std.f64.floor(a[GROSS]*a[SKY]) }
+    for r in 0..5u64 { a[GROSS+r] *= will }
     a[NEEDED] = needed
     a[ABLE] = able
     a[SHARE] = share

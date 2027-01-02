@@ -253,6 +253,7 @@ export class Conquest {
       town.troops = army([rule(561, town.people), 0, 0]);
     }
     this.m["store"](town);
+    this.m["holdings"].clear();
   }
 
   private welcome(heir: Player, { city, id }: Town, now: number) {

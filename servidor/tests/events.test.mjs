@@ -147,7 +147,7 @@ async function trades(t) {
   assert.equal(parched.dry - until < 100, true);
   assert.equal(last(state, "sequia").province, 2);
   const reaped = (town) =>
-    harvest(rule, town) + sum(town.troops.map((n, i) => n * rule(7, i + 2)));
+    harvest(rule, town, sum(town.troops.map((n, i) => n * rule(7, i + 2))));
   const usual = reaped(wet);
   assert.equal(reaped(parched), Math.floor(usual * rule(37, 0)));
   assert.deepEqual((await ask({ op: "estado", mapa: true })).map.dry, [
@@ -235,7 +235,7 @@ async function raids(t) {
 async function drenched(t) {
   const { ask, last, leave, rule, state, wait } = await settle(t, "4");
   const reaped = (town) =>
-    harvest(rule, town) + sum(town.troops.map((n, i) => n * rule(7, i + 2)));
+    harvest(rule, town, sum(town.troops.map((n, i) => n * rule(7, i + 2))));
   assert.equal(state.towns[0].storm, undefined);
   const usual = reaped(state.towns[0]);
   const wet = await wait((s) => s.towns[0].storm);

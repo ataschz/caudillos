@@ -184,7 +184,12 @@ test("0019 on a disk copy settles old production once and unblocks old works", a
   }
   const other = await look(1);
   // The previous hour produced at the old, full rate. Stone has no wages.
-  near(other.towns[0].res[STONE], 3000 + rule(3, STONE, 4, 3, 1), 2);
+  const [town2] = other.towns;
+  near(
+    town2.res[STONE],
+    3000 + rule(3, STONE, 4, 3, 1) * rule(501, town2.loyalty.value),
+    2
+  );
   near(
     other.towns[0].minas[MINE][0],
     rule(398, 5) / (24 * rule(397, ...sierra, MINE)),

@@ -1464,6 +1464,7 @@ export class Mundo {
 
   private forgetAll() {
     this.outbox = [];
+    this.holdings.clear();
     this.alerts.clear();
     this.gains.clear();
     this.score.drop();
@@ -2520,6 +2521,7 @@ export class Mundo {
   /** What is known of the map, of who marches and of the offers is not what it
    * was any more. */
   refresh() {
+    this.holdings.clear();
     this.picture = undefined;
     this.roster = undefined;
     this.gates = undefined;
@@ -2544,9 +2546,7 @@ export class Mundo {
   private causes(town: Town, { home, id }: Player, draw: Draw, at: number) {
     return lasting({
       chapel: draw[1] > 0,
-      drought:
-        this.happening("sequia", "province", province(town.x, town.y)) !==
-        undefined,
+      drought: this.droughts.parches(town),
       friends: sum(this.lent.in(town.id).map((g) => sum(g.troops))),
       leader: home === town.id ? this.renown.view(id, at).value : undefined,
       nth: this.place(town),
@@ -2558,16 +2558,19 @@ export class Mundo {
    * not counted. */
   private place({ id, owner }: Town) {
     const rank = (town: number) => this.roots.of(town)?.rank ?? 0;
-    return (
-      1 +
-      this.rows<{ id: number }>(
+    let mine = this.holdings.get(String(owner));
+    if (!mine?.includes(id)) {
+      mine = this.rows<{ id: number }>(
         "SELECT id FROM town WHERE owner=? AND city=0",
         owner
-      )
-        .sort((a, b) => rank(a.id) - rank(b.id) || a.id - b.id)
-        .findIndex((t) => t.id === id)
-    );
+      ).map((t) => t.id);
+      this.holdings.set(String(owner), mine);
+    }
+    return 1 + [...mine].sort((a, b) => rank(a) - rank(b) || a - b).indexOf(id);
   }
+  /** The towns of each caudillo, so as not to ask every time one is looked at.
+   * Empty it when one of them is lost. */
+  private readonly holdings = new Map<string, number[]>();
 
   /** Whether the loyalty of a town counts. In the old cities it only does once
    * they can be besieged, and never in the capitals of the regions. */
@@ -12945,6 +12948,7 @@ export class Mundo {
     this.wards.drop();
     this.waiting.drop();
     this.sql.exec("DELETE FROM town WHERE owner=?", id);
+    this.holdings.clear();
     this.roots.clear();
     // What they had sold was already paid for, and goes on without them.
     this.sql.exec(
@@ -13327,6 +13331,7 @@ export class Mundo {
     this.gather(stays, move.folk);
     this.sql.exec("DELETE FROM town WHERE id=?", id);
     this.sieges.book.lose(id);
+    this.holdings.clear();
     this.sql.exec("DELETE FROM lleno WHERE town=?", id);
     this.roots.clear();
     this.store(stays);
