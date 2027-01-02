@@ -127,6 +127,21 @@ export const drift = ({ x, y, vx, vy, since, until }, now) => {
 };
 
 /** The viceroyalty, drawn again only when something moves. */
+/** The outline of a ruin, in parts of its size. */
+const RUBBLE = [
+  [-0.5, 0.4],
+  [-0.5, -0.45],
+  [-0.32, -0.3],
+  [-0.24, -0.42],
+  [-0.2, 0.08],
+  [-0.04, 0.2],
+  [0.08, 0.12],
+  [0.2, 0.22],
+  [0.24, -0.2],
+  [0.36, -0.1],
+  [0.5, -0.3],
+  [0.5, 0.4],
+];
 export class Chart {
   constructor(canvas, rule, pick) {
     Object.assign(this, { canvas, rule, pick });
@@ -374,6 +389,7 @@ export class Chart {
     rides = [],
     camps = [],
     missions = [],
+    ruins = [],
     troubles = [],
     sight = null,
     storm,
@@ -386,6 +402,7 @@ export class Chart {
     this.marches = marches;
     Object.assign(this, {
       posts,
+      ruins,
       veins,
       armies,
       rides,
@@ -564,6 +581,7 @@ export class Chart {
     if (s > STAGES) this.stages(s);
     if (s > RICH) this.wealth(s);
     if (s > 9) this.outlaws(s);
+    if (s > 9 && this.ruins?.length) this.rubble(s);
     if (this.chosen) {
       const [x, y] = this.screen(...this.chosen);
       c.strokeStyle = "#ece4d2";
@@ -883,6 +901,27 @@ export class Chart {
       );
       if (s > 23)
         this.plate(String(level), a + size * 0.34, b + size * 0.1, {});
+    }
+  }
+  /** Walls that are left of a town where nobody lives. */
+  rubble(s) {
+    const { c } = this,
+      size = clamp(s * 0.9, 9, upTo(26, s));
+    for (const [x, y, name] of this.ruins) {
+      const [a, b] = this.screen(x + 0.5, y + 0.5);
+      if (a < -20 || b < -20 || a > innerWidth + 20 || b > innerHeight + 20)
+        continue;
+      c.beginPath();
+      // Two broken corners and what fell between them.
+      for (const [n, [px, py]] of RUBBLE.entries())
+        c[n ? "lineTo" : "moveTo"](a + px * size, b + py * size);
+      c.closePath();
+      c.fillStyle = "#8c7f6a";
+      c.fill();
+      c.strokeStyle = "#2a231b";
+      c.lineWidth = 1.2;
+      c.stroke();
+      if (s > 23) this.plate(`Ruinas de ${name}`, a, b + size * 0.5, {});
     }
   }
   /** The cells, that show up as one gets near. */

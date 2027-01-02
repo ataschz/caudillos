@@ -221,6 +221,14 @@ export class Renown {
     this.keep({ ...this.read(owner), town: 0 });
   }
 
+  /** The town where they were is left behind, and they go to another one. */
+  move(owner: string, town: number, other: number) {
+    const fame = this.read(owner);
+    if (fame.town === town) {
+      this.keep({ ...fame, town: other });
+    }
+  }
+
   /** They get to a town. Tells how many riders leave from there, because the
    * treaty with their nation was broken while they were away. */
   arrive(owner: string, town: number) {

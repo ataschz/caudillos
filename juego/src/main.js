@@ -2246,7 +2246,7 @@ async function home(report = false) {
     ready();
     phone.mend();
     // Whoever comes back from a battle wants its report, not the news.
-    if (!report && !mode && !newSeason())
+    if (!report && !mode && !newSeason() && !realm.elect())
       news.greet(realm.leaderLocked, realm.peace);
     // One thing at a time: with news on screen, the new chapter waits.
     if (!report && !mode && realm.leaderLocked) book.greet();
@@ -2454,7 +2454,8 @@ function bindRows(back) {
       back();
     };
   if ($("#metrics"))
-    $("#metrics").onclick = () => open("https://panel.caudillos.xyz/", "_blank", "noopener");
+    $("#metrics").onclick = () =>
+      open("https://panel.caudillos.xyz/", "_blank", "noopener");
 }
 /** How the game looks and sounds, on a sheet of its own. */
 function tuning(back) {

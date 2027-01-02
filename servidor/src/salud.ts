@@ -165,6 +165,12 @@ export class Wards {
     this.write(town, "DELETE FROM herido WHERE id=?", id);
   }
 
+  /** They go on in another town, until the same day. */
+  move(town: number, other: number) {
+    this.write(town, "UPDATE herido SET town=? WHERE town=?", other, town);
+    this.known.delete(other);
+  }
+
   empty(town: number) {
     this.write(town, "DELETE FROM herido WHERE town=?", town);
   }

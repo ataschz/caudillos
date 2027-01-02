@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2027-01-02-4",
+    title: "Un pueblo de los de antes para cada uno",
+    items: [
+      {
+        title: "Quién tiene que elegir",
+        text: "Cuando fundar costaba una carreta, algunos levantaron varios pueblos. Hoy cuesta mucho más. Para emparejar, cada uno se queda con uno solo de esos. Los que se fundaron con una expedición y las ciudades no cuentan. Si te toca, el juego te los muestra lado a lado y tenés cinco días para elegir. Si no elegís, queda el de más niveles.",
+      },
+      {
+        title: "Casi todo se muda",
+        text: "Toda la tropa, los animales y tu caudillo van al pueblo que queda. Los recursos, hasta el doble de lo que guarda el galpón, y los vecinos, hasta llenar las casas. Las obras hechas se pierden. En el lugar queda una ruina que nadie puede saquear, y cualquiera puede volver a fundar ahí.",
+      },
+    ],
+  },
+  {
     id: "2027-01-02-3",
     title: "Una cuenta por persona",
     items: [

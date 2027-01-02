@@ -181,6 +181,21 @@ export class Guests {
     return until || undefined;
   }
 
+  /** They go back to another town, which may be farther. Nobody starves for
+   * that: they are given what they need for the rest of the way. */
+  rehome(guest: Guest, origin: number, farther: number, now: number) {
+    const road = guest.road + farther;
+    this.host.write("UPDATE auxilio SET road=? WHERE id=?", road, guest.id);
+    if (guest.food === null) {
+      this.keep({ ...guest, origin, road });
+      return;
+    }
+    const { troops } = guest;
+    const food = rest(guest, now, this.host.haste) + appetite(troops) * farther;
+    const until = this.lasts(food, troops, now);
+    this.keep({ ...guest, due: now + 1, fed: now, food, origin, road, until });
+  }
+
   /** Some of them fell, so what they brought lasts longer. */
   thin(guest: Guest, troops: Troops, now: number) {
     if (guest.food === null) {

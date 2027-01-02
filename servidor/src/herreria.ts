@@ -86,6 +86,16 @@ export class Smithy {
     return fell;
   }
 
+  /** What was kept in a town goes to another one. */
+  move(town: number, other: number) {
+    const { many } = this.rack(town);
+    if (many) {
+      const rack = this.rack(other);
+      this.keep(other, { ...rack, many: rack.many + many });
+    }
+    this.empty(town);
+  }
+
   /** Whoever takes a town finds its rack empty. */
   empty(town: number) {
     this.host.write("DELETE FROM lanza WHERE town=?", town);

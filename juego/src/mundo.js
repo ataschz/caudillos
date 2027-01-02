@@ -181,6 +181,7 @@ import { cares, ward } from "./salud.js";
 import { craftName, crafts, gear, tools } from "./mejoras.js";
 import { respect } from "./respeto.js";
 import { council } from "./cabildo.js";
+import { choosing, ruinAt } from "./eleccion.js";
 import { commerce } from "./comercio.js";
 import { cities } from "./ciudades.js";
 import { ranks, spareRanks } from "./limite.js";
@@ -355,6 +356,9 @@ const day = (t) => {
         ", " +
         hour(t);
 };
+/** The same inside a sentence. */
+const onDay = (t) =>
+  day(t) === hour(t) ? `hoy a las ${hour(t)}` : `el ${day(t)}`;
 const plural = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
 
 export function realm({
@@ -866,6 +870,7 @@ export function realm({
       ...(state.incoming ?? []).map((m) => m.arrive),
       ...state.towns.flatMap((t) => (t.dry ? [t.dry] : [])),
       ...(storm() ? [storm().until] : []),
+      ...(state.eleccion ? [state.eleccion.until] : []),
     ].filter((t) => t > now() - 5000);
     const next = Math.min(...events) - now() + 400;
     timer = setTimeout(poll, clamp(next, 1500, 30_000));
@@ -1481,6 +1486,24 @@ export function realm({
     travel: (...a) => travel(...a),
     wares,
   });
+  /** Whoever founded several towns with carts keeps one. */
+  const election = choosing({
+    clockTag,
+    day: onDay,
+    fmt,
+    icon: icon(Landmark, 18),
+    loot: (...a) => loot(...a),
+    modal,
+    notice,
+    now,
+    pace,
+    party,
+    plain: (id) => state.towns.find((t) => t.id === id)?.name ?? "",
+    plural,
+    safe,
+    send,
+    state: () => state,
+  });
   const { facing, gang, headline, knows, the, wild } = reports({
     provinces,
     safe,
@@ -1499,6 +1522,7 @@ export function realm({
       parish,
       turmoil,
       trades,
+      election,
     ],
   });
 
@@ -3023,7 +3047,11 @@ export function realm({
         return `${folk.warning(x, y, "town")}${settling.plan(t, { name: draft.name, seconds, unseen })}${prospects(x, y, kind)}`;
       return `${folk.warning(x, y, "town")}<p>Tenés una carreta de colonos preparada en ${safe(t.name)}. Funda como antes, sin expedición.</p><form data-form="fundar" class="inline"><input name="name" minlength="2" maxlength="24" required placeholder="Nombre del pueblo" value="${safe(draft.name ?? "")}"><button class="go">Fundar</button></form><p>La carreta llega en ${span(seconds)}. ${unseen ? "No ves si ya vive alguien: si está ocupado, vuelven con todo." : ""}</p>${prospects(x, y, kind)}`;
     };
-    return `${head("", 0, stop ? stop[3] : kind < 0 ? "Tierra libre" : `Tierra rica en ${wares[kind].toLowerCase()}`, misty(x, y) ? `${where(x, y)} Hoy nadie tuyo la está viendo.` : where(x, y))}${halt}${choices(
+    const ruin = ruinAt(country, x, y),
+      past = ruin
+        ? `<p>Acá estuvo ${safe(ruin[2])}, que quedó abandonado ${onDay(ruin[3])}. No hay nada para llevarse, y el lugar está libre.</p>`
+        : "";
+    return `${head("", 0, stop ? stop[3] : kind < 0 ? "Tierra libre" : `Tierra rica en ${wares[kind].toLowerCase()}`, misty(x, y) ? `${where(x, y)} Hoy nadie tuyo la está viendo.` : where(x, y))}${past}${halt}${choices(
       [
         ["fundar", "Fundar", settle],
         lookout(x, y),
@@ -3418,6 +3446,7 @@ export function realm({
     const t = town(),
       out = [];
     const add = (task) => out.push(attempt(task));
+    add(election.card);
     add(truce.card);
     for (const d of state.deals) add(() => bargain(d));
     for (const o of proposals(offers(), state.towns)) add(() => proposed(o));
@@ -4250,6 +4279,7 @@ export function realm({
     const { dataset: d } = b,
       t = town();
     if (b.classList.contains("back")) look(null);
+    else if (d.elect) election.open();
     else if (d.peek) {
       play();
       preview(Number(d.peek), Number(d.level), Number(d.trade) || undefined);
@@ -4739,6 +4769,7 @@ export function realm({
         larder.detail(r) ||
         turmoil.detail(r) ||
         trades.detail(r) ||
+        election.detail(r) ||
         `${r.troops && sum(r.troops) ? party(r.troops) : ""}${loot(r.loot)}`
       );
     const row = (name, before, after, hero, fell) =>
@@ -4807,6 +4838,7 @@ export function realm({
       rides: state.rides,
       camps: state.towns.length ? folk.camps() : [],
       missions: state.towns.length ? parish.marks() : [],
+      ruins: country.ruinas ?? [],
       troubles: turmoil.marks(),
       sight: state.towns.length ? country.sight : null,
       veins: state.towns.length ? lodes.marks() : [],
@@ -4949,7 +4981,7 @@ export function realm({
     if (!state.towns.length) return;
     attempt(counts);
     for (const el of document.querySelectorAll(
-      ":is(#realm, #dialog.enmarcha) [data-until]",
+      ":is(#realm, #dialog.enmarcha, #dialog.eleccion) [data-until]",
     ))
       el.textContent = ("lasting" in el.dataset ? lasting : span)(
         left(Number(el.dataset.until)),
@@ -5363,6 +5395,8 @@ export function realm({
       document.body.classList.remove("reign", "boarded");
       document.title = "Caudillos";
     },
+    /** Opens the towns to choose from, for whoever has to. */
+    elect: () => election.greet(),
     chatSettings() {
       switchTo("charla");
       page.settings();

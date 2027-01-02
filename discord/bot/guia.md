@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2027-01-02-3.
+Novedades incluidas hasta: 2027-01-02-4.
 
 # Qué es Caudillos
 
@@ -133,12 +133,13 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 # Más pueblos
 
-- Límite: 1 pueblo, más 1 por cada pueblo con comandancia en nivel 5 y otro más si llega a 10. Las ciudades conquistadas no cuentan.
-- Fundar otro: desde un pueblo con comandancia 5, tocá un lugar libre del mapa y Fundar.
-- El segundo se lleva 60 personas y 5000 de alimento, 5000 de madera, 3000 de oro, 4000 de piedra y 500 de cueros. El tercero, 84 personas y 1,8 veces esa carga; cada uno más pide más. Por 2 días o más no llega gente nueva al pueblo que dejan. En el camino se pueden hacer volver.
-- El pueblo nuevo empieza con lo que llevaron y tiene que echar raíces: 6 días el segundo, 9 el tercero, 12 el cuarto y 15 los demás. Hasta entonces rinde muy poco y le faltan unos 2.300 de alimento por día al segundo: ampliale el galpón, hacé chacras y mandale desde el mercado.
-- Sin alimento no avanza y las familias se vuelven de a poco. Nadie muere ni se borra el pueblo.
-- Con raíces, sus obras rinden una parte de lo que rinden en el primer pueblo, para siempre: 40 % el segundo, 30 % el tercero, 25 % el cuarto y 20 % los demás. Los fundados antes de esta regla rinden todo.
+- Límite: 1 pueblo, más 1 por cada comandancia en nivel 5 y otro si llega a 10. Las ciudades conquistadas no cuentan.
+- Fundar otro: con comandancia 5, tocá un lugar libre del mapa y Fundar.
+- El segundo se lleva 60 personas y 5000 de alimento y de madera, 3000 de oro, 4000 de piedra y 500 de cueros. El tercero, 84 personas y 1,8 veces esa carga. Por 2 días o más no llega gente al pueblo que dejan.
+- El pueblo nuevo empieza con lo que llevaron y tiene que echar raíces: 6 días el segundo, 9 el tercero, 12 el cuarto y 15 los demás. Hasta entonces rinde poco y al segundo le faltan unos 2.300 de alimento por día: galpón, chacras y envíos.
+- Sin alimento no avanza y las familias se vuelven de a poco.
+- Con raíces, sus obras rinden para siempre una parte de lo del primer pueblo: 40 % el segundo, 30 % el tercero, 25 % el cuarto y 20 % los demás.
+- Pueblos de antes, fundados con carreta: quien tenía varios elige uno en 5 días (si no, el de más niveles). Se mudan tropa, animales, recursos y vecinos que entren; las obras no. El otro queda en ruinas: ahí se puede fundar.
 - En las tierras ricas casi todo sale de un solo recurso. No se puede fundar en tierras del Imperio del Brasil ni al sur del río Negro.
 
 # Mercado y carretas

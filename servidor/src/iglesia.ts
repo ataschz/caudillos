@@ -278,6 +278,12 @@ export class Church {
     this.host.write("DELETE FROM chapel WHERE town=?", town);
   }
 
+  /** Its town was left behind. Nobody thinks worse of anybody for that. */
+  lose(town: number) {
+    this.chapels().delete(town);
+    this.host.write("DELETE FROM chapel WHERE town=?", town);
+  }
+
   stands(town: number, now: number) {
     return (this.chapel(town)?.done ?? Number.POSITIVE_INFINITY) <= now;
   }

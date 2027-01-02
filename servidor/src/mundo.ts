@@ -89,6 +89,16 @@ import {
 } from "./ciudades";
 import { Commerce, TRADING, type Errand as Trading } from "./comercio";
 import type { Bindings } from "./cuentas";
+import {
+  both,
+  CHOICE,
+  Choices,
+  grandest,
+  type Move,
+  merge,
+  merged,
+  type Side as Share,
+} from "./eleccion";
 import { type Held, QUICK, Queue, WAITING } from "./espera";
 import {
   BARN,
@@ -1028,6 +1038,7 @@ ${LENT}
 ${VOLUNTEERING}
 ${ALLIED}
 ${GLANCES}
+${CHOICE}
 DROP TABLE IF EXISTS mudanza;
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
 ${DEEDS}
@@ -1239,6 +1250,7 @@ export class Mundo {
   private readonly log: Log;
   private readonly support: Support<Town>;
   private readonly glances: Glances;
+  private readonly choices: Choices;
 
   constructor(ctx: DurableObjectState, env: Bindings) {
     this.ctx = ctx;
@@ -1283,6 +1295,7 @@ export class Mundo {
     this.log = new Log(host);
     this.glances = new Glances(host);
     this.support = this.friends();
+    this.choices = new Choices(host, this.rush);
     ctx.storage.transactionSync(() => this.modernize());
     recall(this.sql, dayOf(Date.now()));
     this.seed();
@@ -1291,6 +1304,9 @@ export class Mundo {
     this.veins.begin(Date.now());
     if (this.storms.idle()) {
       this.cloud(Math.max(Date.now(), this.began));
+    }
+    if (!(env.DOMINIOS_SUERTE || this.choices.begun)) {
+      ctx.storage.transactionSync(() => this.callToChoose(Date.now()));
     }
   }
 
@@ -1358,6 +1374,7 @@ export class Mundo {
     this.veins.drop();
     this.storms.drop();
     this.peoples.drop();
+    this.choices.drop();
     this.start = undefined;
     this.news.clear();
     this.minds.clear();
@@ -2012,6 +2029,7 @@ export class Mundo {
     }
     const turns = {
       ally: this.allies.due(),
+      choice: this.choices.due(),
       city: this.fortunes.due(),
       guest: this.lent.due(),
       house: this.commerce.due(),
@@ -2061,6 +2079,8 @@ export class Mundo {
       this.recover(Number(id), t);
     } else if (kind === "ally") {
       this.reconsider(id, t);
+    } else if (kind === "choice") {
+      this.choose(id, t);
     } else if (kind === "guest") {
       this.lodging(Number(id), t);
     } else if (kind === "post") {
@@ -3189,6 +3209,9 @@ export class Mundo {
       case "desarmar":
         this.dismantle(id, order, now);
         break;
+      case "elegir":
+        this.pick(id, order, now);
+        break;
       default:
         outdated();
     }
@@ -3575,6 +3598,7 @@ export class Mundo {
       now + Math.round((novice() * HOUR) / this.haste)
     );
     this.picture = undefined;
+    this.choices.clear(x, y);
     return { id, land };
   }
 
@@ -4112,7 +4136,7 @@ export class Mundo {
   /** The town where the neighbours bring their matters: the first of all, if it
    * has grown enough. A second one brings no more. */
   private seat<T extends Town>(towns: T[]) {
-    const town = towns.find((t) => !(t.city || this.roots.of(t.id)));
+    const [town] = this.founded(towns);
     return town && isHeard(town.levels) ? town : undefined;
   }
 
@@ -4985,6 +5009,11 @@ export class Mundo {
           .map((p) => dated(this.watch(p, id), 0)),
         ...old(mind.posts, new Set()).map(({ at, what }) => dated(what, at)),
       ],
+      // Towns that somebody left behind, as far as they can be seen.
+      ruinas: this.choices
+        .ruins()
+        .filter((r) => r.owner === id || sees(eyes, r.x, r.y))
+        .map(({ at, name, x, y }) => [x, y, name, at]),
       sight: eyes,
       sizes: towns.length ? undefined : this.sign(now).sizes,
       vetas: this.riches(id, towns, eyes, now),
@@ -6904,6 +6933,7 @@ export class Mundo {
       )
     );
     this.watches?.set(post.id, post);
+    this.choices.clear(post.x, post.y);
     this.ration(post);
     this.report(player.id, now, {
       kind: "levantado",
@@ -7804,7 +7834,8 @@ export class Mundo {
         },
         rule(12, 0, player.leader.faction, 0),
         now,
-        back
+        // The town they left may have moved to another one.
+        leads(back.route, home) ? back : undefined
       );
     }
     // What was in a chest goes back into it.
@@ -12133,6 +12164,7 @@ export class Mundo {
     this.support.forget(id);
     this.volunteers.forget(id);
     this.allies.forget(id);
+    this.choices.forget(id);
     this.sql.exec("DELETE FROM happening WHERE owner=?", id);
     this.sql.exec("DELETE FROM convoy WHERE owner=?", id);
     this.convoy = undefined;
@@ -12229,6 +12261,397 @@ export class Mundo {
     );
   }
 
+  // One town for each ---------------------------------------------------------
+  // See eleccion.ts for what this is about.
+
+  /** The towns that did not take an expedition: the first one, and those of the
+   * carts there were before. */
+  private founded<T extends Pick<Town, "city" | "id">>(towns: T[]) {
+    return towns.filter((t) => !(t.city || this.roots.of(t.id)));
+  }
+
+  /** The day when everybody is told. It happens a single time. */
+  private callToChoose(now: number) {
+    this.retireCarts(now);
+    const owners = this.rows<{ owner: string }>(
+      "SELECT owner FROM town JOIN player ON player.id=town.owner WHERE city=0 AND town.id NOT IN (SELECT town FROM raiz) GROUP BY owner HAVING COUNT(*)>1"
+    ).map((t) => t.owner);
+    const until = this.choices.begin(owners, now);
+    for (const owner of owners) {
+      this.report(owner, now, { kind: "eleccion", que: "aviso", until });
+      this.tell(owner, now, {
+        body: "Te quedás con uno de los que fundaste con carretas. Tenés cinco días.",
+        tag: "eleccion",
+        title: "Elegí tu pueblo",
+      });
+    }
+  }
+
+  /** A cart from before would found a town as they used to, so whoever still has
+   * one gets back what it cost. */
+  private retireCarts(now: number) {
+    const back = (id: number, count: number) => {
+      const town = this.town(id);
+      const player = this.player(town?.owner ?? null);
+      if (!(town && player && count)) {
+        return;
+      }
+      const loot = goods(
+        (r) => rule(8, CART, r, player.leader.faction) * count
+      );
+      town.res = add(town.res, loot);
+      this.store(town);
+      this.report(player.id, now, {
+        kind: "eleccion",
+        loot,
+        n: count,
+        place: town.name,
+        que: "carretas",
+      });
+    };
+    for (const { id, troops } of this.rows<Town>(
+      "SELECT * FROM town WHERE owner IS NOT NULL AND json_extract(troops,'$[3]')>0"
+    )) {
+      this.sql.exec(
+        "UPDATE town SET troops=json_set(troops,'$[3]',0) WHERE id=?",
+        id
+      );
+      back(id, troops[3]);
+    }
+    for (const job of this.rows<Job>(
+      "SELECT * FROM job WHERE kind='tropa' AND what=?",
+      CART
+    )) {
+      this.sql.exec("DELETE FROM job WHERE id=?", job.id);
+      back(job.town, job.qty);
+    }
+    for (const march of [...this.marches().values()]) {
+      const player = this.player(march.owner);
+      if (!(march.troops[3] && player)) {
+        continue;
+      }
+      if (march.kind === "fundar") {
+        this.untrack(march.id, now);
+      } else {
+        this.sql.exec(
+          "UPDATE march SET troops=json_set(troops,'$[3]',0) WHERE id=?",
+          march.id
+        );
+        this.track(march.id);
+      }
+      back(this.homeFor(player, march.origin)?.id ?? 0, march.troops[3]);
+    }
+  }
+
+  /** Somebody says which one they keep. They may change their mind until the
+   * date. */
+  private pick(id: string, order: Record<string, unknown>, now: number) {
+    const choice = this.choices.of(id);
+    if (!choice || now >= this.choices.until) {
+      return refuse("Ya no hay nada que elegir.");
+    }
+    const town = this.founded(this.townsOf(id)).find(
+      (t) => t.id === order.town
+    );
+    if (!town) {
+      return refuse("Elegí uno de los pueblos que fundaste con carretas.");
+    }
+    this.choices.keep({ ...choice, town: town.id });
+    if (!choice.town) {
+      this.note("eleccion:elegida", now);
+    }
+  }
+
+  private share(town: Town, mouths: number): Share {
+    const { folk, herd, levels, res, troops } = town;
+    const store = rule(4, levels[STORE]);
+    return { folk, herd, mouths, res, room: roomOf(town), store, troops };
+  }
+
+  /** What whoever has to choose needs to know: what would move to each one. */
+  private ballot(id: string, all: (Town & { mouths: number })[]) {
+    const choice = this.choices.of(id);
+    const towns = choice ? this.founded(all) : [];
+    if (!choice || towns.length < 2) {
+      return;
+    }
+    return {
+      // The one that stays if they say nothing.
+      gana: grandest(towns).id,
+      opciones: towns.map((town) => {
+        let here = this.share(town, town.mouths);
+        let sum: Move | undefined;
+        for (const other of towns.filter((t) => t !== town)) {
+          const there = this.share(other, other.mouths);
+          const move = merge(here, there);
+          here = merged(here, there, move);
+          sum = sum ? both(sum, move) : move;
+        }
+        return { town: town.id, ...(sum && this.summary(sum)) };
+      }),
+      town: towns.some((t) => t.id === choice.town) ? choice.town : 0,
+      until: this.choices.until,
+    };
+  }
+
+  private summary({ folk, herd, left, res, troops }: Move) {
+    return {
+      animales: [herd.mares, herd.horses, herd.mules],
+      gente: headcount(folk),
+      pierde: { gente: left.people, loot: left.res.map(Math.floor) },
+      loot: res.map(Math.floor),
+      troops,
+    };
+  }
+
+  /** The time came to tell somebody again, or to leave what they did not
+   * choose. */
+  private choose(owner: string, now: number) {
+    const choice = this.choices.of(owner);
+    const player = this.player(owner);
+    const towns = this.founded(this.townsOf(owner));
+    if (!(choice && player) || towns.length < 2) {
+      this.choices.done(owner);
+      return;
+    }
+    const said = towns.find((t) => t.id === choice.town);
+    const stays = said ?? grandest(towns);
+    if (now < this.choices.until) {
+      const { until } = this.choices;
+      const news = { place: stays.name, until, yours: said !== undefined };
+      this.choices.remind(choice);
+      this.report(owner, now, { ...news, kind: "eleccion", que: "ultimo" });
+      this.tell(owner, now, {
+        body: said
+          ? `Mañana te quedás con ${stays.name}. Todavía lo podés cambiar.`
+          : `Si no elegís otro, mañana te quedás con ${stays.name}.`,
+        tag: "eleccion",
+        title: "Último día para elegir tu pueblo",
+      });
+      return;
+    }
+    if (towns.some((t) => this.isEngaged(t))) {
+      this.choices.wait(choice, now);
+      return;
+    }
+    let all: Move | undefined;
+    const gone = towns.filter((t) => t.id !== stays.id);
+    for (const { id } of gone) {
+      const move = this.abandon(id, stays.id, now);
+      all = all ? both(all, move) : move;
+    }
+    this.promote(owner, now);
+    this.choices.done(owner);
+    this.note("eleccion:mudanza", now);
+    this.report(owner, now, {
+      ...(all && this.summary(all)),
+      kind: "eleccion",
+      left: gone.map((t) => t.name),
+      place: stays.name,
+      que: "hecho",
+    });
+  }
+
+  /** Whether some of its people are fighting, in it or anywhere else. */
+  private isEngaged({ id, owner }: Town) {
+    return (
+      this.rows(
+        "SELECT 1 FROM battle WHERE since>0 AND (town=?1 OR origin=?1)",
+        id
+      ).length > 0 ||
+      this.lent.from(id, owner).some((g) => this.fighting(g.town))
+    );
+  }
+
+  /** Everybody leaves a town for another one of the same person. What was on its
+   * way to it goes there, and gets there when it was going to. Its works are
+   * lost, and the place is free. */
+  private abandon(id: number, other: number, now: number): Move {
+    const { name, owner, x, y, ...old } = this.town(id) as Town;
+    const player = this.player(owner) as Player;
+    this.lookBack(player.id, [x, y, rule(53, 0, old.levels[TOWER])], now);
+    this.witness(x, y, now);
+    // First whatever belongs to somebody else.
+    for (const battle of this.rows<Battle>(
+      "SELECT * FROM battle WHERE town=? AND since=0",
+      id
+    )) {
+      this.standEasy(battle, now);
+    }
+    for (const guest of this.lent.in(id)) {
+      this.dislodge(guest, "pueblo", now);
+    }
+    for (const march of this.heading(x, y).filter(isLent)) {
+      this.turnRound(march, "pueblo", now);
+    }
+    for (const offer of this.rows<Happening>(
+      "SELECT * FROM happening WHERE kind='oferta' AND level=?",
+      id
+    )) {
+      this.expire(offer, now);
+    }
+    for (const offer of this.offersOf(id)) {
+      this.giveBack(offer, now);
+    }
+    this.sql.exec("DELETE FROM happening WHERE town=?", id);
+    // Then what there is, while everybody still has their place.
+    const goes = this.settle(this.town(id) as Town, now);
+    const stays = this.settle(this.town(other) as Town, now);
+    this.halt(goes, now);
+    const move = merge(
+      this.share(stays, this.dependents(stays).mouths),
+      this.share(goes, this.dependents(goes).mouths)
+    );
+    this.rehome(player, goes, stays, now);
+    stays.res = add(stays.res, move.res);
+    stays.troops = add(stays.troops, move.troops);
+    stays.riders += goes.riders;
+    stays.herd.mares += move.herd.mares;
+    bringHerd(stays, move.herd);
+    this.gather(stays, move.folk);
+    this.sql.exec("DELETE FROM town WHERE id=?", id);
+    this.sql.exec("DELETE FROM lleno WHERE town=?", id);
+    this.roots.clear();
+    this.store(stays);
+    this.picture = undefined;
+    this.roster = undefined;
+    this.gates = undefined;
+    this.stalls = undefined;
+    this.choices.ruin({ at: now, name, owner: player.id, x, y });
+    return move;
+  }
+
+  /** The works of a town stop, and part of what they cost comes back, even if it
+   * does not fit in its store. */
+  private halt(town: Town, now: number) {
+    this.waiting.forget(town.id);
+    const crafts = [...this.crafts.of(town.id)];
+    const levels = [...town.levels];
+    for (const job of [
+      ...this.jobs(town.id, "obra"),
+      ...this.jobs(town.id, "mejora"),
+    ]) {
+      const { id, kind, what } = job;
+      const reached = kind === "obra" ? levels : crafts;
+      reached[what] += 1;
+      const price =
+        kind === "obra"
+          ? costOf(town, what, reached[what])
+          : (nextCraft(what, reached[what])?.price ?? nothing());
+      const back = price.map((v) => Math.floor(v * rule(472)));
+      town.res = add(town.res, back);
+      weigh(
+        this.sql,
+        dayOf(now),
+        "gasta",
+        back.map((v) => -v)
+      );
+      this.sql.exec("DELETE FROM job WHERE id=?", id);
+      this.log.finish(town.owner as string, "work", this.taskOf(town, job), {
+        at: now,
+        cut: true,
+      });
+    }
+  }
+
+  /** Whatever had its place in a town has it in another one from now on. */
+  private rehome(player: Player, goes: Town, stays: Town, now: number) {
+    const [from, to] = [goes.id, stays.id];
+    // Hours more that it takes to get home from somewhere.
+    const farther = (x: number, y: number, pace: number) => {
+      const way = (t: Town) => travel([x, y], [t.x, t.y]).cost;
+      return Math.max(0, ((way(stays) - way(goes)) * pace) / 3600);
+    };
+    for (const march of this.departed(from)) {
+      const { food = 0, offered: isOffered, pace = 0 } = march.trip;
+      // They took what they needed to come back, and now it is farther.
+      if (isOffered && isLent(march)) {
+        const hours = farther(march.x, march.y, (pace * this.haste) / 1000);
+        const more = Math.ceil(appetite(march.troops, march.trip) * hours);
+        this.sql.exec(
+          "UPDATE march SET trip=json_set(trip,'$.food',?) WHERE id=?",
+          food + more,
+          march.id
+        );
+        this.track(march.id);
+      }
+    }
+    for (const guest of this.lent.from(from, player.id)) {
+      const town = this.town(guest.town);
+      const pace =
+        this.pace(player, army(guest.troops), false) *
+        this.weather(MARCHES, goes.x, goes.y, now);
+      const hours = town ? farther(town.x, town.y, pace) : 0;
+      this.lent.rehome(guest, to, hours, now);
+    }
+    this.reroute(goes, stays.x, stays.y, now);
+    for (const query of [
+      "UPDATE march SET origin=?1 WHERE origin=?2",
+      // Those who robbed it can still be chased.
+      "UPDATE march SET trip=json_set(trip,'$.victim',?1) WHERE json_extract(trip,'$.victim')=?2",
+      "UPDATE battle SET origin=?1 WHERE origin=?2",
+      "UPDATE job SET town=?1 WHERE town=?2",
+      "UPDATE casa SET town=?1 WHERE town=?2",
+      "UPDATE pedido SET town=?1 WHERE town=?2",
+      "UPDATE convoy SET town=?1 WHERE town=?2",
+      "UPDATE convoy SET target=?1 WHERE target=?2",
+    ]) {
+      this.sql.exec(query, to, from);
+    }
+    this.sql.exec("DELETE FROM convoy WHERE town=target");
+    this.convoy = undefined;
+    this.roster = undefined;
+    this.commerce.drop();
+    for (const post of this.postsOf(player.id)) {
+      if (post.town === from) {
+        this.storePost({ ...post, town: to });
+      }
+    }
+    this.roots.adopt(from, to);
+    this.wards.move(from, to);
+    this.smithy.move(from, to);
+    this.crafts.lose(from);
+    this.church.lose(from);
+    this.renown.move(player.id, from, to);
+    if (this.allies.camped(player.id, from)) {
+      this.allies.arrive(player.id, to, now);
+    }
+    if (player.home === from) {
+      this.storeHero({ ...player, home: to });
+    }
+  }
+
+  /** With fewer towns before them, the ones of an expedition give what the
+   * second one gives, or the third. */
+  private promote(owner: string, now: number) {
+    const later = this.townsOf(owner)
+      .flatMap((town) => {
+        const root = this.roots.of(town.id);
+        return root ? [{ root, town }] : [];
+      })
+      .sort((a, b) => a.root.rank - b.root.rank);
+    for (const [n, { root, town }] of later.entries()) {
+      if (root.rank > n + 1) {
+        this.settle(town, now);
+        this.roots.promote(root, n + 1);
+      }
+    }
+    const going = this.marchesOf(owner).filter(
+      (m) => m.kind === "fundar" && m.trip.camp
+    );
+    for (const [n, march] of going.entries()) {
+      const rank = later.length + n + 1;
+      if ((march.trip.camp?.rank ?? 0) > rank) {
+        this.sql.exec(
+          "UPDATE march SET trip=json_set(trip,'$.camp.rank',?) WHERE id=?",
+          rank,
+          march.id
+        );
+        this.track(march.id);
+      }
+    }
+  }
+
   // A favour of the team --------------------------------------------------------
 
   /** Takes a town to another cell with everything in it, see traslado.ts. It
@@ -12285,6 +12708,7 @@ export class Mundo {
       town.id
     );
     this.forgetPlace(town.id);
+    this.choices.clear(x, y);
     for (const { id } of this.rows<Happening>(
       "SELECT * FROM happening WHERE town=? AND kind='trato'",
       town.id
@@ -12346,7 +12770,8 @@ export class Mundo {
   private reroute(town: Town, x: number, y: number, now: number) {
     const paid = this.outposts().map((p) => p.id);
     for (const march of this.heading(town.x, town.y)) {
-      if (march.kind === "chasqui") {
+      // Nobody attacks a place by following it.
+      if (march.kind === "chasqui" || march.kind === "ataque") {
         continue;
       }
       this.recount(march, now);
@@ -12688,6 +13113,7 @@ export class Mundo {
       ciudades: this.fortunes.view(id),
       comercio: player && this.commerce.view(id, towns, now),
       convoys: this.convoysOf(id).map(({ owner: _, pass: __, ...c }) => c),
+      eleccion: this.ballot(id, towns),
       deals: this.rows<Happening>(
         "SELECT * FROM happening WHERE kind='trato' AND owner=?",
         id

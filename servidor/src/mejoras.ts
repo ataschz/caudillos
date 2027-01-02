@@ -78,6 +78,12 @@ export class Crafts {
     return level;
   }
 
+  /** There is no smithy there any more. */
+  lose(town: number) {
+    this.known.delete(town);
+    this.host.write("DELETE FROM mejora WHERE town=?", town);
+  }
+
   /** What whoever sets out from a town carries, or nothing worth telling. */
   kit(town: number): Kit | undefined {
     const levels = this.of(town);

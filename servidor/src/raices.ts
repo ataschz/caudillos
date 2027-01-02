@@ -119,6 +119,17 @@ export class Roots {
     return next;
   }
 
+  /** Its people would go back to another town now. */
+  adopt(origin: number, other: number) {
+    this.host.write("UPDATE raiz SET origin=? WHERE origin=?", other, origin);
+    this.drop();
+  }
+
+  /** It counts as one of the first now, and gives more. */
+  promote(root: Root, rank: number) {
+    this.keep({ ...root, rank });
+  }
+
   /** What whoever lives there may know. */
   view(town: number) {
     const root = this.of(town);
