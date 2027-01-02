@@ -81,12 +81,24 @@ fn may(here: u64, next: u64, wet: bool) -> bool {
     if open_sea(next) && !open_sea(here) { return false }
     !wet || RIVERS[here].to_u64() >= 32 || RIVERS[next].to_u64() >= 32
 }
+/// Whether nothing holds people back around a pass: the bridges over streams and
+/// the boats from Buenos Aires to Colonia. To cross there is to go over its cell.
+fn loose(x: f64, y: f64) -> bool {
+    if pass_at(x,y) == 0 { return false }
+    for d in 0..9u64 {
+        if d != 4 && fording(x,y,x+(d%3).to_f64()-1.0,y+(d/3).to_f64()-1.0) > 0.0 { return false }
+    }
+    true
+}
 /// What it is worth to keep off the passes of a step over a river, if somebody
 /// wants to go around the people who hold them.
-fn held(b: [f64], here: u64, next: u64) -> f64 {
+fn held(b: [f64], here: u64, next: u64, wet: bool) -> f64 {
+    if !wet && RIVERS[next].to_u64() < 32 { return 0.0 }
     for n in 0..b[ZONES].to_u64() {
         let cell = b[ZONES+2+n*2].to_u64()*COLS+b[ZONES+1+n*2].to_u64()
-        if RIVERS[cell].to_u64() >= 32 && (cell == here || cell == next) { return LOCKED }
+        if RIVERS[cell].to_u64() >= 32 && (cell == next || (wet && cell == here)) {
+            if wet || loose((cell%COLS).to_f64(),(cell/COLS).to_f64()) { return LOCKED }
+        }
     }
     0.0
 }
@@ -234,7 +246,7 @@ pub fn way(mut b: [f64], ax: f64, ay: f64, bx: f64, by: f64, who: f64) -> f64 {
                 let wet = !free && over(here,next,d)
                 if b[LANDS*4+next] >= 0.0 && (free || may(here,next,wet)) {
                     let cost = b[here]+(hard+toil(u,v,who))*(if d%2 == 0 { 0.70710678 } else { 0.5 })+b[LANDS*5+next]
-                    if wet { cost += held(b,here,next) }
+                    if !free { cost += held(b,here,next,wet) }
                     if cost < b[next]-0.0000001 {
                         b[next] = cost
                         b[LANDS+next] = cost+hope(u,v,bx,by)

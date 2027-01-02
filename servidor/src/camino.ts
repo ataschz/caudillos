@@ -305,12 +305,13 @@ function fordAt(route: Route, x: number, y: number) {
   if (!all) {
     all = new Map();
     for (const { from, share, to } of paces(route)) {
-      if (rule(601, ...from, ...to)) {
-        for (const spot of [from, to]) {
-          const key = spot.join();
-          if (rule(600, ...spot) && !all.has(key)) {
-            all.set(key, { from, share });
-          }
+      const isWet = rule(601, ...from, ...to) > 0;
+      for (const spot of isWet ? [from, to] : [to]) {
+        const key = spot.join();
+        // A bridge over a stream is crossed by whoever goes over it.
+        const isPass = rule(isWet ? 600 : 615, ...spot) > 0;
+        if (isPass && !all.has(key) && String(from) !== String(to)) {
+          all.set(key, { from, share });
         }
       }
     }

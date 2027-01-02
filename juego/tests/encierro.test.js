@@ -103,6 +103,17 @@ test("Aunque cierren cualquier paso, nadie queda encerrado", () => {
     assert.equal(cut.length, 0, `${name}: ${cut.length}`);
   }
 });
+test("Un puente sobre un arroyo lo cruza quien pasa por encima", () => {
+  const find = pathfinder(module);
+  const bridges = stops.filter(([x, y]) => rule(615, x, y));
+  assert(bridges.length >= 3);
+  for (const [x, y, , name] of bridges) {
+    const over = find([x - 3, y], [x + 3, y], { via: [[x, y]], who: FEET });
+    assert(reached(rule, over, x, y) > 0, name);
+    const aside = find([x - 3, y], [x - 1, y], { who: FEET });
+    assert.equal(reached(rule, aside, x, y), -1, name);
+  }
+});
 test("Quien vive pegado a un paso cerrado entra y sale igual", () => {
   // The guard stops people in the whole square around it, except on a pass.
   const far = rule(57),

@@ -6,6 +6,8 @@ Las reglas están en `reglas/pasos.blood` (610 a 614) y en `reglas/caminos.blood
 
 **En un paso, solo a quien lo cruza.** Se mira qué escalón de la ruta pasa el río o la cordillera, y si ese escalón toca el paso. Quien viene de la misma orilla entra y sale de un pueblo o de una ciudad pegados al paso como si no hubiera nadie, sea tropa, carretas, víveres o lo que sea (`reached` en `pasos.ts`). Antes se paraba a todo el que entraba en el cuadrado de 2 leguas: con una guardia de 4 quedaban sin entrada 54 de los 831 pueblos, 5 ciudades y 1.732 celdas donde se puede fundar.
 
+**Los puentes sobre arroyos y el Cruce del Plata** no tienen alrededor un río que frene. Ahí cruza quien pisa la celda del puente, y quien no quiere pagar pasa por al lado (regla 615).
+
 Un puesto que no está sobre un paso, aunque lo tenga al lado, para a todo el que entra en su cuadrado, como siempre.
 
 Para buscar camino, un paso cerrado que se conoce no cerca las celdas de alrededor: encarece solo los escalones que lo cruzan (`held` en `caminos.blood`). Si alguien pide «Pasar por» ese paso, no lo esquiva.

@@ -187,10 +187,13 @@ export function reached(rule, way, x, y) {
   const { route, who } = way;
   if (who === ANYWHERE || !rule(600, x, y)) return entrance(route, x, y);
   const isHere = (n) => route[n] === x && route[n + 1] === y;
+  // A bridge over a stream is crossed by whoever goes over it.
+  const loose = rule(615, x, y) > 0;
   for (let n = 3; n < route.length; n += 3)
     if (
-      (isHere(n) || isHere(n - 3)) &&
-      rule(601, ...route.slice(n - 3, n - 1), ...route.slice(n, n + 2))
+      (isHere(n) && loose) ||
+      ((isHere(n) || isHere(n - 3)) &&
+        rule(601, ...route.slice(n - 3, n - 1), ...route.slice(n, n + 2)))
     )
       return route[n - 1];
   return -1;
