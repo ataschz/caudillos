@@ -1,11 +1,21 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { BetterAuthOptions } from "better-auth";
+import { note } from "./correo";
 
-// Signing in with Google. The only thing asked for is who the person is, a
-// number that means nothing elsewhere: neither the address nor the name.
+// Signing in with Google. It is asked who the person is, a number that means
+// nothing elsewhere, and their address, which every account needs: correo.ts.
+// Neither the name nor the picture.
 interface Keys {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+}
+interface Bindings extends Keys {
+  DOMINIOS_DB: D1Database;
+}
+interface Profile {
+  email?: string;
+  email_verified?: boolean;
+  sub: string;
 }
 export const hasGoogle = (env: Keys) =>
   Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
@@ -16,7 +26,7 @@ const forget = <T extends object>(account: T) =>
     data: { ...account, accessToken: null, idToken: null, refreshToken: null },
   });
 
-export function googleOptions(env: Keys) {
+export function googleOptions(env: Bindings) {
   return {
     account: {
       accountLinking: {
@@ -37,14 +47,25 @@ export function googleOptions(env: Keys) {
             clientSecret: env.GOOGLE_CLIENT_SECRET as string,
             disableDefaultScope: true,
             includeGrantedScopes: false,
-            // Better Auth requires an email identifier. This is not one.
-            mapProfileToUser: ({ sub }: { sub: string }) => ({
-              email: `${sub}@google.invalid`,
-              emailVerified: false,
-              name: "",
-            }),
+            // Better Auth requires an email identifier. This is not one: theirs
+            // waits apart until the account takes it.
+            mapProfileToUser: async ({
+              email,
+              email_verified: verified,
+              sub,
+            }: Profile) => {
+              // They still get in, and are asked for it there.
+              await note(env.DOMINIOS_DB, sub, email, verified).catch(
+                () => undefined
+              );
+              return {
+                email: `${sub}@google.invalid`,
+                emailVerified: false,
+                name: "",
+              };
+            },
             prompt: "select_account" as const,
-            scope: ["openid"],
+            scope: ["openid", "email"],
           },
         }
       : {},

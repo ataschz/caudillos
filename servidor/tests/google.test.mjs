@@ -17,6 +17,8 @@ const GONE = /max-age=0/i;
 const STRICT = /samesite=strict/i;
 const FAILED = /\?google=error&error=/;
 const TAKEN = /google=error&error=account_already_linked/;
+const SHARED = /^[78]+$/;
+const OWNED = /la cuenta Nueva_1,/;
 const COME_BACK = /entrar con Google/;
 let homes = 0;
 const old = { name: "Veterana", password: randomBytes(18).toString("hex") };
@@ -63,7 +65,7 @@ function browser(mf) {
     const { url } = await call(action, body);
     const there = new URL(url);
     assert.equal(there.origin, "https://accounts.google.com");
-    assert.equal(there.searchParams.get("scope"), "openid");
+    assert.equal(there.searchParams.get("scope"), "openid email");
     assert.equal(
       there.searchParams.get("redirect_uri"),
       `${origin}/api/dominios/callback/google`
@@ -91,6 +93,10 @@ const answer = (request) => {
     const now = Math.floor(Date.now() / 1000);
     const claims = {
       aud: keys.GOOGLE_CLIENT_ID,
+      // Number 9 says nothing of their address, and 7 and 8 share that of 1.
+      email:
+        sub === "999" ? undefined : `g${sub.replace(SHARED, "111")}@gmail.com`,
+      email_verified: true,
       exp: now + 3600,
       iat: now,
       iss: "https://accounts.google.com",
@@ -277,4 +283,48 @@ test("Google opens new accounts and the ones from before", async (t) => {
   await fresh.call("delete", { name: "Nueva_1" });
   assert.equal(await count(`account WHERE "accountId"='111'`), 0);
   assert.equal(await count('"user"'), 2);
+});
+
+test("Google says the address of whoever comes from there", async (t) => {
+  const { db, mf } = await site(t, keys, 150, answer);
+  const one = browser(mf);
+  await one.google("111");
+  const { mail } = await one.call("nombre", { name: "Nueva_1" });
+  assert.deepEqual(mail, {
+    address: "g111@gmail.com",
+    suspended: false,
+    until: null,
+  });
+
+  // Another Google with the same address is the same person.
+  const two = browser(mf);
+  await two.google("888");
+  const no = await two.call("nombre", { name: "Nueva_2" }, 409);
+  assert.match(no.error, OWNED);
+  assert.equal((await two.call("session")).naming, true);
+  // Without one there is no account.
+  const three = browser(mf);
+  await three.google("999");
+  await three.call("nombre", { name: "Nueva_3" }, 409);
+
+  // An account from before gets it by going there, also if it was suspended.
+  const veteran = browser(mf);
+  await veteran.call("register", old);
+  await db.prepare("DELETE FROM correo WHERE address LIKE 'vet%'").run();
+  assert.equal((await veteran.call("session")).mail.address, null);
+  await db.prepare("UPDATE correo_plazo SET until=1").run();
+  await veteran.call("load", { name: old.name }, 403);
+  await veteran.google("777", "vincular", { name: old.name });
+  const refused = await veteran.call("session");
+  assert.match(refused.refusal, OWNED);
+  assert.equal(refused.mail.suspended, true);
+  assert.equal((await veteran.call("session")).refusal, undefined);
+  await veteran.google("222", "vincular", { name: old.name });
+  assert.equal((await veteran.call("session")).mail.address, "g222@gmail.com");
+  await veteran.call("load", { name: old.name });
+  // Nothing of whoever has one already waits to be used.
+  await db.prepare("DELETE FROM correo_google").run();
+  await browser(mf).google("111");
+  const left = await db.prepare("SELECT COUNT(*) n FROM correo_google").first();
+  assert.equal(left.n, 0);
 });

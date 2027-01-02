@@ -78,6 +78,14 @@
     { "tag": "charla", "new_sqlite_classes": ["Charla"] },
     { "tag": "vigia", "new_sqlite_classes": ["Vigia"] }
   ],
+  // The codes that prove whose an address is. The domain has to be enabled once,
+  // with "wrangler email sending enable caudillos.xyz".
+  "send_email": [
+    {
+      "name": "DOMINIOS_CORREO",
+      "allowed_sender_addresses": ["cuentas@caudillos.xyz"]
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DOMINIOS_DB",
