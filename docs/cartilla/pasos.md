@@ -68,4 +68,4 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 
 ## De dónde sale
 
-Quien tenía un paso mandaba sobre todo lo que cruzaba. El combate de Obligado, en 1845, fue por cerrar el Paraná. Cuántos soldados hacen falta, hasta dónde llegan y que los pasos de las ciudades más grandes queden abiertos lo decidió el juego.
+Quien tenía un paso mandaba sobre todo lo que cruzaba. En esos años, cerrar el Paraná al comercio fue motivo de peleas. Cuántos soldados hacen falta, hasta dónde llegan y que los pasos de las ciudades más grandes queden abiertos lo decidió el juego.
