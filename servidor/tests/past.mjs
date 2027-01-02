@@ -72,6 +72,24 @@ export const ways = async () => {
   };
 };
 
+const HOUR = 3_600_000;
+/** People come, and animals are born, when the clock strikes the hour. A town
+ * that is already up to date until tomorrow does not notice, however long a test
+ * takes. To be written in its column `at`. */
+export const settled = () => Date.now() + 24 * HOUR;
+/** And this looks twice at something that happened until now, with the same
+ * hours each time: if the clock struck in between, it looks again. */
+export async function sameHour(look) {
+  const hour = () => Math.floor(Date.now() / HOUR);
+  for (;;) {
+    const began = hour();
+    const found = await look();
+    if (hour() === began) {
+      return found;
+    }
+  }
+}
+
 /** What a world is told for the general revision to have begun some days ago. */
 export const revised = (days) => ({
   DOMINIOS_REVISION: new Date(Date.now() - days * 86_400_000).toISOString(),

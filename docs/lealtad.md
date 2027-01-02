@@ -37,7 +37,7 @@ Cada pueblo de un caudillo tiene una lealtad de 0 a 100. Si lo cuidás, trabaja 
 | Cada vicio que no falta                                                  | +5, hasta +15. Ver [generos.md](generos.md) |
 | Fue tomado y tiene menos de un soldado cada 6 vecinos                    | −20. Todavía no se puede tomar un pueblo    |
 
-El orden de los pueblos es el de sus expediciones, y si empatan, el más viejo va primero. Las ciudades históricas no tienen lealtad todavía ni cuentan como pueblo de más.
+El orden de los pueblos es el de sus expediciones, y si empatan, el más viejo va primero. Las ciudades históricas no cuentan como pueblo de más. Su lealtad empieza cuando se abren los sitios, en el valor que les toca ese día, y las metrópolis no tienen.
 
 **Un ataque es serio** si trajo por lo menos 10 soldados y por lo menos uno cada 10 vecinos del pueblo. Cuentan los auxiliares y no los cañones ni el caudillo. Así, un amigo de otra facción que manda un lancero por día no le regala nada a nadie. Los malones cuentan siempre. El saqueo resta con cualquier tamaño: si entraron con pocos, es que nadie cuidaba el pueblo.
 

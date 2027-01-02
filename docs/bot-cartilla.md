@@ -86,12 +86,6 @@ Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `disc
 | Letras de cada mensaje anterior           | Hasta 600              | `EARLIER`  |
 | Letras de toda la charla                  | Hasta 4.500            | `TALK`     |
 
-## Cuando llegue el sitio
-
-Sitiar un pueblo todavía no tiene página. Al sumarla hay que poner estas palabras en su `buscar`, y las preguntas en `paginas.json`: sitio, sitiar, sitiado, cerco, cercar, asedio, asediar, rodear, rendir, rendición, tomar un pueblo, socorrer, levantar el sitio. Preguntas: «¿cómo sitio un pueblo?» y «me están sitiando, ¿qué hago?».
-
-Hay que mirar que «sitio» no traiga esa página cuando alguien habla del sitio web.
-
 ## Cómo sabe si las reglas nuevas ya rigen
 
 Se lo pregunta al servidor, en `/api/dominios/cartilla?ver=rige`. Lo decide `stageOf`, en `servidor/src/revision.ts`, con la misma fecha que usa todo el juego (`DOMINIOS_REVISION`). Contesta una sola palabra, igual para todos: nada de ningún jugador ni del mapa, y tampoco cuándo empieza.

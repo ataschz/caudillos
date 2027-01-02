@@ -11,7 +11,7 @@ rige: revision
 
 Cada pueblo tuyo tiene una lealtad de {fijo 0} a {fijo 100}. Arriba de {regla(509, 0)}, sus obras y negocios rinden más. Abajo, rinden menos y sale menos gente a defenderlo.
 
-Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al pueblo. Nadie pierde un pueblo solo por esto.
+Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al pueblo. Un pueblo solo se pierde si lo [sitian](sitio): con más lealtad aguanta más.
 
 ## Cómo hago
 
@@ -52,6 +52,7 @@ Se mueve de a poco hacia un valor: {regla(504, 0)} más todo lo que le pasa al p
 | Llamaste a los muchachos                          | −{0 - regla(500, 9, 1)}, por {regla(128) \| horas}                            |
 | Hay [sequía](sequias)                             | −{0 - regla(500, 10, 1)}                                                      |
 | Cada [vicio](generos) que no falta                | +{regla(500, 11, 1)}, hasta +{regla(500, 11, codigo(reglas/generos, ENOUGH))} |
+| [Lo tomaste](conquista) y le falta guarnición     | −{0 - regla(500, 14, 0, 60)}                                                  |
 | Cada pueblo que tenés antes que ese               | −{0 - regla(500, 12, 2)}, hasta −{0 - regla(500, 12, 99)}                     |
 | Cada {regla(509, 2) \| horas fijos} sin atenderlo | −{0 - regla(500, 13, regla(509, 2))}, hasta −{0 - regla(500, 13, 9999)}       |
 | Cuánto se mueve                                   | {fijo 1} punto cada {1 / regla(508) \| horas}                                 |

@@ -199,6 +199,7 @@ export function shortfall({ loot, sent, why }) {
   const cause =
     {
       carretas: "faltaban carretas libres",
+      cerco: "el pueblo tiene el cerco cerrado",
       lleno: "allá no entraba más",
     }[why] ?? "no había más en el galpón";
   return sent
