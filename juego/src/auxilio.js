@@ -67,6 +67,10 @@ const WHY = {
     "Ese pueblo ya no es de quien los pidió.",
     "Ese pueblo ya no es tuyo.",
   ],
+  sitio: [
+    "Se levantó el sitio y ya no hacían falta.",
+    "Se levantó el sitio y ya no hacían falta.",
+  ],
   rechazo: ["Te los mandaron de vuelta.", "Los mandaste de vuelta."],
   tranquera: [
     "Ese caudillo ya no recibe tropa que no pidió.",

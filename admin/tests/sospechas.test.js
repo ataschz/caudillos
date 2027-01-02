@@ -55,13 +55,16 @@ test("Un pacto entre cuentas que comparten se ve primero, con lo que pagó", () 
             since: 0,
             tribute: { payer: "dos", share: 0.3, took: 4200 },
           },
+          { between: ["dos", "tres"], siege: 900, since: 0 },
         ],
         people: [person("<b>uno"), person("dos")],
       },
     ],
   });
-  assert.match(html, /2 grupos, 1 con un pacto adentro/);
+  assert.match(html, /2 grupos, 1 con un pacto o un trato adentro/);
   assert.match(html, /dos paga el 30 % de su producción: 4\.200 recursos/);
+  assert.match(html, /Trato de un sitio entre dos y tres/);
+  assert.match(html, /Pagos de una vez: 900 recursos/);
   assert.ok(!html.includes("<b>uno"));
   assert.ok(html.indexOf("Pacto entre") < html.indexOf(">ana<"));
 });
