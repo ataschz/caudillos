@@ -10,8 +10,10 @@ import {
   chosen,
   DOCTRINES,
   forNothing,
+  giftOf,
   groups,
   inField,
+  keep,
   kindsIn,
   native,
   onFoot,
@@ -237,4 +239,14 @@ test("El parte cuenta a cada unidad y a los que se dispersaron", () => {
     gathered({ juntan: { n: 3, until: 5 } }),
     /3 solo se dispersaron y se juntan otra vez en el pueblo en \[5\]/,
   );
+});
+
+test("Lo que da cada facción dice el golpe de hoy, y el nuevo desde la revisión", () => {
+  const before = "Caballería con un 35 % más de ataque.";
+  assert.equal(giftOf(0, rule, before), before);
+  keep({ revision: {} });
+  assert.equal(giftOf(0, rule, before), "Caballería con un 5 % más de ataque.");
+  assert.match(giftOf(1, rule, ""), /^Fusileros con un 5 %/);
+  assert.equal(giftOf(3, rule, "Marcha +15 %."), "Marcha +15 %.");
+  keep({});
 });

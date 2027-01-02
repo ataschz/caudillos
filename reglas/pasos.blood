@@ -54,6 +54,7 @@ fn holding(op: u32, a: f64, b: f64) -> f64 {
     if op == 612 { return MIDSTREAM }
     if op == 613 { return GATES }
     if op == 614 { return riverside(a,b) }
+    if op == 615 { return if loose(a,b) { 1.0 } else { 0.0 } }
     0.0
 }
 
@@ -65,6 +66,32 @@ test "Nobody closes the passes of the great cities" {
         if open_gate(x,y) { found += 1; assert public(x,y) && public(x+2.0,y-2.0) }
     }
     assert found >= 14 && found <= PASSES/4
+}
+test "Whoever does not want to pay at a bridge goes around it" {
+    let found: u64 = 0
+    let b = Vec.filled<f64>(348000,0.0)
+    for cell in 0..LANDS {
+        let x = (cell%COLS).to_f64()
+        let y = (cell/COLS).to_f64()
+        if loose(x,y) { found += 1 }
+        if loose(x,y) && pass_at(x,y) == 3 {
+            // Nobody closes them, as there is always another way.
+            assert open_gate(x,y)
+            b[ZONES] = 0.0
+            let plain = way(mut b,x-2.0,y,x+2.0,y,1.0)
+            assert trodden(b,cell)
+            b[ZONES] = 1.0
+            b[ZONES+1] = x
+            b[ZONES+2] = y
+            let round = way(mut b,x-2.0,y,x+2.0,y,1.0)
+            assert round >= plain && round < LOCKED && !trodden(b,cell)
+        }
+    }
+    assert found == 3
+}
+priv fn trodden(b: [f64], cell: u64) -> bool {
+    for n in 0..b[TRAIL].to_u64() { if b[TRAIL+1+n*2].to_u64() == cell { return true } }
+    false
 }
 test "For a pass they fight by the river, and the attacker is half across" {
     let seen: u64 = 0

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { after, before, PLACES, seeded, shares } from "../tools/sequias.js";
-import { harvest, past, rules } from "./past.mjs";
+import { harvest, past, revised, rules } from "./past.mjs";
 
+const { peopled } = await import("../src/sequias.ts");
+const { Storms } = await import("../src/temporales.ts");
 const HASTE = 12_000;
 const HOUR = 3_600_000 / HASTE;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -99,7 +102,7 @@ test("With few provinces, or in a faster world, it is the same", () => {
 async function open(
   t,
   happenings,
-  { fates = [], haste = HASTE, luck = "calma" } = {}
+  { date = revised(2), fates = [], haste = HASTE, luck = "calma" } = {}
 ) {
   const { alive, write } = await past(t, {
     factions: [2, 3],
@@ -138,10 +141,15 @@ async function open(
       [`persona-${n}`, now, now + 9e9],
     ]),
   ]);
-  world = await alive({
-    DOMINIOS_PRISA: String(haste),
-    DOMINIOS_SUERTE: luck,
-  });
+  const wake = (more) =>
+    alive({ DOMINIOS_PRISA: String(haste), DOMINIOS_SUERTE: luck, ...more });
+  world = await wake(date);
+  /** With another date, and with something changed on the disk. */
+  const again = async (more, ...queries) => {
+    await world.close();
+    await write(queries);
+    world = await wake(more);
+  };
   const ask = async (n, order, status = 200) => {
     const answer = await world.play(n, order);
     assert.equal(answer.status, status, JSON.stringify(answer.data));
@@ -157,7 +165,16 @@ async function open(
     }
     return assert.fail(`Never ${what}`);
   };
-  return { ask, wait };
+  /** What is going on, or about to. */
+  const going = async () => {
+    const { happening: all } = (await world.ask("respaldo")).data.tables;
+    return Array.isArray(all)
+      ? all
+      : all.rows.map((r) =>
+          Object.fromEntries(all.columns.map((c, n) => [c, r[n]]))
+        );
+  };
+  return { again, ask, going, wait };
 }
 const reaped = (town) =>
   harvest(rule, town, sum(town.troops.map((n, i) => n * rule(7, i + 2))));
@@ -262,4 +279,84 @@ test("No storm falls where there is a drought, or is about to be one", async (t)
   }
   const wet = half.map((s) => s.reports.some((r) => r.kind === "temporal"));
   assert.deepEqual(wet, [false, true]);
+});
+
+test("Only where somebody has a town, and ruling a city is not enough", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec("CREATE TABLE town (x, y, owner, city)");
+  const put = db.prepare("INSERT INTO town VALUES (?,?,?,?)");
+  put.run(...HOMES[0], "persona-0", 0);
+  put.run(rule(22, 2, 0), rule(22, 2, 1), "persona-0", 2);
+  put.run(rule(22, 5, 0), rule(22, 5, 1), null, 5);
+  const host = { haste: 1, rows: (query) => db.prepare(query).all() };
+  const [home] = HOMES.map(land);
+  assert.deepEqual([...peopled(host)], [home]);
+  const storms = new Storms(host, true);
+  const fall = (spared) =>
+    new Set(Array.from({ length: 300 }, () => storms.land(1, spared)));
+  assert.deepEqual([...fall(() => false)], [home]);
+  assert.deepEqual([...fall((p) => p === home)], [undefined]);
+  // Until the revision they fell anywhere.
+  assert.ok(fall().size > 5);
+  db.close();
+});
+
+test("Without a date for the revision the sky sends no droughts", async (t) => {
+  const [first] = HOMES.map(land);
+  const { ask, going, wait } = await open(
+    t,
+    // One that was going on, and what another date may have left.
+    [
+      ["sequia", first, 20],
+      ["raso", 0, 1, "[2,0,0,0]"],
+    ],
+    { date: {}, haste: HASTE / 2, luck: "" }
+  );
+  const { map, towns } = await ask(0, { mapa: true, op: "estado" });
+  assert.ok(towns[0].dry);
+  assert.deepEqual(map.drying, []);
+  await wait(0, (s) => !s.towns[0].dry);
+  await sleep(6 * HOUR);
+  const kinds = (await going()).map(({ kind }) => kind);
+  assert.ok(!(kinds.includes("raso") || kinds.includes("amago")));
+});
+
+test("The day of the revision the old one goes on, and the new ones come later", async (t) => {
+  const [first, second] = HOMES.map(land);
+  const on = (at) => ({ DOMINIOS_REVISION: new Date(at).toISOString() });
+  // Two minutes of drought are left, so that it lasts more than the test.
+  const { again, ask, going } = await open(t, [["sequia", first, 24]], {
+    date: on(Date.now() + 9e9),
+    haste: HASTE / 16,
+    luck: "",
+  });
+  const [{ dry }] = (await ask(0, { op: "estado" })).towns;
+  assert.ok(dry);
+  const sky = async () => (await going()).filter((h) => h.kind === "raso");
+  assert.deepEqual(await sky(), []);
+  const day = Date.now();
+  await again(on(day));
+  const { map, towns } = await ask(0, { mapa: true, op: "estado" });
+  assert.equal(towns[0].dry, dry, "It ends when it was going to");
+  assert.deepEqual(map.drying, []);
+  const [look, ...more] = await sky();
+  assert.equal(more.length, 0);
+  assert.ok(look.since >= day && look.until > look.since);
+  // It is over, and the sky owes two: there is only one place left for them.
+  const now = Date.now();
+  await again(
+    on(day),
+    ["UPDATE happening SET until=? WHERE kind='sequia'", [now]],
+    [
+      "UPDATE happening SET until=?, terms='[2,0,0,0]' WHERE kind='raso'",
+      [now + 1],
+    ]
+  );
+  const state = await ask(0, { mapa: true, op: "estado" });
+  assert.equal(state.towns[0].dry, undefined);
+  assert.equal(state.towns[0].drying, undefined, "It rests");
+  assert.deepEqual(
+    state.map.drying.map(([where]) => where),
+    [second]
+  );
 });

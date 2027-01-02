@@ -1,5 +1,5 @@
 import { kindOf } from "./artilleria";
-import type { Trip } from "./camino";
+import { ANYWHERE, type Trip } from "./camino";
 import { everyoneRides } from "./montados";
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
@@ -14,10 +14,13 @@ import { kindsIn, rides } from "./unidades";
 const HOUR = 3_600_000;
 const [LASTS, LEAST, WHIM] = [0, 1, 2];
 const RIVER = 1;
+const FORD = 2;
 const RIDDEN = 4;
 const LANCER = 2;
 const FOOT = 3;
 const CARTS = 0;
+/** All the provinces, whoever lives there. */
+const LANDS = Array.from({ length: 26 }, (_, n) => n + 1);
 export const LUSH = () => rule(486);
 
 export interface Storm {
@@ -65,12 +68,13 @@ export class Storms {
   }
 
   /** Where the next one falls: where it rains and somebody lives, and never
-   * where there is a drought or there is about to be one. */
-  land(day: number, spared: (province: number) => boolean) {
+   * where there is a drought or there is about to be one. Until the revision it
+   * may fall anywhere, and then nothing is `spared`. */
+  land(day: number, spared?: (province: number) => boolean) {
     return pick(
-      [...peopled(this.host)].map((p) => [
+      (spared ? [...peopled(this.host)] : LANDS).map((p) => [
         p,
-        spared(p) ? 0 : rule(484, p, day),
+        spared?.(p) ? 0 : rule(484, p, day),
       ]),
       Math.random()
     );
@@ -93,7 +97,7 @@ export class Storms {
   }
 
   /** By how much a way takes longer for those who set out now. */
-  mud(kinds: number[], { cost, steps }: Pick<Trip, "cost" | "steps">) {
+  mud(kinds: number[], { cost, steps, who }: Omit<Trip, "isLost" | "route">) {
     const land = this.now()?.province;
     if (!land) {
       return 1;
@@ -104,7 +108,12 @@ export class Storms {
       if (rule(13, x, y) % 32 === land) {
         under += n ? spent - steps[n - 1][2] : 0;
         const [u, v] = steps[Math.max(0, n - 1)];
-        fords += Number(rule(601, u, v, x, y) === RIVER);
+        // Until the revision only the fords with a name counted.
+        fords += Number(
+          who === ANYWHERE
+            ? rule(52, x, y, 1) === FORD
+            : rule(601, u, v, x, y) === RIVER
+        );
       }
     }
     return Math.max(...kinds.map((k) => rule(485, k, cost, under, fords)));

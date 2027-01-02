@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { crossroads } from "../src/cruce.js";
 import { rulebook } from "../src/game.js";
 import {
   GUARDIA,
@@ -223,6 +224,7 @@ function board({
   at = [10, 10],
   marches = [],
   riders = 0,
+  escort,
 } = {}) {
   const engine = new WebAssembly.Module(
       readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
@@ -234,9 +236,20 @@ function board({
       troops: [9, 0, 0, 0, 0],
     },
     plain = () => "";
+  const draft = { troops: [4, 0, 0] };
+  const cross =
+    escort &&
+    crossroads({
+      draft: () => draft,
+      spare: () => escort,
+      town: () => town,
+      state: () => ({ cruce: { places: [] } }),
+      rule,
+    });
   return {
     rule,
     camp: outposts({
+      cross,
       ...{ army: () => "[pelea]", clockTag: () => "[reloj]", fmt: String },
       ...{ head: (_, __, name, said) => `${name}. ${said}`, loot: plain },
       ...{ lanes: { chooser: plain }, march: () => 60, muster: plain },
@@ -245,7 +258,7 @@ function board({
       ...{ usual: { note: plain, pass: () => "pagar" }, warning: plain },
       ...{ where: plain, carts: () => 5000, pace: () => 1, now: () => NOW },
       choices: (all) => all.map(([id, , html]) => `<${id}>${html()}`).join(""),
-      draft: { troops: [4, 0, 0] },
+      draft,
       going: () => ({ kinds: [2], troops: [4, 0, 0] }),
       heading: () => null,
       betrayal: plain,
@@ -253,6 +266,7 @@ function board({
       known: () => known,
       me: () => ({ faction: 1 }),
       name: (x, y) => `${x}:${y}`,
+      revised: () => true,
       rule,
       spare: () => [20, 0, 0],
       state: {
@@ -368,4 +382,20 @@ test("Un paso ajeno dice quién lo cerró y se le puede sacar", () => {
   const close = board({ at: [x - 1, y] }).camp.raise(GUARDIA, x, y);
   assert.match(close, /comen del galpón/);
   assert.doesNotMatch(close, /name="food"|Cada pueblo suma uno/);
+});
+test("El panel muestra de cero y solo manda la escolta que queda en el pueblo", () => {
+  const spot = passOf(board().rule, false),
+    p = held(spot, PUESTO, { refill: 100, escolta: [2, 0, 1] });
+  for (const escort of [
+    [0, 0, 0],
+    [1, 0, 0],
+  ]) {
+    const { camp } = board({ posts: [p], escort });
+    const html = camp.mine(p);
+    assert.match(html, /name="abasto_2".*max="0" value="0".*de 0/s);
+    assert.deepEqual(
+      camp.order("abastecer", spot).escolta,
+      escort[0] ? escort : undefined,
+    );
+  }
 });

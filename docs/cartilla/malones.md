@@ -27,13 +27,13 @@ Quien recién empieza no los recibe, tampoco un pueblo [sitiado](sitio), y quien
 
 ## Números
 
-| Qué                                      | Cuánto                                                           |
-| ---------------------------------------- | ---------------------------------------------------------------- |
-| Avisan                                   | {regla(40, 0) \| horas} antes o más                              |
-| Con una [capilla](iglesia) en ese pueblo | {regla(150, 2) \| horas} más                                     |
-| Vienen desde                             | {regla(107, 0)} leguas o menos                                   |
-| Entre un suceso y otro                   | {regla(40, 3) \| horas} a {regla(40, 3) + regla(40, 4) \| horas} |
-| Si no entrás por                         | {codigo(servidor/mundo, ASLEEP) \| ms fijos}, no pasa nada más   |
+| Qué                                      | Cuánto                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------- |
+| Avisan                                   | {regla(40, 0) \| horas} antes o más                                    |
+| Con una [capilla](iglesia) en ese pueblo | {regla(150, 2) \| horas} más                                           |
+| Vienen desde                             | {regla(107, 0)} leguas o menos                                         |
+| Entre un suceso y otro                   | {regla(40, 3) \| horas} a {regla(40, 3, 1) + regla(40, 4, 1) \| horas} |
+| Si no entrás por                         | {codigo(servidor/mundo, ASLEEP) \| ms fijos}, no pasa nada más         |
 
 Cuántos vienen y cuánto piden para volverse depende del tamaño de tu pueblo. Por ejemplo, con {fijo 50} niveles entre todas las obras:
 

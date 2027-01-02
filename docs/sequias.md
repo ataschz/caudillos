@@ -8,10 +8,12 @@ Las reglas están en [reglas/sequias.blood](../reglas/sequias.blood), quién la 
 
 Cada jugador sorteaba algo cada 16 a 32 horas, y una de cada cuatro veces era una sequía de 24 horas para toda su provincia. Donde jugaba mucha gente, siempre había alguien a quien le tocaba: las provincias más pobladas vivían secas. Es el issue 297.
 
-## Cómo es ahora
+## Cómo es desde la revisión
+
+Vale desde la fecha de `DOMINIOS_REVISION`. Hasta ese día las sequías, los temporales y el sorteo de cada jugador siguen como antes.
 
 - **La manda el cielo y no la suerte de nadie.** Se sortea para todo el país, como [el temporal](temporal.md). Una provincia con doscientos pueblos tiene las mismas que una con dos.
-- Cae solo donde vive algún jugador.
+- Cae solo donde algún jugador tiene un pueblo. Gobernar la ciudad histórica de una provincia no alcanza. Con los temporales pasa lo mismo.
 - **Pesan el clima y la estación** de [la lluvia](lluvia.md). En verano caen más seguido que en invierno, y a Mendoza o a Potosí les tocan un poco más que a Corrientes.
 - **Se avisa 24 horas antes** a los que viven ahí, con un parte y una tarjeta en el pueblo. En el mapa la ve todo el mundo.
 - **Los pozos se cavan desde el aviso** y sirven hasta que vuelve a llover. Antes de que empiece no cambian nada.
@@ -78,7 +80,7 @@ Después elige la provincia. Las que descansan o ya tuvieron cinco no entran. De
 
 Hay una diferencia chica: antes, a quien le tocaba una sequía donde ya había una le llegaba un contrabandista en su lugar. Esos ya no vienen. En las provincias muy pobladas eran hasta 0,25 más por día.
 
-**Lo que estaba en marcha** cuando esto empezó termina a su hora, con sus pozos, y desde ahí esa provincia descansa sus 8 días. Lo que cada jugador ya tenía sorteado le llega cuando le iba a llegar.
+**Lo que estaba en marcha** el día de la revisión termina a su hora, con sus pozos, y desde ahí esa provincia descansa sus 8 días. El cielo se empieza a mirar ese mismo día, así que la primera sequía nueva se anuncia al menos 4 horas después y empieza un día más tarde. Lo que cada jugador ya tenía sorteado le llega cuando le iba a llegar.
 
 ## Para otras mecánicas
 

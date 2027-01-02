@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules, ways } from "./past.mjs";
+import { past, revised, rules, ways } from "./past.mjs";
 
 const NEW = "virreinato-2";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -68,13 +68,14 @@ const town = (id, owner, [x, y], more = {}) => [
 ];
 
 /** 0 has a town on each side of the outpost of 1. */
-async function open(t, factions = [2, 3, 3], more = []) {
+async function open(t, factions = [2, 3, 3], more = [], env = {}) {
+  const how = { ...env, DOMINIOS_PRISA: String(HASTE) };
   const { alive, write } = await past(t, {
     factions,
     rows: [town(1, 0, from), town(2, 0, to), town(3, 1, lair), ...more],
     world: NEW,
   });
-  let world = await alive({ DOMINIOS_PRISA: String(HASTE) });
+  let world = await alive(how);
   const ask = async (n, order, refused) => {
     const { data, status } = await world.play(n, order);
     if (refused) {
@@ -98,7 +99,7 @@ async function open(t, factions = [2, 3, 3], more = []) {
   const edit = async (...queries) => {
     await world.close();
     await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
-    world = await alive({ DOMINIOS_PRISA: String(HASTE) });
+    world = await alive(how);
   };
   const still = (s) => !s.marches.length;
   await ask(0, { op: "estado" });
@@ -300,7 +301,7 @@ test("Whoever will not pay goes around", async (t) => {
   assert.equal(
     state.marches[0].arrive - state.marches[0].depart,
     Math.round(
-      (way(from, to, [middle], 2).cost * rule(12, 0, 2, 0) * 1000) / HASTE
+      (way(from, to, [middle]).cost * rule(12, 0, 2, 0) * 1000) / HASTE
     )
   );
   // And so does everybody when it is closed.
@@ -317,7 +318,12 @@ test("Whoever will not pay goes around", async (t) => {
 });
 
 test("Whoever was told to wait waits until it opens", async (t) => {
-  const { ask, post, still, wait } = await open(t);
+  const { ask, post, still, wait } = await open(
+    t,
+    undefined,
+    [],
+    revised(0.0003)
+  );
   const gate = (fee) => ({ faccion: fee, op: "reglas", post, resto: fee });
   await ask(1, gate([-1, -1]));
   const ruta = { cierre: "esperar" };
@@ -339,7 +345,12 @@ test("Whoever was told to wait waits until it opens", async (t) => {
 });
 
 test("Whoever was told to come back does so at once", async (t) => {
-  const { ask, post, still, wait } = await open(t);
+  const { ask, post, still, wait } = await open(
+    t,
+    undefined,
+    [],
+    revised(0.0003)
+  );
   await ask(1, { faccion: [-1, -1], op: "reglas", post, resto: [-1, -1] });
   await ask(0, send({ ruta: { cierre: "volver" } }));
   const state = await wait(0, still);
@@ -469,7 +480,18 @@ test("Where an outpost can be and where nobody can settle", async (t) => {
 
 test("What was in a chest goes back into it when there is no way home", async (t) => {
   const { ask, edit, post, still, wait } = await open(t);
-  await edit(["UPDATE post SET chest='[100,0,30,40,0]' WHERE id=?", [post]]);
+  await edit([
+    "UPDATE post SET chest='[100,0,30,40,0]',botin=? WHERE id=?",
+    [
+      JSON.stringify({
+        horses: 1,
+        mules: 2,
+        wares: [3, 0, 0, 0, 0, 0, 0],
+        rifles: 4,
+      }),
+      post,
+    ],
+  ]);
   await ask(1, { op: "recaudar", post, town: 3 });
   // Somebody closes the door of the town itself.
   await edit([
@@ -490,7 +512,11 @@ test("What was in a chest goes back into it when there is no way home", async (t
   ]);
   const state = await wait(1, still);
   assert.ok(state.reports.some((r) => r.kind === "cerrado"));
-  assert.deepEqual(state.posts[0].chest, [100, 0, 30, 40, 0]);
+  assert.deepEqual(
+    state.posts[0].chest,
+    [100, 0, 30, 40, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0]
+  );
+  assert.equal(state.posts[0].fusiles, 4);
 });
 
 test("Nobody takes an outpost while its people are out fighting for it", async (t) => {
@@ -514,7 +540,11 @@ test("Nobody takes an outpost while its people are out fighting for it", async (
 });
 
 test("The owner sees who went by, and nothing else", async (t) => {
-  const { ask, edit, raw } = await open(t, [2, 3, 2]);
+  const { ask, edit, raw } = await open(
+    t,
+    [2, 3, 2],
+    [town(4, 2, [lair[0], lair[1] + 1])]
+  );
   const list = async () => (await ask(1, { op: "estado" })).posts[0].pasaron;
   assert.deepEqual(await list(), []);
   // One of each on the way, in this order. The number of soldiers is easy to
@@ -524,10 +554,12 @@ test("The owner sees who went by, and nothing else", async (t) => {
   const caravan = (all) => {
     const now = Date.now();
     return all.map(([owner, kind, troops, wood, more], n) => [
-      "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip) VALUES (?,?,1,?,?,?,?,?,0,?,'',0,?,?,?)",
+      "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip) VALUES (?,?,?,?,?,?,?,?,0,?,'',0,?,?,?)",
       [
         owner,
         kind,
+        // The town that they left.
+        owner === "persona-2" ? 4 : 1,
         ...to,
         ...from,
         JSON.stringify([troops, 0, 0, 0]),

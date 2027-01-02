@@ -104,19 +104,23 @@ test("Por qué crece la población, con los topes de las reglas", () => {
 });
 
 test("Los malones: quién los manda, cuándo avisan y qué se puede hacer", () => {
-  const says = (n, pace = 1) =>
+  const says = (n, pace = 1, state = undefined) =>
     answer(
-      raids({ ...base, pace: () => pace }, n),
+      raids({ ...base, pace: () => pace, state }, n),
       "¿Cómo funcionan los malones?",
     );
   const text = says(1);
   assert.match(text, /a 50 leguas o menos/);
-  assert.match(text, /Cada 21 a 43 horas.*al menos 8 horas antes, o 12 si/);
+  assert.match(text, /Cada 16 a 32 horas.*al menos 8 horas antes, o 12 si/);
   assert.match(text, /paz por 5 días.*hasta 3 de respeto/);
   assert.match(
     says(1, 2),
-    /Cada 10 a 21 horas.*al menos 4 horas antes, o 6.*por 2,5 días/,
+    /Cada 8 a 16 horas.*al menos 4 horas antes, o 6.*por 2,5 días/,
   );
+  // Since the revision droughts come on their own, and the rest more apart.
+  const later = { revision: { desde: 1 } };
+  assert.match(says(1, 1, later), /Cada 21 a 43 horas.*o 12 si/);
+  assert.match(says(1, 2, later), /Cada 10 a 21 horas/);
   for (let n = 1; n < NATIONS.length; n++) {
     const will = (value, treaty = 0) => rule(100, n, value, treaty);
     const said = says(n);
@@ -156,25 +160,41 @@ test("La Coalición se explica antes, mientras dura y nunca después", () => {
 });
 
 test("Cada parada del camino dice qué es y lo que pide un puesto", () => {
-  const camp = outposts({ ...base, known: () => [], state: {} });
+  const on = (isRevised) =>
+    outposts({
+      ...base,
+      known: () => [],
+      revised: () => isRevised,
+      state: {},
+    });
+  const [old, camp] = [on(false), on(true)];
   for (const stop of stops) {
     const [x, y, , name] = stop;
     // What is promised can be done there, and nobody camps on it.
     const paved = rule(58, x, y) === 1;
     assert(paved || rule(600, x, y) > 0, name);
     assert.equal(rule(15, x, y), 0, name);
-    const html = camp.stop(stop);
-    assert.match(words(html), /^ ?Es una? .+\./);
-    assert.match(words(html), /Acá podés levantar un puesto/);
-    assert.equal(/apostar tropa/.test(html), rule(600, x, y) > 0);
-    const text = answer(html, "¿Para qué sirve este lugar?");
-    assert.match(text, /a 2 leguas o menos.*nivel 4.*de 8 a 45 soldados/);
-    assert.match(text, /500 de madera, 100 de oro y 350 de piedra/);
+    for (const at of [old, camp]) {
+      const html = at.stop(stop),
+        isPass = at === camp && rule(600, x, y) > 0;
+      assert.match(words(html), /^ ?Es una? .+\./);
+      // Until the revision there are outposts on the roads and nowhere else.
+      assert.equal(
+        /Acá podés levantar un puesto/.test(words(html)),
+        paved || isPass,
+        name,
+      );
+      assert.equal(/apostar tropa/.test(html), isPass);
+      const text = answer(html, "¿Para qué sirve este lugar?");
+      assert.match(text, /a 2 leguas o menos.*nivel 4.*de 8 a 45 soldados/);
+      assert.match(text, /500 de madera, 100 de oro y 350 de piedra/);
+    }
   }
   assert.equal(rule(55, PUESTO, 4), 45);
   const [posta, ford] = [0, 1].map((k) => stops.find((s) => s[2] === k));
   assert.match(camp.stop(posta), /Es una posta/);
   assert.match(camp.stop(ford), /Es un vado.*se cruzan solo por/);
+  assert.doesNotMatch(old.stop(ford), /solo por|apostar/);
   const bare = stops.find((s) => !rule(600, s[0], s[1]));
   assert.doesNotMatch(camp.stop(bare), /solo por/);
 });

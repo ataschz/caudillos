@@ -1,26 +1,62 @@
 import { bookLink } from "./ayuda.js";
 import { safe } from "./game.js";
+import { NAMED, UNITS } from "../../reglas/unidades.js";
+import {
+  chosen as picked,
+  groups,
+  reserve,
+  told,
+  treadOf,
+} from "./unidades.js";
 
 export function crossroads(on) {
   const enabled = () => on.state().cruce;
+  const row = (kind, field, most) =>
+    most || on.draft()[field] !== undefined
+      ? `<label><span>${kind}</span><input type="number" inputmode="numeric" name="${field}" min="0" max="${most}" value="${Math.min(most, Number(on.draft()[field]) || 0)}"><small>de ${most}</small></label>`
+      : "";
+  const soldiers = (spare, key) =>
+    ["Lanceros", "Fusileros", "Jinetes"]
+      .map((kind, i) => row(kind, `${key}_${i}`, spare[i]))
+      .join("");
+  /** Those of a guard, and among them how many of each unit. */
+  const standing = ({ troops }) => reserve(troops, troops.slice(0, 3));
+  const watchers = (p, key) => {
+    const { common, units } = standing(p);
+    return (
+      soldiers(common, key) +
+      units
+        .map((n, u) => (n ? row(UNITS[u].title, `${key}_u${u}`, n) : ""))
+        .join("")
+    );
+  };
+  const mounted = (troops) => groups(troops).some(({ k }) => treadOf(k) === 4);
+  /** Who goes out of a post. */
+  const detached = (id) => {
+    const p = on.state().posts?.find((one) => one.id === id);
+    if (!p) return { troops: [0, 0, 0] };
+    const asked = (slot) => Number(on.draft()[`salida${id}_${slot}`]) || 0;
+    const here = standing(p);
+    const going = picked(
+      {
+        troops: here.common.map((_, i) => asked(i)),
+        units: here.units.map((_, u) => asked("u" + u)),
+      },
+      here,
+    );
+    return { troops: going.slice(0, 3), ...told(going, p.troops) };
+  };
   const escort = (t, key) => {
     if (!enabled()) return "";
-    const spare = on.spare(t);
-    const rows = ["Lanceros", "Fusileros", "Jinetes"]
-      .map((kind, i) => {
-        const field = key + "_" + i;
-        return spare[i]
-          ? `<label><span>${kind}</span><input type="number" inputmode="numeric" name="${field}" min="0" max="${spare[i]}" value="${Math.min(spare[i], Number(on.draft()[field]) || 0)}"><small>de ${spare[i]}</small></label>`
-          : "";
-      })
-      .join("");
+    const rows = soldiers(on.spare(t), key);
     return rows
-      ? `<details class="escolta" data-fold="guard_${key}" ${on.draft()["guard_" + key] ? "open" : ""}><summary>Sumar escolta</summary><p>Comen del galpón al salir y vuelven con lo que sobra. Sin escolta, los carreteros entregan la carga sin pelear.</p>${key === "oferta" ? "<p>Guardá esa tropa en el pueblo hasta que acepten el trato.</p>" : ""}${rows}</details>`
+      ? `<details class="escolta" data-fold="guard_${key}" ${on.draft()["guard_" + key] ? "open" : ""}><summary>Sumar escolta</summary><p>Comen del galpón al salir y vuelven con lo que sobra. Sin escolta, los carreteros entregan la carga sin pelear. Si programás el envío y falta tropa o comida, salen solos y te avisan.</p>${key === "oferta" ? "<p>Guardá esa tropa en el pueblo hasta que acepten el trato.</p>" : ""}${rows}</details>`
       : "";
   };
   const chosen = (key) => {
-    const escolta = [0, 1, 2].map(
-      (i) => Number(on.draft()[key + "_" + i]) || 0,
+    const spare = on.spare(on.town());
+    const escolta = [0, 1, 2].map((i) =>
+      Math.min(spare[i], Number(on.draft()[key + "_" + i]) || 0),
     );
     return enabled() && escolta.some(Boolean) ? { escolta } : {};
   };
@@ -29,14 +65,26 @@ export function crossroads(on) {
     if (!enabled() || !row?.[10]) return "";
     const t = on.town();
     const cart = row[10] === "carreta";
+    const posts = (on.state().posts ?? []).filter(
+      (p) =>
+        [2, 4].includes(p.kind) &&
+        !p.busy &&
+        p.troops.reduce((a, b) => a + b, 0) > 1,
+    );
+    const other = posts
+      .map((p) => {
+        const key = "salida" + p.id;
+        return `<details class="escolta" data-fold="${key}" ${on.draft()[key] ? "open" : ""}><summary>Desde ${safe(p.name)} (${p.x}, ${p.y})</summary><form class="army" data-form="cruce" data-march="${row[0]}" data-salida="${p.id}"><p>Dejá al menos un soldado de guardia. Vuelven acá con el botín. Salen con víveres del puesto. Quedan ${Math.floor(p.food)} antes de salir. Si llevan mucho, los de guardia pueden quedarse sin comida.</p>${watchers(p, key)}<button class="go" value="pelear">Pelear</button>${mounted(p.troops) ? '<button class="quiet" value="hostigar">Hostigar a caballo</button>' : ""}</form></details>`;
+      })
+      .join("");
     return `<form class="army" data-form="cruce" data-march="${row[0]}"><h3>Salir al cruce desde ${safe(t.name)}${bookLink("cruce")}</h3>
       <p>Podés salir hasta ${on.rule(592)} veces contra el mismo viaje. Si no llegan a tiempo, se quedan en casa. Al salir perdés la protección de bienvenida.</p>
       ${cart ? `<p class="why">Es bandidaje. Perdés ${on.rule(588)} de respeto y ${on.rule(589)} de reputación con la ciudad. Si hay escolta, pelea.</p>` : ""}
       ${on.troops(t)}
-      <p>Si peleás y ganás, te llevás el botín.</p>
+      <p>La pelea se resuelve en el acto. Si ganás, te llevás el botín.</p>
       <button class="go" value="pelear">Pelear</button>
       <p>Solo a caballo. Sacan víveres y animales. Si los persiguen, pelean. Aun sin caballería, la infantería puede causar bajas.</p>
-      <button class="quiet" value="hostigar">Hostigar</button></form>`;
+      <button class="quiet" value="hostigar">Hostigar</button></form>${other}`;
   }
   function guard(key) {
     const data = enabled();
@@ -82,5 +130,14 @@ export function crossroads(on) {
       return "";
     return `<div class="guardia-cruce"><p>Si les salen al cruce, ${m.volver ? "vuelven" : "pelean"}.</p><button class="quiet" data-alcruzarse="${m.id}" data-volver="${m.volver ? "0" : "1"}">${m.volver ? "Que peleen" : "Que vuelvan"}</button></div>`;
   }
-  return { escort, chosen, guard, action, letters, answer, challenge };
+  return {
+    escort,
+    chosen,
+    detached,
+    guard,
+    action,
+    letters,
+    answer,
+    challenge,
+  };
 }

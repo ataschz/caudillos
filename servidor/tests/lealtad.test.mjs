@@ -67,18 +67,20 @@ const row = (id, owner, more = {}) => [
     ...more,
   },
 ];
-async function open(t, rows, haste = 1, more = {}) {
+/** The revision began two days ago, unless told otherwise. */
+async function open(t, rows, haste = 1, more = revised(2)) {
   const world = await past(t, {
     factions: [2, 3],
     rows,
     world: "virreinato-2",
   });
-  const bindings = { DOMINIOS_PRISA: String(haste), ...more };
-  let now = await world.alive(bindings);
+  // Whoever asked may change them for the next time that it wakes up.
+  const wake = () => world.alive({ DOMINIOS_PRISA: String(haste), ...more });
+  let now = await wake();
   const edit = async (...queries) => {
     await now.close();
     await world.write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
-    now = await world.alive(bindings);
+    now = await wake();
   };
   const ask = async (order, n = 0) => {
     const { data, status } = await now.play(n, order);
@@ -86,8 +88,22 @@ async function open(t, rows, haste = 1, more = {}) {
     return data;
   };
   const look = (n) => ask({ op: "estado" }, n);
-  return { ask, edit, first: await look(), look };
+  const attempt = (order, n = 0) => now.play(n, order);
+  const dump = async () => read((await now.ask("respaldo")).data.tables);
+  return { ask, attempt, dump, edit, first: await look(), look };
 }
+/** The rows of each table of a backup, with the names of their columns. */
+const read = (tables) =>
+  Object.fromEntries(
+    Object.entries(tables).map(([name, table]) => [
+      name,
+      Array.isArray(table)
+        ? table
+        : table.rows.map((r) =>
+            Object.fromEntries(table.columns.map((c, n) => [c, r[n]]))
+          ),
+    ])
+  );
 const worth = ({ loyalty }, cause) =>
   loyalty.causes.find(([k]) => k === cause)?.[1] ?? 0;
 /** Leaves a town as it is told, so many hours ago. */
@@ -232,17 +248,22 @@ describe("On its own", () => {
 describe("In the world", { concurrency: 3 }, () => {
   test("Whoever was here before begins where they belong", async (t) => {
     const start = Date.now();
-    const { edit, first, look } = await open(t, [
-      row(1, 0, { at: start - 2 * HOUR, res: [500, 500, 500, 500] }),
-      row(2, 0),
-      row(3, 0),
-      row(4, 1),
-      row(5, 0, {
-        city: 3,
-        x: rule(22, 3, 0),
-        y: rule(22, 3, 1),
-      }),
-    ]);
+    const { edit, first, look } = await open(
+      t,
+      [
+        row(1, 0, { at: start - 2 * HOUR, res: [500, 500, 500, 500] }),
+        row(2, 0),
+        row(3, 0),
+        row(4, 1),
+        row(5, 0, {
+          city: 3,
+          x: rule(22, 3, 0),
+          y: rule(22, 3, 1),
+        }),
+      ],
+      1,
+      revised(0)
+    );
     const [home, second, third, city] = first.towns;
     for (const town of [home, second, third]) {
       assert.equal(town.loyalty.value, town.loyalty.aim, "No jump");
@@ -266,6 +287,172 @@ describe("In the world", { concurrency: 3 }, () => {
     await edit("DELETE FROM town WHERE id=2");
     const left = (await look()).towns.find((town) => town.id === 3);
     assert.equal(worth(left, CAUSE.spread), -10);
+  });
+
+  test("Without a date for the revision nobody cares for whom they work", async (t) => {
+    const { ask, dump, edit, first, look } = await open(
+      t,
+      [row(1, 0), row(2, 1)],
+      1,
+      {}
+    );
+    /** Nothing is told, and it gives what its works give. */
+    const plain = (town) => {
+      assert.equal(town.loyalty, undefined);
+      near(town.rates[1], town.gives[1], 1e-9);
+    };
+    plain(first.towns[0]);
+    // Not even if something was kept by mistake, or by another date.
+    await edit(mood(3, 10, { levy: 9e15, sacked: 9e15 }));
+    const [town] = (await look()).towns;
+    plain(town);
+    near(
+      town.res[1] - first.towns[0].res[1],
+      10 * town.gives[1],
+      0.02 * town.gives[1]
+    );
+    // Nor what it does, a levy or a plunder leave anything behind.
+    const folk = [20, 20, 8, 8, 8, 20, 50, 0, 6, 5];
+    await edit([
+      "UPDATE town SET troops='[0,0,0,0]', people=?, folk=?, barred=? WHERE id=1",
+      [sum(folk), JSON.stringify(folk), Date.now() + HOUR],
+    ]);
+    const { leva } = await look();
+    await ask({
+      count: 2,
+      leva,
+      op: "entrenar",
+      segura: true,
+      town: 1,
+      what: 2,
+    });
+    const [x, y] = cells[0];
+    const now = Date.now();
+    await edit(
+      "UPDATE player SET home=0, shield=0",
+      "UPDATE town SET troops='[0,0,0,0]', calm=0, folk=json_set(folk,'$[7]',60) WHERE id=1",
+      "INSERT OR REPLACE INTO lanza (town,many,home) VALUES (1,20,0)",
+      [
+        "INSERT INTO march (id,owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,foeplay,depart,arrive) VALUES (7,'~p1.0','ataque',2,?,?,?,?,'[20,0,40,0]',0,'[0,0,0,0,0]','',0,0,?,?)",
+        [x, y, x, y + 6, now - 9000, now],
+      ]
+    );
+    let report;
+    for (const end = Date.now() + 25_000; !report; await sleep(60)) {
+      assert.ok(Date.now() < end, "Nobody fought");
+      const { reports, towns } = await look();
+      report = reports.find((r) => r.kind === "batalla");
+      plain(towns[0]);
+    }
+    assert.equal(report.militia.out, 20, "All of those with a lance");
+    const { town: towns, world_migration: done } = await dump();
+    assert.deepEqual(
+      towns.filter((o) => o.owner).map((o) => o.mood),
+      ["{}", "{}"]
+    );
+    assert.ok(!done.some(({ version }) => version === 500));
+  });
+
+  test("It begins on the day of the revision, with nothing from before", async (t) => {
+    const began = Date.now() - 4 * HOUR;
+    const day = { DOMINIOS_REVISION: new Date(began).toISOString() };
+    // Nobody looked from six hours before that day until today.
+    const { dump, edit, look } = await open(t, [row(1, 0)], 1, day);
+    const left = mood(3, 10, { levy: 9e15, sacked: 9e15 });
+    await edit(left, "UPDATE town SET res='[500,500,500,500,500]'");
+    const [town] = (await look()).towns;
+    assert.equal(town.loyalty.value, town.loyalty.aim, "No jump");
+    for (const cause of [CAUSE.boys, CAUSE.sacked, CAUSE.neglect]) {
+      assert.equal(worth(town, cause), 0);
+    }
+    near(town.loyalty.slots[6], 4, 0.05);
+    const will = rule(501, town.loyalty.value);
+    assert.ok(will > 1);
+    near(town.res[1] - 500, town.gives[1] * (6 + 4 * will), 2);
+    const { world_migration: done } = await dump();
+    assert.equal(done.filter(({ version }) => version === 500).length, 1);
+  });
+
+  test("The day comes for somebody who was already playing", async (t) => {
+    const on = (at) => ({ DOMINIOS_REVISION: new Date(at).toISOString() });
+    const env = on(Date.now() + 9 * HOUR);
+    const { ask, edit, look } = await open(t, [row(1, 0)], 1, env);
+    await edit("UPDATE town SET troops='[0,0,0,0]'");
+    await ask({ count: 1, good: 0, op: "conchabar", town: 1 });
+    let state = await look();
+    assert.equal(state.revision, undefined);
+    assert.equal(state.towns[0].loyalty, undefined);
+    const { res } = state.towns[0];
+    const began = Date.now();
+    Object.assign(env, on(began));
+    await edit();
+    state = await look();
+    const [town] = state.towns;
+    assert.equal(state.revision.desde, began);
+    assert.equal(town.loyalty.value, town.loyalty.aim);
+    near(town.loyalty.slots[6], 0, 0.1);
+    near(town.res[1], res[1], 0.1 * town.rates[1]);
+    assert.ok(town.rates[1] > town.gives[1]);
+  });
+
+  test("The old cities wait until they can be besieged, and sieges too", async (t) => {
+    const on = (at) => ({ DOMINIOS_REVISION: new Date(at).toISOString() });
+    const env = {};
+    const world = await open(t, [row(1, 0), row(2, 1)], 1, env);
+    const city = Array.from({ length: 36 }, (_, n) => n + 1).find(
+      (k) => !rule(640, k)
+    );
+    // What was written of it before then does not count.
+    const old = JSON.stringify({ sacked: 9e15, seized: true, value: 3 });
+    const owned = [
+      "UPDATE town SET owner='persona-0',at=?,mood=?,res='[500,500,500,500,500]',troops='[9,0,0,0]' WHERE city=?",
+      [Date.now() - 10 * HOUR, old, city],
+    ];
+    const see = async () => {
+      const { towns } = await world.look();
+      return towns.find((town) => town.city === city);
+    };
+    const refuses = async () => {
+      const [x, y] = cells[1];
+      const order = {
+        kind: "ataque",
+        op: "marchar",
+        sitio: { hace: "sitiar" },
+        town: 1,
+        troops: [20, 0, 0],
+        viveres: 6,
+        x,
+        y,
+      };
+      const { data, status } = await world.attempt(order);
+      assert.equal(status, 409);
+      assert.ok(data.error.includes("Todavía no se puede sitiar"), data.error);
+    };
+    await world.edit(owned);
+    assert.equal((await see()).loyalty, undefined);
+    await refuses();
+
+    // The revision begins, and everybody has some days to get ready.
+    Object.assign(env, on(Date.now() - 20 * HOUR));
+    await world.edit(owned);
+    assert.equal((await see()).loyalty, undefined);
+    assert.ok((await world.look()).towns[0].loyalty);
+    await refuses();
+
+    // And then those days are over, four hours ago.
+    Object.assign(env, on(Date.now() - (rule(530) + 4) * HOUR));
+    await world.edit(owned);
+    const { gives, loyalty, res } = await see();
+    assert.equal(loyalty.slots[1], rule(504, 1));
+    assert.equal(loyalty.value, loyalty.aim, "No jump");
+    for (const cause of [CAUSE.sacked, CAUSE.seized]) {
+      assert.equal(worth({ loyalty }, cause), 0);
+    }
+    near(res[1] - 500, gives[1] * (6 + 4 * rule(501, loyalty.value)), 2);
+    const { world_migration: done } = await world.dump();
+    for (const day of [500, 501]) {
+      assert.equal(done.filter(({ version }) => version === day).length, 1);
+    }
   });
 
   test("It moves a point an hour, and the town gives as much", async (t) => {
@@ -381,7 +568,7 @@ describe("In the world", { concurrency: 3 }, () => {
   });
 
   test("Each vice in the store is worth five points, up to three", async (t) => {
-    const { edit, first, look } = await open(t, [row(1, 0)], 1, revised(2));
+    const { edit, first, look } = await open(t, [row(1, 0)]);
     const aim = first.towns[0].loyalty.aim;
     const keep = (...stock) => [
       "UPDATE town SET wares=? WHERE id=1",

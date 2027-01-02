@@ -66,10 +66,10 @@ for (let n = 0; n < COLS * rule(23, 1); n++) {
 export function after(lands, { haste = 1 } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(
-    "CREATE TABLE town (x, y, owner); CREATE TABLE seca (province INTEGER PRIMARY KEY, ended, had); CREATE TABLE happening (id INTEGER PRIMARY KEY, kind, province, since, until, owed)"
+    "CREATE TABLE town (x, y, owner, city); CREATE TABLE seca (province INTEGER PRIMARY KEY, ended, had); CREATE TABLE happening (id INTEGER PRIMARY KEY, kind, province, since, until, owed)"
   );
   for (const p of lands) {
-    db.prepare("INSERT INTO town VALUES (?,?,'x')").run(...cells.get(p));
+    db.prepare("INSERT INTO town VALUES (?,?,'x',0)").run(...cells.get(p));
   }
   const asked = new Map();
   const ask = (query) => {

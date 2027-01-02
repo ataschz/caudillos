@@ -201,7 +201,7 @@ export function cities(on) {
     const seconds = own ? 0 : on.travel([0], ...spot(e.city));
     return `<form data-form="socorrer" class="army"><h3>${own ? "Dar del galpón de la ciudad" : `${TROUBLES[e.kind].plea} desde ${safe(t.name)}`}</h3>
       <label>${tile(on.goods[good])}<span>${on.wares[good]}</span><input type="number" name="aid" min="1" max="${missing(e)}" value="${amount}"><button type="button" data-aid="${Math.max(0, most)}">de ${fmt(on.has(t, good))}</button></label>
-      ${own ? "" : on.passage(true)}<p class="why" data-check="socorrer">${stop}</p>
+      ${own ? "" : (on.cross?.escort(t, "socorrer") ?? "") + on.passage(true)}<p class="why" data-check="socorrer">${stop}</p>
       <button class="go" ${stop ? "disabled" : ""}>${own ? "Dar" : `Mandar <small>${span(seconds)}</small>`}</button>
       <p class="why">Es una ayuda: no te dan nada a cambio, pero suma reputación en la ciudad.${own ? "" : " Si llega tarde o sobra, la carga vuelve."}</p></form>`;
   }
@@ -217,7 +217,7 @@ export function cities(on) {
     return `<form data-form="feriar" class="army"><h3>Mandar carretas desde ${safe(t.name)}</h3>
       <div class="swap"><input name="amount" type="number" min="1" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${pick(on.wares, give, { hint: "Das…" })}</select>
       <span>por <output data-rate="${on.rule(167)}">${fmt(amount * on.rule(167))}</output></span><select name="take" aria-label="Recibís">${pick(on.wares, take, { hint: "Recibís…", except: give })}</select></div>
-      ${on.passage(true)}<p class="why" data-check="feriar">${stop}</p>
+      ${on.cross?.escort(t, "feriar") ?? ""}${on.passage(true)}<p class="why" data-check="feriar">${stop}</p>
       <button class="go" ${stop ? "disabled" : ""}><span data-words="feriar">${deal()}</span> <small>${span(seconds)} de ida</small></button>
       <p class="why">Las carretas cambian allá y vuelven con lo que elegiste.</p></form>`;
   }

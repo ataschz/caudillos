@@ -7,6 +7,7 @@ import type { Host } from "./pueblos";
 export const WATCH = `
 CREATE TABLE IF NOT EXISTS vigilar (owner TEXT NOT NULL, place INTEGER NOT NULL, since INTEGER NOT NULL, PRIMARY KEY(owner,place)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS escolta (offer INTEGER PRIMARY KEY, troops TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS guardia_fija (run TEXT PRIMARY KEY, owner TEXT NOT NULL, troops TEXT NOT NULL, warned INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS fusiles (owner TEXT PRIMARY KEY, n INTEGER NOT NULL);`;
 
 interface Stop extends Pick<Watch, "owner" | "place" | "since"> {
@@ -27,7 +28,8 @@ export interface MailWorld extends Host {
   message: (m: March) => string | undefined;
   open: (now: number) => boolean;
   place: (
-    id: number
+    id: number,
+    allowEmpty?: boolean
   ) => { owner: string | null; x: number; y: number; name: string } | undefined;
   player: (id: string) => Player | undefined;
   refuse: (why: string) => never;
@@ -110,7 +112,7 @@ export class Guards {
   }
   /** It tells whether anything changed. */
   set(player: Player, place: number, on: unknown, now: number) {
-    const p = this.w.place(place);
+    const p = this.w.place(place, on === false);
     if (
       !(this.w.open(now) && typeof on === "boolean" && p?.owner === player.id)
     ) {
@@ -353,6 +355,7 @@ export class Guards {
   forget(owner: string) {
     this.changed.delete(owner);
     this.w.write("DELETE FROM vigilar WHERE owner=?", owner);
+    this.w.write("DELETE FROM guardia_fija WHERE owner=?", owner);
     this.w.write("DELETE FROM fusiles WHERE owner=?", owner);
     this.drop();
   }

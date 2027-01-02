@@ -30,13 +30,19 @@ export const rules = async () => {
     blood.rule(op, a, b, c, d, e);
 };
 
+/** What a town gives for what it would, with as loyal as it is. Until the
+ * revision there is no such thing. */
+export const zeal = (rule, { loyalty }) =>
+  loyalty ? rule(501, loyalty.value) : 1;
+
 /** What the works of a town would bring to the table, whatever its loyalty adds
  * or takes: what is left, and what its people and its `troops` eat. The four
  * youngest groups eat less. */
-export const harvest = (rule, { folk, loyalty, people, rates }, troops = 0) => {
+export const harvest = (rule, town, troops = 0) => {
+  const { folk, people, rates } = town;
   const young = folk.slice(0, 4).reduce((a, b) => a + b, 0);
   const all = rates[0] + (people - young * (1 - rule(131))) * rule(88) + troops;
-  return Math.round((all / rule(501, loyalty.value)) * 1e6) / 1e6;
+  return Math.round((all / zeal(rule, town)) * 1e6) / 1e6;
 };
 
 /** Whether somebody can walk so many cells to the east without finding a river
@@ -46,14 +52,15 @@ export const dry = (rule, x, y, far) =>
     (at) => !rule(601, at, y, at + 1, y)
   );
 
-/** What it costs to go from one cell to another, and through where. */
+/** What it costs to go from one cell to another, and through where: as everybody
+ * goes until the revision, or as `who` does from that day on. */
 export const ways = async () => {
   const { exports: blood } = new WebAssembly.Instance(
     new WebAssembly.Module(await readFile("../reglas/engine.wasm"))
   );
   const size = 348_000;
   const page = blood.memory.grow(Math.ceil((size * 8) / 65_536)) * 65_536;
-  return (from, to, around = [], who = 1, shy = []) => {
+  return (from, to, around = [], who = 3, shy = []) => {
     const buffer = new Float64Array(blood.memory.buffer, page, size);
     buffer.set([around.length, ...around.flat()], 339_264);
     buffer.set([shy.length, ...shy.flat()], 340_000);
@@ -65,6 +72,24 @@ export const ways = async () => {
     return { cells, cost };
   };
 };
+
+const HOUR = 3_600_000;
+/** People come, and animals are born, when the clock strikes the hour. A town
+ * that is already up to date until tomorrow does not notice, however long a test
+ * takes. To be written in its column `at`. */
+export const settled = () => Date.now() + 24 * HOUR;
+/** And this looks twice at something that happened until now, with the same
+ * hours each time: if the clock struck in between, it looks again. */
+export async function sameHour(look) {
+  const hour = () => Math.floor(Date.now() / HOUR);
+  for (;;) {
+    const began = hour();
+    const found = await look();
+    if (hour() === began) {
+      return found;
+    }
+  }
+}
 
 /** What a world is told for the general revision to have begun some days ago. */
 export const revised = (days) => ({

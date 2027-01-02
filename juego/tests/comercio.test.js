@@ -447,3 +447,19 @@ test("Cerca de una ciudad que ayuda a vender, los animales también valen más",
     new RegExp(`Te pagan ${Math.floor(usual * 11.5 + 1e-6)} de oro`),
   );
 });
+test("Al cambiar la hora del acopio sigue elegida la escolta de la casa", () => {
+  const draft = { fold: "casa", every: 12 };
+  const panel = board({
+    casas: [house({ every: 6, escolta: [2, 0, 1] })],
+    draft,
+    fama: known(70),
+  });
+  assert.match(plain(panel.card(CITY)), /Escolta programada de 3/);
+  assert.deepEqual(
+    [draft.acopiar_0, draft.acopiar_1, draft.acopiar_2],
+    [2, 0, 1],
+  );
+  draft.acopiar_2 = 0;
+  panel.card(CITY);
+  assert.equal(draft.acopiar_2, 0);
+});
