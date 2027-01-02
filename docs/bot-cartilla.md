@@ -16,7 +16,7 @@ Si no aparece ninguna página, tampoco se le manda la lista de la guía de lo qu
 
 Si se cae una página, contesta con las demás y la vuelve a pedir la próxima vez. Solo deja de contestar si falta la principal. Si el índice que tenía guardado nombra una página que ya no está, lo lee de nuevo.
 
-Una página que no entra se corta por partes, primero conserva los números, y avisa que está cortada. Sola entra cualquiera: la más larga tiene unas 3.500 letras, y una prueba falla si alguna pasa de 5.000. Lo que se corta es la tercera o la cuarta, cuando las anteriores ya ocuparon el lugar. Por eso una tabla larga conviene en una página propia, como la de las obras mayores: otra prueba mira que llegue entera cuando preguntan por cualquier edificio.
+Una página que no entra se corta por partes, primero conserva los números, y avisa que está cortada. Sola entra cualquiera: la más larga, la de géneros, tiene unas 4.000 letras, y una prueba falla si alguna pasa de 5.000. Lo que se corta es la tercera o la cuarta, cuando las anteriores ya ocuparon el lugar. Por eso una tabla larga conviene en una página propia, como la de las obras mayores: otra prueba mira que llegue entera cuando preguntan por cualquier edificio.
 
 ## De qué mundo son los números
 
@@ -43,9 +43,9 @@ Medido sin llamar al modelo: la guía con las 27 preguntas que tenía `preguntas
 
 | Por pregunta                        | Con la guía  | Con la cartilla |
 | ----------------------------------- | ------------ | --------------- |
-| Letras que lee el modelo            | 32.254       | 10.352          |
-| Lo más que puede costar             | 407 neuronas | 168 neuronas    |
-| De eso, letras que cambian cada vez | unas 250     | unas 6.400      |
+| Letras que lee el modelo            | 32.254       | 10.743          |
+| Lo más que puede costar             | 407 neuronas | 172 neuronas    |
+| De eso, letras que cambian cada vez | unas 250     | unas 6.800      |
 
 La última fila importa: el modelo cobra 50 veces menos por lo que se repite, si se lo preguntaron hace poco. Con una letra cada 3 y respuestas de unas 100 palabras, la cuenta en neuronas da así:
 
@@ -56,7 +56,7 @@ La última fila importa: el modelo cobra 50 veces menos por lo que se repite, si
 
 Entonces gasta menos de un tercio cuando las preguntas llegan salteadas, y más cuando llegan pegadas. El gasto real hay que verlo en el ensayo.
 
-La charla tiene un tope. Diez mensajes larguísimos llenos de comillas sumaban 53.142 letras y unas 635 neuronas. Ahora el pedido entero queda en 15.716 letras y 226 neuronas como mucho, con las páginas también al máximo. Si no entra todo, se guardan los mensajes más nuevos. Una charla común va entera.
+La charla tiene un tope. Diez mensajes larguísimos llenos de comillas sumaban 53.142 letras y unas 635 neuronas. Ahora el pedido entero queda en 16.303 letras y 233 neuronas como mucho, con las páginas también al máximo. Si no entra todo, se guardan los mensajes más nuevos. Una charla común va entera.
 
 ## Probarlo
 
@@ -66,7 +66,7 @@ node discord/ensayo.js paginas "¿cómo fundo?"  # lo mismo con una pregunta tuy
 node discord/ensayo.js deepseek                # le pregunta al modelo; necesita ENSAYO_URL
 ```
 
-Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `discord/tests/cartilla.test.js`. `discord/tests/paginas.json` tiene 280 preguntas con la página que les corresponde. Siempre dice cuáles no la encuentran, y falla si más del 5 % no la encuentra, así una página nueva puede correr a otra sin trabar a nadie. Se arregla sumando palabras a `buscar`, en la página.
+Las páginas son las de la carpeta, publicadas o no. Las pruebas están en `discord/tests/cartilla.test.js`. `discord/tests/paginas.json` tiene 367 preguntas con la página que les corresponde. Siempre dice cuáles no la encuentran, y falla si más del 5 % no la encuentra, así una página nueva puede correr a otra sin trabar a nadie. También falla si a una página no la encuentra ninguna pregunta: quien suma una página suma alguna. Se arregla sumando palabras a `buscar`, en la página.
 
 ## Números
 
@@ -96,9 +96,9 @@ Se lo pregunta al servidor, en `/api/dominios/cartilla?ver=rige`. Lo decide `sta
 | `rige`    | Desde esa fecha                  | Lee las que dicen `rige: revision`. Las de `rige: pelea` todavía no         |
 | `abierta` | 72 horas después                 | Lee todas, y sabe que dentro de una misma facción ya se pueden atacar       |
 
-Cada página dice en su encabezado a qué espera: está en [LEEME.md](cartilla/LEEME.md). Hoy esperan los pactos, los géneros, las metrópolis, las dos de obras mayores (piden géneros) y salir al cruce. Cuando llegue la del sitio hay que ponerle `rige: pelea`.
+Cada página dice en su encabezado a qué espera: está en [LEEME.md](cartilla/LEEME.md). Hoy esperan los pactos, los géneros, las metrópolis, las dos de obras mayores (piden géneros), salir al cruce, el sitio, la conquista y la capital.
 
-Como otras páginas también nombran esas cosas, el modelo recibe además la lista de lo que ya vale y de lo que todavía no. El estado se guarda un minuto. Si el servidor no responde, el bot no contesta: es mejor que dar reglas equivocadas.
+Como otras páginas también nombran esas cosas, el modelo recibe además la lista de lo que ya vale y de lo que todavía no. Hasta que se abren los sitios sabe también que nadie pierde su pueblo y que una ciudad histórica se toma en una batalla, aunque las páginas ya digan que hay que sitiarla. El estado se guarda un minuto. Si el servidor no responde, el bot no contesta: es mejor que dar reglas equivocadas.
 
 **La página pública no avisa.** Quien lee la cartilla sin el bot ve las reglas nuevas como si ya rigieran. Hay que decidirlo antes de publicar la revisión.
 

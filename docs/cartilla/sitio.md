@@ -3,7 +3,7 @@ titulo: El sitio
 grupo: guerra
 orden: 40
 resumen: Rodear un pueblo hasta que se rinda o se subleve, y cómo resistir cuando te rodean.
-buscar: sitio, sitiar, sitiado, asedio, asediar, cerco, cercar, rodear, rendir, rendición, campamento, asalto, refuerzos, socorrer, levantar el sitio
+buscar: sitio, sitiar, sitiado, asedio, asediar, cerco, cercar, rodear, rendir, rendición, campamento, asalto, refuerzos, socorrer, socorro, levantar el sitio, capitular, rescate, pagar para que se vayan
 rige: pelea
 ---
 
@@ -61,17 +61,17 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 | --------------------------- | ---------------------------------------------- | ---------------------------------------------- | ----------------------------------------------- |
 | Aunque lo asalten           | {30 / (60 - regla(506, 60, 1)) \| horas fijos} | {60 / (60 - regla(506, 60, 1)) \| horas fijos} | {100 / (60 - regla(506, 60, 1)) \| horas fijos} |
 
-| Adentro                                            | Cuánto                                                                                  |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Sin comida, la lealtad cae                         | {regla(565, 8)} veces más rápido                                                        |
-| Con tropa prestada adentro, cae                    | {1 - regla(565, 6) \| %} más lento                                                      |
-| Con menos de {regla(550, 21)} de lealtad se van    | {regla(558, 0) \| % por hora fija} de los soldados por hora                             |
-| Si pierden contra un asalto                        | −{regla(550, 14)} de lealtad                                                            |
-| Cada [vicio](generos) que no falta la frena        | {regla(565, 7) \| %}, hasta {fijo tres} vicios                                          |
-| Con [muralla](obras-mayores), para cerrar el cerco | Hasta {regla(724, 21, 5, 0) \| %} más soldados                                          |
-| Si vencen a los que sitian                         | +{regla(550, 13)} de lealtad                                                            |
-| La zanja, contra {regla(550, 2)} cañones o más     | Pierde {fijo 1} nivel cada {regla(550, 3) \| horas fijos}                               |
-| Un chasqui que sale con el cerco cerrado           | Pasa {regla(550, 12) \| %} de las veces. Si no, esperás {regla(550, 22) \| horas fijos} |
+| Adentro                                            | Cuánto                                                                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Sin comida, la lealtad cae                         | {regla(565, 8)} veces más rápido                                                                           |
+| Con tropa prestada adentro, cae                    | {1 - regla(565, 6) \| %} más lento                                                                         |
+| Con menos de {regla(550, 21)} de lealtad se van    | {regla(558, 0) \| % por hora fija} de los soldados por hora                                                |
+| Si pierden contra un asalto                        | −{regla(550, 14)} de lealtad                                                                               |
+| Cada [vicio](generos) que no falta la frena        | {regla(565, 7) \| %}, hasta {fijo tres} vicios                                                             |
+| Con [muralla](obras-mayores), para cerrar el cerco | Hasta {regla(724, 21, 5, 0) \| %} más soldados                                                             |
+| Si vencen a los que sitian                         | +{regla(550, 13)} de lealtad                                                                               |
+| La zanja, contra {regla(550, 2)} cañones o más     | Pierde {fijo 1} nivel cada {regla(550, 3) \| horas fijos}. Si hay muralla, antes se abren [brechas](zanja) |
+| Un chasqui que sale con el cerco cerrado           | Pasa {regla(550, 12) \| %} de las veces. Si no, esperás {regla(550, 22) \| horas fijos}                    |
 
 | Afuera                        | Cuánto                                                                                                  |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------- |

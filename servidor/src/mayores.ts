@@ -1,10 +1,14 @@
 import { noWares } from "../../reglas/generos.js";
 import {
+  BREACHES,
   billOf,
+  breachesOf,
   CHAPEL,
   giftOf as giftFrom,
   greatAt,
-  raisedAt,
+  MOAT,
+  masterOf,
+  patchOf,
   type Settled,
 } from "../../reglas/mayores.js";
 import { charge, credit, type Depot } from "./generos";
@@ -52,9 +56,11 @@ export const giftOf = (
 export const churchOf = (town: Settled, isStanding: boolean) =>
   isStanding ? giftOf(town, WORK.chapel) : 0;
 /** Soldiers that the walls of adobe of a town make a siege ask for, as a part
- * more: 0.2 is a fifth more. Nothing while its ditch is under level 10. */
+ * more: 0.2 is a fifth more. Each breach takes a level from them, and there is
+ * nothing while the ditch is under level 10. */
 export const wallsOf = (town: Settled) => giftOf(town, WORK.ditch);
-/** Units of each good that nobody takes out of a store, by force or by siege. */
+/** Units of each of the five goods that nobody takes out of a store, by force or
+ * by siege. What comes from other regions is not in there. */
 export const vaultOf = (town: Settled) => giftOf(town, WORK.depot);
 
 interface Place extends Settled {
@@ -67,7 +73,10 @@ interface Place extends Settled {
   y: number;
 }
 interface Job {
+  done: number;
   id: number;
+  kind: string;
+  qty: number;
   town: number;
   what: number;
 }
@@ -79,11 +88,20 @@ interface Host<T extends Place> {
   drop: (town: T, job: Job, now: number) => void;
   /** Whether a town has a chapel that is done. */
   hasChapel: (town: number, now: number) => boolean;
+  /** Whether an army is camped around a town. */
+  isBesieged: (town: number) => boolean;
   /** The great works that somebody has going on, in any of their towns. */
   jobs: (owner: string) => Job[];
+  /** Breaches of a town that are being closed. */
+  mending: (town: number) => number;
   note: (what: string, now: number) => void;
   pay: (town: T, goods: number[]) => void;
-  queue: (town: T, place: number, seconds: number, now: number) => void;
+  queue: (
+    town: T,
+    kind: "brecha" | "mayor",
+    what: { place: number; qty: number; seconds: number },
+    now: number
+  ) => void;
   refuse: (text: string) => never;
   store: (town: T) => void;
   town: (id: number) => T | undefined;
@@ -112,14 +130,17 @@ export class Masters<T extends Place> {
     this.host = host;
   }
 
-  /** The level that a place would reach. */
-  next(town: Settled, place: number) {
-    return TOP + raisedAt(town, place) + 1;
+  /** The level that a place would reach, or that the work in it brings. What is
+   * under it may have been brought down since it began. */
+  next(town: Pick<Place, "grand">, place: number) {
+    return TOP + (town.grand[place] ?? 0) + 1;
   }
 
   obey(town: T, order: Record<string, unknown>, now: number) {
     if (order.que === "cancelar") {
       this.cancel(town, order.obra, now);
+    } else if (order.que === "reparar") {
+      this.mend(town, now);
     } else {
       this.begin(town, order, now);
     }
@@ -141,6 +162,11 @@ export class Masters<T extends Place> {
       }
     } else if ((town.levels[place] ?? 0) < TOP) {
       host.refuse(`Primero llevá ese edificio al nivel ${TOP}.`);
+    }
+    if (masterOf(town, place) >= 0) {
+      host.refuse(
+        "Otro lote igual ya tiene las obras mayores de todos. Seguí con ese."
+      );
     }
     if (town.levels[0] < rule(725, 2)) {
       host.refuse(`Necesitás la comandancia en nivel ${rule(725, 2)}.`);
@@ -166,9 +192,51 @@ export class Masters<T extends Place> {
       host.refuse(stop);
     }
     host.store(town);
-    host.queue(town, place, seconds * host.weather(town, now), now);
+    host.queue(
+      town,
+      "mayor",
+      { place, qty: 1, seconds: seconds * host.weather(town, now) },
+      now
+    );
     host.note(`mayor:${work}`, now);
   }
+
+  /** Closes all the breaches of the walls, one after the other. */
+  private mend(town: T, now: number) {
+    const { host } = this;
+    const open = breachesOf(town) - host.mending(town.id);
+    if (open <= 0) {
+      return host.refuse(
+        breachesOf(town)
+          ? "Ya están cerrando las brechas."
+          : "La muralla no tiene brechas."
+      );
+    }
+    if (host.isBesieged(town.id)) {
+      host.refuse("Con el pueblo sitiado nadie puede salir a cerrar brechas.");
+    }
+    const { goods, seconds } = patchOf(rule);
+    host.pay(
+      town,
+      goods.map((n) => n * open)
+    );
+    host.store(town);
+    host.queue(
+      town,
+      "brecha",
+      { place: MOAT, qty: open, seconds: seconds * host.weather(town, now) },
+      now
+    );
+    host.note("mayor:brecha", now);
+  }
+
+  /** Whether a work has to wait for a siege to be over before it ends. */
+  isStuck = ({ kind, town }: Job) =>
+    kind === "brecha" && this.host.isBesieged(town);
+  /** Whether what a work raised has something to stand on: a church needs the
+   * chapel that it grew from. */
+  holds = ({ done, kind, town, what }: Job) =>
+    !(kind === "mayor" && what === CHAPEL) || this.host.hasChapel(town, done);
 
   /** Calls one off. Half of what it cost comes back, as with any other work. */
   cancel(town: T, id: unknown, now: number) {
@@ -204,6 +272,21 @@ export class Masters<T extends Place> {
 export function raise(town: Place, place: number) {
   const n = Math.min(rule(725, 0), (town.grand[place] ?? 0) + 1);
   town.grand = { ...town.grand, [place]: n };
+}
+/** The guns of a siege hit a town. The walls take it while they have a level that
+ * counts: a breach opens and this says so. If not, it is the turn of the ditch.
+ * The caller stores the town. */
+export function breach(town: Settled & Pick<Place, "grand">): boolean {
+  if (!wallsOf(town)) {
+    return false;
+  }
+  town.grand = { ...town.grand, [BREACHES]: breachesOf(town) + 1 };
+  return true;
+}
+/** One breach less. */
+export function patched(town: Pick<Place, "grand">) {
+  const { [BREACHES]: open = 0, ...rest } = town.grand;
+  town.grand = open > 1 ? { ...rest, [BREACHES]: open - 1 } : rest;
 }
 /** What stood there is gone. */
 export function raze(town: Pick<Place, "grand">, place: number) {

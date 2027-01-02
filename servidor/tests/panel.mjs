@@ -33,6 +33,7 @@ export async function makeOwner(db, name) {
 const panel = new Set([
   "sospechas",
   "fallar",
+  "pacto",
   "sancionar",
   "enlinea",
   "jugador",

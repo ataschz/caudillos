@@ -331,10 +331,22 @@ const most = copy ? Math.ceil((w.start + 90 * DAY - from) / DAY) : 90,
   days = Math.min(Number(value("dias", most)), most),
   log = [];
 let arrivals = 0;
+/** From some day on, all that is asked is written down with its hour, next to
+ * the world as it was, so that another code can be asked the same: igual.mjs. */
+const tape = value("grabar") && { asked: [], since: Number(value("desde", 0)) };
+function record() {
+  w.save();
+  w.db.exec(`VACUUM INTO '${value("grabar")}.sqlite'`);
+  tape.from = clock.now;
+  w.listen((action, body) =>
+    tape.asked.push(JSON.stringify([clock.now, action, body])),
+  );
+}
 for (let d = 1; d < days + 1; d++) {
   const since = clock.now,
     t = stopwatch(),
     end = Math.min(from + d * DAY, from + days * DAY);
+  if (tape?.since === d - 1) record();
   const age = (end - w.start) / DAY;
   // Fewer arrive each day, and four of every ten leave at once.
   const come = Math.floor((coming * 0.93 ** (age - 5)) / part + rnd());
@@ -384,6 +396,12 @@ for (let d = 1; d < days + 1; d++) {
   }
 }
 
+if (tape)
+  writeFileSync(
+    `${value("grabar")}.jsonl`,
+    [JSON.stringify([tape.from, clock.now]), ...tape.asked].join("\n"),
+    { mode: 0o600 },
+  );
 // Where its clock is, for whoever opens it later: see servir.mjs.
 if (has("guardar")) {
   w.save();

@@ -93,6 +93,8 @@ fn settled(mut w: [f64], i: u64) {
     }
     w[i+22] = 0.0
 }
+/// What the riders of the Litoral taught the others: less since there are units.
+const LITORAL: f64 = 1.07
 /// How fast a soldier goes on open ground.
 fn stride(w: [f64], i: u64) -> f64 {
     let k = w[i]
@@ -102,7 +104,7 @@ fn stride(w: [f64], i: u64) -> f64 {
         if astride(w,i) { speed = SADDLED }
         speed *= QUICK[kind_of(w,i)]
     }
-    if w[h+4] == 3.0 { speed *= 1.15 }
+    if w[h+4] == 3.0 { speed *= if reformed(w) { LITORAL } else { 1.15 } }
     if w[h+9] == 3.0 { speed *= 1.10 }
     if k > 1.0 && w[i+13] != 0.0 { speed *= 1.0+CLOSED_SLOW*std.num.min(0.0,formed(w[i+13])) }
     speed

@@ -180,9 +180,11 @@ fn light_horse(w: [f64], j: u64) -> bool { on_horse(w,j) && (raw(w,j) || creed(w
 const BREATHER: f64 = 3.0
 fn rested(w: [f64], i: u64) -> bool { w[i+10] < -BREATHER }
 
-const PREY: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.4,1.3,1.5,1.9,1.25,1.4,1.8,2.1]
+const PREY: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.4,1.3,1.5,2.3,1.25,1.4,1.8,2.1]
 const BANE: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.25,0.7,1.25,0.7,1.7,1.25,1.35,0.8]
-const ONSET: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.0,1.0,1.0,1.0,1.0,1.5,1.7,1.0]
+/// Lancers beat riders as it is, and blandengues only a little more.
+const SPEARED: f64 = 1.1
+const ONSET: [f64; 12] = [1.0, 1.0,1.0,1.0, 1.0,1.0,1.0,1.0,1.0,1.35,1.5,1.0]
 /// How much harder i hits j for who they are. Nothing here looks at buildings.
 fn prowess(w: [f64], i: u64, j: u64) -> f64 {
     let a = kind_of(w,i)
@@ -195,8 +197,8 @@ fn prowess(w: [f64], i: u64, j: u64) -> f64 {
     if w[i] == 3.0 && astride(w,j) { v *= TARGET }
     if creed(w,w[j+1]) == VETERANS && regular(w,j) && w[j+11] != ALLIED && bane(w[j]) != w[i] { v /= HARDENED }
     if on_horse(w,i) && rested(w,i) {
-        v *= ONSET[a]
-        if side == REMOUNTS { v *= FRESH }
+        // A fresh horse does for anybody what some already do: it is not added.
+        v *= if side == REMOUNTS { std.num.max(ONSET[a],FRESH) } else { ONSET[a] }
     }
     let b = kind_of(w,j)
     if a >= BLANDENGUE { v *= against(w,a,i,j) }
@@ -222,7 +224,7 @@ fn against(w: [f64], a: u64, i: u64, j: u64) -> f64 {
 }
 /// Who is good against each kind.
 fn suffers(w: [f64], b: u64, i: u64, j: u64) -> f64 {
-    if b == BLANDENGUE { return if w[i] == 2.0 || (w[i] == 3.0 && tight(w,i)) { BANE[b] } else { 1.0 } }
+    if b == BLANDENGUE { return if w[i] == 2.0 { SPEARED } else if w[i] == 3.0 && tight(w,i) { BANE[b] } else { 1.0 } }
     if b == CORRENTINO { return if w[i] == 3.0 && tight(w,i) { BANE[b] } else { 1.0 } }
     if b == CAZADOR { return if behind(w,i,j) { BANE[b] } else { 1.0 } }
     if b == LLANERO { return if w[i] == 3.0 && !raw(w,i) { BANE[b] } else { 1.0 } }
@@ -235,8 +237,8 @@ fn suffers(w: [f64], b: u64, i: u64, j: u64) -> f64 {
 const OUTFIT: [f64; 60] = [
 0.0,0.0,0.0,0.0,0.0,
 65.0,0.0,10.0,0.0,0.0, 50.0,30.0,0.0,0.0,0.0, 120.0,0.0,20.0,0.0,30.0,
-180.0,20.0,70.0,0.0,60.0, 170.0,0.0,30.0,0.0,50.0, 120.0,0.0,40.0,0.0,0.0, 90.0,70.0,15.0,0.0,0.0,
-90.0,80.0,0.0,0.0,0.0, 95.0,0.0,25.0,0.0,0.0, 200.0,0.0,110.0,0.0,80.0, 140.0,0.0,20.0,0.0,40.0]
+170.0,15.0,60.0,0.0,55.0, 170.0,0.0,30.0,0.0,50.0, 120.0,0.0,40.0,0.0,0.0, 95.0,80.0,25.0,0.0,0.0,
+95.0,90.0,0.0,0.0,0.0, 95.0,0.0,25.0,0.0,0.0, 200.0,0.0,110.0,0.0,80.0, 140.0,0.0,20.0,0.0,40.0]
 /// 1 if he takes a horse from the herd.
 const HERDED: [f64; 12] = [0.0, 0.0,0.0,0.0, 1.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0]
 /// Seconds to train one, and the barracks it takes.

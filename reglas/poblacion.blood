@@ -301,7 +301,7 @@ fn balance(mut a: [f64]) {
     a[HONEST] = honest
     let young: f64 = 0.0
     for g in 0..YOUNG { young += a[FOLK+g] }
-    a[SAVED] = (a[PEOPLE]-young*(1.0-CHILD))*BREAD*MILLED*a[SHOPS+3]*a[STAFF]
+    a[SAVED] = (a[PEOPLE]-young*(1.0-CHILD))*BREAD*MILLED*level_of(a,3)*a[STAFF]
     a[EATEN] = (a[PEOPLE]-young*(1.0-CHILD))*BREAD-a[SAVED]
     a[EATEN+1] = a[RATIONS]+a[GUARD]*ration(2.0)+a[GUARD+1]*ration(3.0)+a[GUARD+2]*ration(4.0)
     a[PAID] = hired*PAY

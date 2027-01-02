@@ -4,6 +4,7 @@ Cada edificio llega al nivel 10 como siempre. De ahí en más vienen cinco nivel
 
 ## Cómo funcionan
 
+- Empiezan con la fecha de la revisión general (`DOMINIOS_REVISION`). Antes, el servidor rechaza la orden, `grand` no viaja al navegador y el nivel 10 sigue siendo el último, también para el mercado y los negocios.
 - Hace falta la comandancia en nivel 10 y ese edificio en nivel 10. La iglesia sale de una capilla terminada.
 - **Se hace una a la vez en toda la cuenta**, aunque tengas varios pueblos. Así quien tiene una sola ciudad construye obras mayores al mismo ritmo que quien tiene cinco.
 - Va aparte de las dos cuadrillas y de la obra en espera: mientras tanto el pueblo sigue construyendo lo demás.
@@ -11,6 +12,8 @@ Cada edificio llega al nivel 10 como siempre. De ahí en más vienen cinco nivel
 - El Cabildo no la apura, porque apura cuadrillas. El clima y la época sí cambian lo que tarda, como en cualquier obra.
 - Cancelarla devuelve la mitad de todo, como las demás. De la mitad de los recursos, lo que no entra en el galpón se pierde. La mitad de los géneros vuelve siempre.
 - Lo que da cada nivel reemplaza a lo del anterior, no se suma.
+- Las de una chacra, un aserradero, una mina, una cantera o una vaquería valen para **todas las iguales del pueblo**. Por eso se hacen en un solo lugar: el servidor no deja empezar otras en un segundo lote del mismo tipo, que no darían nada.
+- El depósito del galpón es para los cinco recursos. De los géneros queda escondido lo mismo que con un galpón de nivel 10.
 - Si el pueblo cambia de dueño, las obras mayores hechas quedan en pie para el nuevo. La que estaba en marcha se pierde, como las demás obras.
 - Dejar un negocio o sacar una capilla borra sus obras mayores. Avisa antes.
 
@@ -32,53 +35,53 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 ### Chacra
 
-| Nivel | Recursos                                 | Géneros                         | Días | Qué da en total                                                      |
-| ----- | ---------------------------------------- | ------------------------------- | ---- | -------------------------------------------------------------------- |
-| 11    | 18.500 madera, 13.900 oro, 13.900 piedra | 1.000 tabaco, 1.000 aguardiente | 4    | Esta chacra rinde 10 % más, y con sequía el pueblo pierde 12 % menos |
-| 12    | 22.200 madera, 16.650 oro, 16.650 piedra | 1.500 tabaco, 1.500 aguardiente | 4,5  | Esta chacra rinde 20 % más, y con sequía el pueblo pierde 24 % menos |
-| 13    | 25.900 madera, 19.450 oro, 19.450 piedra | 2.000 tabaco, 2.000 aguardiente | 5    | Esta chacra rinde 30 % más, y con sequía el pueblo pierde 36 % menos |
-| 14    | 29.600 madera, 22.200 oro, 22.200 piedra | 2.500 tabaco, 2.500 aguardiente | 5,5  | Esta chacra rinde 40 % más, y con sequía el pueblo pierde 48 % menos |
-| 15    | 33.300 madera, 25.000 oro, 25.000 piedra | 3.000 tabaco, 3.000 aguardiente | 6    | Esta chacra rinde 50 % más, y con sequía el pueblo pierde 60 % menos |
+| Nivel | Recursos                                 | Géneros                         | Días | Qué da en total                                                                        |
+| ----- | ---------------------------------------- | ------------------------------- | ---- | -------------------------------------------------------------------------------------- |
+| 11    | 18.500 madera, 13.900 oro, 13.900 piedra | 1.000 tabaco, 1.000 aguardiente | 4    | Todas las chacras del pueblo rinden 6 % más, y con sequía el pueblo pierde 12 % menos  |
+| 12    | 22.200 madera, 16.650 oro, 16.650 piedra | 1.500 tabaco, 1.500 aguardiente | 4,5  | Todas las chacras del pueblo rinden 12 % más, y con sequía el pueblo pierde 24 % menos |
+| 13    | 25.900 madera, 19.450 oro, 19.450 piedra | 2.000 tabaco, 2.000 aguardiente | 5    | Todas las chacras del pueblo rinden 18 % más, y con sequía el pueblo pierde 36 % menos |
+| 14    | 29.600 madera, 22.200 oro, 22.200 piedra | 2.500 tabaco, 2.500 aguardiente | 5,5  | Todas las chacras del pueblo rinden 24 % más, y con sequía el pueblo pierde 48 % menos |
+| 15    | 33.300 madera, 25.000 oro, 25.000 piedra | 3.000 tabaco, 3.000 aguardiente | 6    | Todas las chacras del pueblo rinden 30 % más, y con sequía el pueblo pierde 60 % menos |
 
 ### Aserradero
 
-| Nivel | Recursos                                   | Géneros                               | Días | Qué da en total                                                                 |
-| ----- | ------------------------------------------ | ------------------------------------- | ---- | ------------------------------------------------------------------------------- |
-| 11    | 18.500 alimento, 14.250 oro, 18.500 piedra | 40 efectos de ultramar, 1.000 tabaco  | 4    | Este aserradero rinde 10 % más, y todas las carretas del pueblo cargan 8 % más  |
-| 12    | 22.200 alimento, 17.100 oro, 22.200 piedra | 60 efectos de ultramar, 1.500 tabaco  | 4,5  | Este aserradero rinde 20 % más, y todas las carretas del pueblo cargan 16 % más |
-| 13    | 25.900 alimento, 19.900 oro, 25.900 piedra | 80 efectos de ultramar, 2.000 tabaco  | 5    | Este aserradero rinde 30 % más, y todas las carretas del pueblo cargan 24 % más |
-| 14    | 29.600 alimento, 22.750 oro, 29.600 piedra | 100 efectos de ultramar, 2.500 tabaco | 5,5  | Este aserradero rinde 40 % más, y todas las carretas del pueblo cargan 32 % más |
-| 15    | 33.300 alimento, 25.600 oro, 33.300 piedra | 120 efectos de ultramar, 3.000 tabaco | 6    | Este aserradero rinde 50 % más, y todas las carretas del pueblo cargan 40 % más |
+| Nivel | Recursos                                   | Géneros                               | Días | Qué da en total                                                                  |
+| ----- | ------------------------------------------ | ------------------------------------- | ---- | -------------------------------------------------------------------------------- |
+| 11    | 18.500 alimento, 14.250 oro, 18.500 piedra | 40 efectos de ultramar, 1.000 tabaco  | 4    | Todos los aserraderos del pueblo rinden 6 % más, y las carretas cargan 8 % más   |
+| 12    | 22.200 alimento, 17.100 oro, 22.200 piedra | 60 efectos de ultramar, 1.500 tabaco  | 4,5  | Todos los aserraderos del pueblo rinden 12 % más, y las carretas cargan 16 % más |
+| 13    | 25.900 alimento, 19.900 oro, 25.900 piedra | 80 efectos de ultramar, 2.000 tabaco  | 5    | Todos los aserraderos del pueblo rinden 18 % más, y las carretas cargan 24 % más |
+| 14    | 29.600 alimento, 22.750 oro, 29.600 piedra | 100 efectos de ultramar, 2.500 tabaco | 5,5  | Todos los aserraderos del pueblo rinden 24 % más, y las carretas cargan 32 % más |
+| 15    | 33.300 alimento, 25.600 oro, 33.300 piedra | 120 efectos de ultramar, 3.000 tabaco | 6    | Todos los aserraderos del pueblo rinden 30 % más, y las carretas cargan 40 % más |
 
 ### Mina
 
-| Nivel | Recursos                                      | Géneros                       | Días | Qué da en total                                      |
-| ----- | --------------------------------------------- | ----------------------------- | ---- | ---------------------------------------------------- |
-| 11    | 13.650 alimento, 18.500 madera, 18.500 piedra | 1.000 coca, 1.000 aguardiente | 4    | Esta mina rinde 10 % más, y agotada no baja del 52 % |
-| 12    | 16.350 alimento, 22.200 madera, 22.200 piedra | 1.500 coca, 1.500 aguardiente | 4,5  | Esta mina rinde 20 % más, y agotada no baja del 57 % |
-| 13    | 19.100 alimento, 25.900 madera, 25.900 piedra | 2.000 coca, 2.000 aguardiente | 5    | Esta mina rinde 30 % más, y agotada no baja del 62 % |
-| 14    | 21.800 alimento, 29.600 madera, 29.600 piedra | 2.500 coca, 2.500 aguardiente | 5,5  | Esta mina rinde 40 % más, y agotada no baja del 67 % |
-| 15    | 24.550 alimento, 33.300 madera, 33.300 piedra | 3.000 coca, 3.000 aguardiente | 6    | Esta mina rinde 50 % más, y agotada no baja del 72 % |
+| Nivel | Recursos                                      | Géneros                       | Días | Qué da en total                                                          |
+| ----- | --------------------------------------------- | ----------------------------- | ---- | ------------------------------------------------------------------------ |
+| 11    | 13.650 alimento, 18.500 madera, 18.500 piedra | 1.000 coca, 1.000 aguardiente | 4    | Todas las minas del pueblo rinden 6 % más, y agotadas no bajan del 52 %  |
+| 12    | 16.350 alimento, 22.200 madera, 22.200 piedra | 1.500 coca, 1.500 aguardiente | 4,5  | Todas las minas del pueblo rinden 12 % más, y agotadas no bajan del 57 % |
+| 13    | 19.100 alimento, 25.900 madera, 25.900 piedra | 2.000 coca, 2.000 aguardiente | 5    | Todas las minas del pueblo rinden 18 % más, y agotadas no bajan del 62 % |
+| 14    | 21.800 alimento, 29.600 madera, 29.600 piedra | 2.500 coca, 2.500 aguardiente | 5,5  | Todas las minas del pueblo rinden 24 % más, y agotadas no bajan del 67 % |
+| 15    | 24.550 alimento, 33.300 madera, 33.300 piedra | 3.000 coca, 3.000 aguardiente | 6    | Todas las minas del pueblo rinden 30 % más, y agotadas no bajan del 72 % |
 
 ### Cantera
 
-| Nivel | Recursos                                   | Géneros                              | Días | Qué da en total                                         |
-| ----- | ------------------------------------------ | ------------------------------------ | ---- | ------------------------------------------------------- |
-| 11    | 11.300 alimento, 18.500 madera, 13.350 oro | 40 efectos de ultramar, 1.000 yerba  | 4    | Esta cantera rinde 10 % más, y agotada no baja del 52 % |
-| 12    | 13.550 alimento, 22.200 madera, 16.050 oro | 60 efectos de ultramar, 1.500 yerba  | 4,5  | Esta cantera rinde 20 % más, y agotada no baja del 57 % |
-| 13    | 15.850 alimento, 25.900 madera, 18.700 oro | 80 efectos de ultramar, 2.000 yerba  | 5    | Esta cantera rinde 30 % más, y agotada no baja del 62 % |
-| 14    | 18.100 alimento, 29.600 madera, 21.400 oro | 100 efectos de ultramar, 2.500 yerba | 5,5  | Esta cantera rinde 40 % más, y agotada no baja del 67 % |
-| 15    | 20.350 alimento, 33.300 madera, 24.050 oro | 120 efectos de ultramar, 3.000 yerba | 6    | Esta cantera rinde 50 % más, y agotada no baja del 72 % |
+| Nivel | Recursos                                   | Géneros                              | Días | Qué da en total                                                             |
+| ----- | ------------------------------------------ | ------------------------------------ | ---- | --------------------------------------------------------------------------- |
+| 11    | 11.300 alimento, 18.500 madera, 13.350 oro | 40 efectos de ultramar, 1.000 yerba  | 4    | Todas las canteras del pueblo rinden 6 % más, y agotadas no bajan del 52 %  |
+| 12    | 13.550 alimento, 22.200 madera, 16.050 oro | 60 efectos de ultramar, 1.500 yerba  | 4,5  | Todas las canteras del pueblo rinden 12 % más, y agotadas no bajan del 57 % |
+| 13    | 15.850 alimento, 25.900 madera, 18.700 oro | 80 efectos de ultramar, 2.000 yerba  | 5    | Todas las canteras del pueblo rinden 18 % más, y agotadas no bajan del 62 % |
+| 14    | 18.100 alimento, 29.600 madera, 21.400 oro | 100 efectos de ultramar, 2.500 yerba | 5,5  | Todas las canteras del pueblo rinden 24 % más, y agotadas no bajan del 67 % |
+| 15    | 20.350 alimento, 33.300 madera, 24.050 oro | 120 efectos de ultramar, 3.000 yerba | 6    | Todas las canteras del pueblo rinden 30 % más, y agotadas no bajan del 72 % |
 
 ### Galpón
 
-| Nivel | Recursos                     | Géneros                               | Días | Qué da en total                                                |
-| ----- | ---------------------------- | ------------------------------------- | ---- | -------------------------------------------------------------- |
-| 11    | 17.200 madera, 18.500 piedra | 40 efectos de ultramar, 400 tasajo    | 4    | Un depósito con 8.000 de cada recurso que nadie puede saquear  |
-| 12    | 20.600 madera, 22.200 piedra | 60 efectos de ultramar, 600 tasajo    | 4,5  | Un depósito con 12.000 de cada recurso que nadie puede saquear |
-| 13    | 24.050 madera, 25.900 piedra | 80 efectos de ultramar, 800 tasajo    | 5    | Un depósito con 16.000 de cada recurso que nadie puede saquear |
-| 14    | 27.500 madera, 29.600 piedra | 100 efectos de ultramar, 1.000 tasajo | 5,5  | Un depósito con 20.000 de cada recurso que nadie puede saquear |
-| 15    | 30.900 madera, 33.300 piedra | 120 efectos de ultramar, 1.200 tasajo | 6    | Un depósito con 24.000 de cada recurso que nadie puede saquear |
+| Nivel | Recursos                     | Géneros                               | Días | Qué da en total                                                                                                              |
+| ----- | ---------------------------- | ------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 11    | 17.200 madera, 18.500 piedra | 40 efectos de ultramar, 400 tasajo    | 4    | Un depósito con 8.000 de cada recurso que nadie puede saquear, además de lo que ya esconde el galpón. Los géneros no entran  |
+| 12    | 20.600 madera, 22.200 piedra | 60 efectos de ultramar, 600 tasajo    | 4,5  | Un depósito con 12.000 de cada recurso que nadie puede saquear, además de lo que ya esconde el galpón. Los géneros no entran |
+| 13    | 24.050 madera, 25.900 piedra | 80 efectos de ultramar, 800 tasajo    | 5    | Un depósito con 16.000 de cada recurso que nadie puede saquear, además de lo que ya esconde el galpón. Los géneros no entran |
+| 14    | 27.500 madera, 29.600 piedra | 100 efectos de ultramar, 1.000 tasajo | 5,5  | Un depósito con 20.000 de cada recurso que nadie puede saquear, además de lo que ya esconde el galpón. Los géneros no entran |
+| 15    | 30.900 madera, 33.300 piedra | 120 efectos de ultramar, 1.200 tasajo | 6    | Un depósito con 24.000 de cada recurso que nadie puede saquear, además de lo que ya esconde el galpón. Los géneros no entran |
 
 ### Casas
 
@@ -112,23 +115,23 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 ### Mercado
 
-| Nivel | Recursos                                   | Géneros                              | Días | Qué da en total                                                                   |
-| ----- | ------------------------------------------ | ------------------------------------ | ---- | --------------------------------------------------------------------------------- |
-| 11    | 12.700 alimento, 12.700 madera, 18.500 oro | 40 efectos de ultramar, 100 tejidos  | 4    | 1 lugar más para negocios, tratos 3 leguas más lejos y carretas para 600 más      |
-| 12    | 15.250 alimento, 15.250 madera, 22.200 oro | 60 efectos de ultramar, 150 tejidos  | 4,5  | 1 lugar más para negocios, tratos 6 leguas más lejos y carretas para 1.200 más    |
-| 13    | 17.800 alimento, 17.800 madera, 25.900 oro | 80 efectos de ultramar, 200 tejidos  | 5    | 2 lugares más para negocios, tratos 9 leguas más lejos y carretas para 1.800 más  |
-| 14    | 20.350 alimento, 20.350 madera, 29.600 oro | 100 efectos de ultramar, 250 tejidos | 5,5  | 2 lugares más para negocios, tratos 12 leguas más lejos y carretas para 2.400 más |
-| 15    | 22.900 alimento, 22.900 madera, 33.300 oro | 120 efectos de ultramar, 300 tejidos | 6    | 3 lugares más para negocios, tratos 15 leguas más lejos y carretas para 3.000 más |
+| Nivel | Recursos                                   | Géneros                              | Días | Qué da en total                                                                                        |
+| ----- | ------------------------------------------ | ------------------------------------ | ---- | ------------------------------------------------------------------------------------------------------ |
+| 11    | 12.700 alimento, 12.700 madera, 18.500 oro | 40 efectos de ultramar, 100 tejidos  | 4    | 1 lugar más para negocios, con menos clientela, tratos 3 leguas más lejos y carretas para 600 más      |
+| 12    | 15.250 alimento, 15.250 madera, 22.200 oro | 60 efectos de ultramar, 150 tejidos  | 4,5  | 1 lugar más para negocios, con menos clientela, tratos 6 leguas más lejos y carretas para 1.200 más    |
+| 13    | 17.800 alimento, 17.800 madera, 25.900 oro | 80 efectos de ultramar, 200 tejidos  | 5    | 2 lugares más para negocios, con menos clientela, tratos 9 leguas más lejos y carretas para 1.800 más  |
+| 14    | 20.350 alimento, 20.350 madera, 29.600 oro | 100 efectos de ultramar, 250 tejidos | 5,5  | 2 lugares más para negocios, con menos clientela, tratos 12 leguas más lejos y carretas para 2.400 más |
+| 15    | 22.900 alimento, 22.900 madera, 33.300 oro | 120 efectos de ultramar, 300 tejidos | 6    | 3 lugares más para negocios, con menos clientela, tratos 15 leguas más lejos y carretas para 3.000 más |
 
 ### Vaquería
 
-| Nivel | Recursos                                   | Géneros                        | Días | Qué da en total                                              |
-| ----- | ------------------------------------------ | ------------------------------ | ---- | ------------------------------------------------------------ |
-| 11    | 11.550 alimento, 18.500 oro, 18.500 piedra | 1.000 yerba, 1.000 aguardiente | 4    | Esta vaquería rinde 10 % más, y todas dan 20 % más de carne  |
-| 12    | 13.900 alimento, 22.200 oro, 22.200 piedra | 1.500 yerba, 1.500 aguardiente | 4,5  | Esta vaquería rinde 20 % más, y todas dan 40 % más de carne  |
-| 13    | 16.200 alimento, 25.900 oro, 25.900 piedra | 2.000 yerba, 2.000 aguardiente | 5    | Esta vaquería rinde 30 % más, y todas dan 60 % más de carne  |
-| 14    | 18.500 alimento, 29.600 oro, 29.600 piedra | 2.500 yerba, 2.500 aguardiente | 5,5  | Esta vaquería rinde 40 % más, y todas dan 80 % más de carne  |
-| 15    | 20.800 alimento, 33.300 oro, 33.300 piedra | 3.000 yerba, 3.000 aguardiente | 6    | Esta vaquería rinde 50 % más, y todas dan 100 % más de carne |
+| Nivel | Recursos                                   | Géneros                        | Días | Qué da en total                                                      |
+| ----- | ------------------------------------------ | ------------------------------ | ---- | -------------------------------------------------------------------- |
+| 11    | 11.550 alimento, 18.500 oro, 18.500 piedra | 1.000 yerba, 1.000 aguardiente | 4    | Todas las vaquerías del pueblo rinden 6 % más, en cueros y en carne  |
+| 12    | 13.900 alimento, 22.200 oro, 22.200 piedra | 1.500 yerba, 1.500 aguardiente | 4,5  | Todas las vaquerías del pueblo rinden 12 % más, en cueros y en carne |
+| 13    | 16.200 alimento, 25.900 oro, 25.900 piedra | 2.000 yerba, 2.000 aguardiente | 5    | Todas las vaquerías del pueblo rinden 18 % más, en cueros y en carne |
+| 14    | 18.500 alimento, 29.600 oro, 29.600 piedra | 2.500 yerba, 2.500 aguardiente | 5,5  | Todas las vaquerías del pueblo rinden 24 % más, en cueros y en carne |
+| 15    | 20.800 alimento, 33.300 oro, 33.300 piedra | 3.000 yerba, 3.000 aguardiente | 6    | Todas las vaquerías del pueblo rinden 30 % más, en cueros y en carne |
 
 ### Posta
 
@@ -152,13 +155,13 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 ### Hospital
 
-| Nivel | Recursos                                   | Géneros                                    | Días | Qué da en total                                                |
-| ----- | ------------------------------------------ | ------------------------------------------ | ---- | -------------------------------------------------------------- |
-| 11    | 18.500 alimento, 17.200 oro, 17.200 piedra | 40 efectos de ultramar, 1.000 aguardiente  | 4    | Se salva el 37 % de los que caen, también cuando pierden lejos |
-| 12    | 22.200 alimento, 20.600 oro, 20.600 piedra | 60 efectos de ultramar, 1.500 aguardiente  | 4,5  | Se salva el 39 % de los que caen, también cuando pierden lejos |
-| 13    | 25.900 alimento, 24.050 oro, 24.050 piedra | 80 efectos de ultramar, 2.000 aguardiente  | 5    | Se salva el 41 % de los que caen, también cuando pierden lejos |
-| 14    | 29.600 alimento, 27.500 oro, 27.500 piedra | 100 efectos de ultramar, 2.500 aguardiente | 5,5  | Se salva el 43 % de los que caen, también cuando pierden lejos |
-| 15    | 33.300 alimento, 30.900 oro, 30.900 piedra | 120 efectos de ultramar, 3.000 aguardiente | 6    | Se salva el 45 % de los que caen, también cuando pierden lejos |
+| Nivel | Recursos                                   | Géneros                                    | Días | Qué da en total                                              |
+| ----- | ------------------------------------------ | ------------------------------------------ | ---- | ------------------------------------------------------------ |
+| 11    | 18.500 alimento, 17.200 oro, 17.200 piedra | 40 efectos de ultramar, 1.000 aguardiente  | 4    | Se salva el 37 % de los que caen, y el 22 % si pierden lejos |
+| 12    | 22.200 alimento, 20.600 oro, 20.600 piedra | 60 efectos de ultramar, 1.500 aguardiente  | 4,5  | Se salva el 39 % de los que caen, y el 27 % si pierden lejos |
+| 13    | 25.900 alimento, 24.050 oro, 24.050 piedra | 80 efectos de ultramar, 2.000 aguardiente  | 5    | Se salva el 41 % de los que caen, y el 33 % si pierden lejos |
+| 14    | 29.600 alimento, 27.500 oro, 27.500 piedra | 100 efectos de ultramar, 2.500 aguardiente | 5,5  | Se salva el 43 % de los que caen, y el 39 % si pierden lejos |
+| 15    | 33.300 alimento, 30.900 oro, 30.900 piedra | 120 efectos de ultramar, 3.000 aguardiente | 6    | Se salva el 45 % de los que caen, y el 45 % si pierden lejos |
 
 ### Parque de artillería
 
@@ -192,23 +195,23 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 
 ### Oficio de la tierra
 
-| Nivel | Recursos                                 | Géneros                   | Días | Qué da en total            |
-| ----- | ---------------------------------------- | ------------------------- | ---- | -------------------------- |
-| 11    | 18.500 madera, 11.100 oro, 13.550 piedra | 100 tejidos, 1.000 tabaco | 4    | Este oficio rinde 10 % más |
-| 12    | 22.200 madera, 13.300 oro, 16.300 piedra | 150 tejidos, 1.500 tabaco | 4,5  | Este oficio rinde 20 % más |
-| 13    | 25.900 madera, 15.550 oro, 19.000 piedra | 200 tejidos, 2.000 tabaco | 5    | Este oficio rinde 30 % más |
-| 14    | 29.600 madera, 17.750 oro, 21.700 piedra | 250 tejidos, 2.500 tabaco | 5,5  | Este oficio rinde 40 % más |
-| 15    | 33.300 madera, 20.000 oro, 24.400 piedra | 300 tejidos, 3.000 tabaco | 6    | Este oficio rinde 50 % más |
+| Nivel | Recursos                                 | Géneros                   | Días | Qué da en total             |
+| ----- | ---------------------------------------- | ------------------------- | ---- | --------------------------- |
+| 11    | 18.500 madera, 11.100 oro, 13.550 piedra | 100 tejidos, 1.000 tabaco | 4    | Este oficio rinde 40 % más  |
+| 12    | 22.200 madera, 13.300 oro, 16.300 piedra | 150 tejidos, 1.500 tabaco | 4,5  | Este oficio rinde 55 % más  |
+| 13    | 25.900 madera, 15.550 oro, 19.000 piedra | 200 tejidos, 2.000 tabaco | 5    | Este oficio rinde 70 % más  |
+| 14    | 29.600 madera, 17.750 oro, 21.700 piedra | 250 tejidos, 2.500 tabaco | 5,5  | Este oficio rinde 85 % más  |
+| 15    | 33.300 madera, 20.000 oro, 24.400 piedra | 300 tejidos, 3.000 tabaco | 6    | Este oficio rinde 100 % más |
 
 ### Negocios (cada uno)
 
-| Nivel | Recursos                                   | Géneros                                    | Días | Qué da en total                                         |
-| ----- | ------------------------------------------ | ------------------------------------------ | ---- | ------------------------------------------------------- |
-| 11    | 17.100 alimento, 15.650 madera, 18.500 oro | 40 efectos de ultramar, 1.000 aguardiente  | 4    | Este negocio rinde 20 % más, con la misma gente adentro |
-| 12    | 20.500 alimento, 18.800 madera, 22.200 oro | 60 efectos de ultramar, 1.500 aguardiente  | 4,5  | Este negocio rinde 30 % más, con la misma gente adentro |
-| 13    | 23.900 alimento, 21.900 madera, 25.900 oro | 80 efectos de ultramar, 2.000 aguardiente  | 5    | Este negocio rinde 40 % más, con la misma gente adentro |
-| 14    | 27.300 alimento, 25.050 madera, 29.600 oro | 100 efectos de ultramar, 2.500 aguardiente | 5,5  | Este negocio rinde 50 % más, con la misma gente adentro |
-| 15    | 30.750 alimento, 28.200 madera, 33.300 oro | 120 efectos de ultramar, 3.000 aguardiente | 6    | Este negocio rinde 60 % más, con la misma gente adentro |
+| Nivel | Recursos                                   | Géneros                                    | Días | Qué da en total                                                             |
+| ----- | ------------------------------------------ | ------------------------------------------ | ---- | --------------------------------------------------------------------------- |
+| 11    | 17.100 alimento, 15.650 madera, 18.500 oro | 40 efectos de ultramar, 1.000 aguardiente  | 4    | Este negocio rinde 20 % más, con la misma gente adentro. Una platería, 15 % |
+| 12    | 20.500 alimento, 18.800 madera, 22.200 oro | 60 efectos de ultramar, 1.500 aguardiente  | 4,5  | Este negocio rinde 30 % más, con la misma gente adentro. Una platería, 20 % |
+| 13    | 23.900 alimento, 21.900 madera, 25.900 oro | 80 efectos de ultramar, 2.000 aguardiente  | 5    | Este negocio rinde 40 % más, con la misma gente adentro. Una platería, 25 % |
+| 14    | 27.300 alimento, 25.050 madera, 29.600 oro | 100 efectos de ultramar, 2.500 aguardiente | 5,5  | Este negocio rinde 50 % más, con la misma gente adentro. Una platería, 30 % |
+| 15    | 30.750 alimento, 28.200 madera, 33.300 oro | 120 efectos de ultramar, 3.000 aguardiente | 6    | Este negocio rinde 60 % más, con la misma gente adentro. Una platería, 35 % |
 
 ### Capilla
 
@@ -221,6 +224,40 @@ Una tabla por edificio. Las escribe `node juego/tools/mayores.mjs` a partir de l
 | 15    | 23.800 madera, 21.400 oro, 33.300 piedra | 120 efectos de ultramar, 3.000 tabaco | 6    | Una iglesia: 12 puntos más de lealtad en el pueblo |
 
 <!-- fin -->
+
+## En cuánto se paga el nivel 11
+
+Medido en el primer pueblo de cualquiera, con 900 vecinos, todo en el nivel 10 y lo que elige de las afueras puesto en ese mismo trabajo. Cada recurso cuenta como uno de oro, y los géneros, lo que valen en la regla 633. La tabla la escribe `node juego/tools/mayores.mjs`, y una prueba la recalcula y avisa si lo del campo, la platería o el mercado salen de 6 a 9 días.
+
+<!-- se paga -->
+
+| Nivel 11 de                             | Cuesta, en oro | Deja por día, en oro | Se paga en |
+| --------------------------------------- | -------------- | -------------------- | ---------- |
+| Chacra, con 4 lotes                     | 50.300         | 8.329                | 6 días     |
+| Aserradero, con 4 lotes                 | 54.850         | 8.329                | 6,6 días   |
+| Mina, con 4 lotes                       | 54.650         | 8.329                | 6,6 días   |
+| Cantera, con 3 lotes                    | 46.750         | 6.247                | 7,5 días   |
+| Vaquería, con 3 lotes                   | 52.550         | 8.121                | 6,5 días   |
+| Oficio de la tierra                     | 47.150         | 5.760                | 8,2 días   |
+| Pulpería                                | 54.850         | 6.480                | 8,5 días   |
+| Fonda                                   | 54.850         | 3.120                | 17,6 días  |
+| Tahona                                  | 54.850         | 4.802                | 11,4 días  |
+| Platería                                | 54.850         | 8.190                | 6,7 días   |
+| Almacén                                 | 54.850         | 1.440                | 38,1 días  |
+| Mercado, con platería nueva hasta el 10 | 107.060        | 15.360               | 7 días     |
+| Mercado, con pulpería nueva hasta el 10 | 107.060        | 15.360               | 7 días     |
+| Mercado, con tahona nueva hasta el 10   | 107.060        | 17.768               | 6 días     |
+| Mercado, con fonda nueva hasta el 10    | 107.060        | 15.360               | 7 días     |
+
+<!-- fin de se paga -->
+
+- Con un lote menos tarda más: una chacra con tres lotes se paga en 8 días, y con dos, en 12. Con herramientas mejoradas o la ayuda de una ciudad tarda menos.
+- La cuenta no suma lo que no se mide en oro: la sequía en la chacra, la carga en el aserradero y el piso en las minas. Tampoco resta lo que una mina pierde cuando se agota.
+- El oficio de la tierra es uno solo por pueblo y cuesta como los demás. Por eso cada nivel le da mucho más.
+- El mercado se paga con el negocio nuevo que deja abrir, y la cuenta incluye llevarlo al nivel 10.
+- Los lugares que abre el mercado grande quedan a trasmano: cada nivel vende hasta 65 de oro por hora, sea el negocio que sea. Es lo que deja una fonda a mitad de camino. Sin ese tope, quien no tenía platería ponía una ahí y recuperaba todo en 2 días, y con la pulpería en poco más de 3. Los cuatro lugares de siempre no cambian. El lugar 5 es el primero de los nuevos.
+- La platería ya es el negocio que más deja, así que sus obras mayores le suman menos: 15 % en el 11 y 5 puntos más por nivel. Con el 20 % de los otros se pagaba en 5 días.
+- La fonda, la tahona y el almacén tardan más que el resto. La fonda depende del camino: al lado de una ciudad se paga en la mitad. El almacén se elige por el cambio y los tratos.
 
 ## Cuánto dura todo esto
 
@@ -238,7 +275,7 @@ Los cinco niveles de un edificio llevan 25 días. Medido con el simulador de par
 
 Qué sale de ahí:
 
-- **Nadie completa más de dos**, y el que más hizo terminó 16 niveles de obra mayor. Un pueblo tiene más de treinta lugares para subir, a cinco niveles cada uno.
+- **Nadie completa más de dos**, y el que más hizo terminó 16 niveles de obra mayor. Un pueblo tiene 26 cosas para subir, a cinco niveles cada una.
 - **Siempre queda algo.** En los seis casos que llegan, la última obra empieza entre el día 85 y el 90 y terminaría después del cierre. Los edificios normales se acaban cerca del día 50: desde ahí, las obras mayores son lo que queda para construir.
 - **El límite es el tiempo.** Los recursos y los géneros frenaron solo al guerrero (26 horas en total) y una vez al que compra con oro (72 horas).
 - **Sin comerciar no se puede.** La misma partida sin géneros ni comercio no empezó ninguna.
@@ -248,52 +285,64 @@ Lo que la medición no cubre:
 - Es una partida por fila. Sirve para ver el orden de las cosas, no para afinar un día.
 - Los cambios de géneros están simplificados: se cambian por su valor en oro con 30 % de pérdida, sin esperar la carreta ni que te ataquen en el camino. En el juego va a costar más.
 - El principiante se midió antes de que existieran los géneros. Con ellos llegaría todavía menos.
-- Corrió con las reglas de esta rama antes de sumar las demás piezas de la revisión. Conviene medir de nuevo con todo unido.
+- Corrió antes de sumar las demás piezas de la revisión, y antes de que lo del campo valiera para todos los lotes. Conviene medir de nuevo con todo unido.
 
 ## Números a confirmar
 
 Ata no eligió estos números. Cada uno está en una sola regla y se cambia ahí.
 
-| Decisión                                                           | Regla o archivo           | Por qué                                                                                  |
-| ------------------------------------------------------------------ | ------------------------- | ---------------------------------------------------------------------------------------- |
-| 4, 4,5, 5, 5,5 y 6 días por nivel                                  | 723                       | Son 25 días por edificio: entran dos completos en la temporada y empieza el tercero      |
-| Una sola obra mayor a la vez entre todos los pueblos               | `servidor/src/mayores.ts` | Tener más pueblos no da más obras, así una sola ciudad compite hasta el final            |
-| Va aparte de las cuadrillas                                        | `servidor/src/mayores.ts` | Una obra de días no puede trabar las de horas                                            |
-| Los recursos más caros piden de 50 a 90 % de un galpón de nivel 10 | 720                       | Hay que juntar a propósito, pero siempre entra en el galpón                              |
-| De 40 a 120 efectos de ultramar, o de 1.000 a 3.000 de un vicio    | 721 y 722                 | Es mucho para juntarlo de paso y no frena a quien comercia                               |
-| Cada edificio pide géneros que no se hacen todos en una región     | 721                       | Ninguna tierra alcanza sola                                                              |
-| Piden la comandancia en nivel 10                                   | 725                       | Es el centro del pueblo: primero se termina lo principal                                 |
-| Cancelar devuelve la mitad                                         | `servidor/src/mayores.ts` | Lo mismo que las obras comunes                                                           |
-| Lo que da cada nivel                                               | 724                       | Entre 10 y 60 % según el edificio: se nota y no decide sola una batalla                  |
-| La herrería lleva una mejora por nivel de 3 a 4                    | 724                       | Obliga a elegir en qué se distingue la tropa                                             |
-| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad         | 724                       | Con 12 puntos de más, un sitio arranca más arriba y dura unas 10 horas más               |
-| Comprar todos los géneros con oro alcanza                          | 721 y 722                 | En la prueba costó 168.000 de oro en la temporada. Si parece fácil, subir las cantidades |
+| Decisión                                                                                | Regla o archivo           | Por qué                                                                                          |
+| --------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
+| 4, 4,5, 5, 5,5 y 6 días por nivel                                                       | 723                       | Son 25 días por edificio: entran dos completos en la temporada y empieza el tercero              |
+| Una sola obra mayor a la vez entre todos los pueblos                                    | `servidor/src/mayores.ts` | Tener más pueblos no da más obras, así una sola ciudad compite hasta el final                    |
+| Va aparte de las cuadrillas                                                             | `servidor/src/mayores.ts` | Una obra de días no puede trabar las de horas                                                    |
+| Los recursos más caros piden de 50 a 90 % de un galpón de nivel 10                      | 720                       | Hay que juntar a propósito, pero siempre entra en el galpón                                      |
+| De 40 a 120 efectos de ultramar, o de 1.000 a 3.000 de un vicio                         | 721 y 722                 | Es mucho para juntarlo de paso y no frena a quien comercia                                       |
+| Cada edificio pide géneros que no se hacen todos en una región                          | 721                       | Ninguna tierra alcanza sola                                                                      |
+| Piden la comandancia en nivel 10                                                        | 725                       | Es el centro del pueblo: primero se termina lo principal                                         |
+| Cancelar devuelve la mitad                                                              | `servidor/src/mayores.ts` | Lo mismo que las obras comunes                                                                   |
+| Lo que da cada nivel                                                                    | 724                       | Entre 6 y 60 % según el edificio: se nota y no decide sola una batalla                           |
+| El campo: 6 % más por nivel, en todos los lotes iguales                                 | 724                       | El nivel 11 se paga en 6 a 8 días, como la platería y la pulpería. Con 7 % la chacra bajaba de 6 |
+| La vaquería ya no da más carne por cuero, rinde 6 % más en las dos cosas                | 724                       | Con la carne aparte se pagaba en menos de 4 días                                                 |
+| La platería: 15 % más en el 11, y 5 puntos más por nivel                                | 724                       | El nivel 11 se paga en 6,7 días. Con el 20 % de los demás negocios, en 5                         |
+| Los negocios de los lugares nuevos venden hasta 65 de oro por hora y por nivel          | 728                       | El mercado se paga en 6 o 7 días con cualquier negocio. Sin tope, en 2 con una platería          |
+| El oficio: 40 % más en el 11, y 15 puntos más por nivel                                 | 724                       | Es uno solo por pueblo y vale menos que un lote. Con 10 % tardaba un mes en pagarse              |
+| El hospital trae de vuelta un décimo más de los que pierden lejos, por nivel            | `reglas/salud.blood`      | Antes el nivel 11 daba casi todo junto                                                           |
+| Una brecha tarda 6 horas en cerrarse                                                    | 727                       | Un día de cañones abre una: después del sitio, cinco brechas son 30 horas                        |
+| Y pide la décima parte de los recursos del nivel 11, sin géneros                        | 726                       | Que duela, pero que se pueda pagar después de un sitio                                           |
+| Las brechas se cierran aparte de las cuadrillas y del maestro de obra, y no se cancelan | `servidor/src/mayores.ts` | Son horas: no tienen que frenar una obra de días                                                 |
+| La herrería lleva una mejora por nivel de 3 a 4                                         | 724                       | Obliga a elegir en qué se distingue la tropa                                                     |
+| La capilla pasa a iglesia y da de 4 a 12 puntos de lealtad                              | 724                       | Con 12 puntos de más, un sitio arranca más arriba y dura unas 10 horas más                       |
+| Comprar todos los géneros con oro alcanza                                               | 721 y 722                 | En la prueba costó 168.000 de oro en la temporada. Si parece fácil, subir las cantidades         |
 
 ## Dónde está cada cosa
 
-| Qué                                                     | Dónde                                                         |
-| ------------------------------------------------------- | ------------------------------------------------------------- |
-| Precios, días y lo que da cada nivel (reglas 720 a 725) | `reglas/mayores.blood`                                        |
-| Las mismas cuentas para el servidor y el navegador      | `reglas/mayores.js`                                           |
-| Empezar, cancelar y los enganches                       | `servidor/src/mayores.ts`                                     |
-| El panel y los textos                                   | `juego/src/mayores.js`                                        |
-| Cuántas tiene cada lugar                                | columna `town.grand`, un JSON por lugar. La capilla es el 100 |
+| Qué                                                     | Dónde                                                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Precios, días y lo que da cada nivel (reglas 720 a 728) | `reglas/mayores.blood`                                                                            |
+| Las mismas cuentas para el servidor y el navegador      | `reglas/mayores.js`                                                                               |
+| Empezar, cancelar y los enganches                       | `servidor/src/mayores.ts`                                                                         |
+| El panel y los textos                                   | `juego/src/mayores.js`                                                                            |
+| Cuántas tiene cada lugar                                | columna `town.grand`, un JSON por lugar. La capilla es el 100 y las brechas de la muralla, el 101 |
 
 `town.levels` no pasa nunca de 10. Por eso todo lo que ya leía niveles (límite de tropa, puntos, malones, dibujo del pueblo) sigue igual y solo cambia lo que una obra mayor dice que cambia.
 
 ## Para el sitio y la lealtad
 
-En `servidor/src/mayores.ts`, tres funciones que reciben el pueblo y no leen la base:
+En `servidor/src/mayores.ts`, cuatro funciones que reciben el pueblo y no leen la base:
 
-| Función                 | Qué devuelve                                                                        | Para qué                           |
-| ----------------------- | ----------------------------------------------------------------------------------- | ---------------------------------- |
-| `wallsOf(town)`         | Qué parte más de tropa hace falta para cerrar el cerco: de 0,2 a 0,6. 0 sin muralla | Sitio, en `Conquest.moreFor(town)` |
-| `vaultOf(town)`         | Unidades de cada recurso que nadie puede sacar del galpón                           | Sitio. Los saqueos ya lo usan      |
-| `churchOf(town, enPie)` | Puntos de lealtad de la iglesia, 0 si la capilla no ayuda                           | Ya es la causa 15 de la lealtad    |
+| Función                 | Qué devuelve                                                                                                        | Para qué                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `wallsOf(town)`         | Qué parte más de tropa hace falta para cerrar el cerco: de 0,2 a 0,6, con las brechas ya descontadas. 0 sin muralla | Sitio, en `Conquest.moreFor(town)` |
+| `breach(town)`          | Abre una brecha y devuelve `true` si la muralla aguantó el golpe. `false` si ya no cuenta                           | Sitio, antes de bajar la zanja     |
+| `vaultOf(town)`         | Unidades de cada uno de los cinco recursos que nadie puede sacar del galpón. Los géneros no entran                  | Sitio. Los saqueos ya lo usan      |
+| `churchOf(town, enPie)` | Puntos de lealtad de la iglesia, 0 si la capilla no ayuda                                                           | Ya es la causa 15 de la lealtad    |
 
-Lo que tiene que llamar la pieza del sitio:
+Cómo lo usa el sitio:
 
-- **Zanja:** `moreFor = (town: Town) => wallsOf(town);` en `conquista.ts`. Devuelve la parte de más, que es lo que espera la regla 551. Si los cañones bajan la zanja del nivel 10, la muralla deja de contar hasta que se arregle. Las obras mayores no se pierden.
-- **Galpón:** un asalto que saquea con `plunder()` ya respeta `vaultOf(town)`. Si el sitio saca recursos del galpón por otro lado sin un trato, tiene que dejar eso. Cuando el pueblo cambia de dueño, todo queda en el galpón y no hace falta llamar nada.
-- **Capilla:** donde se pierde la capilla (`church.lose(id)`), también `raze(town, CHAPEL)` y guardar el pueblo. Sin eso, la próxima capilla empezaría ya como iglesia.
-- **Obra en marcha:** es un trabajo más de la tabla `job`, con `kind='mayor'`. Se va con `DELETE FROM job WHERE town=?`, sin devolver nada, igual que las demás.
+- **Zanja:** `moreFor` en `conquista.ts` es `wallsOf(town)`, la parte de más que espera la regla 551. Si los cañones bajan la zanja del nivel 10, la muralla deja de contar hasta que se arregle. Las obras mayores no se pierden.
+- **Brechas:** `batter()` en `asedio.ts` llama a `breach(town)` por cada golpe, con `breaks` de `conquista.ts`. Si devuelve `true`, la zanja no baja. Cambia `town.grand` y no guarda: guarda quien llama, como con los niveles.
+- **Pueblo sitiado:** `isBesieged`, en `builders()` de `mundo.ts`, le pregunta al sitio. Mientras dura no se puede empezar a cerrar brechas, y lo que ya estaba en marcha espera a que se vayan, sin perder lo pagado. Lo prueba `servidor/tests/sitio-muralla.test.mjs`.
+- **Galpón:** lo que saquea con `plunder()` respeta `vaultOf(town)`. Cuando el pueblo cambia de dueño, todo queda en el galpón.
+- **Capilla:** donde se pierde la capilla (`church.lose(id)`), también `raze(town, CHAPEL)` y guardar el pueblo. Sin eso, la próxima capilla empezaría ya como iglesia. Si además había una iglesia en obra, `raze` no borra el trabajo: conviene borrarlo ahí mismo. Si queda, termina sin levantar nada y el registro dice que no se terminó, porque una iglesia necesita su capilla en pie.
+- **Obra en marcha:** es un trabajo más de la tabla `job`, con `kind='mayor'`, o `kind='brecha'` si están cerrando brechas. Se va con `DELETE FROM job WHERE town=?`, sin devolver nada, igual que las demás.
