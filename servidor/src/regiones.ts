@@ -210,22 +210,30 @@ export class Regions {
 
   /** What some soldiers cost in a town: the goods, cheaper by a great city or
    * with the gold for what is missing, and the wares that they take. Those who
-   * were already soldiers have something to wear. */
+   * were already soldiers have something to wear, and a rifle that somebody
+   * brought back from the road spares its gold and what it costs to bring. */
   recruits(
     town: Settled & { wares: Depot },
     what: number,
     price: number[],
-    { count, dressed }: { count: number; dressed?: boolean },
+    {
+      count,
+      dressed,
+      rifles = 0,
+    }: { count: number; dressed?: boolean; rifles?: number },
     now: number
   ): { price: number[]; wares: Wares } {
     const less = this.helps(town, CHEAPER[what] ?? 0, now);
-    const goods = price.map((v) => Math.ceil(v * count * (1 - less) - 1e-6));
+    const whole = price.map((v) => Math.ceil(v * count * (1 - less) - 1e-6));
+    const goods = [...whole];
+    goods[GOLD] = Math.ceil(price[GOLD] * (count - rifles) * (1 - less) - 1e-6);
     const kit = outfitting(
       town,
       {
         cloth: dressed ? 0 : count,
         imports: arms(what) * count,
-        price: goods.reduce((a, b) => a + b, 0),
+        owned: arms(what) * rifles,
+        price: whole.reduce((a, b) => a + b, 0),
       },
       this.armoury(town, now)
     );

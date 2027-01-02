@@ -416,6 +416,22 @@ export class Commerce<T extends Market> {
     }
   }
 
+  bandit(owner: string, x: number, y: number, now: number) {
+    const province = rule(13, x, y) % 32;
+    const distance = (city: number) =>
+      Math.hypot(spot(city).x - x, spot(city).y - y);
+    const [city] = this.world.names
+      .map((_, n) => n + 1)
+      .filter((id) => rule(13, spot(id).x, spot(id).y) % 32 === province)
+      .sort((a, b) => distance(a) - distance(b));
+    if (!city || this.over(now)) {
+      return;
+    }
+    this.world.renamed?.(owner, now);
+    const fame = this.fame(owner, city, now);
+    this.keep({ ...fame, value: Math.max(0, fame.value - rule(589)) });
+  }
+
   /** A town was plundered. The cities close to it take note. */
   sacked(owner: string, { x, y }: Place, now: number) {
     if (!this.world.player(owner)) {

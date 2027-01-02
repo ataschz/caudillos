@@ -18,7 +18,7 @@ import {
   TIMES,
   timeOf,
 } from "../../reglas/metropolis.js";
-import { past, rules } from "./past.mjs";
+import { past, revised, rules } from "./past.mjs";
 
 // The fourteen great cities, on the compiled worker: what they buy and sell,
 // how their times change, whom they favour, and that nobody rules them.
@@ -80,11 +80,11 @@ async function open(t, rows, { days = 2, factions = [2, 2] } = {}) {
     rows,
     world: "virreinato-2",
   });
-  let world = await alive();
+  let world = await alive(revised(days));
   const edit = async (...queries) => {
     await world.close();
     await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
-    world = await alive();
+    world = await alive(revised(days));
   };
   const ask = async (n, order = { op: "estado" }, refused = undefined) => {
     const { data, status } = await world.play(n, order);

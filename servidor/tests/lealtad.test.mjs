@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";
-import { past, rules } from "./past.mjs";
+import { past, revised, rules } from "./past.mjs";
 import "./workers.mjs";
 
 // How loyal each town is, on the compiled worker: where it begins, what moves
@@ -53,13 +53,13 @@ const row = (id, owner, more = {}) => [
     ...more,
   },
 ];
-async function open(t, rows, haste = 1) {
+async function open(t, rows, haste = 1, more = {}) {
   const world = await past(t, {
     factions: [2, 3],
     rows,
     world: "virreinato-2",
   });
-  const bindings = { DOMINIOS_PRISA: String(haste) };
+  const bindings = { DOMINIOS_PRISA: String(haste), ...more };
   let now = await world.alive(bindings);
   const edit = async (...queries) => {
     await now.close();
@@ -249,7 +249,7 @@ describe("In the world", { concurrency: 3 }, () => {
   });
 
   test("Each vice in the store is worth five points, up to three", async (t) => {
-    const { edit, first, look } = await open(t, [row(1, 0)]);
+    const { edit, first, look } = await open(t, [row(1, 0)], 1, revised(2));
     const aim = first.towns[0].loyalty.aim;
     const keep = (...stock) => [
       "UPDATE town SET wares=? WHERE id=1",

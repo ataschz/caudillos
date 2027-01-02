@@ -2,15 +2,15 @@
 titulo: Ayudar a un amigo
 grupo: otros
 orden: 20
-resumen: Mandar recursos o soldados a alguien de tu facción.
+resumen: Mandar recursos o soldados a alguien de tu facción o con quien tenés un pacto.
 buscar: pedir ayuda, prestar tropa, soldados, regalar, donar, defender aliado, refuerzos, víveres
 ---
 
 ## Qué es
 
-En un grupo podés pedir recursos o soldados, y los ven los de tu facción. Los soldados **se prestan**: siguen siendo de quien los mandó, que les paga, y comen donde están. Los dirige el dueño del pueblo, y solo para defender.
+En un grupo podés pedir recursos o soldados, y los ven los de tu facción. A quienes tienen un [pacto](pactos) con vos les aparecen en **Pactos**, aunque sean de otra. Los soldados **se prestan**: siguen siendo de quien los mandó, que les paga, y comen donde están. Los dirige el dueño del pueblo, y solo para defender.
 
-También podés mandar tropa a defender un pueblo de tu facción sin que te la pidan. Esa come solo los víveres que le des.
+También podés mandar tropa a defender un pueblo de tu facción o de un pacto sin que te la pidan. Esa come solo los víveres que le des.
 
 ## Cómo hago
 
@@ -21,7 +21,7 @@ También podés mandar tropa a defender un pueblo de tu facción sin que te la p
 
 ### Cómo mandar tropa a defender a otro
 
-1. Tocá en el mapa un pueblo de tu facción que conozcas. {ir mapa}
+1. Tocá en el mapa un pueblo de tu facción o de un pacto que conozcas. {ir mapa}
 2. Elegí **Mandar a defender** y cuánta comida llevan.
 3. Se quedan mientras dure la comida. Los podés hacer volver antes.
 

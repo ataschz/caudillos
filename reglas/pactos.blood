@@ -1,0 +1,66 @@
+/// Pacts between two caudillos, and the tribute of whoever pays for somebody's
+/// protection. Nothing here decides who keeps their word. See docs/pactos.md.
+namespace dominios
+
+/// Hours from the start of the revision until a faction stops being a shield.
+const TRUCE: f64 = 72.0
+/// The most pacts of a caudillo, the hours that a proposal waits for an answer,
+/// the hours before trying again with whoever refused, and how many proposals
+/// may be waiting at once.
+const PACTS: f64 = 12.0
+const WAITS: f64 = 48.0
+const REFUSED: f64 = 24.0
+const UNANSWERED: f64 = 5.0
+/// Cells around the towns of whoever looks for protection, and how many
+/// caudillos they are shown.
+const SHELTERS: f64 = 60.0
+const SHOWN: f64 = 8.0
+const TRIBUTES: u64 = 3
+const TRIBUTE: [f64; 3] = [0.1,0.2,0.3]
+/// The most that anybody may be made to pay, whatever it is for.
+const HARDEST: f64 = 0.5
+/// How likely it is that a spy who was not found out learns of each pact.
+const OVERHEARD: f64 = 0.5
+
+/// What leaves a town in an hour that makes `gives` of a good, and is left with
+/// `rate` after everybody ate and was paid. It never takes more than that.
+fn tithe(gives: f64, rate: f64, share: f64) -> f64 {
+    let part = std.num.max(0.0,std.num.min(HARDEST,share))
+    std.num.min(std.num.max(0.0,gives)*part,std.num.max(0.0,rate))
+}
+/// 530: hours of the truce inside a faction; 531: 0 the most pacts, 1 hours that
+/// a proposal waits, 2 hours after a refusal, 3 proposals without an answer;
+/// 532: 0 cells to look for protection in, 1 how many are shown; 533: share
+/// number a, or 0; 534: the most that a tribute may be; 535: what a tribute of c
+/// takes from a good; 536: how likely a spy is to learn of a pact.
+fn bonds(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 530 { return TRUCE }
+    if op == 531 {
+        if a == 0.0 { return PACTS }
+        if a == 1.0 { return WAITS }
+        return if a == 2.0 { REFUSED } else { UNANSWERED }
+    }
+    if op == 532 { return if a == 0.0 { SHELTERS } else { SHOWN } }
+    if op == 533 { return if a >= 0.0 && a < TRIBUTES.to_f64() { TRIBUTE[a.to_u64()] } else { 0.0 } }
+    if op == 534 { return HARDEST }
+    if op == 535 { return tithe(a,b,c) }
+    if op == 536 { return OVERHEARD }
+    0.0
+}
+
+test "A tribute leaves everybody fed and paid, and is never more than its share" {
+    for g in 0..40u64 {
+        for r in 0..40u64 {
+            let gives = g.to_f64()*25.0
+            let rate = r.to_f64()*25.0-300.0
+            let last: f64 = 0.0
+            for s in 0..7u64 {
+                let took = tithe(gives,rate,s.to_f64()/10.0)
+                assert took >= last && took <= gives*HARDEST
+                assert took == 0.0 || rate-took >= 0.0
+                last = took
+            }
+        }
+    }
+    assert tithe(100.0,100.0,TRIBUTE[0]) == 10.0 && tithe(100.0,5.0,TRIBUTE[2]) == 5.0
+}

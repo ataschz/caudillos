@@ -16,7 +16,10 @@ Las carretas llevan recursos y [géneros](generos) de un pueblo tuyo a otro. Pod
 
 1. Entrá al mercado y elegí **Mandar**. {ir mercado}
 2. Elegí el pueblo, qué y cuánto. Los géneros van en el mismo viaje.
-3. Si querés que se repita, elegí cada cuánto.
+3. Para un solo viaje, tocá **Sumar escolta** si querés que vaya tropa. La escolta lleva comida para ir y volver.
+4. Si querés que se repita, elegí cada cuánto. Los envíos programados salen sin escolta.
+
+Si les [salen al cruce](cruce) y nadie los defiende, los carreteros entregan lo que el atacante puede cargar. Siguen con el resto y te cuentan quién fue.
 
 ### Cómo hacer volver una carreta
 

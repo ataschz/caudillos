@@ -115,6 +115,13 @@ test("Una orden gasta tejidos y efectos si los hay, y si no cobra de más", () =
   // At 40 of gold for each, what comes from overseas is worth spending.
   assert.equal(good.price[2], 1000);
   assert.deepEqual(good.wares, stocked({ [CLOTH]: 10, [IMPORTS]: 10 }));
+  // Of ten, four have a rifle that somebody brought back from the road: neither
+  // its gold nor what it costs to bring it.
+  const own = { ...needs, rifles: 4 };
+  const some = kit(rule, bare, price, own, { ...at, stock: stocked() });
+  assert.equal(some.price[2], 600 + 500 + 240);
+  const both = kit(rule, bare, price, own, { ...at, stock: all });
+  assert.deepEqual(both.wares, stocked({ [CLOTH]: 10, [IMPORTS]: 6 }));
   // Nobody asks for any of it in the first days.
   const fresh = town(SANTA_FE, { region: { free: now + HOUR } });
   const free = kit(rule, fresh, price, needs, { ...at, stock: stocked() });

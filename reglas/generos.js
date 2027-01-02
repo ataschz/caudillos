@@ -116,25 +116,26 @@ export const AT_EASE = { far: 0, shame: 0 };
  * spent where the gold would cost more than it is worth.
  * @param {Rule} rule
  * @param {{ stock: Wares }} wares
- * @param {{ cloth?: number, imports?: number, price: number }} needs `price` is
- *   all that they already cost, adding up every good.
+ * @param {{ cloth?: number, imports?: number, owned?: number, price: number }} needs
+ *   `price` is all that they already cost, adding up every good, and `owned` how
+ *   many of those imports somebody brought back from the road.
  * @param {Armoury} armoury
  * @returns {{ gold: number, wares: Wares }} */
 export function outfitting(
   rule,
   { stock },
-  { cloth = 0, imports = 0, price },
+  { cloth = 0, imports = 0, owned = 0, price },
   { far, shame },
 ) {
   const dressed = shame ? Math.min(cloth, Math.floor(stock[CLOTH])) : 0;
   const each = imports ? (price * far) / imports : 0;
   const brought =
     each >= rule(633, IMPORTS)
-      ? Math.min(imports, Math.floor(stock[IMPORTS]))
+      ? Math.min(imports - owned, Math.floor(stock[IMPORTS]))
       : 0;
   const bare = cloth ? (price * shame * (cloth - dressed)) / cloth : 0;
   return {
-    gold: Math.ceil(bare + each * (imports - brought)),
+    gold: Math.ceil(bare + each * (imports - owned - brought)),
     wares: bill({ cloth: dressed, imports: brought }),
   };
 }

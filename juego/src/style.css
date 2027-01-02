@@ -4672,7 +4672,7 @@ button.line b {
   outline-offset: -3px;
 }
 /* What somebody asked for, inside the message that shows it. */
-#talk .aid {
+:is(#talk, #board) .aid {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
@@ -4684,29 +4684,36 @@ button.line b {
   background: var(--panel);
   cursor: default;
 }
-#talk .aid.over {
+:is(#talk, #board) .aid.over {
   opacity: 0.65;
 }
-#talk .aid > div {
+#board .aid {
+  margin-left: 0;
+}
+#board .aid > .tile {
+  flex: none;
+  width: 32px;
+}
+:is(#talk, #board) .aid > div {
   flex: 1 1 170px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-#talk .aid b {
+:is(#talk, #board) .aid b {
   margin: 0;
 }
-#talk .aid small {
+:is(#talk, #board) .aid small {
   display: block;
   color: var(--apagado);
 }
-#talk .aid > div > i {
+:is(#talk, #board) .aid > div > i {
   display: block;
   height: 5px;
   margin: 5px 0;
   background: linear-gradient(#a98647, #a98647) 0 / calc(var(--va) * 100%) 100%
     no-repeat var(--hueco);
 }
-#talk .aid button {
+:is(#talk, #board) .aid button {
   flex: none;
   min-height: 40px;
   padding: 4px 16px;
@@ -4714,24 +4721,24 @@ button.line b {
   border: 1px solid var(--linea);
   border-radius: 3px;
 }
-#talk .aid .yes {
+:is(#talk, #board) .aid .yes {
   background: var(--hueso);
   color: var(--tinta);
   font-weight: 700;
 }
-#talk .sheet .plea {
+:is(#talk .sheet, #board) .plea {
   display: block;
 }
-#talk .sheet .plea label {
+:is(#talk .sheet, #board) .plea label {
   padding: 5px 0;
   cursor: default;
 }
-#talk .plea label span {
+:is(#talk, #board) .plea label span {
   flex: none;
   width: 62px;
   color: var(--apagado);
 }
-#talk .plea :is(select, input) {
+:is(#talk, #board) .plea :is(select, input) {
   flex: 1;
   min-width: 0;
   height: 42px;
@@ -4741,19 +4748,19 @@ button.line b {
   border: 1px solid var(--linea);
   border-radius: 3px;
 }
-#talk .plea.troops label span {
+:is(#talk, #board) .plea.troops label span {
   width: 76px;
 }
-#talk .plea label i {
+:is(#talk, #board) .plea label i {
   flex: none;
   min-width: 52px;
   font-style: normal;
   color: var(--apagado);
 }
-#talk .plea > button {
+:is(#talk, #board) .plea > button {
   min-height: 42px;
 }
-#talk .plea .why {
+:is(#talk, #board) .plea .why {
   margin: 8px 0 12px;
   color: var(--apagado);
   font-size: 13px;
@@ -5402,14 +5409,14 @@ button.line b {
   user-select: text;
   -webkit-user-select: text;
 }
-#talk form button {
+:is(#talk form, #board .plea) button {
   padding: 0 18px;
   background: var(--hueso);
   color: var(--tinta);
   border-radius: 3px;
   font-weight: 700;
 }
-#talk form button:hover {
+:is(#talk form, #board .plea) button:hover {
   background: #fff;
 }
 
@@ -7362,4 +7369,41 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   width: 100%;
   min-height: 44px;
   margin-top: auto;
+}
+
+.escolta,
+.guardia-cruce {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.escolta summary,
+.guardia-cruce label,
+.army .guardia-cruce label {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  cursor: pointer;
+  min-height: 44px;
+}
+.escolta summary::before {
+  content: "+";
+}
+.escolta[open] summary::before {
+  content: "−";
+}
+.escolta label,
+.army .escolta label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+.escolta input,
+.army .escolta input {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
 }
