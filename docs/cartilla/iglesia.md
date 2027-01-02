@@ -56,4 +56,4 @@ Hay {regla(140)} lugares en el mapa: conventos, santuarios, parroquias y misione
 
 ## De dónde sale
 
-Los lugares existieron. El refectorio del convento de San Carlos fue hospital después del combate de San Lorenzo, en 1813. Los jesuitas no estaban: el rey los había expulsado en 1767, y por eso sus pueblos aparecen en ruinas o con otros curas. Que una capilla avise de un malón es una licencia del juego.
+Los lugares existieron, y alguno sirvió de hospital después de un combate, como el refectorio del convento de San Carlos. Los jesuitas no estaban: el rey los había expulsado en 1767, y por eso sus pueblos aparecen en ruinas o con otros curas. Que una capilla avise de un malón es una licencia del juego.

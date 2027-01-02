@@ -32,13 +32,13 @@ También podés mandar tropa a defender un pueblo de tu facción o de un pacto s
 
 ## Números
 
-| Qué                                      | Cuánto                                                                                                                          |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Un pedido dura                           | {codigo(servidor/apoyo, OPEN) \| ms}                                                                                            |
-| Lo que podés recibir en recursos por día | Lo que tus pueblos producen en {codigo(servidor/apoyo, HOURS) \| horas fijos}, y nunca menos de {codigo(servidor/apoyo, LEAST)} |
-| Soldados prestados                       | Los que quieran, sin plazo                                                                                                      |
-| Mandar a defender sin que lo pidan       | {regla(344)} veces por día a cada pueblo                                                                                        |
-| Si te los devuelven                      | Esperás {regla(345) \| horas}                                                                                                   |
-| Sin comida aguantan                      | {regla(342) \| horas}, y después mueren {codigo(reglas/auxilio, FAMINE) \| %} por hora                                          |
+| Qué                                                                           | Cuánto                                                                                                                    |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Un pedido dura                                                                | {codigo(servidor/apoyo, OPEN) \| ms}                                                                                      |
+| Lo más que podés recibir en recursos cada {codigo(servidor/apoyo, DAY) \| ms} | Lo que tus pueblos producen en {codigo(servidor/apoyo, HOURS) \| horas}, y nunca menos de {codigo(servidor/apoyo, LEAST)} |
+| Soldados prestados                                                            | Los que quieran, sin plazo                                                                                                |
+| Mandar a defender sin que lo pidan                                            | {regla(344) \| por día} veces por día a cada pueblo                                                                       |
+| Si te los devuelven                                                           | Esperás {regla(345) \| horas}                                                                                             |
+| Sin comida aguantan                                                           | {regla(342) \| horas}, y después mueren {codigo(reglas/auxilio, FAMINE) \| % por hora} por hora                           |
 
 Con la protección de los primeros días podés pedir, pero no mandar.

@@ -159,6 +159,9 @@ const SAYS = {
   cuantos: (v) => (v ? figure(v) : "ninguno"),
 };
 export const FORMATS = [...Object.keys(TIMES), ...Object.keys(SAYS)];
+/** What is given, eaten or paid by the hour or by the day. A faster world goes
+ * through more of its hours in one of ours, so there it is more. */
+export const RATE = /(?:^|\s+)por (?:hora|d[ií]a)$/;
 
 const plain = (html) =>
   html
@@ -170,14 +173,56 @@ const plain = (html) =>
 export const loose = (text) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
+/** The pages with what has already begun, without a trace of the rest: neither
+ * that there is something more nor when. `reached` says it of each moment. */
+export function begun(pages, reached) {
+  const here = (list) =>
+    list
+      .filter(({ when }) => !when || reached(when))
+      .map(({ when: _, ...rest }) => rest);
+  return pages
+    .filter(({ desde }) => !desde || reached(desde))
+    .map(({ desde: _, ...page }) => ({
+      ...page,
+      recipes: here(page.recipes),
+      words: here(page.words),
+      sections: page.sections
+        .map((s) => ({ ...s, parts: here(s.parts) }))
+        .filter((s) => s.parts.length),
+    }));
+}
+/** Whether a page keeps something for later. */
+export const waits = ({ desde, sections }) =>
+  !!desde || sections.some((s) => s.parts.some((p) => p.when));
+
+/** Of what waits, what has already begun: only the pages that are not the same
+ * as the ones that anybody has. */
+export function arrived(pages, reached) {
+  const late = pages.filter(waits),
+    before = new Map(begun(late, () => false).map((p) => [p.id, p]));
+  return begun(late, reached).filter(
+    (p) => JSON.stringify(p) !== JSON.stringify(before.get(p.id)),
+  );
+}
+/** The pages that anybody has and the ones that arrived, in their order. */
+export const together = (open, late) =>
+  late.length
+    ? [
+        ...open.filter((p) => !late.some(({ id }) => id === p.id)),
+        ...late,
+      ].sort(
+        (a, b) => a.orden - b.orden || a.titulo.localeCompare(b.titulo, "es"),
+      )
+    : open;
+
 const MARK = /\{([^{}]+)\}/g;
 /** `pages` are the ones of the book, and `rule` answers with the numbers.
- * `paces` are how fast the worlds go: with more than one, a stretch of time
- * keeps how long it is in each of them. `day` is the one of the season, and
- * what begins later is not there. `mine` is the town of whoever reads, if they
- * are playing: see situacion.js. */
-export function reader({ pages, rule, paces = [1], day = 0, mine = null }) {
-  const own = { faccion: -1, habilidad: -1, ...mine?.values };
+ * `paces` are how fast the worlds go: with more than one, what depends on it
+ * keeps how it is in each of them. `mine` is the town of whoever reads, if they
+ * are playing: see situacion.js. All that is in the pages is read, so what has
+ * not begun yet must not be in them: see `begun`. */
+export function reader({ pages, rule, paces = [1], mine = null }) {
+  const own = { faccion: -1, habilidad: -1, negocios: 0, ...mine?.values };
   const on = {
     value(name) {
       const v = own[name] ?? NAMES[name];
@@ -187,6 +232,8 @@ export function reader({ pages, rule, paces = [1], day = 0, mine = null }) {
     call(name, ...of) {
       if (name === "regla") return rule(...of);
       if (name === "nivel") return mine ? mine.level(of[0]) : 1;
+      if (name === "centro") return mine ? mine.center(of[0]) : 1;
+      if (name === "entero") return Math.floor(of[0] + 1e-9);
       if (name === "min") return Math.min(...of);
       if (name === "max") return Math.max(...of);
       if (name === "redondo") return Math.round(of[0]);
@@ -237,18 +284,22 @@ export function reader({ pages, rule, paces = [1], day = 0, mine = null }) {
       how = cut < 0 ? "" : text.slice(cut + 1).trim();
     if (typeof value === "string") return value;
     if (!Number.isFinite(value)) throw new Error(`«${text}» no da un número`);
-    if (!how) return figure(value);
     const [unit, fixed] = how.split(/\s+/),
       time = TIMES[unit];
     if (time) {
       const at = (pace) => time[1]((value * time[0]) / (fixed ? 1 : pace));
-      return paces.length > 1 && !fixed
-        ? `<span class="plazo" ${paces.map((p) => `data-x${p}="${at(p)}"`).join(" ")}>${at(paces[0])}</span>`
-        : at(paces[0]);
+      return fixed ? at(1) : paced(at);
     }
-    if (!SAYS[how]) throw new Error(`No se sabe decir un número como «${how}»`);
-    return SAYS[how](value);
+    const word = how.replace(RATE, ""),
+      as = word ? SAYS[word] : figure;
+    if (!as) throw new Error(`No se sabe decir un número como «${how}»`);
+    return RATE.test(how) ? paced((pace) => as(value * pace)) : as(value);
   }
+  /** The same thing in each world, if it is not the same in all of them. */
+  const paced = (at) =>
+    paces.length > 1
+      ? `<span class="plazo" ${paces.map((p) => `data-x${p}="${at(p)}"`).join(" ")}>${at(paces[0])}</span>`
+      : at(paces[0]);
   /** One wrong number does not take the whole page away: the tests are who see
    * that there is none (tools/cartilla.mjs). */
   const fill = (html) =>
@@ -260,25 +311,20 @@ export function reader({ pages, rule, paces = [1], day = 0, mine = null }) {
       }
     });
 
-  const begins = (when) => (when ? count(when) : 0);
-  const known = () => pages.filter((p) => begins(p.desde) <= day);
-  /** What can be read of a section: `late` says it where it will be. */
-  const part = (piece, late) =>
+  const part = (piece) =>
     piece.mine && !mine
       ? ""
-      : begins(piece.when) > day
-        ? (late?.(piece, begins(piece.when)) ?? "")
-        : piece.mine
-          ? `<aside class="tuyo"><b>Lo tuyo${mine.town ? `, en ${safe(mine.town)}` : ""}</b>${fill(piece.html)}</aside>`
-          : fill(piece.html);
-  function body(page, late) {
+      : piece.mine
+        ? `<aside class="tuyo"><b>Lo tuyo${mine.town ? `, en ${safe(mine.town)}` : ""}</b>${fill(piece.html)}</aside>`
+        : fill(piece.html);
+  function body(page) {
     // Whoever opens a tree comes for the tree.
     const tree = page.grupo === "arboles",
       last = ({ name }) => (tree && name === "Cómo hago" ? 1 : 0);
     return [...page.sections]
       .sort((a, b) => last(a) - last(b))
       .map(({ name, parts }) => {
-        const inside = parts.map((p) => part(p, late)).join("");
+        const inside = parts.map(part).join("");
         if (!inside) return "";
         return name === "De dónde sale"
           ? `<details class="tuck ask fuente"><summary>${name}</summary><div>${inside}</div></details>`
@@ -293,28 +339,22 @@ export function reader({ pages, rule, paces = [1], day = 0, mine = null }) {
     fill,
     say,
     text,
-    /** The ones that can be read today, or only those of a group. */
-    list: (group) => known().filter((p) => !group || p.grupo === group),
-    page: (id) => known().find((p) => p.id === id),
+    /** All of them, or only those of a group. */
+    list: (group) => pages.filter((p) => !group || p.grupo === group),
+    page: (id) => pages.find((p) => p.id === id),
     /** Every recipe, with the page where it is. */
     recipes: () =>
-      known().flatMap((page) =>
-        page.recipes
-          .filter((r) => begins(r.when) <= day)
-          .map((r) => ({ ...r, page })),
-      ),
+      pages.flatMap((page) => page.recipes.map((r) => ({ ...r, page }))),
     /** The glossary, in order. */
     words: () =>
-      known()
+      pages
         .flatMap((page) =>
-          page.words
-            .filter((w) => begins(w.when) <= day)
-            .map((w) => ({ ...w, html: fill(w.html), page })),
+          page.words.map((w) => ({ ...w, html: fill(w.html), page })),
         )
         .sort((a, b) => a.word.localeCompare(b.word, "es")),
     /** What `search` looks at. */
     entries: () =>
-      known().map((p) => ({
+      pages.map((p) => ({
         id: p.id,
         titulo: p.titulo,
         resumen: p.resumen,

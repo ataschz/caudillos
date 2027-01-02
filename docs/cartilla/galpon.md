@@ -45,7 +45,7 @@ Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayo
 :::
 
 ::: tuyo
-Hoy guardás {regla(4, nivel(galpon))} de cada cosa, y {regla(5, nivel(galpon))} están a salvo de un saqueo.
+Hoy guardás {regla(4, nivel(galpon))} de cada cosa. De un saqueo están a salvo {entero(regla(5, nivel(galpon)) * regla(306, negocios))} de oro y {regla(5, nivel(galpon))} de cada una de las demás. El oro puede ser menos porque una parte está a la vista en tus [negocios](negocios).
 
 :::
 

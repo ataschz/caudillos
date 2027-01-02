@@ -55,6 +55,27 @@ test("Pampa, sierra y mundo rápido cambian el ritmo, el descanso tiene tope", (
   assert.deepEqual(manned(town(1, true)), [5, 4, 4, 0, 1]);
   assert.deepEqual(manned(town(1)), t.levels);
 });
+test("En un mundo más rápido el panel dice lo que entra por hora del reloj", () => {
+  const fast = mines({
+    fmt: String,
+    now: () => 0,
+    pace: () => 2,
+    rule: () => rule,
+    safe: String,
+  });
+  const gives = (l) => rule(3, 2, l),
+    said = (html) => Number(/(\d+) por hora/.exec(html)[1]);
+  const on = (from) => [
+    said(from.panel(town(), 3, 2, gives)),
+    said(from.step(town(), 3, 2, { days: 0, gives })),
+  ];
+  const slow = on(panel);
+  assert.ok(slow.every((n) => n > 0));
+  assert.deepEqual(
+    on(fast).map((n, i) => Math.abs(n - 2 * slow[i]) <= 1),
+    [true, true],
+  );
+});
 test("Panel, mejora y partes distinguen rendimiento, pausa y piso", () => {
   const gives = (l) => rule(3, 2, l);
   const html = panel.panel(town(0.5), 3, 2, gives);

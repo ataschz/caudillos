@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse, reader } from "../src/hojas.js";
+import { begun, parse, RATE, reader, waits } from "../src/hojas.js";
 
 const ROOT = new URL("../../", import.meta.url),
   FOLDER = new URL("docs/cartilla/", ROOT);
@@ -238,8 +238,24 @@ const joined = (parts) =>
     .map((part) => ({ ...part, html: folded(part.html) }));
 
 // What is wrong -------------------------------------------------------------------
-const COUNTED =
-  /(?<![\p{L}\p{M}])(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciséis|dieciocho|veinte|veinti\p{L}+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|mil|mitad|doble|triple|tercio|cuarta parte|tres cuartos)(?![\p{L}\p{M}])/giu;
+// With letters too: every number, and the parts and the times that say one.
+const COUNTED = new RegExp(
+  `(?<![\\p{L}\\p{M}])(?:${[
+    "dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince",
+    "dieci(?:séis|siete|ocho|nueve)|veinte|veinti\\p{L}+",
+    "treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa",
+    "cien|cientos?|\\p{L}*(?:cient|quinient)[oa]s|mil|miles|mill(?:ón|ones)",
+    "decenas?|(?:media )?docenas?|quincenas?|centenas?|centenar(?:es)?",
+    "mitad(?:es)?|dobles?|triples?|(?:cuádru|quíntu|séxtu)ples?",
+    "(?:du|tri|cuadru|quintu)pli?(?:ca|can|car|que|có)",
+    "tercios?|un cuarto|cuartos",
+    "(?:tercera|cuarta|quinta|sexta|séptima|octava|novena|décima|centésima) parte",
+    "(?:quint|sext|séptim|octav|noven|décim|centésim)os?",
+    "medi[oa] (?:hora|día|minuto|segundo|punto|nivel|legua|millón|soldado|tiempo)",
+    "\\p{L}+ y medi[oa]",
+  ].join("|")})(?![\\p{L}\\p{M}])`,
+  "giu",
+);
 /** The numbers that somebody wrote by hand. */
 export function handwritten(text, section) {
   const said = text
@@ -255,6 +271,87 @@ export function handwritten(text, section) {
     ...(section === SOURCE ? [] : said.matchAll(COUNTED)),
   ];
   return found.map(([n]) => n);
+}
+
+/** What a number between braces has to ask, or it is one written by hand. */
+const ASKS = /\b(?:regla|codigo|precio|nivel|centro)\(|\bnegocios\b/;
+
+/** What is given by the hour or by the day is more in a faster world, and only
+ * whoever writes knows which one is. So it is asked wherever the words say it,
+ * and of the rules that never give anything else. */
+const PER = /(?<!\p{L})(?:por|cada) (?:hora|día)(?!\p{L})/iu,
+  TIMED = /\|\s*(?:ms|segundos|minutos|horas|dias)\b/,
+  HOURLY = [3, 7, 87, 88, 130, 214, 272, 284, 394],
+  DAILY = [28, 337, 344];
+const tokens = (text) =>
+  [...text.replaceAll("\\|", "|").matchAll(/\{([^{}]+)\}/g)]
+    .map(([, inside]) => inside.trim())
+    .filter(
+      (inside) =>
+        !/^(?:fijo|ir|[Pp]ide)\s|^precio\(|^n$/.test(inside) &&
+        !TIMED.test(inside),
+    );
+const paced = (inside) => RATE.test(inside);
+/** Whether there are numbers and none of them says that it goes by the hour. */
+const still = (text) => {
+  const all = tokens(text);
+  return all.length > 0 && !all.some(paced);
+};
+/** What the words say, whatever there is between braces. */
+const hourlike = (text) => PER.test(text.replace(/\{[^{}]*\}/g, ""));
+function unpaced(lines) {
+  const wrong = [];
+  let head = null,
+    before = "",
+    hourly = false;
+  for (const { n, text } of lines) {
+    let said = false;
+    const say = (what) => {
+      if (!said)
+        wrong.push(
+          `${n}: ${what}, y en un mundo más rápido es más: agregale «por hora» o «por día» después de la barra`,
+        );
+      said = true;
+    };
+    for (const inside of tokens(text)) {
+      const [, asked] = /^regla\(\s*(\d+)\s*,/.exec(inside) ?? [],
+        unit = HOURLY.includes(Number(asked))
+          ? "hora"
+          : DAILY.includes(Number(asked)) && "día";
+      // One over another says how much more it is, whatever the world.
+      if (unit && !paced(inside) && !inside.includes("/"))
+        say(`{${inside}} es por ${unit}`);
+    }
+    if (text.trim().startsWith("|")) {
+      const row = cells(text);
+      if (!head) {
+        head = row;
+        // "Por hora, con todos sus peones:" is about the table that follows.
+        const last = before.split(/(?<=[.;])\s/).at(-1);
+        hourly = hourlike(row[0]) || (/:$/.test(last) && hourlike(last));
+        before = "";
+      } else if (!/^[\s|:-]+$/.test(text)) {
+        const [name, ...rest] = row,
+          // Of a name that already has the number, the rest is something else.
+          all = (hourly || hourlike(name)) && !tokens(name).some(paced);
+        if (
+          (all && still(rest.join(" "))) ||
+          row.some(
+            (cell, i) =>
+              (hourlike(cell) || (i > 0 && hourlike(head[i]))) && still(cell),
+          )
+        )
+          say("esto va por hora o por día");
+      }
+      continue;
+    }
+    head = null;
+    if (!text.trim() || text.startsWith(":::")) continue;
+    before = text.trim();
+    if (text.split(/(?<=[.;])\s/).some((one) => hourlike(one) && still(one)))
+      say("esto va por hora o por día");
+  }
+  return wrong;
 }
 
 /** One page, out of what somebody wrote. */
@@ -356,7 +453,11 @@ export function compile(id, written) {
         `«${number}» está escrito a mano: pedilo a las reglas o marcalo con {fijo ${number}}`,
       );
     for (const [token, inside] of text.matchAll(/\{([^{}]+)\}/g))
-      if (!/\p{L}/u.test(inside.split("|")[0]))
+      if (
+        !/^\s*(?:fijo|ir|[Pp]ide)\s/.test(inside) &&
+        !ASKS.test(inside) &&
+        !(block?.kind === "niveles" && /\bn\b/.test(inside))
+      )
         wrong(
           n,
           `${token} no le pregunta a nadie: si no es una regla, va con «fijo»`,
@@ -371,6 +472,7 @@ export function compile(id, written) {
   }
   flush();
   if (block) wrong(block.n, "falta cerrar el bloque con :::");
+  page.wrong.push(...unpaced(lines.slice(at + 1)));
   for (const s of page.sections) s.parts = joined(s.parts);
   const empty = (name) =>
     !page.sections.find((s) => s.name === name)?.parts.length;
@@ -407,12 +509,13 @@ const place = ({ grupo }) => GROUPS.findIndex(([name]) => name === grupo);
 export function faults(all, rule) {
   const wrong = all.flatMap((p) => p.wrong.map((w) => `${p.id}.md:${w}`)),
     known = new Map(all.map((p) => [p.id, p.recipes.map((r) => r.id)]));
+  const later = new Set(all.filter((p) => p.desde).map((p) => p.id));
   // Somebody with everything, so that what is for them is also read.
-  const mine = { level: () => 10, values: {} };
+  const mine = { center: () => 10, level: () => 10, values: { negocios: 9 } };
   for (const page of all) {
     const say = (what) => wrong.push(`${page.id}.md: ${what}`);
     for (const on of [null, mine]) {
-      const book = reader({ pages: all, rule, mine: on, day: Infinity });
+      const book = reader({ pages: all, rule, mine: on });
       for (const { html, when } of page.sections.flatMap((s) => s.parts)) {
         for (const [token, inside] of html.matchAll(/\{([^{}]+)\}/g))
           try {
@@ -422,11 +525,12 @@ export function faults(all, rule) {
               if (!/^\s*ir\s/.test(inside)) say(`${token} no dice nada`);
             if (
               /^(0(?![\d,])|-)/.test(said) &&
-              !/nivel\(|^\s*fijo/.test(inside)
+              !/(?:nivel|centro)\(|^\s*fijo/.test(inside)
             )
               say(`${token} da «${said}»: revisá que la regla exista`);
           } catch (err) {
-            if (on || !/nivel/.test(inside)) say(`${token}: ${err.message}`);
+            if (on || !/nivel|centro/.test(inside))
+              say(`${token}: ${err.message}`);
           }
         if (when && !on)
           try {
@@ -439,6 +543,11 @@ export function faults(all, rule) {
             const [id, part] = to.split("#");
             if (!known.has(id) || (part && !known.get(id).includes(part)))
               say(`no hay una página «${to}»`);
+            // Its name would tell that it is coming.
+            else if (later.has(id) && !later.has(page.id) && !when)
+              say(
+                `«${to}» todavía no llegó: el enlace va adentro de un «desde»`,
+              );
           }
       }
     }
@@ -446,19 +555,39 @@ export function faults(all, rule) {
   return [...new Set(wrong)];
 }
 
-/** What goes with the game: without what is wrong. */
-export const bound = (all = pages()) =>
+/** The book without what is wrong, which is only for whoever writes it. */
+export const clean = (all = pages()) =>
   all.map(({ wrong: _, ...page }) => page);
-const VIRTUAL = "virtual:cartilla";
-/** For Vite: `import { GROUPS, PAGES } from "virtual:cartilla"`. */
-export const cartilla = () => ({
+/** What anybody may have: nothing of what begins later in a season. */
+export const bound = (all = clean()) => begun(all, () => false);
+/** Whether there is something for later, which only the server has. */
+export const sealed = (all = clean()) => all.some(waits);
+
+const OPEN = "virtual:cartilla",
+  WHOLE = "virtual:cartilla-entera";
+/** For Vite. The game asks for "virtual:cartilla", which has GROUPS, PAGES and
+ * MORE: whether to ask the server for the rest. Only the server takes
+ * "virtual:cartilla-entera", with every page. `sheet` is the html of a public
+ * one, for those that are written there. */
+export const cartilla = ({ read = clean, sheet = "" } = {}) => ({
   name: "cartilla",
-  resolveId: (id) => (id === VIRTUAL ? `\0${VIRTUAL}` : undefined),
+  resolveId: (id) => ([OPEN, WHOLE].includes(id) ? `\0${id}` : undefined),
   load(id) {
-    if (id !== `\0${VIRTUAL}`) return;
+    if (![OPEN, WHOLE].includes(id.slice(1)) || !id.startsWith("\0")) return;
     for (const name of readdirSync(FOLDER))
       this.addWatchFile?.(fileURLToPath(new URL(name, FOLDER)));
-    return `export const GROUPS = ${JSON.stringify(GROUPS)};\nexport const PAGES = ${JSON.stringify(bound())};`;
+    const all = read(),
+      late = sealed(all),
+      has =
+        id.slice(1) === OPEN
+          ? { GROUPS, MORE: late, PAGES: bound(all) }
+          : // Nobody would ask for it, so the server does not carry it.
+            { GROUPS, PAGES: late ? all : [], SHEET: late ? sheet : "" };
+    return Object.entries(has)
+      .map(
+        ([name, value]) => `export const ${name} = ${JSON.stringify(value)};`,
+      )
+      .join("\n");
   },
 });
 

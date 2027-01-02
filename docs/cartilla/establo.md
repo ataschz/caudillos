@@ -29,12 +29,12 @@ Comen pasto, que lo dan las chacras y sobre todo las vaquerías. Si no alcanza, 
 | Yeguas que trae el primer nivel    | {regla(276)}                                            |
 | Con {fijo 6} yeguas, una cría cada | {redondo(1 / regla(273, 6)) \| horas}                   |
 | Con {fijo 14}, una cada            | {redondo(1 / regla(273, 14)) \| horas}                  |
-| Cada animal sin pasto come         | {regla(272)} de alimento por hora                       |
+| Cada animal sin pasto come         | {regla(272) \| por hora} de alimento por hora           |
 | Faenar uno deja                    | {regla(279, 1)} de cueros y {regla(279, 1)} de alimento |
 
 **Pasto para cuántos**, según la tierra y no según el nivel: vaquería, {regla(270, 4)}; chacra, {regla(270, 0)}; aserradero, {regla(270, 1)}; mina o cantera, {regla(270, 2)}. Una [sequía](sequias) lo achica.
 
-Si falta comida, dejan de criar y se pierde el {codigo(reglas/establo, STRAY) | %} por hora. Con menos de {regla(274)} caballos y pasto libre, se amansa un cimarrón cada {redondo(1 / regla(275)) | horas}, tengas establo o no.
+Si falta comida, dejan de criar y se pierde el {codigo(reglas/establo, STRAY) | % por hora} por hora. Con menos de {regla(274)} caballos y pasto libre, se amansa un cimarrón cada {redondo(1 / regla(275)) | horas}, tengas establo o no.
 
 Del nivel {regla(725, 2) + 1} al {regla(725, 2) + regla(725, 0)} son [obras mayores](obras-mayores), que tardan días y piden géneros de otras regiones.
 

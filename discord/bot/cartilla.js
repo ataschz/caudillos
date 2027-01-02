@@ -2,7 +2,7 @@
 // that anybody reads at caudillos.xyz/cartilla, with the numbers already in them.
 // It looks for the few that are about a question and turns them into plain text.
 // A page that is published is known at once: nothing of it is kept here.
-import { dayIn, due } from "../../juego/portada/dias.js";
+import { dayIn } from "../../juego/portada/dias.js";
 
 export const HOME = "https://caudillos.xyz";
 /** Pages for each question, and letters of all of them together. */
@@ -155,8 +155,9 @@ const leafOf = (html) => {
   return html.slice(from, to);
 };
 
-/** The public Cartilla. It only ever asks for its pages and their files, and
- * what a player writes is never part of an address. */
+/** The public Cartilla. It only ever asks for its pages, their files and what
+ * has begun since they were made, and what a player writes is never part of an
+ * address. */
 export function library({ get = fetch, clock = Date.now } = {}) {
   const kept = new Map();
   /** Null if there is no such thing. */
@@ -188,19 +189,31 @@ export function library({ get = fetch, clock = Date.now } = {}) {
     return path;
   };
 
-  async function page(id, { pace, day }) {
+  /** What has begun in a world since the site was built, which only the server
+   * has. Nothing if it is all as it was. */
+  const since = ({ id }, want, page = "") => {
+    if (!/^\w+$/.test(id)) throw new Error("La cartilla nombra otro mundo.");
+    return `/api/dominios/cartilla?mundo=${id}&ver=${want}${page && `&pagina=${page}`}`;
+  };
+  async function page(id, world, more) {
     const html = await read(`/cartilla/${id}`);
     if (!html) return null;
-    // What has begun since the site was built comes in a file of its own.
-    const since = due(dataOf(html).dias, day),
-      now = since ? await read(file(since)) : leafOf(html);
-    return now && plain(now, pace);
+    const now = more && (await read(since(world, "hoja", id)));
+    return plain(now || leafOf(html), world.pace);
   }
+  const index = (text) => {
+    if (!text) return null;
+    const entries = JSON.parse(text).filter(({ id }) => /^[\w-]+$/.test(id));
+    return {
+      look: shelve(entries),
+      titles: new Map(entries.map(({ id, titulo }) => [id, titulo])),
+    };
+  };
 
   /** The pages about a question, with the numbers of the world that it names,
    * or of the first one. `before` is what was being talked about. */
   return async function find(asked, before = "") {
-    const { buscar, mundos } = await read("/cartilla", (html) => {
+    const { buscar, mas, mundos } = await read("/cartilla", (html) => {
       if (!html) throw new Error("La cartilla no está publicada.");
       return dataOf(html);
     });
@@ -212,18 +225,14 @@ export function library({ get = fetch, clock = Date.now } = {}) {
             loose(text).includes(loose(name)) ||
             (pace > 1 && new RegExp(`\\bx ?${pace}\\b`, "i").test(text)),
         ),
-      world = named(asked) ?? named(before) ?? open[0] ?? mundos[0],
-      day = dayIn(world, now);
-    const { look, titles } = await read(file(due(buscar, day)), (text) => {
-      if (!text) throw new Error("Falta el índice de la cartilla.");
-      const entries = JSON.parse(text).filter(({ id }) => /^[\w-]+$/.test(id));
-      return {
-        look: shelve(entries),
-        titles: new Map(entries.map(({ id, titulo }) => [id, titulo])),
-      };
-    });
+      world = named(asked) ?? named(before) ?? open[0] ?? mundos[0];
+    const found =
+      (mas && (await read(since(world, "buscar"), index))) ||
+      (await read(file(buscar), index));
+    if (!found) throw new Error("Falta el índice de la cartilla.");
+    const { look, titles } = found;
     const ids = pick(look, asked, before),
-      texts = await Promise.all(ids.map((id) => page(id, { ...world, day })));
+      texts = await Promise.all(ids.map((id) => page(id, world, mas)));
     let room = ROOM;
     const pages = ids.flatMap((id, n) => {
       const text = texts[n]?.slice(0, n ? undefined : ROOM);

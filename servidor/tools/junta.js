@@ -31,12 +31,9 @@ for (const file of [
   cpSync(at(`../juego/public/${file}`), at(`public/${file}`));
 }
 // Each page of the Cartilla that can be read today, for whoever looks it up.
-const leaves = readdirSync(at("public/cartilla"))
-  .filter(
-    (name) =>
-      !readFileSync(at(`public/cartilla/${name}`), "utf8").includes("noindex")
-  )
-  .map((name) => `cartilla/${name.replace(".html", "")}`);
+const leaves = readdirSync(at("public/cartilla")).map(
+  (name) => `cartilla/${name.replace(".html", "")}`
+);
 writeFileSync(
   at("public/sitemap.xml"),
   readFileSync(at("public/sitemap.xml"), "utf8").replace(

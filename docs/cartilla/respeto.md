@@ -29,17 +29,17 @@ Primero se suman bandoleros que vencés. Más arriba, jinetes de una nación con
 
 ## Números
 
-| Qué                                   | Respeto                                                                           |
-| ------------------------------------- | --------------------------------------------------------------------------------- |
-| Una batalla pareja con tu caudillo    | {regla(233, 4)}                                                                   |
-| Rechazar un malón                     | {regla(233, 5)}                                                                   |
-| Firmar un tratado                     | {regla(233, 1)}                                                                   |
-| Un obsequio, un trueque o una limosna | {regla(233, 0)}                                                                   |
-| Ayudar a una ciudad                   | Hasta {regla(234, 9999)}                                                          |
-| Romper un tratado                     | {0 - regla(233, 6)} menos                                                         |
-| Saquear un pueblo con capilla         | {0 - regla(233, 8)} menos                                                         |
-| Llamar a los muchachos                | {0 - regla(233, 7)} menos                                                         |
-| Lo más que se gana por día            | {codigo(reglas/respeto, QUOTA, 0)}, y peleando {codigo(reglas/respeto, QUOTA, 1)} |
+| Qué                                   | Respeto                                                                                                         |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Una batalla pareja con tu caudillo    | {regla(233, 4)}                                                                                                 |
+| Rechazar un malón                     | {regla(233, 5)}                                                                                                 |
+| Firmar un tratado                     | {regla(233, 1)}                                                                                                 |
+| Un obsequio, un trueque o una limosna | {regla(233, 0)}                                                                                                 |
+| Ayudar a una ciudad                   | Hasta {regla(234, 9999)}                                                                                        |
+| Romper un tratado                     | {0 - regla(233, 6)} menos                                                                                       |
+| Saquear un pueblo con capilla         | {0 - regla(233, 8)} menos                                                                                       |
+| Llamar a los muchachos                | {0 - regla(233, 7)} menos                                                                                       |
+| Lo más que se gana                    | {codigo(reglas/respeto, QUOTA, 0) \| por día} por día, y peleando {codigo(reglas/respeto, QUOTA, 1) \| por día} |
 
 | Desde                      | La partida es de                                       |
 | -------------------------- | ------------------------------------------------------ |
