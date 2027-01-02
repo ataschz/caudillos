@@ -59,7 +59,7 @@ export const arrive = () =>
 export const fame = (n, city, value) =>
   `INSERT OR REPLACE INTO fama (owner,city,value,peak,at,room,aid) VALUES ('persona-${n}',${city},${value},${value},${Date.now()},6,0)`;
 /** Days into the season when a chapter begins, as the great cities count them. */
-export const dayOf = (chapter) => rule(72, chapter + 1);
+export const dayOf = (chapter) => rule(72, chapter);
 
 /** `days` since all of it began, or nothing if there is no date yet, and `day` of
  * the season. */

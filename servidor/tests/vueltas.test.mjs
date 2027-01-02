@@ -35,6 +35,12 @@ const CANNON = 3.5;
 const [BUENOS_AIRES, SANTA_FE, CORRIENTES, CORDOBA, SALTA] = [1, 2, 4, 5, 8];
 const levels = (place, level) =>
   `UPDATE town SET levels=json_set(levels,'$[${place}]',${level})`;
+/** Sixty men and their families, and nobody owed. */
+const FOLK = [10, 10, 5, 5, 5, 5, 50, 60, 3, 2];
+const PEOPLED = [
+  "UPDATE town SET folk=?, people=?",
+  [JSON.stringify([...FOLK, ...FOLK.map(() => 0)]), sum(FOLK)],
+];
 const held = (state, id) => at(state, id).wares.stock;
 /** An army that gets there now, and a garrison close to a town. */
 const march = (owner, origin, troops, [fx, fy], [x, y]) => [
@@ -142,37 +148,52 @@ describe("From one to another and back", { concurrency: 2 }, () => {
     assert.equal(most, 2);
     await edit(stock(1, new Array(WARES.length).fill(2000)));
     const given = 20;
-    for (const which of WARES.keys()) {
+    const deals = [...WARES.keys()].map((which) => {
       const worth = dealWorth(rule, which);
-      const deal = (n, give, got) => ({
+      const offer = (n, asked) => ({
+        ask: GOLD,
+        asked,
+        give: FIRST_WARE + which,
+        given,
         op: "ofrecer",
         to: 0,
         town: n + 1,
-        ...give,
-        ...got,
       });
-      const bales = { give: FIRST_WARE + which, given };
-      const top = given * worth * most;
-      const least = (given * worth) / most;
-      const gold = (asked) => ({ ask: GOLD, asked });
-      await ask(0, deal(0, bales, gold(top + 1)), "a uno");
-      await ask(0, deal(0, bales, gold(least - 1)), "a uno");
-      // What one gives for it is what the other loses, and it comes back.
-      let state = await ask(0, deal(0, bales, gold(top)));
-      await ask(1, { offer: state.offers[0].id, op: "aceptar", town: 2 });
-      await edit(arrive());
-      await ask(0);
-      await edit(arrive());
-      near(held(await ask(1), 2)[which], given);
-      // Their neighbours have spent some of it.
-      await edit(stock(2, bale(which, given + 5)));
-      state = await ask(1, deal(1, bales, gold(least)));
-      await ask(0, { offer: state.offers[0].id, op: "aceptar", town: 1 });
-      await edit(arrive());
-      await ask(0);
-      await edit(arrive(), stock(2, noWares()));
-      await ask(0);
+      const [least, top] = [(given * worth) / most, given * worth * most];
       assert.ok((top - least) / top <= 0.75, WARES[which].name);
+      return { least, offer, top, which };
+    });
+    for (const { least, offer, top } of deals) {
+      await ask(0, offer(0, top + 1), "a uno");
+      await ask(0, offer(0, least - 1), "a uno");
+    }
+    /** Somebody offers some wares and the other takes them all. */
+    const change = async (from, some, asked) => {
+      for (const deal of some) {
+        await ask(from, deal.offer(from, asked(deal)));
+      }
+      const { offers } = await ask(from);
+      assert.equal(offers.length, some.length);
+      for (const { id } of offers) {
+        await ask(1 - from, { offer: id, op: "aceptar", town: 2 - from });
+      }
+      await edit(arrive());
+      await ask(0);
+      await edit(arrive());
+    };
+    // What one gives for it is what the other loses, and it comes back.
+    for (const some of [deals.slice(0, 4), deals.slice(4)]) {
+      await change(0, some, ({ top }) => top);
+      const got = held(await ask(1), 2);
+      // Their neighbours have spent some of it.
+      const back = noWares();
+      for (const { which } of some) {
+        near(got[which], given);
+        back[which] = given + 5;
+      }
+      await edit(stock(2, back));
+      await change(1, some, ({ least }) => least);
+      await edit(stock(2, noWares()));
     }
   });
 
@@ -307,7 +328,7 @@ describe("The first week", { concurrency: 2 }, () => {
     const spend = async (order) => {
       await edit(
         "DELETE FROM job",
-        "UPDATE town SET people=300, folk='[]'",
+        PEOPLED,
         "UPDATE town SET res='[20000,20000,20000,20000,20000]', herd=json_set(herd,'$.horses',50)",
         `UPDATE town SET at=${Date.now()}`
       );

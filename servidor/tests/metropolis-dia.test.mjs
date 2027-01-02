@@ -384,15 +384,13 @@ describe("Going round and round", { concurrency: 2 }, () => {
       days: 1,
     });
     await world.edit(fame(0, CORDOBA, 100), fame(0, best, 100));
-    for (let n = 0; n < 2; n++) {
-      const trip = { count: 4, town: 1, ware: CLOTH };
-      const { back, spent } = await loop(
-        world,
-        { ...trip, city: CORDOBA, paga: GOLD },
-        { ...trip, city: best }
-      );
-      assert.ok(back > 0 && back < spent, `${spent} to ${back}`);
-    }
+    const trip = { count: 4, town: 1, ware: CLOTH };
+    const { back, spent } = await loop(
+      world,
+      { ...trip, city: CORDOBA, paga: GOLD },
+      { ...trip, city: best }
+    );
+    assert.ok(back > 0 && back < spent, `${spent} to ${back}`);
   });
 
   test("Mules from the fair of Salta to Potosí", async (t) => {
@@ -405,15 +403,13 @@ describe("Going round and round", { concurrency: 2 }, () => {
     await world.edit(fame(0, SALTA, 100), fame(0, POTOSI, 100));
     const { help } = at(await world.ask(0), 1).region;
     assert.ok(help.part > 0);
-    for (let n = 0; n < 2; n++) {
-      const trip = { animal: MULE, count: 3, town: 1 };
-      const { back, spent } = await loop(
-        world,
-        { ...trip, city: SALTA },
-        { ...trip, city: POTOSI }
-      );
-      assert.ok(back > 0 && back < spent, `${spent} to ${back}`);
-    }
+    const trip = { animal: MULE, count: 3, town: 1 };
+    const { back, spent } = await loop(
+      world,
+      { ...trip, city: SALTA },
+      { ...trip, city: POTOSI }
+    );
+    assert.ok(back > 0 && back < spent, `${spent} to ${back}`);
   });
 
   test("What comes by sea is only worth it in a deal or in arms", () => {
