@@ -11554,18 +11554,19 @@ export class Mundo {
     return loose.map((v) => Math.floor(v * share)) as Goods;
   }
 
-  private attackEffects(
+  /** What a defence leaves in the hearts of a town. `beaten` is who lost it to
+   * another caudillo: they stop paying whoever had to protect them. */
+  private feel(
     town: Town,
-    outcome: Outcome,
-    attacker: Player | undefined,
-    chief: Player | undefined,
+    won: boolean,
+    beaten: Player | false | undefined,
     now: number
   ) {
     if (town.owner && !town.city) {
-      town.mood = attacked(town.mood, outcome.won, now, this.tempo);
+      town.mood = attacked(town.mood, won, now, this.tempo);
     }
-    if (outcome.won && attacker && chief) {
-      this.embassy.fell(chief.id, now);
+    if (beaten) {
+      this.embassy.fell(beaten.id, now);
     }
   }
 
@@ -11584,10 +11585,10 @@ export class Mundo {
       this.commerce.sacked(battle.owner, town, now);
     }
     const chief = this.player(battle.foeowner);
-    this.thinOut(battle, town, outcome, conquered);
     const attacker = this.player(battle.owner);
+    this.feel(town, outcome.won, outcome.won && attacker && chief, now);
+    this.thinOut(battle, town, outcome, conquered);
     const attackerFaction = attacker?.leader.faction;
-    this.attackEffects(town, outcome, attacker, chief, now);
     if (conquered) {
       this.witness(town.x, town.y, now);
       town.riders = 0;
