@@ -3235,7 +3235,7 @@ export function realm({
                 city,
                 [2, 3, 4].map((k) => rule(25, city, k)),
               ),
-            )}${siege.open() ? "" : `<p>Si la reclamás se te suman ${joins[0]} lanceros y ${joins[1]} fusileros, y te quedás con su galpón.</p>${reason(VOLUNTEERS)}`}`
+            )}${siege.open() && rule(562, city) ? "" : `<p>Si la ${siege.open() ? "tomás" : "reclamás"} se te suman ${joins[0]} lanceros y ${joins[1]} fusileros, y te quedás con su galpón.</p>${reason(VOLUNTEERS)}`}`
       }`;
   }
   /** A row for each kind of soldier in a town, to say how many go. */

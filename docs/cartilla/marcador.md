@@ -15,7 +15,7 @@ No gana quien tiene más pueblos ni más tropa: gana la **facción** que más pu
 ### Cómo sumar puntos para mi facción
 
 1. Abrí el marcador y mirá cómo vienen. {ir marcador}
-2. Conquistá una ciudad, o ayudá a defender las que ya son de los tuyos.
+2. [Sitiá](sitio) una ciudad, o ayudá a defender las que ya son de los tuyos.
 3. Pónganse de acuerdo en la [charla](charla) de la facción.
 
 ## Números

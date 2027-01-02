@@ -186,7 +186,9 @@ export class Conquest {
       this.part(chief, town, now);
     }
     this.empty(town, chief, now);
-    this.settleNew(town, heir, stay, now);
+    const joins =
+      heir && town.city ? m["joining"](town, heir, chief, now) : [0, 0, 0];
+    this.settleNew(town, heir, stay, joins, now);
     if (!town.city) {
       this.takeRoot(town, heir, chief, now);
     }
@@ -231,6 +233,7 @@ export class Conquest {
     town: Town,
     heir: Player | undefined,
     stay: Army,
+    joins: number[],
     now: number
   ) {
     // Half of its people do not want to live there any more.
@@ -238,7 +241,7 @@ export class Conquest {
     town.folk = town.folk.map((n) => Math.floor(n * part));
     town.people = headcount(town.folk);
     const guns = heir ? whole(town) : army([0, 0, 0]);
-    town.troops = stay.map((n, k) => n + guns[k]) as Army;
+    town.troops = stay.map((n, k) => n + guns[k] + (joins[k] ?? 0)) as Army;
     town.hands = nothing();
     town.riders = 0;
     town.barred = 0;

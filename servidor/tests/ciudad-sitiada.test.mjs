@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   besiege,
+  FEED,
   HOUR,
+  nearly,
   open,
   PLACES,
   pact,
@@ -38,7 +40,7 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
     [-3, -3],
   ].map(([a, b]) => [city.x + a, city.y + b]);
   const [x, y] = around.find((c) => rule(24, ...c));
-  const { ask, camp, until } = await open(t, {
+  const { ask, camp, edit, until } = await open(t, {
     rows: [
       town(1, 0, [900, 0, 60, 0], { ...RICH, x, y }),
       town(2, 1, [30, 0, 0, 0], RICH),
@@ -62,6 +64,18 @@ test("An old city is taken with a siege, and not with cavalry alone", async (t) 
   // From eighty, and half more if food comes by water.
   const hours = (mine.cercos[0].cae - mine.cercos[0].desde) / HOUR;
   assert.ok(hours >= 60, String(hours));
+  // Whoever goes in has its garrison, and volunteers that nobody had called.
+  await edit(FEED, nearly(city.k, 1));
+  await until(0, (s) => s.cercos[0]?.etapa === "alzado", 40);
+  const ruled = await until(0, (s) => s.towns.length === 2, 60);
+  const won = ruled.towns.find((c) => c.city === city.k);
+  const { guarnicion } = mine.cercos[0];
+  assert.ok(
+    won.troops[0] > guarnicion && won.troops[1] > 0,
+    JSON.stringify([won.troops, guarnicion])
+  );
+  // The first town is still the capital.
+  assert.equal(ruled.capital.town, 1);
 });
 
 test("Friends know of a siege, and whoever is inside can ask for help", async (t) => {

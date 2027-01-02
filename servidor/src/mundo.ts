@@ -11219,14 +11219,6 @@ export class Mundo {
         [attackerFaction, chief?.leader.faction].filter((f) => f !== undefined),
         now
       );
-      // People join whoever takes a city that nobody had claimed, and also
-      // the Coalition when it takes one from the Restorer.
-      const cheered =
-        !chief ||
-        (attacker !== undefined &&
-          chief.leader.faction === this.reign.faction(now) &&
-          this.reign.joined(attacker, now));
-      const crowd = cheered ? rule(78, VOLUNTEERS, this.dayAt(now)) : 0;
       this.gains.clear();
       this.score.settle(now);
       this.picture = undefined;
@@ -11235,7 +11227,7 @@ export class Mundo {
         this.lookBack(chief.id, [town.x, town.y, far], now);
         this.picture = undefined;
       }
-      const joins = [2, 3, 4].map((k) => crowd * rule(31, town.city, k));
+      const joins = this.joining(town, attacker, chief, now);
       town.owner = battle.owner;
       town.people = Math.floor(roomOf(town) / 2);
       town.hands = nothing();
@@ -11258,6 +11250,23 @@ export class Mundo {
       this.redirect(town, now);
       this.overtaken(town);
     }
+  }
+
+  /** People who join whoever takes a city that nobody had claimed, and also the
+   * Coalition when it takes one from the Restorer. */
+  private joining(
+    town: Town,
+    heir: Player | undefined,
+    chief: Player | undefined,
+    now: number
+  ) {
+    const cheered =
+      !chief ||
+      (heir !== undefined &&
+        chief.leader.faction === this.reign.faction(now) &&
+        this.reign.joined(heir, now));
+    const crowd = cheered ? rule(78, VOLUNTEERS, this.dayAt(now)) : 0;
+    return [2, 3, 4].map((k) => crowd * rule(31, town.city, k));
   }
 
   /** What is left of a party that was in a town when it was attacked. */
