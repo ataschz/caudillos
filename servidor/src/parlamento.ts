@@ -383,6 +383,15 @@ export class Parley {
     if (who?.id === player.id) {
       return m.refuse("Ese sos vos.");
     }
+    const isAsked = m["marchesOf"](player.id).some(
+      ({ trip: { carta } }) =>
+        carta?.what === "auxilio" &&
+        carta.town === town.id &&
+        carta.who === who?.id
+    );
+    if (isAsked) {
+      return m.refuse(`Ya va un chasqui a pedirle ayuda a ${who?.user}.`);
+    }
     const { world } = m["embassy"] as unknown as {
       world: {
         known: (p: Player, now: number) => readonly unknown[][];
@@ -551,7 +560,7 @@ export class Parley {
     now: number
   ) {
     const { conquest, fights } = this.siege;
-    const { closed, cover, force, need, shared } = siege.state;
+    const { closed, cover, force, need, quiet = 0, shared } = siege.state;
     const value = this.valueOf(town, now);
     const held = town.mood.siege;
     const camping = mine && !mine.trip.thrown ? mine : undefined;
@@ -579,7 +588,7 @@ export class Parley {
       obsequio: camping && conquest.gift(town, player),
       peleando: fights.of(town.id).length > 0,
       // When another chasqui can try to get through.
-      pide: isOwner && closed ? siege.state.quiet : undefined,
+      pide: isOwner && closed && quiet > now ? quiet : undefined,
       place: town.name,
       propio: isOwner,
       reparto: shared,

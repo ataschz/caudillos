@@ -112,6 +112,11 @@ test("Friends know of a siege, and whoever is inside can ask for help", async (t
   const sent = await ask(1);
   assert.ok(told(sent, "pedido") || told(sent, "atrapado"));
   if (told(sent, "pedido")) {
+    // One at a time to each friend. It gets there half way through its trip.
+    const rider = sent.marches.find((m) => m.carta);
+    if (rider && (rider.depart + rider.arrive) / 2 > Date.now() + 500) {
+      await ask(1, call, "Ya va un chasqui");
+    }
     const friend = await until(2, (s) => told(s, "auxilio"), 30);
     assert.equal(told(friend, "auxilio").parte.afuera, 170);
   }
