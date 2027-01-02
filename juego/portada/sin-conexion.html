@@ -6,8 +6,8 @@
     <title>Sin conexión · Caudillos</title>
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#3b2212" />
-    <!-- What opens without a connection: public/avisos.js keeps this page and
-    nothing else, so all that it shows travels inside. -->
+    <!-- What opens without a connection: public/avisos.js keeps this page, so all
+    that it shows travels inside. -->
     <style>
       @font-face {
         font-family: Unna;
@@ -95,6 +95,15 @@
         color: #5a3f24;
         font-size: 14px;
       }
+      a {
+        display: inline-block;
+        padding: 12px;
+        color: inherit;
+        font-weight: 700;
+      }
+      a[hidden] {
+        display: none;
+      }
       /* Lying down there is little height. */
       @media (max-height: 480px) {
         img {
@@ -122,6 +131,7 @@
       </p>
       <button type="button">Probar de nuevo</button>
       <small>Cuando vuelva la conexión, entrás solo.</small>
+      <a href="/cartilla" hidden>Leer la cartilla mientras tanto</a>
     </main>
     <script>
       // Whoever came to this page on its own has nothing to load again here.
@@ -131,6 +141,11 @@
           : location.reload();
       document.querySelector("button").onclick = again;
       addEventListener("online", again);
+      // Only if they have read it before: public/avisos.js keeps those pages.
+      caches
+        ?.match("/cartilla")
+        .then((page) => (document.querySelector("a").hidden = !page))
+        .catch(() => {});
       // A phone may say that it is connected, and not be.
       setInterval(async () => {
         if (document.hidden) return;

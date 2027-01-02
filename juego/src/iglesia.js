@@ -181,7 +181,7 @@ export function church(on) {
       mood = on.rule(143, value),
       t = on.town();
     const top = `<article class="nation"><img src="${ruins ? ruinas : mision}" alt="" width="960" height="400">
-      ${on.head(ruins ? "ruinas" : "mision", -1, m.name, m.who)}
+      ${on.head(ruins ? "ruinas" : "mision", -1, m.name, m.who, "", "iglesia")}
       ${note}<p>${m.text}</p>`;
     const foot = `<p class="note">La historia de cada lugar sale de trabajos de historiadores y de registros de patrimonio. La ubicación en el mapa es aproximada.</p></article>`;
     if (ruins)
