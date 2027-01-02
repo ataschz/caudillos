@@ -2,7 +2,7 @@
 titulo: El Cabildo
 grupo: pueblo
 orden: 60
-resumen: Los vecinos te traen asuntos, y las dos respuestas sirven.
+resumen: Los vecinos te traen asuntos y vos decidís.
 buscar: vecinos, asuntos, decisiones, comandancia
 ---
 
@@ -22,15 +22,15 @@ Si no estás, esperan. En los demás pueblos no hay Cabildo.
 
 ## Números
 
-| Qué | Cuánto |
-| --- | --- |
-| Entre un asunto y otro | {regla(289, 0) \| horas} |
-| Los que esperan, como mucho | {regla(289, 1)} |
-| Si dejan recursos | Lo que tu pueblo produce en {regla(289, 3) \| horas} |
-| Hasta dónde llenan el galpón | {regla(289, 8) \| veces} de lo que guarda |
-| Si apuran una obra | {regla(289, 4) \| horas} menos, la que más falte |
-| Si se ofrecen de lanceros | {regla(289, 6)}, sin costo |
-| Si perdonás a alguien | {regla(289, 7)} de [respeto](respeto) |
+| Qué                          | Cuánto                                               |
+| ---------------------------- | ---------------------------------------------------- |
+| Entre un asunto y otro       | {regla(289, 0) \| horas}                             |
+| Los que esperan, como mucho  | {regla(289, 1)}                                      |
+| Si dejan recursos            | Lo que tu pueblo produce en {regla(289, 3) \| horas} |
+| Hasta dónde llenan el galpón | {regla(289, 8) \| veces} de lo que guarda            |
+| Si apuran una obra           | {regla(289, 4) \| horas} menos, la que más falte     |
+| Si se ofrecen de lanceros    | {regla(289, 6)}, sin costo                           |
+| Si perdonás a alguien        | {regla(289, 7)} de [respeto](respeto)                |
 
 Si tu galpón ya tiene más de ese tope, no perdés nada.
 

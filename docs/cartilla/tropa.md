@@ -1,0 +1,48 @@
+---
+titulo: La tropa
+grupo: tropa
+orden: 10
+resumen: Qué cuesta, qué hace y qué come cada soldado, y cómo se entrena.
+buscar: lancero, fusilero, jinete, entrenar, reclutar, cuartel, licenciar, especializar, soldados, costo
+---
+
+## Qué es
+
+Los soldados salen de los hombres del pueblo, de {fijo 18} a {fijo 49} años. Hay {fijo tres}: **lanceros**, **fusileros** y **jinetes**. Cada uno le gana a otro: está en el [árbol de tropas](arbol-tropas).
+
+## Cómo hago
+
+### Cómo entrenar soldados
+
+1. Entrá al cuartel. {ir cuartel}
+2. Elegí cuál y cuántos. Va por tandas, y podés dejar varias en fila.
+3. Cuidá que queden hombres para el campo: un soldado es un peón menos.
+
+### Cómo pasar lanceros a fusileros o jinetes
+
+1. En el cuartel, buscá **Especializar**.
+2. Elegí cuántos. Pagás solo la diferencia, y mientras aprenden no pelean.
+3. No se vuelve atrás. Para jinete hace falta un caballo de tu [establo](establo).
+
+### Cómo licenciar soldados
+
+1. En el panel del pueblo, buscá **Licenciar**. {ir pueblo}
+2. Vuelven a ser vecinos. Dejan de cobrar y el caballo queda en el pueblo.
+
+## Números
+
+| Soldado  | Cuesta                         | Pide                               | Tarda                               |
+| -------- | ------------------------------ | ---------------------------------- | ----------------------------------- |
+| Lancero  | {precio(lancero)}              | {pide cuartel regla(10, lancero)}  | {regla(9, lancero, 1) \| segundos}  |
+| Fusilero | {precio(fusilero)}             | {pide cuartel regla(10, fusilero)} | {regla(9, fusilero, 1) \| segundos} |
+| Jinete   | {precio(jinete)}, y un caballo | {pide cuartel regla(10, jinete)}   | {regla(9, jinete, 1) \| segundos}   |
+
+Cada nivel del cuartel acorta la espera un {(1 - regla(9, lancero, 6) / regla(9, lancero, 1)) / 5 | %}.
+
+| Soldado  | Come por hora        | Cobra por hora              | Carga de botín        | Tarda en {fijo 10} leguas              |
+| -------- | -------------------- | --------------------------- | --------------------- | -------------------------------------- |
+| Lancero  | {regla(7, lancero)}  | {regla(87, lancero)} de oro | {regla(11, lancero)}  | {10 * regla(12, lancero) \| segundos}  |
+| Fusilero | {regla(7, fusilero)} | {regla(87, fusilero)}       | {regla(11, fusilero)} | {10 * regla(12, fusilero) \| segundos} |
+| Jinete   | {regla(7, jinete)}   | {regla(87, jinete)}         | {regla(11, jinete)}   | {10 * regla(12, jinete) \| segundos}   |
+
+Un ejército va al paso del más lento. Por camino se tarda menos.

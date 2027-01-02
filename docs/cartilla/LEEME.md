@@ -16,7 +16,7 @@ node juego/tools/cartilla.mjs docs/cartilla/cabildo.md
 ---
 titulo: El Cabildo
 grupo: pueblo
-resumen: Los vecinos te traen asuntos, y las dos respuestas sirven.
+resumen: Los vecinos te traen asuntos y vos decidís.
 buscar: vecinos, asuntos, decisiones
 ---
 
@@ -43,6 +43,7 @@ buscar: vecinos, asuntos, decisiones
 
 - **Arriba:** `titulo`, `grupo` y `resumen` son obligatorios. `buscar` son otras palabras con las que alguien la buscaría. `orden` es un número para acomodarla dentro de su grupo.
 - **Grupos:** `arboles`, `empezar`, `pueblo`, `gente`, `tropa`, `guerra`, `mapa`, `comercio`, `pueblos` (los originarios), `ciudades`, `temporada` y `otros` (charla, ayuda y ajustes).
+- **El título y el resumen no llevan números.**
 - **«Qué es», «Cómo hago» y «Números» van siempre**, con esos nombres y en ese orden. «Palabras» y «De dónde sale» son opcionales.
 - Cada receta es un `###` que empieza con «Cómo», con pasos numerados. Salen solas en la lista «Cómo hago…» de la portada.
 - Las «Palabras» van solas al glosario.
@@ -54,24 +55,25 @@ Se escribe en voseo, con oraciones cortas, sin tecnicismos y sin guiones largos.
 
 Entre llaves va una cuenta y, después de una barra, cómo se dice. Dentro de una tabla la barra se escribe `\|`, como en cualquier tabla.
 
-| Se escribe | Se lee |
-| --- | --- |
-| `{regla(4, 5)}` | 5.750 |
-| `{regla(289, 0) \| horas}` | 20 horas |
-| `{regla(2, cuartel, 1, 1) \| segundos}` | 2 minutos |
-| `{regla(73) \| dias}` | 90 días |
-| `{regla(472) \| %}` | 50 % |
-| `{regla(472) \| parte}` | la mitad |
-| `{1 - regla(37, 0) \| %}` | 50 % |
-| `{regla(470, 0) \| letras}` | dos |
-| `{precio(cuartel, 1)}` | 120 de alimento, 150 de oro y 200 de piedra |
-| `{precio(lancero)}` | 110 de alimento y 30 de oro |
+| Se escribe                              | Se lee                                      |
+| --------------------------------------- | ------------------------------------------- |
+| `{regla(4, 5)}`                         | 5.750                                       |
+| `{regla(289, 0) \| horas}`              | 20 horas                                    |
+| `{regla(2, cuartel, 1, 1) \| segundos}` | 2 minutos                                   |
+| `{regla(73) \| dias}`                   | 90 días                                     |
+| `{regla(472) \| %}`                     | 50 %                                        |
+| `{regla(472) \| parte}`                 | la mitad                                    |
+| `{1 - regla(37, 0) \| %}`               | 50 %                                        |
+| `{regla(470, 0) \| letras}`             | dos                                         |
+| `{regla(16, 1, jinete) \| cuantos}`     | ninguno                                     |
+| `{precio(cuartel, 1)}`                  | 120 de alimento, 150 de oro y 200 de piedra |
+| `{precio(lancero)}`                     | 110 de alimento y 30 de oro                 |
 
 - `regla(número, ...)` pregunta a las reglas de Blood, igual que `rule()` en el código.
 - Se puede sumar, restar, multiplicar, dividir y usar paréntesis, `min`, `max` y `redondo`.
 - **Los nombres ya valen su número:** `comandancia`, `chacra`, `aserradero`, `mina`, `cantera`, `galpon`, `casas`, `cuartel`, `mangrullo`, `mercado`, `vaqueria`, `posta`, `herreria`, `hospital`, `parque`, `establo` y `zanja`; `lancero`, `fusilero`, `jinete` y `canon`; `alimento`, `madera`, `oro`, `piedra` y `cueros`.
 - **Los tiempos** (`segundos`, `minutos`, `horas`, `dias`) se acortan solos en un mundo más rápido. Si el tuyo no cambia con el mundo, agregale `fijos`: `{regla(441, 1) | horas fijos}`.
-- **Un número que está en el código y no en las reglas** se lee de ahí: `{codigo(servidor/apoyo, MOST)}` busca `const MOST = ...` en `servidor/src/apoyo.ts`. Con `juego/` busca en `juego/src`. Si es una lista, se agrega el lugar: `codigo(servidor/apoyo, LIST, 2)`.
+- **Un número que `regla` no da** se lee del código: `{codigo(servidor/apoyo, MOST)}` busca `const MOST = ...` en `servidor/src/apoyo.ts`. Con `juego/` busca en `juego/src`, y con `reglas/` en los archivos de Blood: `codigo(reglas/lomas, PLUNGE)`. Si es una lista, se agrega el lugar: `codigo(servidor/apoyo, LIST, 2)`. Los tiempos del servidor están en milisegundos y se dicen con `ms`.
 - **Un número que no es una regla** se marca: «los `{fijo dos}` bandos». Las palabras como «dos», «mitad» o «doble» también cuentan como números.
 
 ## Lo que mira tu pueblo

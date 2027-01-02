@@ -1,0 +1,39 @@
+---
+titulo: Los cañones
+grupo: tropa
+orden: 70
+resumen: Rompen torres y edificios desde lejos, pero marchan lento y se pueden perder.
+buscar: artillería, cañón, parque, mulas, torres, brecha, asedio
+---
+
+## Qué es
+
+Un cañón de campaña con la gente que lo sirve. Abre defensas: llega más lejos que un mangrullo. Está fuera del triángulo de tropas, y de muy cerca no puede tirar: cualquier jinete que llegue lo toma.
+
+## Cómo hago
+
+### Cómo llevar cañones a un ataque
+
+1. Levantá el parque de artillería. Pide la {pide comandancia regla(19, parque)}. {ir parque}
+2. Encargá cañones: el parque cuida uno por nivel.
+3. Tené mulas en el [establo](establo). Para defender tu pueblo no hacen falta.
+4. Mandalos siempre con escolta.
+
+## Números
+
+| Qué                                    | Cuánto                                   |
+| -------------------------------------- | ---------------------------------------- |
+| Cuesta                                 | {precio(canon)}                          |
+| Tarda, con el parque en nivel {fijo 1} | {regla(9, canon, 1) \| segundos}         |
+| Lo sirven                              | {regla(311)} hombres, que comen y cobran |
+| Lo tiran                               | {regla(313)} mulas                       |
+| Tarda en acomodarse antes de tirar     | {regla(316, 0, 1) \| segundos fijos}     |
+| Entre tiro y tiro                      | {regla(316, 0, 0) \| segundos fijos}     |
+| {fijo 10} leguas de marcha             | {10 * regla(12, canon) \| segundos}      |
+| Si perdés, le quedan al otro           | {regla(312, 100) / 100 \| parte}         |
+
+No se pueden llevar contra un pueblo con la comandancia en menos de {codigo(reglas/artilleria, WORTHY)}, ni a un puesto, ni a perseguir un malón.
+
+## De dónde sale
+
+Ángel Monasterio fundió cañones en Buenos Aires desde 1812, en un taller que antes era una iglesia, y fray Luis Beltrán armó el parque del Ejército de los Andes. Los cañones cambiaban de mano: en Tucumán quedaron siete para los patriotas. Que un pueblo tenga su propio parque lo decidió el juego.

@@ -1,0 +1,50 @@
+---
+titulo: Los negocios
+grupo: pueblo
+orden: 50
+resumen: Dejan oro solos. Son más que los lugares que hay, así que se elige.
+buscar: pulpería, fonda, tahona, saladero, curtiembre, platería, almacén, comercio, oro, tienda
+---
+
+## Qué es
+
+Van entre las casas. Dan trabajo a pocos vecinos y dejan oro solos, según quién compre: tu gente, los que pasan por el camino o lo que sobra de la cosecha. No se repiten, así que siempre quedan algunos afuera.
+
+El saladero y la curtiembre compran **lo que sobra de la cosecha de esa hora**. Nunca tocan lo que tenés guardado.
+
+## Cómo hago
+
+### Cómo abrir un negocio
+
+1. Subí el {pide mercado codigo(reglas/negocios, STEP)}. Ahí se abre el primer lugar. {ir mercado}
+2. Tocá un lugar vacío entre las casas y elegí cuál poner.
+
+### Cómo cambiar un negocio por otro
+
+1. Tocalo. Podés **cerrarlo** un tiempo, y su gente vuelve al campo.
+2. Si querés poner otro ahí, dejalo. Lo que gastaste no vuelve.
+
+## Números
+
+Por hora y por cada nivel:
+
+| Negocio    | Deja                                                                                                             | Cuándo conviene                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Pulpería   | {codigo(reglas/negocios, DRINK)} de oro por vecino                                                               | Con mucha gente                                               |
+| Fonda      | Hasta {codigo(reglas/negocios, LODGE)} de oro                                                                    | Cerca de un camino o de una ciudad                            |
+| Tahona     | {codigo(reglas/negocios, LOAF)} de oro por vecino, y el pueblo come {codigo(reglas/negocios, MILLED) \| %} menos | Si el alimento viene justo                                    |
+| Saladero   | Compra hasta {codigo(reglas/negocios, SALTED)} de alimento, a {codigo(reglas/negocios, TASAJO)} de oro           | Con muchas chacras o vaquerías                                |
+| Curtiembre | Compra hasta {codigo(reglas/negocios, TANNED)} de cueros, a {codigo(reglas/negocios, SOLES)} de oro              | Con vaquerías                                                 |
+| Platería   | {codigo(reglas/negocios, SILVER)} de oro por cada vecino que pase de {regla(309)}                                | En un pueblo grande. Pide la {pide comandancia regla(304, 6)} |
+| Almacén    | {codigo(reglas/negocios, GOODS)} de oro, un cambio mejor en el mercado y tratos más lejos                        | Si comerciás mucho                                            |
+
+| Qué                                          | Cuánto                                                                                                                                               |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lugares                                      | Uno cada {codigo(reglas/negocios, STEP)} niveles de mercado, hasta {codigo(reglas/negocios, PITCHES)}                                                |
+| El primer nivel cuesta                       | {codigo(reglas/negocios, PREMISES, 0)} de alimento, {codigo(reglas/negocios, PREMISES, 1)} de madera y {codigo(reglas/negocios, PREMISES, 2)} de oro |
+| Vecinos que ocupa                            | {regla(307)} por nivel                                                                                                                               |
+| Oro que deja de esconder el [galpón](galpon) | {1 - regla(306, 1) \| %} por nivel                                                                                                                   |
+
+## De dónde sale
+
+En 1813 Buenos Aires registró cientos de pulperías, y pocas fondas. La tahona molía con animales y vendía el pan al lado. El tasajo de los saladeros iba a Brasil y a Cuba. Cada región curtía con lo suyo: en Tucumán con cebil, en el Litoral con quebracho. Cuánto deja cada negocio lo decidió el juego.
