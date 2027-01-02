@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 import { ARM, setupOf } from "./batalla.mjs";
 
-export const ENGINE = fileURLToPath(
+export const ENGINE = process.env.MOTOR ?? fileURLToPath(
   new URL("../../../reglas/engine.wasm", import.meta.url),
 );
 const { rule: ask } = new WebAssembly.Instance(

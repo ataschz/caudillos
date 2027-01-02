@@ -3,7 +3,8 @@
 /// with the map plus one and, on top of that, 10 if there is fog, 20 if there
 /// are hills, 40 if there are woods, 80 if a town defends with works and 160 if
 /// nobody stays caught in a bend of the river: see unhook. The 320 say that groups
-/// march in ranks: see filas.blood.
+/// march in ranks: see filas.blood. And the 640, that lancers ride and that every
+/// soldier is of some unit: see unidades.blood.
 ///
 /// The fog a person sees is drawn by the browser. Both of them hold the whole
 /// battle, so a modified one could show it all: that is the price of running the
@@ -26,8 +27,8 @@ fn foggy(w: [f64]) -> bool { ground_of(w)/10%2 == 1 }
 /// to the last bit: a room that restarts plays them again from the first turn.
 fn recent(w: [f64]) -> bool { ground_of(w) >= 10 }
 fn loosed(w: [f64]) -> bool { ground_of(w)/160%2 == 1 }
-/// What a new match adds to its map for that and for the ranks. Only one of them
-/// has a river.
+/// What a new match adds to its map for that, for the ranks and for the units.
+/// Only one of them has a river.
 fn banks(map: f64) -> f64 { if map == 0.0 { 1120.0 } else { 960.0 } }
 /// The ground of every new match on a map, as slot 28 wants it, less one. Of
 /// them only the Litoral has woods; a battle of the world depends on its cell.

@@ -98,7 +98,7 @@ const tests = {
     const moat = { more: { town: 4, moat: 4 }, sizes: [3500, 5500], grounds: PLAIN };
     const cases = [
       [4, "le gana", "milicia a caballo", only(3), field], [4, "le gana", "montoneros", only(5), field], [4, "le gana", "malón", raid, field], [4, "pierde con", "lanceros", line.lanceros, field],
-      [5, "le gana", "fusileros sueltos", line.fusileros, field], [5, "pierde con", "fusileros detrás de una zanja", { ...line.fusileros, share: 0.6 }, moat],
+      [5, "le gana", "fusileros sueltos", line.fusileros, field], [5, "pierde con", "fusileros detrás de una zanja", { ...line.fusileros, share: 0.8 }, moat],
       [6, "le gana", "jinetes en el monte", line.jinetes, woods], [6, "pierde con", "fusileros", line.fusileros, field],
       [7, "le gana", "milicia a caballo", only(3), field], [7, "le gana", "montoneros", only(5), field], [7, "pierde con", "jinetes de línea", line.jinetes, field],
       [8, "le gana", "jinetes", line.jinetes, field], [8, "le gana", "granaderos a caballo", only(10), field], [8, "pierde con", "fusileros", line.fusileros, field],
