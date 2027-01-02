@@ -110,9 +110,17 @@ export function choosing(on) {
     draw();
   }
 
+  /** What got to the town that stays, and what did not fit in it. */
+  function moved(r) {
+    const herd = animals(r.animales);
+    return `<p>${plural(r.gente, "vecino", "vecinos")}${herd ? `, ${herd}` : ""}</p>${sum(r.troops) ? party(r.troops) : ""}${loot(r.loot)}
+        ${r.pierde.gente ? `<p>${plural(r.pierde.gente, "vecino no tenía", "vecinos no tenían")} lugar en las casas y se ${r.pierde.gente === 1 ? "fue" : "fueron"}.</p>` : ""}${sum(r.pierde.loot) ? `<p>No entró en el galpón:</p>${loot(r.pierde.loot)}` : ""}`;
+  }
+
   return {
     card,
     draw,
+    moved,
     open,
     sheet,
     /** The first time of each day, until they choose. */
@@ -145,11 +153,8 @@ export function choosing(on) {
         return `<p>La mudanza es ${on.day(r.until)}. Hasta entonces lo podés cambiar.</p>${open}`;
       if (r.que === "carretas")
         return `<p>Las carretas de colonos de antes ya no fundan. Lo que costaban está en ${safe(r.place)}.</p>${loot(r.loot)}`;
-      const names = r.left.map(safe),
-        herd = animals(r.animales);
-      return `<p>${names.join(" y ")} ${names.length > 1 ? "quedaron abandonados" : "quedó abandonado"}. Lo que llegó a ${safe(r.place)}:</p>
-        <p>${plural(r.gente, "vecino", "vecinos")}${herd ? `, ${herd}` : ""}</p>${sum(r.troops) ? party(r.troops) : ""}${loot(r.loot)}
-        ${r.pierde.gente ? `<p>${plural(r.pierde.gente, "vecino no tenía", "vecinos no tenían")} lugar en las casas y se ${r.pierde.gente === 1 ? "fue" : "fueron"}.</p>` : ""}${sum(r.pierde.loot) ? `<p>No entró en el galpón:</p>${loot(r.pierde.loot)}` : ""}`;
+      const names = r.left.map(safe);
+      return `<p>${names.join(" y ")} ${names.length > 1 ? "quedaron abandonados" : "quedó abandonado"}. Lo que llegó a ${safe(r.place)}:</p>${moved(r)}`;
     },
   };
 }

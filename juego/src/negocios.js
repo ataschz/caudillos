@@ -74,6 +74,8 @@ const tradeIn = (t, place) =>
   tradeAt(t.shops ?? [], place) ||
   (held(t)?.what === place ? held(t).trade : 0);
 export const tradeName = (t, place) => TRADES[tradeIn(t, place)] || "Negocio";
+/** Whether it is the house that salts the meat. */
+export const salts = (t, place) => tradeAt(t.shops ?? [], place) === SALTING;
 const shut = (t, place) => (t.shops?.[stallAt(place)] ?? 0) < 0;
 
 /** Which places are taken, which can be opened now, and which one is next. */

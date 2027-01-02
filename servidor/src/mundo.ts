@@ -13536,7 +13536,14 @@ export class Mundo {
       return;
     }
     const { stock: _, ...today } = craft;
-    return { ...today, ...supply, help: this.regions.help(town, now) };
+    const beat = HOUR / this.haste;
+    return {
+      ...today,
+      ...supply,
+      help: this.regions.help(town, now),
+      // Hours of the world in which nobody asks for cloth, for the sums.
+      spare: Math.max(0, (supply.free - now) / beat),
+    };
   }
 
   private view(id: string, now: number, withMap: boolean) {

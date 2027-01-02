@@ -9,6 +9,7 @@ const GOODS = 5;
 /** Why an army came back without a fight. Older reports do not say it. */
 const REFUSALS = {
   coalicion: ": su dueño está con vos en la Coalición",
+  metropoli: ": es una metrópoli",
   faccion: ": su dueño es de tu facción",
   nuevo: ": su dueño tiene la protección de los recién llegados",
   propia: ": ya está en tus manos",
@@ -22,10 +23,13 @@ const TAKERS = {
 /** An army that came back because its own side had taken the city: while it
  * waited to fight, or on its way there. */
 const taken = ({ reason, taken: when }, place) =>
-  when === "espera"
-    ? `Mientras tu ejército esperaba para pelear, ${TAKERS[reason] ?? "alguien de los tuyos"} tomó ${place}. Tu tropa vuelve entera`
-    : when === "viaje" &&
-      `Mientras tu ejército viajaba, ${TAKERS[reason] ?? "alguien de los tuyos"} tomó ${place}. Tu tropa vuelve entera`;
+  reason === "metropoli"
+    ? when &&
+      `${place} ya es una metrópoli y no se ataca. Tu tropa vuelve entera`
+    : when === "espera"
+      ? `Mientras tu ejército esperaba para pelear, ${TAKERS[reason] ?? "alguien de los tuyos"} tomó ${place}. Tu tropa vuelve entera`
+      : when === "viaje" &&
+        `Mientras tu ejército viajaba, ${TAKERS[reason] ?? "alguien de los tuyos"} tomó ${place}. Tu tropa vuelve entera`;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 export function reports({ provinces, safe, tellers }) {
@@ -58,7 +62,9 @@ export function reports({ provinces, safe, tellers }) {
         : `en ${place}`;
   /** Whether a report tells of animals and nothing else. */
   const flock = ({ loot = [] }) =>
-    loot.length > GOODS && !sum(loot.slice(0, GOODS));
+    loot.length > GOODS &&
+    !sum(loot.slice(0, GOODS)) &&
+    !sum(loot.slice(GOODS + 2));
   function title(r) {
     const place = safe(r.place ?? "");
     const theirs = first(r);
