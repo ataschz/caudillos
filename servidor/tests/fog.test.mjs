@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { at, open, oldRow as row, town } from "./niebla.mjs";
-import { rules, seat, ways } from "./past.mjs";
+import { later, rules, seat, ways } from "./past.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rule = await rules();
@@ -583,12 +583,6 @@ test("A chasqui takes new orders to an army", async (t) => {
 
 /** Five minutes later. */
 const ALONG = "UPDATE march SET depart=depart-300000, arrive=arrive-300000";
-/** Some time later, also for the orders that are on their way. */
-const later = (ms) => [
-  `UPDATE march SET depart=depart-?1, arrive=arrive-?1,
-   trip=iif(json_extract(trip,'$.word') IS NULL, trip, json_set(trip,'$.word.at',json_extract(trip,'$.word.at')-?1))`,
-  [ms],
-];
 
 test("The order goes back with whoever was taking it", async (t) => {
   const [a, b, c] = row(0, 24, 25);
