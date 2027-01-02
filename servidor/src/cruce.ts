@@ -340,8 +340,13 @@ export class Crossings {
     const stock = Math.min(leftover, Math.max(0, rule(55, p.kind, 3) - p.food));
     p.food += stock;
     m.loot[0] += leftover - stock;
+    this.stow(p, m);
+    this.w.ration(p);
+  }
+  stow(p: Post, m: March) {
     p.chest = p.chest.map((n, i) => n + m.loot[i]) as Post["chest"];
-    const { horses = 0, mules = 0, spoils = [], rifles = 0 } = m.trip;
+    const { horses, mules } = this.herd(m.trip);
+    const { spoils = m.trip.wares ?? [], rifles = 0 } = m.trip;
     if (horses || mules || sum(spoils) || rifles) {
       const stock = p.botin;
       p.botin = {
@@ -353,7 +358,6 @@ export class Crossings {
           : stock?.wares,
       };
     }
-    this.w.ration(p);
   }
   private launch(
     player: Player,

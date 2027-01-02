@@ -9515,7 +9515,8 @@ export class Mundo {
     // What was in a chest goes back into it.
     const post = this.postAt(march.fx, march.fy);
     if (!march.origin && post?.owner === player.id) {
-      this.storePost({ ...post, chest: add(post.chest, march.loot) });
+      this.crossing.stow(post, march);
+      this.storePost(post);
     }
   }
 
