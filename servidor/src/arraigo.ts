@@ -1,4 +1,7 @@
-// Where somebody new begins when they want to be close to their own faction.
+import { HOMELANDS } from "../../reglas/tierras.js";
+
+// Where somebody new begins: in the land of their faction, and close to others
+// of it if they want to.
 // The place comes out of what the server knows, so the page is never told
 // anything before founding: not even whether there was anybody to be close to.
 
@@ -13,9 +16,36 @@ export interface Settler extends Spot {
   home: boolean;
 }
 
-/** The province where each faction begins when nobody of it is there yet: the
- * one that the game tells as theirs. */
-export const HOMELAND = [1, 5, 1, 2, 10];
+/** Where each faction is from. */
+export const cradleOf = (faction: number) => HOMELANDS[faction]?.[0] ?? 1;
+/** The provinces where somebody of a faction may begin, given those with room.
+ * Their land comes first. Once it is full its neighbours open, those that are
+ * nobody's before the ones of others, and then the neighbours of those. */
+export function openTo(
+  faction: number,
+  roomy: Set<number>,
+  next: (land: number) => Iterable<number>
+): number[] {
+  const own = HOMELANDS[faction] ?? [];
+  const seen = new Set(own);
+  let ring = own;
+  while (ring.length) {
+    const open = ring.filter((land) => roomy.has(land));
+    if (open.length) {
+      const wild = open.filter(
+        (land) => ring === own || !HOMELANDS.some((all) => all.includes(land))
+      );
+      return wild.length ? wild : open;
+    }
+    ring = [...new Set(ring.flatMap((land) => [...next(land)]))].filter(
+      (land) => !seen.has(land)
+    );
+    for (const land of ring) {
+      seen.add(land);
+    }
+  }
+  return [...roomy];
+}
 /** Among how many of the last ones to arrive a neighbour is looked for. They
  * are as strong as whoever begins now, and there is still land around them. */
 const LAST = 20;
@@ -45,7 +75,7 @@ function neighbour(mates: Settler[], chance: () => number) {
 }
 
 /** The free place for somebody new of a faction. `towns` go from the oldest to
- * the newest, and `cradle` is the city of their homeland. */
+ * the newest, and `cradle` is the city that they are from. */
 export function amongKin<T extends Spot>(
   free: T[],
   towns: Settler[],

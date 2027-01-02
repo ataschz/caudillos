@@ -10,7 +10,7 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2027-01-02-4",
+    id: "2027-01-02-5",
     title: "Un pueblo de los de antes para cada uno",
     items: [
       {
@@ -20,6 +20,20 @@ export const UPDATES = [
       {
         title: "Casi todo se muda",
         text: "Toda la tropa, los animales y tu caudillo van al pueblo que queda. Los recursos, hasta el doble de lo que guarda el galpón, y los vecinos, hasta llenar las casas. Las obras hechas se pierden. En el lugar queda una ruina que nadie puede saquear, y cualquiera puede volver a fundar ahí.",
+      },
+    ],
+  },
+  {
+    id: "2027-01-02-4",
+    title: "Cada facción, en su tierra",
+    items: [
+      {
+        title: "Dónde se arranca",
+        text: "El primer pueblo ahora se funda en la tierra de tu facción. Si se llena, se abren las provincias de al lado. A los Unitarios porteños se les ofrece primero la Banda Oriental, porque en Buenos Aires queda poco lugar. Los pueblos que ya están no se mueven, y las expediciones siguen yendo a cualquier lugar. La idea salió del Discord.",
+      },
+      {
+        title: "Si te invitó un amigo",
+        text: "Podés fundar cerca si elegís su misma facción. Si elegís otra, arrancás en la tierra de la tuya.",
       },
     ],
   },

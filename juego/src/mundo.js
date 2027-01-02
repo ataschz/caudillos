@@ -55,6 +55,7 @@ import {
   WORKS as BUILDING,
 } from "./epoca.js";
 import { LOTS } from "../../reglas/lugares.js";
+import { HOMELANDS, joins } from "../../reglas/tierras.js";
 import { decorated, merit } from "./insignia.js";
 import { honour } from "./invitaciones.js";
 import {
@@ -66,7 +67,7 @@ import {
   shelf,
 } from "./mundos.js";
 import { around, risen, later, news as unlike } from "./vista.js";
-import { Chart, provinces, terrains } from "./mapa.js";
+import { Chart, eitherOf, provinces, terrains } from "./mapa.js";
 import { isRaid } from "./naciones.js";
 import { clear } from "./niebla.js";
 import { census } from "./barrio.js";
@@ -3747,19 +3748,21 @@ export function realm({
         "",
       )}</div>${factionSize(country.sizes, me().faction)}<p><b>${civs[me().faction][0]}.</b> ${civs[me().faction][1]}</p>`;
   /** Whoever invited them, and whether to begin next to that town. */
-  const beside = () => !!host?.room && draft.junto !== false;
+  const beside = () =>
+    !!host?.room && joins(host.faction, me().faction) && draft.junto !== false;
   /** Whether to begin close to their faction. It is only what the game suggests:
    * a friend, or a province that they chose, goes first. */
   const amongKin = () =>
     gathers(accounts.realm) &&
     !beside() &&
-    (draft.cerca ?? !(draft.province || host?.province));
+    (draft.cerca ?? !allowed().includes(draft.province ?? host?.province));
   async function invited() {
     const from = await accounts.host();
     if (!from || ground !== accounts.place || state?.towns.length) return;
     host = from;
     // What they chose meanwhile is worth more.
     if (draft.province || draft.cerca !== undefined) draft.junto ??= false;
+    charted();
     show();
   }
   function friend() {
@@ -3768,38 +3771,53 @@ export function realm({
     if (!host.province)
       return `<p class="convite"><b>${name}</b> te invitó, pero todavía no tiene un pueblo en este mundo.</p>`;
     return `<div class="convite"><p><b>${name}</b> te invitó. Su pueblo está en ${provinces[host.province]} y está con ${THEM[host.faction]}.</p>
-      ${host.room ? `<label class="check"><input type="checkbox" name="junto" ${beside() ? "checked" : ""}><span>Fundar cerca de ${name}</span></label>` : "<p>Ya no queda lugar cerca. Podés fundar en su provincia.</p>"}
-      ${host.faction === me().faction ? "" : `<p class="why">Vos estás con ${THEM[me().faction]}. ${elective(accounts.realm) ? "Para ir juntos, tocá su escudo acá abajo." : "Para ir juntos, cambiá tu facción antes de fundar: en el menú, Editar caudillo."}</p>`}</div>`;
+      ${!joins(host.faction, me().faction) ? "" : host.room ? `<label class="check"><input type="checkbox" name="junto" ${beside() ? "checked" : ""}><span>Fundar cerca de ${name}</span></label>` : "<p>Ya no queda lugar cerca.</p>"}
+      ${host.faction === me().faction ? "" : `<p class="why">Vos estás con ${THEM[me().faction]}. ${elective(accounts.realm) ? "Para fundar cerca tenés que ser de los suyos: tocá su escudo acá abajo." : "Para fundar cerca tenés que ser de los suyos: en el menú, Editar caudillo, antes de fundar."}</p>`}</div>`;
   }
-  /** The province they chose, and the one that has the closest free place when
-   * there is none left there: 0 if there is none anywhere. */
-  const chosen = () => draft.province ?? host?.province ?? 1;
-  const beyond = () =>
-    beside() || amongKin() ? undefined : country.full?.[chosen()];
+  /** The provinces of their faction, those where they may begin now, which are
+   * the neighbours when their land is full, and the one they chose. The server
+   * knows which ones have room, and holds everybody to it. */
+  const homeland = () => HOMELANDS[me().faction];
+  const allowed = () => country.lands?.[me().faction] ?? homeland();
+  const chosen = () =>
+    [draft.province, host?.province].find((p) => allowed().includes(p)) ??
+    allowed()[0];
+  const spilled = () => !homeland().some((p) => allowed().includes(p));
+  function soil() {
+    const them = THEM[me().faction];
+    return `<p>${them[0].toUpperCase()}${them.slice(1)} ${me().faction === 1 ? "arranca" : "arrancan"} en su tierra: ${eitherOf(homeland())}.${
+      allowed().length && spilled()
+        ? ` <b>Ya no queda lugar ahí.</b> Podés fundar al lado, en ${eitherOf(allowed())}.`
+        : ""
+    }</p>`;
+  }
   const kinship = () =>
     gathers(accounts.realm) && !beside()
-      ? `<div class="convite"><label class="check"><input type="checkbox" name="cerca" ${amongKin() ? "checked" : ""}><span>Fundar cerca de tu facción</span></label>${amongKin() ? "<p>Te buscamos un lugar libre cerca de los tuyos. Si todavía no hay nadie, en la tierra de tu facción.</p>" : ""}</div>`
+      ? `<div class="convite"><label class="check"><input type="checkbox" name="cerca" ${amongKin() ? "checked" : ""}><span>Fundar cerca de tu facción</span></label>${amongKin() ? `<p>Te buscamos un lugar libre cerca de los tuyos. Si todavía no hay nadie, en ${provinces[homeland()[0]]}.</p>` : ""}</div>`
       : "";
   function arrival() {
     const p = chosen(),
-      near = beyond();
+      left = allowed().length > 0;
     return `<h2>Llegaste con un puñado de soldados</h2>
-      <p>Tu caudillo trae seis lanceros y dos fusileros. ${beside() || amongKin() ? "Ponele nombre a tu pueblo, o tocá otra provincia en el mapa." : "Elegí dónde plantarte: tocá una provincia en el mapa."}</p>
+      <p>Tu caudillo trae seis lanceros y dos fusileros. ${beside() || amongKin() ? "Ponele nombre a tu pueblo." : "Elegí dónde plantarte: tocá en el mapa una de las provincias claras."}</p>
       ${age()?.reign === OVER && state.era.next ? `<p class="why"><b>La temporada terminó.</b> ${nextSeason(state.era.next)}</p>` : ""}
       ${friend()}
       ${elective(accounts.realm) ? banners() : ""}
+      ${beside() ? "" : soil()}
       ${kinship()}
-      <form data-form="fundacion"><label${beside() || amongKin() ? " hidden" : ""}>Provincia<select name="province">${provinces
-        .map((name, i) =>
-          i && i < 24
-            ? `<option value="${i}" ${i === p ? "selected" : ""}>${name}${country.full?.[i] === undefined ? "" : " (sin lugar)"}</option>`
-            : "",
+      <form data-form="fundacion"><label${beside() || amongKin() ? " hidden" : ""}>Provincia<select name="province">${[
+        ...new Set([...homeland(), ...allowed()]),
+      ]
+        .map((i) =>
+          allowed().includes(i)
+            ? `<option value="${i}" ${i === p ? "selected" : ""}>${provinces[i]}</option>`
+            : `<option disabled>${provinces[i]} (sin lugar)</option>`,
         )
         .join("")}</select></label>
-      ${near === undefined ? "" : `<p class="full"><b>No queda lugar en ${provinces[p]}.</b> ${near ? `El lugar libre más cercano está en otra provincia: ${provinces[near]}. Podés fundar ahí o elegir otra.` : "Elegí otra provincia."}</p>`}
+      ${left ? "" : '<p class="full"><b>No queda lugar para otro pueblo en todo el país.</b></p>'}
       <label>Nombre del pueblo<input name="name" minlength="2" maxlength="24" required autocomplete="off" value="${safe(draft.name ?? "")}" placeholder="Fortín Esperanza"></label>
-      <button class="go" ${near === 0 ? "disabled" : ""}>${near ? `Fundar en ${provinces[near]}` : "Fundar"}</button></form>
-      <p class="why">El mundo sigue aunque cierres el juego. En cualquier provincia tu primer pueblo tiene la misma tierra${!amongKin() && rule(330, rule(22, p, 0), rule(22, p, 1)) === 1 ? ", aunque en esta nacen más mulas" : ""}. Durante ${long(3)} nadie puede atacarte.</p>`;
+      <button class="go" ${left || beside() ? "" : "disabled"}>Fundar</button></form>
+      <p class="why">El mundo sigue aunque cierres el juego. En cualquier provincia tu primer pueblo tiene la misma tierra${left && !beside() && !amongKin() && rule(330, rule(22, p, 0), rule(22, p, 1)) === 1 ? ", aunque en esta nacen más mulas" : ""}. Durante ${long(3)} nadie puede atacarte.</p>`;
   }
   function show() {
     if (!state) return;
@@ -3936,9 +3954,11 @@ export function realm({
       draft[name] = checked;
     else if (name === "junto") {
       draft.junto = checked;
+      charted();
       return show();
     } else if (name === "cerca") {
       draft.cerca = checked;
+      charted();
       return show();
     } else if (name === "pass") draft.pass = value;
     else if (dataset.rule) camp.write(dataset.rule, value);
@@ -4027,7 +4047,7 @@ export function realm({
             ? { junto: true }
             : amongKin()
               ? { cerca: true }
-              : { province: chosen(), ...(beyond() && { vecina: beyond() }) }),
+              : { province: chosen() }),
         },
         () => {
           draft = nothing();
@@ -4886,7 +4906,9 @@ export function realm({
         country.dry.map(([p]) => p),
         storm()?.province,
       ),
-      province: state.towns.length ? 0 : (draft.province ?? 1),
+      province:
+        state.towns.length || beside() || amongKin() ? 0 : (chosen() ?? 0),
+      lands: state.towns.length ? [] : allowed(),
     });
   }
   /** Those of a town who work somewhere else. */
@@ -5341,12 +5363,13 @@ export function realm({
         chart = new Chart(pais, rule, (x, y) => {
           if (state.towns.length) return look({ cell: [x, y] });
           const p = land(x, y);
-          if (p && p < 24) {
+          if (allowed().includes(p)) {
             draft.province = p;
             draft.junto = draft.cerca = false;
             charted();
             show();
-          } else notice("Ahí no podés fundar. Elegí otra provincia.");
+          } else if (allowed().length)
+            notice(`Tu facción arranca en ${eitherOf(allowed())}.`);
         });
         chart.clock = now;
         chart.slips = () =>

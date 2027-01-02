@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { landFor } from "./past.mjs";
 import { site } from "./site.mjs";
 
 const OLD = "virreinato-1";
@@ -26,7 +27,11 @@ test("The world left behind is emptied, and never another one", async (t) => {
       body: JSON.stringify(body),
       method: "POST",
     });
-  const order = { name: "Posta", op: "fundacion", province: 3 };
+  const order = (n) => ({
+    name: "Posta",
+    op: "fundacion",
+    province: landFor(n),
+  });
   const people = async (name) =>
     (await (await ask(name, "respaldo")).json()).tables.player.length;
   const night = async () => {
@@ -34,7 +39,7 @@ test("The world left behind is emptied, and never another one", async (t) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
   };
 
-  await ask(OLD, "orden", { order, seat: seat(1) });
+  await ask(OLD, "orden", { order: order(1), seat: seat(1) });
   assert.equal(await people(OLD), 1);
   // Nobody in the new one: something is wrong, and nothing is touched.
   await night();
@@ -45,7 +50,7 @@ test("The world left behind is emptied, and never another one", async (t) => {
       `INSERT INTO "user" (id,name,username,email,emailVerified,createdAt,updatedAt) VALUES ('persona-2','Persona2','persona2','p@x',0,0,0)`
     )
     .run();
-  await ask(NEW, "orden", { order, seat: seat(2) });
+  await ask(NEW, "orden", { order: order(2), seat: seat(2) });
   await night();
   assert.equal(await people(NEW), 1);
   await assert.rejects(people(OLD), "it has nothing left");

@@ -54,6 +54,11 @@ export const provinces = [
   "São Paulo",
   "Mato Grosso",
 ];
+/** Some of them in a sentence: "Santa Fe, Entre Ríos o Corrientes". */
+export const eitherOf = (list) =>
+  new Intl.ListFormat("es", { type: "disjunction" }).format(
+    list.map((p) => provinces[p]),
+  );
 provinces[30] = "Gran Chaco";
 provinces[31] = "Tierra Adentro";
 const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
@@ -380,6 +385,7 @@ export class Chart {
     marches,
     me,
     province = 0,
+    lands = [],
     deals = [],
     dry = [],
     rain = [],
@@ -425,6 +431,7 @@ export class Chart {
       this.stain();
     }
     this.news = news;
+    this.fence(lands, province);
     this.redraw();
   }
   stain() {
@@ -452,6 +459,27 @@ export class Chart {
     });
     c.putImageData(img, 0, 0);
     this.ground.tint(this.tint);
+  }
+  /** While somebody chooses where to begin, the provinces where they cannot are
+   * in the shade and the one they chose is lit. */
+  fence(lands, province) {
+    if (!lands.length) return void (this.shade = null);
+    const key = `${lands}/${province}`;
+    if (this.shade?.key === key) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = this.cols;
+    canvas.height = this.rows;
+    const c = canvas.getContext("2d"),
+      img = c.createImageData(this.cols, this.rows);
+    this.land.forEach((p, i) => {
+      if (!p || (lands.includes(p) && p !== province)) return;
+      img.data.set(
+        p === province ? [255, 240, 200, 110] : [20, 17, 15, 150],
+        i * 4,
+      );
+    });
+    c.putImageData(img, 0, 0);
+    this.shade = { canvas, key };
   }
   /** Where it rains, as [province, how hard]. Says whether it changed. */
   wetten(rain) {
@@ -559,6 +587,8 @@ export class Chart {
       c.drawImage(this.mist.canvas, ox, oy, ...size);
       c.imageSmoothingQuality = "high";
     }
+    if (this.shade)
+      c.drawImage(this.shade.canvas, ox, oy, this.cols * s, this.rows * s);
     this.showers.draw(c, { ox, oy, s, width: W, height: H });
     if (s > GRID) this.grid(s);
     // The painting melts into the sea around it.

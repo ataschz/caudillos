@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { landFor } from "./past.mjs";
 import { site } from "./site.mjs";
 
 const PEOPLE = 80;
@@ -36,7 +37,7 @@ test("Looking at a full world costs the same as at an empty one", async (t) => {
     return (await ask("consumo")).reads - reads;
   };
   const start = (n) =>
-    play(n, { name: "Posta", op: "fundacion", province: 1 + (n % 23) });
+    play(n, { name: "Posta", op: "fundacion", province: landFor(n % 5) });
 
   const { reads: waking } = await ask("consumo");
   await start(0);

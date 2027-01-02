@@ -134,8 +134,8 @@ test("The same account rules in both worlds, each with its towns, pace and side"
   await ana.play({ op: "bando", faction: 9 }, "doble", 409);
   await ana.play({ op: "bando", faction: 1 }, undefined, 409);
   const [one, two] = [
-    await ana.play({ op: "fundacion", province: 20, name: "Uno" }),
-    await ana.play({ op: "fundacion", province: 5, name: "Dos" }, "doble"),
+    await ana.play({ op: "fundacion", province: 1, name: "Uno" }),
+    await ana.play({ op: "fundacion", province: 10, name: "Dos" }, "doble"),
   ];
   assert.deepEqual([one.faction, two.faction], [2, 4]);
   assert.deepEqual(

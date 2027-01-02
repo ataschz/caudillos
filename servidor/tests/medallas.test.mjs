@@ -210,7 +210,7 @@ test("It leaves with the account, and nothing else ever kept it", async (t) => {
       story: "",
     };
     await call("caudillo", { caudillo, caudilloRevision: 0 }, who);
-    const order = { name: who.name, op: "fundacion", province: 1 };
+    const order = { name: who.name, op: "fundacion", province: 5 };
     await call("mundo", { order }, who);
   }
   const enter = async (who) => {

@@ -128,7 +128,7 @@ test("Only the owner sees the numbers of the game", async (t) => {
   const order = (who, o) => call("mundo", { order: o }, who);
   await order(guest, { op: "estado" });
   await order(guest, { op: "estado" });
-  await order(guest, { name: "Los Sauces", op: "fundacion", province: 5 });
+  await order(guest, { name: "Los Sauces", op: "fundacion", province: 1 });
   const seen = await until(
     `SELECT v.* FROM visit v JOIN "user" u ON u.id=v.user_id WHERE u.name='guest'`,
     (r) => r?.orders === 1
@@ -302,7 +302,7 @@ test("Only the owner sees the numbers of the game", async (t) => {
 
   // An account deleted while the world was away leaves its towns that night.
   const late = await join("late");
-  await order(late, { name: "Tarde", op: "fundacion", province: 5 });
+  await order(late, { name: "Tarde", op: "fundacion", province: 1 });
   const worlds = await mf.getDurableObjectNamespace("DOMINIOS_MUNDO");
   const rulers = async () => {
     const res = await worlds
@@ -490,7 +490,7 @@ test("The panel knows who is here, who plays most and what they did", async (t) 
   const beto = await join("Beto", 3);
   const caro = await join("Caro", -1);
   await order(ana, { en: "mapa", op: "estado" });
-  await order(ana, { name: "Areco", op: "fundacion", province: 5 });
+  await order(ana, { name: "Areco", op: "fundacion", province: 1 });
   const { towns } = await order(ana, { en: "charla", op: "estado" });
   await order(beto, { en: "<b>otra</b>", op: "estado" });
   await order(owner, { en: "pueblo", op: "estado" });

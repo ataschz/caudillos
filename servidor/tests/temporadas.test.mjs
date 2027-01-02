@@ -233,7 +233,7 @@ async function country(t, days, more = {}) {
 
 const KEPT = `SELECT username AS who, world, season, faction, place, points, towns, cities, hero
   FROM recuerdo JOIN "user" u ON u.id=user_id ORDER BY username`;
-const found = { name: "Rincon", op: "fundacion", province: 5 };
+const found = { name: "Rincon", op: "fundacion", province: 2 };
 const id = (who) => `(SELECT id FROM player WHERE user='${who}')`;
 /** Ana holds two cities of the winners, and Leo went second. */
 const ending = [
@@ -259,7 +259,7 @@ test("A season ends, its world rests and everybody begins again in another", asy
     await enter("Eva_1", 1),
   ];
   await ana.play(found);
-  await leo.play({ ...found, province: 8 });
+  await leo.play({ ...found, province: 1 });
   await eva.play({ op: "estado" });
   const chat = await ana.talk();
   chat.send({ room: "faccion", t: "decir", text: "Plan de antes" });
@@ -334,9 +334,10 @@ test("A season ends, its world rests and everybody begins again in another", asy
   assert.equal((await ana.look()).caudillo.faction, 4);
   const mate = await leo.play({ faction: 4, op: "bando" }, 2);
   assert.equal(mate.faction, 4);
-  const [town] = (await ana.play({ ...found, name: "Nuevo" }, 2)).towns;
+  const [town] = (await ana.play({ ...found, name: "Nuevo", province: 10 }, 2))
+    .towns;
   assert.equal(town.name, "Nuevo");
-  await leo.play({ ...found, province: 8 }, 2);
+  await leo.play({ ...found, province: 9 }, 2);
   const [a, l] = [await ana.talk(), await leo.talk()];
   assert.deepEqual(
     a.hello.rooms.map((r) => [r.room, r.messages.length]),
@@ -426,7 +427,7 @@ test("What could not be kept in time is read later from the old world", async (t
   const { join: enter, move, night, rows } = await country(t, 80);
   const [ana, leo] = [await enter("Ana_1", 3), await enter("Leo_1", 2)];
   await ana.play(found);
-  await leo.play({ ...found, province: 8 });
+  await leo.play({ ...found, province: 1 });
   await move(93, ending);
   await rows("ALTER TABLE recuerdo RENAME TO ausente");
   const [fault] = await night("SELECT text FROM fault", (r) => r.length > 0);
