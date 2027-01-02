@@ -4,6 +4,7 @@ import {
   besiege,
   FEED,
   HOUR,
+  LONG_AGO,
   loose,
   march,
   nearest,
@@ -16,7 +17,9 @@ import {
   still,
   told,
   town,
+  yielding,
 } from "./cerco.mjs";
+import { landed } from "./past.mjs";
 
 // The small print of a siege: what happens to whoever is in bed, to cities, to
 // what an army had with it and to what was on its way. See
@@ -36,16 +39,25 @@ const read = async (peek, id) => {
 };
 
 test("A caudillo in bed still has a home if the town is won back", async (t) => {
-  const { ask, camp, edit, peek, until } = await open(t, { rows: PAIR });
+  const { ask, camp, edit, jump, peek, until } = await open(t, {
+    rows: PAIR,
+    since: LONG_AGO,
+  });
   const home = async () =>
     (await tables(peek)).player.find((p) => p.id === "persona-1").home;
   await edit(
     `UPDATE player SET home=2, healed=${Date.now() + 9e8} WHERE id='persona-1'`
   );
-  const { camps } = await camp(0, besiege(2, [280, 0, 0]), nearly(2, 20));
-  await until(1, risen, 60);
+  const { camps } = await camp(0, besiege(2, [280, 0, 0]));
+  await jump(0, ...yielding(2));
+  await ask(1);
+  // It rises, and those outside have most of a day left before they go in.
+  await jump(2);
+  await until(1, risen);
   assert.equal(await home(), 0);
   await ask(0, say("levantar", camps[0].id));
+  await ask(1);
+  await jump(1);
   await until(1, (s) => told(s, "volvio"), 10);
   assert.equal(await home(), 2);
 });
@@ -92,14 +104,23 @@ test("Whoever is left out with cities halves their people once", async (t) => {
 });
 
 test("Nothing is lost by whoever goes in with just enough soldiers", async (t) => {
+  // Slow enough to load them on the way, and for nobody to be born meanwhile.
   const { ask, edit, peek, until } = await open(t, {
     rows: [PAIR[0], town(2, null, [0, 0, 0, 0], RICH)],
+    rush: 1,
+    since: LONG_AGO,
   });
-  await edit(loose(2), "UPDATE town SET people=200 WHERE id=2");
+  await edit(
+    loose(2),
+    "UPDATE town SET people=200 WHERE id=2",
+    // What they give to whoever lives there.
+    "UPDATE town SET res='[300000,300000,300000,300000,300000]' WHERE id=1"
+  );
   const men = rule(560, 200);
   await ask(0, march(2, [men, 0, 0], { sitio: { hace: "tomar" } }));
   await edit(
-    "UPDATE march SET loot='[0,0,0,0,700]', trip=json_set(trip,'$.mules',7,'$.horses',5)"
+    "UPDATE march SET loot='[0,0,0,0,700]', trip=json_set(trip,'$.mules',7,'$.horses',5)",
+    landed()
   );
   const mine = await until(0, (s) => s.towns.length === 2, 30);
   const after = await read(peek, 2);
@@ -111,8 +132,13 @@ test("Nothing is lost by whoever goes in with just enough soldiers", async (t) =
 });
 
 test("An assault waits for those inside, whatever is asked", async (t) => {
-  const { ask, camp, until } = await open(t, { rows: PAIR });
-  const { camps } = await camp(0, besiege(2, [250, 0, 0]), still(2, 90));
+  const { ask, camp, edit, jump, until } = await open(t, {
+    rows: PAIR,
+    since: LONG_AGO,
+  });
+  const { camps } = await camp(0, besiege(2, [250, 0, 0]));
+  // From now on, the time there is to get ready is two whole hours.
+  await jump(0, still(2, 90));
   await ask(0, say("asaltar", camps[0].id));
   const [waiting] = (await ask(0)).cercos;
   assert.ok(waiting.asalto);
@@ -122,6 +148,7 @@ test("An assault waits for those inside, whatever is asked", async (t) => {
   await ask(0, { battle: fight.id, op: "postura", play: false });
   const later = (await ask(1)).battles.find((b) => b.id === fight.id);
   assert.equal(later?.until, fight.until);
+  await edit(`UPDATE battle SET until=${Date.now()}`);
   await until(1, (s) => s.reports.some((r) => r.won !== undefined), 90);
 });
 
@@ -133,10 +160,11 @@ test("Food for the camp of a friend counts as help", async (t) => {
   const { camps } = await camp(0, besiege(2, [60, 0, 0]));
   const feed = (food) => ({ ...say("vianda", camps[0].id), food, town: 3 });
   await ask(2, feed(900));
-  // As if they had been given all they may have in a day.
+  // As if they had been given all they may have in a day, which is five seconds
+  // here: this one does not end.
   await edit([
     "INSERT INTO apoyo (owner,at,n) VALUES ('persona-0',?,1e9)",
-    [Date.now()],
+    [Date.now() + 9e8],
   ]);
   await ask(2, feed(900), "ya recibió toda la ayuda");
   const fed = await until(0, (s) => told(s, "vianda"), 30);
@@ -144,11 +172,11 @@ test("Food for the camp of a friend counts as help", async (t) => {
 });
 
 test("What others had offered to a town does not wait for who takes it", async (t) => {
-  const { ask, camp, edit, peek, until } = await open(t, {
+  const { ask, camp, peek, until } = await open(t, {
     rows: [...PAIR, town(3, 2, [30, 0, 0, 0], RICH)],
   });
-  await camp(0, besiege(2, [280, 0, 0]), nearly(2, 20));
-  await edit([
+  // The offer is there before the town begins to give in.
+  await camp(0, besiege(2, [280, 0, 0]), nearly(2, 20), [
     "INSERT INTO happening (kind,owner,town,province,x,y,level,terms,since,until) VALUES ('oferta','persona-2',3,0,0,0,2,'[1,50,2,50]',?1,?1+900000000)",
     [Date.now()],
   ]);
@@ -194,12 +222,7 @@ test("Soldiers do not go from a town that rose to another that did", async (t) =
   await camp(0, besiege(2, [300, 0, 0]));
   await until(0, (s) => s.cercos.length === 2, 100);
   const rises = async (id, ...queries) => {
-    await edit(
-      FEED,
-      nearly(id, 1),
-      `UPDATE sitio SET state=json_set(state,'$.shut',12) WHERE town=${id}`,
-      ...queries
-    );
+    await edit(FEED, ...yielding(id), ...queries);
     const isUp = (c) => c.town === id && c.etapa === "alzado";
     await until(1, (s) => s.cercos.some(isUp), 100);
   };

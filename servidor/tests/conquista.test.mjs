@@ -4,6 +4,7 @@ import { CHAPEL } from "../../reglas/mayores.js";
 import {
   besiege,
   FEED,
+  LONG_AGO,
   loose,
   march,
   nearly,
@@ -14,6 +15,7 @@ import {
   rule,
   told,
   town,
+  yielding,
 } from "./cerco.mjs";
 import { landFor } from "./past.mjs";
 
@@ -24,19 +26,29 @@ const count = (troops) => troops[0] + troops[1] + troops[2];
 const risen = (s) => s.cercos[0]?.etapa === "alzado";
 
 test("The last town is lost, and its caudillo begins again far away", async (t) => {
-  const { ask, camp, heard, until } = await open(t, {
+  const { ask, camp, heard, jump, until } = await open(t, {
     rings: 1,
     rows: [
       town(1, 0, [300, 20, 0, 0], RICH),
       town(2, 1, [30, 0, 0, 0], RICH),
       town(3, 2, [30, 0, 0, 0], RICH),
     ],
+    since: LONG_AGO,
   });
-  await camp(0, besiege(2, [200, 0, 0]), nearly(2, 30));
+  await camp(0, besiege(2, [200, 0, 0]));
+  await jump(
+    0,
+    ...yielding(2),
+    // What they give to whoever lives there.
+    "UPDATE town SET res='[300000,300000,300000,300000,300000]' WHERE id=1"
+  );
+  await ask(1);
+  await jump(2);
   // With nowhere else to go, its soldiers wait outside.
   let theirs = await until(1, risen, 60);
   const out = theirs.cercos[0].camps.find((c) => c.mio);
   assert.ok(out.afuera && count(out.troops) > 0, JSON.stringify(out));
+  await jump(24);
   theirs = await until(1, (s) => told(s, "afuera"), 40);
   assert.deepEqual(theirs.towns, []);
   assert.ok(theirs.fuera, "the page knows that they are out");
