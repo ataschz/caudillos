@@ -44,7 +44,7 @@ Con eso, `this.confront(player, foe, ciudad, now, "sitio")` la rechaza si hay pa
 
 - el pacto y su tributo se terminan en ese momento;
 - la tropa prestada entre los dos vuelve a su casa;
-- queda anotado para siempre en la ficha de quien traiciona;
+- queda anotado toda la temporada en la ficha de quien traiciona;
 - el otro recibe el parte.
 
 Si no hay pacto, no hace nada.
