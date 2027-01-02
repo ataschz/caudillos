@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { RESULTS } from "./carpetas.mjs";
+import { isPart } from "./partes.mjs";
 
 const args = process.argv.slice(2);
 const value = (name) =>
@@ -254,6 +255,60 @@ if (loyal.some((l) => l.length)) {
   }
 } else section("Lealtad", "Este servidor todavía no la tiene.");
 
+/** What those who besiege spend, next to others who play as much. */
+function war(name, seeds) {
+  // Only since towns may be besieged.
+  const days = seeds.flatMap((s) => {
+    const first = s.dias.findIndex((d) =>
+      Object.keys(d.guerra ?? {}).some((k) => k.endsWith("|sitia")),
+    );
+    return first < 0 ? [] : s.dias.slice(first);
+  });
+  const groups = Object.keys(KINDS)
+    .flatMap((k) => [`${k}|sitia`, `${k}|resto`])
+    .map((k) => {
+      const all = days.flatMap((d) => d.guerra?.[k] ?? []);
+      const book = {};
+      for (const { cuentas } of all)
+        for (const [what, n] of Object.entries(cuentas))
+          book[what] = (book[what] ?? 0) + n;
+      const [kind, side] = k.split("|");
+      return {
+        book,
+        n: sum(all.map((d) => d.n)),
+        title: `${KINDS[kind]}, ${side === "sitia" ? "sitia" : "no sitia"}`,
+        troops: sum(all.map((d) => d.tropa)),
+      };
+    })
+    .filter((g) => g.n && g.book.produce);
+  if (!groups.length) return;
+  const whats = new Set(
+    groups.flatMap((g) => Object.keys(g.book)).filter(isPart),
+  );
+  const weight = (k) => sum(groups.map((g) => g.book[k] ?? 0));
+  section(
+    many ? `La guerra como gasto: ${name}` : "La guerra como gasto",
+    "Desde el primer día con sitios, de cada 100 que produce cada uno. Lo que no es una orden sale de lo que su pueblo gasta por hora.",
+    table(
+      ["", ...groups.map((g) => g.title)],
+      [
+        ["Caudillos por día", (g) => show(g.n / days.length)],
+        ["Soldados de cada uno", (g) => show(g.troops / g.n)],
+        ["Produce cada uno por día", (g) => show(g.book.produce / g.n)],
+        ...[...whats]
+          .sort((a, b) => weight(b) - weight(a))
+          .map((k) => [
+            k[0].toUpperCase() + k.slice(1),
+            (g) => show((100 * (g.book[k] ?? 0)) / g.book.produce),
+          ]),
+        [
+          "Qué tan lleno está el galpón",
+          (g) => `${show((100 * g.book.lleno) / g.book.horas)} %`,
+        ],
+      ].map(([what, of]) => [what, ...groups.map(of)]),
+    ),
+  );
+}
 const middle = (list) =>
   [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 for (const { name, seeds } of runs) {
@@ -341,6 +396,7 @@ for (const { name, seeds } of runs) {
       "vianda",
     )} horas.`,
   );
+  war(name, seeds);
   const outs = last.flatMap((s) => s.afuera);
   const until = Math.max(
     ...last.flatMap((s) => s.sitios.map((c) => c.empieza)),

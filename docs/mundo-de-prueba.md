@@ -215,6 +215,11 @@ node simulacion/dedicado.mjs --revision --perfiles --parte 4 --sin-mayores --nom
 node simulacion/dedicado.mjs --ver perfiles,abasto,sin
 ```
 
+También lleva las cuentas de cada uno (`simulacion/cuentas.mjs`): de cada 100 que produce,
+cuánto se va en comida, sueldos, leña, obras, tropa y géneros, y cuánto se pierde porque el
+galpón está lleno. Al final dice cuánto más produciría su pueblo con cada obra mayor
+terminada. `--dos` les hace fundar un segundo pueblo apenas pueden, para saber si conviene.
+
 ## Cuánto aguanta un pueblo sitiado
 
 ```sh
@@ -238,6 +243,12 @@ Lo que pasa cuando hay gente que sitia, se defiende, negocia y ayuda sale de una
 node simulacion/temporada.mjs --copia --parte 3 --dias 24 --revision copia --nombre sitios
 node simulacion/informe.mjs sitios
 ```
+
+Ahí está también si los campamentos pasan hambre y cuándo les llega la primera carreta, y «La
+guerra como gasto»: las mismas cuentas, de los que sitian al lado de los que no.
+
+Con `--mulas`, `sitios.mjs` dice cuántas mulas pide un sitio según la distancia y el pueblo, y
+cuánto se tarda en criarlas. Con `--copia` cuenta además cuántas tienen hoy los pueblos.
 
 El informe dice cuántos pueblos cambian de dueño, cuántos sitios se levantan, cuánta tropa
 pierde quien sitia, quiénes quedan sin nada cada semana y qué tiene el que más juntó.

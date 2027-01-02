@@ -3,6 +3,7 @@
 // the store. It is worked out from what the page tells them in each visit, and
 // what an order costs is what it leaves out of the stores.
 import { clock, HOUR, rule } from "./mundo.mjs";
+import { LOST, MADE } from "./partes.mjs";
 import { FIVE, sum, sums, WORKS } from "./jugadores.mjs";
 
 /** What each order is for. The others go together. */
@@ -67,12 +68,17 @@ export function account(p) {
         "lo que compran los negocios",
         (income(s) - sum(net) - sum(Object.values(went))) * hours,
       );
+      for (const r of FIVE) add(`${MADE}${r}`, s.gross[r] * hours);
+      // Shops and taxes leave gold.
+      add(`${MADE}2`, (income(s) - sum(s.gross)) * hours);
       const cap = rule(4, t.levels[WORKS.STORE]);
       for (const r of FIVE) {
         const more = net[r] * hours - (t.res[r] - was.res[r]);
         // A full store: what was going to come in and did not is lost.
-        if (more > 0 && t.res[r] >= cap * 0.995) add("se pierde", more);
-        else add("llega de afuera", -more);
+        if (more > 0 && t.res[r] >= cap * 0.995) {
+          add("se pierde", more);
+          add(`${LOST}${r}`, more);
+        } else add("llega de afuera", -more);
       }
       add("horas", hours);
       add(
@@ -96,10 +102,3 @@ export function account(p) {
     return done;
   };
 }
-/** The accounts as parts of a hundred of what was made. */
-export const shares = (book) =>
-  Object.fromEntries(
-    Object.entries(book)
-      .filter(([k]) => !["produce", "horas", "lleno"].includes(k))
-      .map(([k, n]) => [k, (100 * n) / (book.produce || 1)]),
-  );

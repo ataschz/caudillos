@@ -21,11 +21,13 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RESULTS, WORLDS } from "./carpetas.mjs";
+import { isPart, LOST, MADE } from "./partes.mjs";
 import { codeOf, lastCopy, readCopy, settle } from "./copia.mjs";
 
 const args = process.argv.slice(2);
 const value = (name, other) =>
   args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : other;
+const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
 /** From what days on the time in which nothing is raised is counted apart. */
 const SPANS = [[0], [40], [60]];
 /** How many times a day each kind comes in. The last one is a casual player. */
@@ -511,7 +513,6 @@ function show(names) {
     "tabaco,aguardiente,yerba,coca,tejidos,tasajo,efectos de ultramar".split(
       ",",
     );
-  const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
   const told2 = ([kind, what]) =>
     ({
       comandancia: "todavía no tiene la comandancia en 10",
@@ -574,7 +575,7 @@ function show(names) {
         );
       line("produce", (l) => text(mean(l.map((c) => c.produce))));
       for (const [what] of [...whats].sort(([, a], [, b]) => b - a))
-        if (!["produce", "horas", "lleno"].includes(what))
+        if (isPart(what))
           line(
             what === "llega de afuera"
               ? "le llega de afuera, de cada 100 que produce"
@@ -582,6 +583,17 @@ function show(names) {
             (l) =>
               text(mean(l.map((c) => (100 * (c[what] ?? 0)) / c.produce)), 1),
           );
+      for (const [r, good] of GOODS.entries())
+        line(`de cada 100 que hace de ${good}, se pierden`, (l) =>
+          text(
+            mean(
+              l.map(
+                (c) =>
+                  (100 * (c[`${LOST}${r}`] ?? 0)) / (c[`${MADE}${r}`] || 1),
+              ),
+            ),
+          ),
+        );
       line(
         "qué tan lleno está su galpón",
         (l) => `${text(mean(l.map((c) => (100 * c.lleno) / c.horas)))} %`,
