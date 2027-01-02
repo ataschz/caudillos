@@ -384,16 +384,19 @@ describe("In the world", { concurrency: 2 }, () => {
     assert.deepEqual([help.city, help.kind], [TUCUMAN, RIFLES]);
     near(help.part, rule(644, RIFLES), 0.001);
     const spent = async (order) => {
-      const before = at(await ask(0), 1).res[GOLD];
-      const after = at(await ask(0, { town: 1, ...order }), 1).res[GOLD];
-      return before - after;
+      const before = at(await ask(0), 1).res;
+      const after = at(await ask(0, { town: 1, ...order }), 1).res;
+      return before.map((v, r) => v - after[r]);
     };
+    // Plus zero, because there are things that they do not ask for.
     const costs = (kind, less) =>
-      Math.ceil(rule(8, kind, GOLD, 2) * (1 - less) - 1e-6);
+      [0, 1, 2, 3, 4].map(
+        (r) => Math.ceil(rule(8, kind, r, 2) * (1 - less) - 1e-6) + 0
+      );
     const train = (what) => spent({ count: 1, op: "entrenar", what });
-    assert.equal(await train(3), costs(3, help.part));
-    assert.equal(await train(2), costs(2, 0));
-    assert.equal(
+    assert.deepEqual(await train(3), costs(3, help.part));
+    assert.deepEqual(await train(2), costs(2, 0));
+    assert.deepEqual(
       await spent({ count: 1, op: "piezas" }),
       costs(3.5, help.part)
     );

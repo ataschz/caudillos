@@ -133,12 +133,14 @@ describe("What each region makes", { concurrency: 2 }, () => {
     near(now.region.free, Date.now() + 5 * DAY, 60_000);
     assert.equal(now.region.disgrace, 0);
     // In those days arms cost what they always did.
-    const before = now.res[GOLD];
     const after = at(
       await ask(0, { count: 2, op: "entrenar", town: 1, what: 3 }),
       1
     );
-    assert.equal(before - after.res[GOLD], rule(8, 3, GOLD, 2) * 2);
+    assert.deepEqual(
+      now.res.map((v, r) => v - after.res[r]),
+      now.res.map((_, r) => rule(8, 3, r, 2) * 2)
+    );
   });
 
   test("The craft of the land takes people and gives what is made there", async (t) => {
