@@ -26,7 +26,7 @@ export const reach = (
 ) =>
   rule(49, levels[SHOP], friend ? 1 : 0) *
     (herd ? rule(332) : 1) *
-    (1 + helped({ region }, REACH)) +
+    (1 + helped(rule, { region }, REACH)) +
   working({ levels, shops }, STORE);
 /** People a town can offer a deal to, the closest first. */
 export function partners(rule, from, towns, faction, herd = false) {
@@ -45,7 +45,7 @@ export function circles(near, faction, chosen, most = 60) {
 }
 /** What all the carts of a market take. A great city close by makes them bigger. */
 export const fleetOf = (rule, town, level) =>
-  Math.floor(rule(21, level) * (1 + helped(town, CARTWRIGHTS)));
+  Math.floor(rule(21, level) * (1 + helped(rule, town, CARTWRIGHTS)));
 /** Room left in the carts, also before the server says it. */
 export const room = (rule, town, shop) =>
   town.carts ?? fleetOf(rule, town, town.levels[shop]);

@@ -109,7 +109,7 @@ interface House {
   took: number;
   town: number;
   way: Way;
-  why: "" | "carretas" | "destino" | "lleno" | "poco";
+  why: "" | "carretas" | "cerrada" | "destino" | "lleno" | "poco";
 }
 interface Purse {
   city: number;
@@ -138,10 +138,14 @@ export interface World<T extends Market> extends Host {
   crises: (city: number) => Fortune[];
   /** When nobody trades any more. */
   end: () => number;
+  /** Whether animals change hands in a city now. */
+  hasDroves: (city: number, now: number) => boolean;
   /** Whether somebody helped in one of those. */
   helped: (event: number, owner: string) => boolean;
   /** How much a great city close to a town helps it with something. */
   helps: (town: T, perk: number, now: number) => number;
+  /** Whether a city trades now: the war shuts some of the great ones. */
+  isOpen: (city: number, now: number) => boolean;
   /** A city thinks of somebody in another way. */
   liked: (city: number, now: number) => void;
   /** Whether an army of somebody is on its way to a cell, or fighting there. */
@@ -173,6 +177,11 @@ export interface World<T extends Market> extends Host {
   townsOf: (owner: string) => T[];
 }
 
+/** The tier of a house that nobody paid for. It counts neither for how many
+ * somebody may have nor for what the next one takes. */
+const GIFT = 0;
+/** Carts that got there when the city no longer took what they brought. */
+const CHANGED = "cambio" as const;
 /** All that is kept here, each row with its owner. */
 const TABLES = ["casa", "fama", "fisco", "arreos"];
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
@@ -323,8 +332,7 @@ export class Commerce<T extends Market> {
     const fame = this.fame(owner, city, now);
     this.keep({ ...fame, peak: Math.max(fame.peak, value), value });
     if (!this.houseOf(owner, city)) {
-      // The first and cheapest: nobody pays more for the next ones because of it.
-      this.build({ city, done: now, owner, tier: 1, town });
+      this.build({ city, done: now, owner, tier: GIFT, town });
     }
   }
 
@@ -631,8 +639,9 @@ export class Commerce<T extends Market> {
       return;
     }
     house.next = now + this.world.spaced(every);
-    if (town?.owner !== owner) {
-      house.why = "destino";
+    const isOpen = this.world.isOpen(city, now);
+    if (town?.owner !== owner || !isOpen) {
+      house.why = isOpen ? "destino" : "cerrada";
       this.save(house);
       return;
     }
@@ -671,6 +680,20 @@ export class Commerce<T extends Market> {
     return Math.floor(this.stock(house, there));
   }
 
+  /** Whether a city still takes what some carts bring. Times change while they
+   * are on their way. */
+  private takes({ city, gold, loot }: Cargo, now: number) {
+    const chapter = this.world.chapter(now);
+    return (
+      this.world.isOpen(city, now) &&
+      !(
+        gold &&
+        chapter !== undefined &&
+        loot.some((n, r) => n && !timeOf(rule, city, chapter).plain.includes(r))
+      )
+    );
+  }
+
   /** Carts get to a city. Says what they take back with them. */
   arrive(cargo: Cargo, isAuto: boolean, now: number): number[] {
     const { city, hold, loot, owner } = cargo;
@@ -683,6 +706,11 @@ export class Commerce<T extends Market> {
     if (hold === undefined) {
       if (this.over(now)) {
         this.world.report(owner, now, { ...told, loot, stage: "quieto" });
+        return loot;
+      }
+      if (!this.takes(cargo, now)) {
+        const whole = wholeLoad(loot, {});
+        this.world.report(owner, now, { ...told, loot: whole, stage: CHANGED });
         return loot;
       }
       const units = sum(loot);
@@ -737,7 +765,10 @@ export class Commerce<T extends Market> {
     }
     const load = only(rule(200, city), Math.floor(this.stock(house, now))).map(
       (v, r) =>
-        v + (ruler ? Math.floor(rule(213, tier, r) * rule(216, BACK)) : 0)
+        v +
+        (ruler && tier !== GIFT
+          ? Math.floor(rule(213, tier, r) * rule(216, BACK))
+          : 0)
     );
     this.remove(house);
     this.world.note(ruler ? "casa:clausurada" : "casa:cerrada", now);
@@ -775,6 +806,14 @@ export class Commerce<T extends Market> {
       : house;
   }
 
+  private whileOpen(city: number, now: number) {
+    if (!this.world.isOpen(city, now)) {
+      this.world.refuse(
+        `${this.name(city)} está cerrada en estos años: no comercia.`
+      );
+    }
+  }
+
   /** Something that a city lacks goes there, to be changed for what it has. */
   trade(owner: string, town: T, order: Order, choice: Choice, now: number) {
     this.inTime(now);
@@ -783,6 +822,7 @@ export class Commerce<T extends Market> {
       return;
     }
     const city = this.cityOf(order);
+    this.whileOpen(city, now);
     const { amount, give } = order;
     const chapter = this.world.chapter(now);
     const gold =
@@ -847,6 +887,10 @@ export class Commerce<T extends Market> {
     ) {
       return refuse(`En ${this.name(city)} no se comercian esos animales.`);
     }
+    this.whileOpen(city, now);
+    if (!this.world.hasDroves(city, now)) {
+      refuse(`En ${this.name(city)} no hay feria en estos años.`);
+    }
     if (!whole(count, 1000) || count < 1) {
       return refuse("Elegí cuántos.");
     }
@@ -864,7 +908,8 @@ export class Commerce<T extends Market> {
       // It costs nothing, but the town has to be kept without them.
       this.world.pay(town, only(0, 0));
       const trip = { ...drove(animal, count), ...choice };
-      this.world.send(town, { animal, city }, only(0, 0), trip, now);
+      const extra = this.world.helps(town, SALES, now) || undefined;
+      this.world.send(town, { animal, city, extra }, only(0, 0), trip, now);
       return;
     }
     const left = this.heads(owner, city, now);
@@ -897,7 +942,7 @@ export class Commerce<T extends Market> {
   /** Those who went to buy or to sell animals get to a city. Says what they
    * take back with them. */
   herd(
-    { animal = 0, city, loot, owner, price }: Cargo,
+    { animal = 0, city, extra = 0, loot, owner, price }: Cargo,
     walking: Drove,
     now: number
   ): { drove: Drove; loot: number[] } {
@@ -906,11 +951,11 @@ export class Commerce<T extends Market> {
       kind: "comercio" as const,
       place: this.name(city),
     };
-    if (this.over(now)) {
+    if (this.over(now) || !this.world.hasDroves(city, now)) {
       this.world.report(owner, now, {
         ...told,
         loot: wholeLoad(loot, walking),
-        stage: "quieto",
+        stage: this.over(now) ? "quieto" : CHANGED,
       });
       return { drove: walking, loot };
     }
@@ -918,7 +963,10 @@ export class Commerce<T extends Market> {
     let units = count * worthOf(animal);
     let back = only(
       GOLD,
-      count * rule(336, animal, this.value(owner, city, now))
+      Math.floor(
+        count * rule(336, animal, this.value(owner, city, now)) * (1 + extra) +
+          1e-6
+      )
     );
     if (price) {
       // Whatever a toll took buys nothing.
@@ -969,6 +1017,7 @@ export class Commerce<T extends Market> {
     if (this.houseOf(owner, city)) {
       refuse("Ya tenés una casa de comercio ahí.");
     }
+    this.whileOpen(city, now);
     if (rule(203, this.value(owner, city, now)) < TRUSTED) {
       refuse(`En ${this.name(city)} todavía no te tienen confianza.`);
     }
@@ -978,7 +1027,7 @@ export class Commerce<T extends Market> {
     if (this.world.marching(owner, spot(city))) {
       refuse("Tu ejército va contra esa ciudad.");
     }
-    const tier = this.housesOf(owner).length + 1;
+    const tier = this.housesOf(owner).filter((h) => h.tier !== GIFT).length + 1;
     if (tier > this.allowed(townsOf(owner))) {
       refuse(
         tier > rule(218)
@@ -1048,6 +1097,7 @@ export class Commerce<T extends Market> {
       }
       return !same || this.world.carts(town) < free;
     }
+    this.whileOpen(house.city, now);
     const has = this.expected(house, town, now);
     if (has < rule(171)) {
       this.world.refuse(`Esperá a que junte por lo menos ${rule(171)}.`);
@@ -1138,6 +1188,7 @@ export class Commerce<T extends Market> {
           city,
           done,
           every,
+          gift: h.tier === GIFT || undefined,
           id: h.id,
           next,
           paid,

@@ -75,8 +75,9 @@ fn bareback(blocked: f64) -> f64 { if blocked > 0.0 { 2.0*SHAMED } else { SHAMED
 /// part of those of the beaten that the winner takes.
 const MENDED: f64 = 0.04
 const SEIZED_ARMS: f64 = 0.3
-/// How many times what a vice is worth somebody may ask for it in a deal, or the
-/// other way round. Big towns pay a lot for what they do not have.
+/// What a vice counts as in a deal between two people, who then may ask for up to
+/// twice as much, as for anything else. Big towns pay a lot for what they do not
+/// have, and still a round trip between two towns loses a quarter.
 const COVETED: f64 = 5.0
 /// Firearms that go with a rifleman and with a gun, in units from overseas.
 fn firearms(k: f64) -> f64 { if k == 3.0 { 1.0 } else if k == CANNON { 10.0 } else { 0.0 } }
