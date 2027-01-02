@@ -57,6 +57,7 @@ export const ORDERS = {
   mayor: "Empezar o cancelar una obra mayor",
   marchar: "Marchar",
   cruce: "Salir al cruce",
+  viveres: "Mandar víveres a una columna",
   alcruzarse: "Elegir si la tropa pelea o vuelve",
   vigilar: "Cambiar la guardia de chasquis",
   chasquidetenido: "Retener al chasqui o dejarlo seguir",

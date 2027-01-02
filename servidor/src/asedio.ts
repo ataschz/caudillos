@@ -138,6 +138,7 @@ const ORDERS: Record<string, boolean> = {
   tratar: false,
   vigilar: true,
   visitas: true,
+  viveres: false,
   volver: true,
 };
 const nothing = (): Goods => [0, 0, 0, 0, 0];
@@ -537,8 +538,7 @@ export class Asedio {
       return !hasRisen && this.breakIn(player, march, town, now);
     }
     if (!isOwn || bears(march)) {
-      if (other) {
-        this.back(player, { ...march, origin: other.id }, now);
+      if (other && this.redirect(player, march, other, now)) {
         return true;
       }
       this.seize(march, town, now);
@@ -553,6 +553,19 @@ export class Asedio {
       wares: undefined,
     };
     return !isOwn;
+  }
+
+  private redirect(player: Player, march: March, other: Town, now: number) {
+    if (!march.trip.surplus) {
+      this.back(player, { ...march, origin: other.id }, now);
+      return true;
+    }
+    const refuge = this.m["townsOf"](player.id).find((t) => !this.isShut(t.id));
+    if (!refuge) {
+      return false;
+    }
+    this.m["turnBack"](player, { ...march, origin: refuge.id }, now);
+    return true;
   }
 
   /** Soldiers that somebody sent to help fight to go in. What was sent in peace
@@ -699,6 +712,10 @@ export class Asedio {
       return;
     }
     this.tell(player.id, now, "tomado", town);
+    if (!(soldiers(left) || left[4] || march.hero)) {
+      this.fights.receive(player, { ...march, troops: left }, town, now);
+      return;
+    }
     this.back(player, { ...march, troops: left }, now);
   }
 
