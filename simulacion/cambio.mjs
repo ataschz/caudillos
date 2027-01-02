@@ -99,7 +99,8 @@ function account(all) {
   const men = (from) =>
     sum(
       all(`SELECT troops FROM ${from}`).map((r) =>
-        sum(JSON.parse(r.troops).filter((_, k) => k !== 3)),
+        // From the fifth on they are units, already counted in their arm.
+        sum(JSON.parse(r.troops).filter((_, k) => k < 5 && k !== 3)),
       ),
     );
   const towns = all(

@@ -1,7 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { UPDATES, dateOf, lastSeen, later, pending } from "../src/novedades.js";
+import { GREAT } from "../../reglas/metropolis.js";
+import { rulebook } from "../src/game.js";
+import { WORDS } from "../src/hojas.js";
+import {
+  TRUCE,
+  UPDATES,
+  dateOf,
+  lastSeen,
+  later,
+  pending,
+  published,
+} from "../src/novedades.js";
+import { revisionIn } from "../tools/fecha.js";
 
 const KEY = "caudillos-novedades";
 /** The browser's memory, as a player would have it. */
@@ -106,10 +118,98 @@ test("La fecha se lee", () => {
   assert.equal(dateOf("2026-12-27"), "27 de diciembre");
   assert.equal(dateOf("2027-01-03-2"), "3 de enero");
 });
+const BEGINS = Date.parse("2027-02-10T21:00:00-03:00");
+test("Sin fecha nadie se entera de la revisión", () => {
+  assert.equal(published(0), UPDATES);
+  assert.equal(published(revisionIn('{ "DOMINIOS_REVISION": "" }')), UPDATES);
+  assert.equal(published(revisionIn("{}")), UPDATES);
+});
+test("Con fecha hay que decir qué día se publica", () => {
+  assert.throws(() => published(BEGINS, ""), /ANNOUNCED/);
+  // The settings as they are today have to be enough to build the game.
+  assert.ok(published(revisionIn()).length);
+});
+test("La revisión se cuenta con su fecha, una sola vez y en su lugar", () => {
+  const settings =
+      '"vars": { "DOMINIOS_REVISION": "2027-02-10T21:00:00-03:00" }',
+    all = published(revisionIn(settings), "2027-02-01");
+  assert.equal(all.length, UPDATES.length + 1);
+  assert.equal(all[0].id, "2027-02-01");
+  assert.match(all[0].title, /miércoles 10 de febrero$/);
+  const told = JSON.stringify(all[0]);
+  assert.match(told, /Empieza el miércoles 10 de febrero, a las 21/);
+  assert.match(
+    told,
+    /Los sitios se abren después, el sábado 13 de febrero a las 21/,
+  );
+  // Whoever had seen everything until then gets to see it.
+  const store = memory(UPDATES[0].id);
+  assert.equal(pending(all, { veteran: true, store }), all[0]);
+  // What comes later goes on top of it.
+  const before = published(BEGINS, "2026-12-27-90");
+  assert.deepEqual(
+    before.map((u) => u.id),
+    before
+      .map((u) => u.id)
+      .sort(later)
+      .reverse(),
+  );
+  const at = (hour) =>
+    published(Date.parse(`2027-02-10T${hour}:00-03:00`), "2027-02-01")[0]
+      .items[0].title;
+  assert.match(at("01:00"), /, a la 1$/);
+  assert.match(at("00:00"), /, a las 0$/);
+  assert.match(at("20:30"), /, a las 20:30$/);
+});
+test("Los sitios se abren cuando dicen las reglas", () => {
+  const rule = rulebook(
+    new WebAssembly.Module(
+      readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
+    ),
+  );
+  assert.equal(TRUCE, rule(530));
+  // And these are written as words.
+  const [{ items }] = published(BEGINS, "2027-02-01"),
+    about = (title) => items.find((it) => it.title.includes(title)),
+    works = about("Obras mayores"),
+    [more, , last] = [0, 1, 2].map((n) => rule(725, n));
+  assert.equal(
+    works.title,
+    `Obras mayores, del nivel ${last + 1} al ${last + more}`,
+  );
+  assert.match(works.text, new RegExp(`Con la comandancia en ${last},`));
+  assert.match(works.text, new RegExp(`crecer ${WORDS[more]} niveles más`));
+  assert.match(works.text, rule(725, 1) === 1 ? /Es una a la vez/ : /^$/);
+  const cities = about("que nadie ataca");
+  assert.equal(cities.title.toLowerCase().split(" ")[0], WORDS[GREAT.length]);
+  assert.match(cities.text, new RegExp(`y otras ${WORDS[GREAT.length - 3]} `));
+  const others = items.filter(
+    (it) => it !== works && it !== cities && it !== items[0],
+  );
+  for (const { title, text } of others)
+    assert.doesNotMatch(
+      text.replace("de 0 a 100", "").replace("llegue a 0", ""),
+      /\b\d+\b(?! de )/,
+      title,
+    );
+});
+test("Cada cosa de la revisión lleva a una página que existe", () => {
+  const [{ items }] = published(BEGINS, "2027-02-01");
+  for (const { title, more } of items) {
+    assert.ok(more?.length, title);
+    for (const [says, page] of more) {
+      assert.ok(says, title);
+      if (!page) continue;
+      const file = new URL(`../../docs/cartilla/${page}.md`, import.meta.url);
+      assert.ok(existsSync(file), `${title}: ${page}`);
+    }
+  }
+});
 test("Lo publicado está completo, en orden y con archivos livianos", () => {
-  const ids = UPDATES.map((u) => u.id);
+  const all = published(BEGINS, "2027-02-01"),
+    ids = all.map((u) => u.id);
   assert.deepEqual(ids, [...new Set(ids)].sort(later).reverse());
-  for (const { id, title, items } of UPDATES) {
+  for (const { id, title, items } of all) {
     assert.match(id, /^\d{4}-\d\d-\d\d(-\d+)?$/);
     assert(title && items.length);
     for (const it of items) {

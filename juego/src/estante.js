@@ -46,10 +46,16 @@ export async function stageOf(revision, now = Date.now()) {
 /** Where the history behind it all is told, up to where it got. */
 const CHRONICLE = `<p class="tiempos">La historia de esta temporada la cuenta la Crónica. <button type="button" class="ir" data-ir="cronica">${DOORS.cronica}</button></p>`;
 
+const BACK = (icon) =>
+  `<button type="button" id="cartilla-atras">${icon(ChevronLeft, 18)}Volver</button>`;
+
+/** `guest` is whoever came from something else that waits for them, like the
+ * news: then the cover has a way back too, and not only the pages. */
 export function shelf({
   address,
   back,
   go,
+  guest,
   homeless,
   icon,
   mine,
@@ -103,6 +109,7 @@ export function shelf({
     sheet(
       title,
       `<div class="hojas">
+        ${guest ? `<nav aria-label="Cartilla">${BACK(icon)}</nav>` : ""}
         ${lost ? `<p>${lost}</p>` : ""}
         <input type="search" id="cartilla-busca" value="${safe(wanted)}" placeholder="¿Qué querés saber?" aria-label="Buscar en la cartilla" autocomplete="off" enterkeyhint="search">
         <div class="hallado" aria-live="polite"></div>
@@ -110,6 +117,7 @@ export function shelf({
         ${times}
       </div>`,
     );
+    if (guest) dialog().querySelector("#cartilla-atras").onclick = previous;
     const root = dialog(),
       box = root.querySelector("#cartilla-busca"),
       found = root.querySelector(".hallado"),
@@ -138,7 +146,7 @@ export function shelf({
       page.titulo,
       `<div class="hojas">
         <nav aria-label="Cartilla">
-          <button type="button" id="cartilla-atras">${icon(ChevronLeft, 18)}Volver</button>
+          ${BACK(icon)}
           <button type="button" id="cartilla-indice">${icon(List, 18)}Índice</button>
           <button type="button" id="cartilla-enlace">${icon(Link, 18)}Copiar enlace</button>
         </nav>

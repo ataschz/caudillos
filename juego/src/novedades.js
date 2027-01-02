@@ -7,7 +7,8 @@ const AT = "caudillos/novedades/",
  * Clips: H.264 mp4 without sound, 960×540, 4 to 8 s, under 900 KB, and the
  * poster is one of its frames. A poster alone is a picture. `alt` says what is
  * seen in it. With `letter` it is a letter to somebody, on a single page, and
- * nobody misses it even if there is something newer. */
+ * nobody misses it even if there is something newer. `more` are the pages of the
+ * Cartilla that explain it, each one with what the link says. */
 export const UPDATES = [
   {
     id: "2027-01-02-5",
@@ -2140,6 +2141,158 @@ export const UPDATES = [
   },
 ];
 
+/** The day when the general revision is announced, as the id of any update. It
+ * is the only thing to fill in here: when it begins is DOMINIOS_REVISION, in
+ * servidor/wrangler.jsonc. Without that date nobody hears about any of this. */
+const ANNOUNCED = "";
+/** How long after it begins until the sieges open: rule 530. */
+export const TRUCE = 72;
+/** A moment, said as it is in Buenos Aires: "miércoles 20 de enero", "a las 21". */
+function moment(at) {
+  const part = Object.fromEntries(
+    new Intl.DateTimeFormat("es-AR", {
+      timeZone: "America/Argentina/Buenos_Aires",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      hour: "numeric",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(at)
+      .map(({ type, value }) => [type, value]),
+  );
+  const hour = Number(part.hour),
+    past = part.minute === "00" ? "" : `:${part.minute}`;
+  return [
+    `${part.weekday} ${part.day} de ${part.month}`,
+    `${hour === 1 ? "a la" : "a las"} ${hour}${past}`,
+  ];
+}
+/** The general revision, told once for everything that comes with it. The texts
+ * are read both before and after it begins. The clips are still to be filmed:
+ * each place for one says what goes there. */
+export function revision(begins, id) {
+  const [day, hour] = moment(begins),
+    [open, then] = moment(begins + TRUCE * 3_600_000);
+  return {
+    id,
+    title: `Todo lo que cambia desde el ${day}`,
+    items: [
+      {
+        // Clip: revision-mapa, the whole map, and then close to the passes of a
+        // river and to a metropolis.
+        title: `Empieza el ${day}, ${hour}`,
+        text: `Es hora argentina, y empieza todo junto. El Mundo 1 no se reinicia: tus pueblos y tu tropa siguen, y lo que esté en marcha termina a su hora. Los sitios se abren después, el ${open} ${then}, y desde ahí un pueblo se puede perder. Lo que leés acá es un resumen: todo está explicado en la Cartilla del caudillo, que se abre desde el menú.`,
+        more: [["Abrir la Cartilla", ""]],
+      },
+      {
+        title: "Tus pueblos tienen lealtad",
+        text: "Va de 0 a 100 y cambia cuánto rinde cada uno. Sube si hay comida, sueldos al día, soldados tuyos y algún vicio, como el tabaco. Baja si pasan hambre, si debés sueldos o si lo dejás sin atender. Cada pueblo que sumás tiene menos que el anterior, así que cuidar bien uno solo también rinde. Ese día los tuyos empiezan en el valor que les toca, y las faltas de antes no cuentan.",
+        more: [["La lealtad", "lealtad"]],
+      },
+      {
+        title: "Cada tierra hace algo distinto",
+        text: "Tabaco, aguardiente, yerba, coca, tejidos o tasajo: cada región da uno, y algunas ninguno. Los demás se compran en una ciudad o se cambian con otro jugador. Los tejidos visten a la tropa de línea, y las armas llegan por mar: lejos de un puerto salen más caras. Si te faltan, pagás con oro. Al principio nadie te los pide, así tenés tiempo de conseguirlos.",
+        more: [
+          ["Los géneros", "generos"],
+          ["Ropa y armas", "armas"],
+        ],
+      },
+      {
+        title: "Si tenés un saladero",
+        text: "En las tierras de ganado, que son Buenos Aires, Santa Fe, Entre Ríos y la Banda Oriental, el saladero pasa a tener su propio lugar. Se muda solo, con el mismo nivel, y te deja libre un lugar de negocio. Además vas a poder guardar la carne como tasajo en vez de venderla. En las demás tierras sigue siendo un negocio.",
+        more: [["Los negocios", "negocios"]],
+      },
+      {
+        title: "Catorce ciudades que nadie ataca",
+        text: "Buenos Aires, Montevideo, Córdoba y otras once pasan a ser metrópolis. Compran y venden, ayudan a los pueblos de cerca y le dan sus puntos a la facción que mejor comercia con ellas. Si gobernabas una, los soldados que tenías ahí van a tu pueblo y te queda una casa de comercio en esa ciudad.",
+        more: [
+          ["Las metrópolis", "metropolis"],
+          ["Cómo está cada una", "metropolis-hoy"],
+        ],
+      },
+      {
+        // Clip: revision-tropa, a battle with lancers on horseback and a unit of
+        // the land, each with its letters.
+        title: "Cada tierra, con su tropa",
+        text: "Podés entrenar milicia, que es barata y no cobra sueldo, o tropa de línea, que aguanta más. Casi todas las tierras suman una unidad propia, como los blandengues o los montoneros, y la recluta quien tenga un pueblo ahí. Cada facción pelea a su manera. Los lanceros ahora van a caballo, con el suyo. Los soldados que ya tenés quedan como tropa de línea.",
+        more: [
+          ["Milicia, línea y unidades", "unidades"],
+          ["Cómo pelea cada facción", "doctrinas"],
+        ],
+      },
+      {
+        // Clip: revision-paso, choosing a route for some carts, and the carts that
+        // cross by a ford with its guard.
+        title: "Los ríos se cruzan por un paso",
+        text: "Los ríos grandes y la cordillera se cruzan solo por sus vados, canoas, puentes y pasos. Salir del camino lleva más tiempo, y al mandar gente elegís la ruta. Quien llega primero a un paso libre se lo queda, con un puesto o una guardia: deja cruzar, cobra o lo cierra. Tu pueblo y tus puestos quedan donde están, y tus envíos programados siguen, aunque casi todos tardan más.",
+        more: [
+          ["Caminos y pasos", "caminos"],
+          ["Tener un paso", "pasos"],
+        ],
+      },
+      {
+        title: "Pactos con quien quieras",
+        text: "Podés firmar un pacto con un caudillo de cualquier facción. Mientras dura no se atacan, se pueden ayudar y pasan gratis por los puestos del otro. También podés pedirle protección a uno fuerte a cambio de una parte de lo que producís. Cada uno cumple si quiere: un pacto también se puede traicionar.",
+        more: [["Los pactos", "pactos"]],
+      },
+      {
+        title: "Obras mayores, del nivel 11 al 15",
+        text: "Con la comandancia en 10, cada edificio que también llegó a 10 puede crecer cinco niveles más. Cada nivel tarda días, pide géneros de otras tierras y da algo que no se consigue de otra forma. Es una a la vez entre todos tus pueblos, aparte de tus cuadrillas. No entran todas en la temporada: elegí en qué se destaca el tuyo.",
+        more: [["Las obras mayores", "obras-mayores"]],
+      },
+      {
+        title: "Las sequías avisan antes",
+        text: "Ahora le tocan a una provincia entera, y te enterás antes de que empiecen, con tiempo de cavar pozos. Si ese día ya tenías una, termina a su hora.",
+        more: [["Las sequías", "sequias"]],
+      },
+      {
+        title: `Desde el ${open}, tu facción no te cubre`,
+        text: "Un compañero de facción te va a poder atacar, y vos a él. Los días de antes son para hablar y firmar pactos con quienes confíes. La protección de los que recién empiezan sigue igual.",
+        more: [["Las facciones", "facciones"]],
+      },
+      {
+        // Clip: revision-sitio, a camp around a town, and the panel that says how
+        // much is missing to close it and how the loyalty goes.
+        title: "Un pueblo se puede perder",
+        text: "También desde ese día. Un ataque común saquea y nada más: para quedarse con un pueblo hay que sitiarlo. El ejército acampa alrededor, le corta todo y espera a que la lealtad llegue a 0. Con más lealtad y más comida aguanta más, y da tiempo de pedir ayuda, salir a pelear o hacer un trato para que se vayan. Las ciudades que no son metrópolis se toman igual, y ahí la caballería sola no alcanza.",
+        more: [["Sitiar y resistir", "sitio"]],
+      },
+      {
+        title: "Quedarse con un pueblo, o volver a empezar",
+        text: "Quien lo toma paga un obsequio, deja soldados y se queda con los edificios. Si perdés el último, volvés a empezar con la misma cuenta, lejos de quien te lo sacó y con la protección de los primeros días. Tu capital es el primer pueblo que fundaste: rinde entero, y desde ese día la podés mudar.",
+        more: [
+          ["Conquistar", "conquista"],
+          ["La capital", "capital"],
+        ],
+      },
+      {
+        // Clip: revision-cruce, riders who go out to meet some carts on the road,
+        // and the report of how it went.
+        title: "Salir al cruce, y cuidar lo tuyo",
+        text: `Desde el ${open} podés atacar una columna o una carreta en el camino, o detener un chasqui y leer el recado. Para cuidar lo tuyo, sumá una escolta. Y desde el primer día, si tu tropa salió con provisiones, le podés mandar una carreta de comida que la alcance.`,
+        more: [
+          ["Salir al cruce", "cruce"],
+          ["Mandar víveres", "viveres"],
+        ],
+      },
+    ],
+  };
+}
+/** All there is to tell, the newest first. `begins` is when the general revision
+ * does, in milliseconds, and it is told since there is such a date. */
+export function published(begins, announced = ANNOUNCED) {
+  if (!begins) return UPDATES;
+  if (!dated(announced))
+    throw new Error(
+      "La revisión ya tiene fecha: falta poner en ANNOUNCED, en novedades.js, el día en que se publica la novedad",
+    );
+  return [...UPDATES, revision(begins, announced)].sort((a, b) =>
+    later(b.id, a.id),
+  );
+}
+
 const KEY = "caudillos-novedades";
 const dated = (id) => /^\d{4}-\d\d-\d\d(-\d+)?$/.test(id ?? "");
 /** Which of two updates came later. The tenth of a day goes after the ninth,
@@ -2190,13 +2343,17 @@ export function dateOf(id) {
   return `${day} de ${MONTHS[month - 1]}`;
 }
 
+/** With more things to tell than these, a phone has no room for a dot each. */
+const DOTS = 8;
 /** The dialog. `modal` paints the frame of every dialog of the game, `leave`
- * closes this one and `calm` tells whether clips must wait to be asked for. */
+ * closes this one, `calm` tells whether clips must wait to be asked for and
+ * `addressOf` where a page of the Cartilla is. */
 export function newsroom({
   modal,
   icon,
   leave,
   calm,
+  addressOf,
   updates = UPDATES,
   store = () => localStorage,
 }) {
@@ -2278,7 +2435,7 @@ export function newsroom({
     if (letter || to < 0 || to >= items.length) return;
     drop();
     item = to;
-    const { title, text, video, poster, alt } = items[item],
+    const { title, text, video, poster, alt, more } = items[item],
       last = item === items.length - 1;
     box.querySelector(".clip").hidden = !poster;
     box.querySelector(".clip").innerHTML = video
@@ -2286,11 +2443,14 @@ export function newsroom({
       : poster
         ? `<img src="${poster}" width="960" height="540" alt="${alt}">`
         : "";
-    box.querySelector(".told").innerHTML = `<h2>${title}</h2><p>${text}</p>`;
+    box.querySelector(".told").innerHTML =
+      `<h2>${title}</h2><p>${text}</p>${explained(more)}`;
     box.querySelectorAll(".dots button").forEach((dot, n) => {
       if (n === item) dot.setAttribute("aria-current", "true");
       else dot.removeAttribute("aria-current");
     });
+    const count = box.querySelector(".turno");
+    if (count) count.textContent = `${item + 1} de ${items.length}`;
     const back = box.querySelector("#news-back"),
       next = box.querySelector("#news-next");
     if (item === 0 && document.activeElement === back) next.focus();
@@ -2298,6 +2458,11 @@ export function newsroom({
     next.innerHTML = last ? "Listo" : "Siguiente" + icon(ChevronRight, 18);
     if (video) load(items[item]);
   }
+  /** The pages that explain it, which open over the game: see cartilla.js. */
+  const explained = (more) =>
+    more
+      ? `<p class="more">${more.map(([says, page]) => anchor([says, addressOf(page)])).join(" ")}</p>`
+      : "";
   const anchor = ([says, href]) =>
     `<a href="${href}" target="_blank" rel="noopener">${says}</a>`;
   /** A letter: all of it on one sheet, with its picture, the medal and a seal. */
@@ -2336,12 +2501,16 @@ export function newsroom({
       <div class="told" aria-live="polite"></div>
       <nav aria-label="Novedades de esta actualización">
         <button type="button" id="news-back" aria-label="Anterior">${icon(ChevronLeft, 20)}</button>
-        <div class="dots" ${items.length < 2 ? "hidden" : ""}>${items
-          .map(
-            (it, n) =>
-              `<button type="button" aria-label="${n + 1} de ${items.length}: ${it.title}"></button>`,
-          )
-          .join("")}</div>
+        ${
+          items.length > DOTS
+            ? '<p class="turno"></p>'
+            : `<div class="dots" ${items.length < 2 ? "hidden" : ""}>${items
+                .map(
+                  (it, n) =>
+                    `<button type="button" aria-label="${n + 1} de ${items.length}: ${it.title}"></button>`,
+                )
+                .join("")}</div>`
+        }
         <button type="button" id="news-next" class="primary"></button>
       </nav>`
       }
@@ -2397,6 +2566,14 @@ export function newsroom({
 
   return {
     open,
+    /** What brings back the one on screen, at the same point. */
+    here() {
+      const [update, at] = [shown, item];
+      return () => {
+        show(update);
+        turn(at);
+      };
+    },
     /** Opens by itself, once, if there is something this player has not seen. */
     greet(veteran, peace) {
       const update = pending(updates, { veteran, store, peace });

@@ -166,6 +166,22 @@ import {
 import { CAMP, veins } from "./vetas.js";
 import { church, SAID } from "./iglesia.js";
 import { horsemen, paceOf, saddled } from "./montados.js";
+import {
+  armOf,
+  attach,
+  chosen as picked,
+  edgeOf,
+  hasBegun,
+  keep,
+  paceIn,
+  priceOf,
+  reserve,
+  shrink,
+  told,
+  treadOf,
+  units as soldiery,
+  unpack,
+} from "./unidades.js";
 import { CUTS } from "./corte.js";
 import { habits } from "./costumbre.js";
 import { provisions } from "./provisiones.js";
@@ -352,6 +368,7 @@ TALL[21] = 2.2;
 TALL[22] = 2;
 const nothing = () => ({
   troops: [0, 0, 0],
+  units: [],
   goods: DEALT.map(() => 0),
   horses: 0,
   count: 1,
@@ -677,7 +694,7 @@ export function realm({
   const spared = (t, kind) => {
     if (!t) return 0;
     if (kind === 0) return giftOf(rule, t, 11);
-    if (kind === RIDER) return giftOf(rule, t, 20, 1);
+    if (treadOf(kind) === RIDER) return giftOf(rule, t, 20, 1);
     return kind === CANNON ? giftOf(rule, t, 14, 1) : 0;
   };
   const slowness = (kinds, hero, t = town()) => {
@@ -685,7 +702,7 @@ export function realm({
     const guide = hero || kinds[0] === 6 ? me().skill : 0;
     const slow = Math.max(
       ...kinds.map(
-        (k) => rule(12, k, me().faction, guide) * (1 - spared(t, k)),
+        (k) => paceIn(rule, k, me().faction, guide) * (1 - spared(t, k)),
       ),
     );
     // The gift of the cities is for soldiers: carts go at their own pace.
@@ -698,7 +715,8 @@ export function realm({
   };
   /** Seconds that somebody takes by a way, and how much of it is mud. */
   const walk = ({ hero, kinds, t }, way) => {
-    const slow = mud(rule, storm(), hero ? [...kinds, RIDER] : kinds, way);
+    const treads = [...kinds, ...(hero ? [RIDER] : [])].map(treadOf),
+      slow = mud(rule, storm(), treads, way);
     return { slow, seconds: way.cost * slowness(kinds, hero, t) * slow };
   };
   /** Seconds that it takes to get to a place, by the way that was chosen. Those
@@ -758,21 +776,30 @@ export function realm({
   /** Whoever was chosen to go. */
   function going(t) {
     const hero = !!draft.hero && ready(t),
-      spare = fame.spare(t),
-      troops = draft.troops.map((n, i) => Math.min(n, spare[i]));
+      troops = picked(draft, reserve(t.troops, fame.spare(t)));
     // Those who follow the caudillo are not among the ones to choose.
     const partida = draft.partida !== false,
       party = hero && partida ? fame.camped(t) : [0, 0, 0],
       men = troops.map((n, i) => n + party[i]),
       guns = pulled(t, draft.guns, sum(men) + hero),
-      all = [...men, 0, guns];
+      all = attach([...men, 0, guns], troops.units);
     const mounts = saddled(t, all, draft.horses),
       kinds = paceOf(all, mounts);
     if (hero) kinds.push(4);
     // Those of an ally go with somebody, never alone.
     const allied = draft.auxiliares && kinds.length ? camped(state, t) : 0;
     if (allied) kinds.push(4);
-    return { all, allied, guns, hero, kinds, mounts, partida, troops };
+    return {
+      all,
+      allied,
+      guns,
+      hero,
+      kinds,
+      mounts,
+      partida,
+      troops,
+      ...told(troops, t.troops),
+    };
   }
   /** How long the way to a place is, also before choosing who goes. */
   function road(x, y) {
@@ -795,7 +822,8 @@ export function realm({
         : row(march([2], x, y), "Lo que tardarían unos lanceros.");
     // Everyone goes at the pace of the slowest.
     const [slow] = there.sort(
-      (a, b) => rule(12, b, me().faction, 0) - rule(12, a, me().faction, 0),
+      (a, b) =>
+        paceIn(rule, b, me().faction, 0) - paceIn(rule, a, me().faction, 0),
     );
     const riders =
       slow !== 4 && there.includes(4)
@@ -838,13 +866,7 @@ export function realm({
     `<time data-until="${t}" data-lasting>${lasting(left(t))}</time>`;
   const sinceTag = (t) => `<time data-since="${t}">${span(-left(t))}</time>`;
   const party = (troops, extra = "") =>
-    `<div class="party">${troops
-      .map((n, i) =>
-        n
-          ? `<span title="${TROOPS[i + 2]}">${tile(FACES[i + 2])}${fmt(n)}</span>`
-          : "",
-      )
-      .join("")}${extra}</div>`;
+    `<div class="party">${ranksOf.list(troops)}${extra}</div>`;
 
   // Talking to the world ------------------------------------------------------
   async function ask(order, quiet = false) {
@@ -879,6 +901,8 @@ export function realm({
     // They went to another world meanwhile: this is no longer what they see.
     if (from !== accounts.place) return state;
     const first = !state;
+    unpack(fresh);
+    keep(fresh);
     if (!first) announce(state, fresh);
     state = fresh;
     help.learn(fresh.tarjetas, pedidos);
@@ -1376,6 +1400,29 @@ export function realm({
     sums: () => sums,
     tile,
   });
+  const ranksOf = soldiery({
+    get draft() {
+      return draft;
+    },
+    get rule() {
+      return rule;
+    },
+    clockTag,
+    faces: { ...FACES, 3.5: "canon" },
+    faction: () => me().faction,
+    fmt,
+    left,
+    levying: (...a) => levying(...a),
+    names: { ...TROOPS, 3.5: "Cañones" },
+    pace,
+    plural,
+    priceTag: (t, price) => priceTag(t, price),
+    safe,
+    span,
+    tile,
+    words: (k) =>
+      k === 3.5 ? ["cañón", "cañones"] : [CREW[k - 2], TROOPS[k].toLowerCase()],
+  });
   const force = ranks({
     fmt,
     percent: (n) => `${Math.round(n * 100)} %`,
@@ -1511,6 +1558,7 @@ export function realm({
     },
     clockTag,
     each,
+    faction: () => me().faction,
     has: (t, r) => has(t, r),
     left: (t) => left(t),
     pace,
@@ -2771,8 +2819,10 @@ export function realm({
       ${next > 10 && held(t)?.what !== n ? "" : greats.over(t, n)}
       ${later}
       ${recruits.length ? reason(TRAINING, t) : ""}
-      ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${home.serving(t)}.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>${force.panel(t)}` : ""}
+      ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${home.serving(t)}.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>${force.panel(t)}${ranksOf.doctrine()}${ranksOf.haul(t)}` : ""}
+      ${n === BARRACKS && level && hasBegun() ? "<h3>De línea</h3><p>Los lanceros van a caballo. Solos, igual que los jinetes, no cierran el cerco de una ciudad histórica ni la asaltan.</p>" : ""}
       ${recruits.map((k) => recruit(t, k)).join("")}
+      ${n === BARRACKS && level ? levies(t) : ""}
       ${n === BARRACKS && level ? cavalry.school(t) : ""}
       ${n === BARRACKS && level ? conscription(t) : ""}
       ${n === BARRACKS ? dismissal(t) : ""}
@@ -2829,32 +2879,55 @@ export function realm({
         : `Les gana ${them}: les pega ${Number.isInteger(times) ? (["", "", "el doble", "el triple"][times] ?? `${times} veces más`) : `un ${Math.round((times - 1) * 100)} % más`}.`
     } Pierde con los ${TROOPS[fear].toLowerCase()}.</p>`;
   };
-  function recruit(t, k) {
-    const need = rule(10, k),
-      level = t.levels[BARRACKS],
-      label = unitName(k, me().faction);
-    if (level < need)
-      return `<section class="recruit off">${tile(FACES[k], me().faction)}<div><h3>${label}</h3><small>Con el cuartel en nivel ${need}</small></div>${matchup(k)}</section>`;
-    const whole = each((r) => rule(8, k, r, me().faction)),
-      price = cheaper(t, k, whole),
-      rifles = k === 3 ? (state.cruce?.rifles ?? 0) : 0,
-      seconds =
-        (rule(9, k, t.levels[BARRACKS]) *
+  /** What training one takes in a town, and how many there could be. */
+  function training(t, k) {
+    const whole = priceOf(rule, k, me().faction, t);
+    return {
+      max: region.most(
+        t,
+        whole,
+        needsOf(t, k),
+        Math.min(
+          50,
+          recruitable(rule, t, armOf(k)),
+          spareRanks(state),
+          rule(676, k) ? herdOf(t).horses : 50,
+        ),
+      ),
+      price: cheaper(t, k, whole),
+      // Each one that was recovered saves the gold of a common rifleman.
+      rifles: k === 3 ? (state.cruce?.rifles ?? 0) : 0,
+      seconds:
+        (rule(674, k, t.levels[BARRACKS]) *
           (1 - state.boosts[4]) *
           drilled(t) *
           times(TRAINING, t)) /
-        pace();
-    const max = region.most(
-      t,
-      whole,
-      needsOf(t, k),
-      Math.min(
-        50,
-        recruitable(rule, t, k),
-        spareRanks(state),
-        k === RIDER ? herdOf(t).horses : 50,
-      ),
-    );
+        pace(),
+    };
+  }
+  /** The unit of the land, and the militia. */
+  function levies(t) {
+    if (!hasBegun()) return "";
+    const [home, ...militia] = ranksOf.offered(land(t.x, t.y)),
+      card = (k) =>
+        ranksOf.card(t, k, {
+          ...training(t, k),
+          level: t.levels[BARRACKS],
+          outfit: (count) => outfitted(t, k, count),
+          ranks: spareRanks(state),
+          value: clamp(draft["n" + k] ?? 1, 1, 50),
+        });
+    const own = home > 22;
+    return `${own ? `<h3>De esta tierra</h3><p>Solo se reclutan en los pueblos de ${provinces[land(t.x, t.y)]} y su región, sea cual sea tu facción.</p>${card(home)}` : ""}
+      <h3>Milicia</h3><p>Barata y sin sueldo. Pelea suelta: cuida bien tu pueblo, pero sola no gana una batalla formal.</p>${(own ? militia : [home, ...militia]).map(card).join("")}`;
+  }
+  function recruit(t, k) {
+    const need = rule(10, k),
+      level = t.levels[BARRACKS],
+      label = hasBegun() ? TROOPS[k] : unitName(k, me().faction);
+    if (level < need)
+      return `<section class="recruit off">${tile(FACES[k], me().faction)}<div><h3>${label}</h3><small>Con el cuartel en nivel ${need}</small></div>${matchup(k)}</section>`;
+    const { max, price, rifles, seconds } = training(t, k);
     const count = clamp(draft["n" + k] ?? 1, 1, 50);
     return `<section class="recruit">${tile(FACES[k], me().faction)}<div><h3>${label}</h3><small>${span(seconds)} cada uno</small></div>
       ${matchup(k)}
@@ -2871,35 +2944,33 @@ export function realm({
     price.map((v) => Math.ceil(v * (1 - discount(t, k)) - 1e-6));
   /** What the rules ask for to dress and arm one of them. */
   const needsOf = (t, k, dressed) => ({
-    cloth: dressed ? 0 : 1,
+    cloth: dressed ? 0 : rule(682, k),
     imports: rule(636, k),
     less: discount(t, k),
     // Those brought back from the road are for new ones.
     rifles: (!dressed && k === 3 && state.cruce?.rifles) || 0,
   });
   const outfitted = (t, k, count, dressed) =>
-    region.terms(
-      t,
-      each((r) => rule(8, k, r, me().faction)),
-      { ...needsOf(t, k, dressed), count },
-    );
+    region.terms(t, priceOf(rule, k, me().faction, t), {
+      ...needsOf(t, k, dressed),
+      count,
+    });
   const levying = (t, k, count) =>
     force.full() ||
-    (recruitable(rule, t, k)
+    (recruitable(rule, t, armOf(k))
       ? home.toll(
           t,
           k,
-          Math.min(count, recruitable(rule, t, k), spareRanks(state)),
+          Math.min(count, recruitable(rule, t, armOf(k)), spareRanks(state)),
         )
       : home.nobody(t));
   const levied = () => clamp(draft.leva ?? 1, 1, 50);
   /** The boys, only when there are no men left. */
   const conscription = (t) => {
-    const price = each((r) => rule(8, 2, r, me().faction));
+    const whole = priceOf(rule, 2, me().faction, t),
+      price = cheaper(t, 2, whole);
     return home.lastResort(t, {
-      afford: Math.min(
-        ...price.map((v, r) => (v ? Math.floor(has(t, r) / v) : 50)),
-      ),
+      afford: region.most(t, whole, needsOf(t, 2), 50),
       count: levied(),
       least: state.leva,
       places: spareRanks(state),
@@ -3626,16 +3697,7 @@ export function realm({
       }`;
   }
   /** A row for each kind of soldier in a town, to say how many go. */
-  const muster = (t) => {
-    const spare = fame.spare(t);
-    return [2, 3, 4]
-      .map((k, i) =>
-        spare[i]
-          ? `<label>${tile(FACES[k], me().faction)}<span>${TROOPS[k]}</span><input type="number" name="t${i}" min="0" max="${spare[i]}" value="${Math.min(draft.troops[i], spare[i])}"><button type="button" data-all="${i}">de ${fmt(spare[i])}</button></label>`
-          : "",
-      )
-      .join("");
-  };
+  const muster = (t) => ranksOf.muster(t, fame.spare(t));
   const commander = (t) =>
     ready(t)
       ? `<label class="check"><input type="checkbox" name="hero" ${draft.hero ? "checked" : ""}><span>Va ${safe(me().first + " " + me().last)}</span></label>${fame.along(t)}`
@@ -3705,10 +3767,10 @@ export function realm({
   function volunteers(x, y) {
     const t = town(),
       spare = fame.spare(t),
-      troops = draft.troops.map((n, i) => Math.min(n, spare[i]));
+      troops = picked(draft, reserve(t.troops, spare));
     // They go to help, so they never fight on the way.
     if (draft.pass === "fuerza") delete draft.pass;
-    const kinds = paceOf([...troops, 0, 0], 0),
+    const kinds = paceOf(attach([...troops, 0, 0], troops.units), 0),
       seconds = kinds.length ? march(kinds, x, y, false) : 0,
       hours = (seconds * pace()) / 3600;
     const pack = allies.pack({
@@ -3719,7 +3781,14 @@ export function realm({
       has: Math.floor(hoard(t)[0]),
       troops,
     });
-    return { ...pack, kinds, seconds, spare, troops };
+    return {
+      ...pack,
+      kinds,
+      seconds,
+      spare,
+      troops,
+      ...told(troops, t.troops),
+    };
   }
   /** The form that sends them, although nobody asked for them. */
   function defend(x, y) {
@@ -3801,9 +3870,7 @@ export function realm({
   }
   /** Who goes in a march, in words. */
   const crew = (m) => {
-    const all = m.troops.flatMap((n, i) =>
-      n ? [plural(n, CREW[i], TROOPS[i + 2].toLowerCase())] : [],
-    );
+    const all = ranksOf.words(m.troops);
     if (m.auxiliares) all.push(plural(m.auxiliares, "auxiliar", "auxiliares"));
     if (m.hero) all.push(safe(me().first + " " + me().last));
     return all.join(", ").replace(/, ([^,]*)$/, " y $1");
@@ -4058,14 +4125,7 @@ export function realm({
       return [tile("herreria"), plural(j.qty, "lanza", "lanzas")];
     if (j.kind === "mejora")
       return [tile("herreria"), `Mejora: ${craftName(j.what).toLowerCase()}`];
-    return [
-      tile(FACES[j.what] || "jinete"),
-      plural(
-        j.qty,
-        (unitName(j.what, -1) ?? "carreta").toLowerCase(),
-        TROOPS[j.what].toLowerCase(),
-      ),
-    ];
+    return [ranksOf.face(j.what, -1), ranksOf.count(j.what, j.qty)];
   }
   /** The animals of a load. */
   const driven = ({ animales, generos }) =>
@@ -4177,10 +4237,7 @@ export function realm({
     plural,
     safe,
     siteOf: (j) => (isWork(j) ? j.what : MAKERS[j.kind]),
-    soldiers: (k) => [
-      (unitName(k, -1) ?? "carreta").toLowerCase(),
-      (TROOPS[k] ?? "Soldados").toLowerCase(),
-    ],
+    soldiers: (k) => [1, 2].map((n) => ranksOf.name(k, n)),
     state: () => state,
     tile,
     titleOf: (...a) => titleOf(...a),
@@ -4344,7 +4401,7 @@ export function realm({
       )
       .join(
         "",
-      )}</div>${factionSize(country.sizes, me().faction)}<p><b>${civs[me().faction][0]}.</b> ${civs[me().faction][1]}</p>`;
+      )}</div>${factionSize(country.sizes, me().faction)}<p><b>${civs[me().faction][0]}.</b> ${edgeOf(me().faction, rule, civs[me().faction][1])}</p>`;
   /** Whoever invited them, and whether to begin next to that town. */
   const beside = () =>
     !!host?.room && joins(host.faction, me().faction) && draft.junto !== false;
@@ -4573,6 +4630,8 @@ export function realm({
     if (name === "hire") return hire(Number(dataset.good), Number(value));
     if (name[0] === "t" && name.length === 2)
       draft.troops[name[1]] = Math.max(0, Math.floor(value) || 0);
+    else if (/^u\d+$/.test(name))
+      draft.units[name.slice(1)] = Math.max(0, Math.floor(value) || 0);
     else if (/^g\d+$/.test(name))
       draft.goods[name.slice(1)] = Math.max(0, Math.floor(value) || 0);
     else if (name === "horses" || name === "alumnos")
@@ -4604,7 +4663,7 @@ export function realm({
       /^(province|give|take|amount|brazos|cuanto|every|leva|beast|heads|paga|sto|oto|mto|ogiven?|oask(ed)?|guns|parte)$/.test(
         name,
       ) ||
-      (name[0] === "n" && name.length === 2)
+      /^n\d+$/.test(name)
     )
       draft[name] = Number(value);
     else draft[name] = value;
@@ -4618,14 +4677,14 @@ export function realm({
     if (name === "province") charted();
     // Another town has other soldiers.
     if (name === "mto" && draft.move === "traer")
-      [draft.troops, draft.guns] = [[0, 0, 0], 0];
+      [draft.troops, draft.units, draft.guns] = [[0, 0, 0], [], 0];
     if (name === "amount") {
       const out = board.querySelector("output");
       if (out) out.textContent = fmt(value * Number(out.dataset.rate));
     }
     // Travel time depends on who goes and where.
     if (
-      /^(t\d|guns|hero|horses|partida|auxiliares|demas|tasajo|food|racion|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take|trato|cuanto|paga|parte|sitio|dura|vecino|entra|aliado)$/.test(
+      /^(t\d|u\d+|guns|hero|horses|partida|auxiliares|demas|tasajo|food|racion|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take|trato|cuanto|paga|parte|sitio|dura|vecino|entra|aliado)$/.test(
         name,
       )
     )
@@ -4775,9 +4834,14 @@ export function realm({
     }
     if (kind === "licenciar")
       return send(
-        { op: "licenciar", town: t.id, troops: going(t).troops },
+        {
+          op: "licenciar",
+          town: t.id,
+          troops: going(t).troops,
+          ...told(going(t).troops, t.troops),
+        },
         () => {
-          draft.troops = [0, 0, 0];
+          [draft.troops, draft.units] = [[0, 0, 0], []];
           show();
           notice("Dejaron las armas y volvieron con los suyos.");
         },
@@ -4825,8 +4889,8 @@ export function realm({
       );
     if (kind === "cruce") {
       const post = Number(e.target.dataset.salida) || undefined;
-      const { troops, guns, hero, mounts, partida } = post
-        ? { troops: cross.chosen("salida" + post).escolta ?? [0, 0, 0] }
+      const { troops, guns, hero, mounts, partida, unidades } = post
+        ? cross.detached(post)
         : going(t);
       return send(
         {
@@ -4836,6 +4900,7 @@ export function realm({
           march: Number(e.target.dataset.march),
           orden: e.submitter?.value,
           troops,
+          unidades,
           canones: guns,
           hero,
           caballos: mounts,
@@ -4909,7 +4974,7 @@ export function realm({
         notice("Tu gente salió, con su guardia.");
       });
     if (kind === "defender") {
-      const { food, troops } = volunteers(x, y);
+      const { food, troops, unidades } = volunteers(x, y);
       return send(
         {
           op: "defender",
@@ -4917,6 +4982,7 @@ export function realm({
           x,
           y,
           troops,
+          unidades,
           food,
           paso: usual.pass(draft),
         },
@@ -4929,7 +4995,7 @@ export function realm({
     }
     if (kind === "mover") {
       const { from, to } = moving(),
-        { allied, guns: canones, hero, mounts, troops } = going(from);
+        { allied, guns: canones, hero, mounts, troops, unidades } = going(from);
       return send(
         {
           op: "marchar",
@@ -4938,6 +5004,7 @@ export function realm({
           x: to.x,
           y: to.y,
           troops,
+          unidades,
           canones,
           hero: !!hero,
           caballos: mounts,
@@ -4965,6 +5032,7 @@ export function realm({
         x,
         y,
         troops: going(t).troops,
+        unidades: going(t).unidades,
         canones: going(t).guns,
         hero: !!draft.hero,
         caballos: going(t).mounts,
@@ -5392,7 +5460,16 @@ export function realm({
       draft.amount = Number(d.amount);
       show();
     } else if (d.all) {
-      draft.troops[d.all] = fame.spare(moving()?.from ?? t)[d.all];
+      const from = moving()?.from ?? t;
+      draft.troops[d.all] = reserve(from.troops, fame.spare(from)).common[
+        d.all
+      ];
+      show();
+    } else if (d.unit) {
+      const from = moving()?.from ?? t;
+      draft.units[d.unit] = reserve(from.troops, fame.spare(from)).units[
+        d.unit
+      ];
       show();
     } else if (d.horses) {
       draft.horses = Number(d.horses);
@@ -5407,7 +5484,7 @@ export function realm({
       larder.press(d.lesson === "1");
       show();
     } else if (d.fit) {
-      draft.troops = d.fit.split(",").map(Number);
+      Object.assign(draft, shrink(draft, d.fit.split(",").map(Number)));
       show();
     } else if (d.aid) {
       draft.aid = Number(d.aid);
@@ -5597,7 +5674,7 @@ export function realm({
     const row = (name, before, after, hero, fell) =>
       `<tr><th>${name}</th>${before.map((n, i) => `<td>${n ? `${after[i]} <small>de ${n}</small>` : "–"}</td>`).join("")}<td>${hero ? (fell ? "Herido" : "En pie") : "–"}</td></tr>`;
     return `<table><thead><tr><th>Quedaron</th><th>Lanceros</th><th>Fusileros</th><th>Jinetes</th><th>Caudillo</th></tr></thead><tbody>
-      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${lostGuns(r, plural, safe)}${cavalry.detail(r)}${defence(r, bench)}${mounted.stood(r)}${allies.stood(r)}${care.detail(r)}${gear(r)}${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${region.detail(r)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${parish.detail(r)}${turmoil.detail(r)}${r.horses ? `<p>${r.horses === 1 ? "Te quedaste con un caballo" : `Te quedaste con ${fmt(r.horses)} caballos`} de los caídos.</p>` : ""}${larder.detail(r)}${fame.detail(r)}`;
+      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${ranksOf.roll(r)}${lostGuns(r, plural, safe)}${cavalry.detail(r)}${defence(r, bench)}${mounted.stood(r)}${allies.stood(r)}${care.detail(r)}${ranksOf.gathered(r)}${gear(r)}${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${region.detail(r)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${parish.detail(r)}${turmoil.detail(r)}${r.horses ? `<p>${r.horses === 1 ? "Te quedaste con un caballo" : `Te quedaste con ${fmt(r.horses)} caballos`} de los caídos.</p>` : ""}${larder.detail(r)}${fame.detail(r)}`;
   }
   function paper() {
     news.innerHTML = `<h1>Partes</h1>${

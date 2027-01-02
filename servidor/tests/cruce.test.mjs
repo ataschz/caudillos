@@ -7,6 +7,7 @@ import { row, town } from "./niebla.mjs";
 import { past, rules } from "./past.mjs";
 import "./workers.mjs";
 
+const { chases, Crossings } = await import("../src/cruce.ts");
 const rule = await rules();
 const [a, b, c, far] = row(0, 5, 10, 60);
 const empty = [0, 0, 0, 0, 0];
@@ -129,7 +130,7 @@ test("La niebla, un pacto y la bienvenida frenan el cruce", async (t) => {
   assert.equal(seen.map.armies.find((m) => m[0] === 2)[7], "Chasqui");
   await ask(0, { ...attack, march: 2 }, "Ya no ves");
   await ask(2, { ...attack, town: 4 }, "Ya no ves");
-  await ask(0, { ...attack, orden: "hostigar", troops: [1, 0, 0] }, "caballo");
+  await ask(0, { ...attack, orden: "hostigar", troops: [0, 1, 0] }, "caballo");
   await edit([
     ["UPDATE player SET shield=? WHERE id='persona-1'", [Date.now() + hour]],
   ]);
@@ -164,7 +165,7 @@ test("Una carreta sin escolta entrega solo lo que cabe y le avisa al dueño", as
 
 test("Hostigar demora al viajero y cada vez saca menos", async (t) => {
   const { ask } = await open(t, [
-    ride(1, "ataque", { troops: [15, 0, 0, 0, 0] }),
+    ride(1, "ataque", { troops: [0, 15, 0, 0, 0] }),
   ]);
   let m = (await ask(1)).marches[0];
   for (const previous of [0, 1]) {
@@ -474,7 +475,7 @@ test("La tropa propia también defiende a la carreta y al lancero vecino", async
 
 test("La infantería responde, los sobrevivientes cargan lo que cabe y la demora depende de cuántos fueron", async (t) => {
   const target = ride(1, "ataque", {
-    troops: arm(500),
+    troops: [0, 500, 0, 0, 0],
     loot: [10_000, 0, 0, 0, 0],
   });
   const { ask, saved } = await open(t, [target, dispatch(horses(20))], 73, [
@@ -492,8 +493,33 @@ test("La infantería responde, los sobrevivientes cargan lo que cabe y la demora
   assert.equal(stored(await saved(), 1).delays, m.arrive - target[1].arrive);
 });
 
+test("Un lancero suelto no persigue a nadie, y los fusileros responden igual", async (t) => {
+  const march = (troops) => ({ hero: 0, trip: {}, troops });
+  const attack = march(horses(20));
+  for (const [troops, can] of [
+    [[1, 500, 0, 0, 0], false],
+    [[9, 500, 0, 0, 0], false],
+    [[10, 500, 0, 0, 0], true],
+    [[4, 0, 6, 0, 0], true],
+    [[0, 500, 0, 0, 0], false],
+  ]) {
+    assert.equal(chases([march(troops)], attack), can, troops.join());
+  }
+  // Those who walk next to them in another column count too.
+  assert.ok(chases([march([5, 9, 0, 0, 0]), march([5, 0, 0, 0, 0])], attack));
+
+  const target = ride(1, "ataque", { troops: [1, 500, 0, 0, 0] });
+  const { ask } = await open(t, [target, dispatch(horses(20))], 73, [
+    duel(true),
+  ]);
+  const state = await ask(1);
+  assert.deepEqual(state.marches[0].troops.slice(0, 3), [1, 500, 0]);
+  const home = (await ask(0)).marches.find((o) => o.kind === "vuelta");
+  assert.equal(home.troops[2], 19);
+});
+
 test("Una misma marcha no acumula más de una hora de demora", async (t) => {
-  const target = ride(1, "ataque", { troops: arm(100) });
+  const target = ride(1, "ataque", { troops: [0, 100, 0, 0, 0] });
   const { ask, saved } = await open(t, [target, dispatch(horses(30))], 73, [
     tripOf(1, { delays: hour - 500 }),
     duel(true),
@@ -802,11 +828,13 @@ test("Si dispersan a los que iban sin pedido no pasan hambre en la vuelta", asyn
   await edit([
     ["UPDATE march SET depart=? WHERE id=?", [Date.now() - 13 * hour, back.id]],
   ]);
-  assert.equal((await ask(1)).marches[0].troops[0], 40);
+  // Lancers ride, and some may have fallen turning on those who harassed them.
+  const [whole] = (await ask(1)).marches;
+  assert.ok(whole.troops[0] > 20 && whole.troops[0] <= 40);
+  assert.deepEqual(whole.troops, back.troops);
 });
 
 const { Guards } = await import("../src/cruce-chasquis.ts");
-const { Crossings } = await import("../src/cruce.ts");
 
 test("Con cuatrocientas guardias y trescientos chasquis se leen los puestos una vez", () => {
   const now = 1_000_000;
@@ -986,6 +1014,214 @@ test("Perder un chasqui no anula la denuncia que mandó el otro caudillo", async
   assert.ok(sender.reports.some((r) => r.text?.includes("no volvió")));
   assert.equal(sender.pactos.vigentes[0].denunciado, undefined);
   assert.equal((await ask(2)).pactos.vigentes[0].denunciado, true);
+});
+
+/** Carts, guns and then how many of those are of each unit, by its place. */
+const units = (arms, all) => [
+  ...arms,
+  0,
+  0,
+  ...Array.from({ length: 11 }, (_, n) => all[n] ?? 0),
+];
+const [
+  MUSKETS,
+  BLANDENGUES,
+  INFANTES,
+  CAZADORES,
+  LLANEROS,
+  GRANADEROS,
+  GAUCHOS,
+] = [1, 3, 6, 7, 8, 9, 10];
+const LOSSES =
+  /^Bajas en el cruce: (\d+)\. Heridos que vuelven: (\d+)\.(?: Dispersos que se juntan otra vez: (\d+)\.)?/;
+/** What somebody was told that they lost at a meeting, and got back. */
+const losses = (state) =>
+  state.reports.flatMap(({ text }) => {
+    const found = LOSSES.exec(text ?? "");
+    return found ? [found.slice(1).map((n) => Number(n ?? 0))] : [];
+  });
+
+test("Dos columnas que pelean juntas se reparten a todos los que quedan, con unidades o sin ellas", async (t) => {
+  const columns = [
+    [120, 80, 0, 0, 0],
+    units([90, 60, 70], { [CAZADORES]: 40, [GAUCHOS]: 30, [LLANEROS]: 25 }),
+  ];
+  const { ask, saved } = await open(
+    t,
+    [
+      ride(1, "ataque", { troops: columns[0] }),
+      ride(2, "ataque", { ...joining, troops: columns[1] }),
+      dispatch([150, 60, 60, 0, 0]),
+    ],
+    73,
+    [pair, duel()]
+  );
+  const told = [...losses(await ask(1)), ...losses(await ask(2))];
+  assert.equal(told.length, 2);
+  const tables = await saved();
+  const total = (list) => list.reduce((a, b) => a + b, 0);
+  const gone = columns.map((before, n) => {
+    const now = JSON.parse(tables.march.find((m) => m.id === n + 1).troops);
+    // The common ones of each arm and each unit lose their own.
+    for (const [place, was] of before.entries()) {
+      const left = now[place] ?? 0;
+      assert.ok(Number.isInteger(left) && left <= was, `${before} ${now}`);
+      // Nearly in proportion to how many of them went.
+      if (place > 4 && was) {
+        assert.ok(left > was / 3, `${before} ${now}`);
+      }
+    }
+    return total(before.slice(0, 3)) - total(now.slice(0, 3));
+  });
+  // Dead, hurt and scattered are those who are missing, and nobody else.
+  assert.deepEqual(
+    told.map(([n]) => n),
+    gone
+  );
+  assert.ok(gone.every((n) => n > 0));
+  const beds = total(
+    tables.herido
+      .filter((w) => w.town > 1)
+      .map((w) => total(JSON.parse(w.troops).slice(0, 3)))
+  );
+  assert.equal(total(told.map(([, hurt, loose]) => hurt + loose)), beds);
+});
+
+test("Quien gana el cruce junta los fusiles de todos los que llevaban uno", async (t) => {
+  const arms = {
+    [BLANDENGUES]: 2,
+    [CAZADORES]: 1,
+    [GRANADEROS]: 2,
+    [MUSKETS]: 1,
+  };
+  const found = {};
+  for (const [unit, arm] of Object.entries(arms)) {
+    const men = [0, 0, 0];
+    men[arm] = 20;
+    const { ask, saved } = await open(
+      t,
+      [
+        ride(1, "ataque", { troops: units(men, { [unit]: 20 }) }),
+        dispatch(horses(1500)),
+      ],
+      73,
+      [duel()]
+    );
+    const home = (await ask(0)).marches.find((m) => m.kind === "vuelta");
+    found[unit] = stored(await saved(), home.id).rifles ?? 0;
+  }
+  const line = found[CAZADORES];
+  assert.ok(line > 0);
+  // What the militia carries is old, and nobody wants it.
+  assert.deepEqual(found, {
+    [BLANDENGUES]: line,
+    [CAZADORES]: line,
+    [GRANADEROS]: line,
+    [MUSKETS]: 0,
+  });
+});
+
+test("En el cruce cada uno conserva sus unidades y la milicia dispersa se junta otra vez", async (t) => {
+  const { ask, saved } = await open(
+    t,
+    [
+      ride(1, "ataque", { troops: units([0, 0, 300], { [GAUCHOS]: 200 }) }),
+      ride(2, "ataque", {
+        ...joining,
+        troops: units([400, 0, 0], { [LLANEROS]: 150 }),
+      }),
+      dispatch(units([0, 40, 0], { [MUSKETS]: 40 })),
+    ],
+    73,
+    [pair, duel()]
+  );
+  const state = await ask(1);
+  assert.ok(state.reports.some((r) => r.text?.includes("Ganó la columna")));
+  const tables = await saved();
+  for (const [id, arm, many, unit, n] of [
+    [1, 2, 300, GAUCHOS, 200],
+    [2, 0, 400, LLANEROS, 150],
+  ]) {
+    const troops = JSON.parse(tables.march.find((m) => m.id === id).troops);
+    assert.ok(troops[arm] > many - 40 && troops[arm] <= many);
+    assert.ok(troops[5 + unit] > n - 40 && troops[5 + unit] <= n);
+    assert.ok(!stored(tables, id).rifles);
+  }
+  const loose = tables.herido.find((w) => w.town === 1 && w.loose);
+  const back = JSON.parse(loose.troops);
+  assert.ok(back[1] > 0 && back[5 + MUSKETS] === back[1]);
+  assert.ok(
+    (await ask(0)).reports.some((r) =>
+      r.text?.includes(`se juntan otra vez: ${back[1]}.`)
+    )
+  );
+});
+
+test("Hostiga quien va montado: el lancero y el infante montado sí, el cazador no", async (t) => {
+  const { ask } = await open(
+    t,
+    [ride(1, "ataque", { troops: [0, 15, 0, 0, 0] })],
+    73,
+    [
+      [
+        "UPDATE town SET troops=? WHERE id=1",
+        [
+          JSON.stringify(
+            units([50, 50, 0], { [INFANTES]: 10, [CAZADORES]: 10 })
+          ),
+        ],
+      ],
+    ]
+  );
+  const raid = { ...attack, orden: "hostigar" };
+  const only = (unit) =>
+    Array.from({ length: 11 }, (_, n) => Number(n === unit));
+  await ask(
+    0,
+    { ...raid, troops: [0, 1, 0], unidades: only(CAZADORES) },
+    "caballo"
+  );
+  const before = (await ask(0)).towns[0].troops;
+  const after = await ask(0, {
+    ...raid,
+    troops: [1, 1, 0],
+    unidades: only(INFANTES),
+  });
+  const left = after.towns[0].troops;
+  assert.deepEqual([left[0], left[1]], [before[0] - 1, before[1] - 1]);
+  assert.equal(left[5 + INFANTES], before[5 + INFANTES] - 1);
+  assert.equal(left[5 + CAZADORES], before[5 + CAZADORES]);
+  await ask(0, { ...raid, troops: [1, 0, 0] });
+});
+
+test("De un puesto salen las unidades que se eligen y vuelven como eran", async (t) => {
+  const { ask } = await open(
+    t,
+    [ride(1, "venta", { fx: a[0] + 4, fy: a[1] + 1 })],
+    73,
+    [
+      fort(0),
+      [
+        "UPDATE post SET troops=? WHERE id=9",
+        [JSON.stringify(units([2, 3, 0], { [INFANTES]: 1, [LLANEROS]: 2 }))],
+      ],
+    ]
+  );
+  const only = (unit, n) =>
+    Array.from({ length: 11 }, (_, k) => (k === unit ? n : 0));
+  const [{ troops: guard }] = (await ask(0)).posts;
+  const order = { ...attack, post: 9, troops: [1, 0, 0] };
+  await ask(0, { ...order, unidades: only(LLANEROS, 3) }, "esa guardia");
+  await ask(0, { ...order, unidades: only(0, 0) }, "esa guardia");
+  const out = await ask(0, { ...order, unidades: only(LLANEROS, 1) });
+  const left = out.posts[0].troops;
+  assert.deepEqual([left[0], left[1]], [1, 3]);
+  assert.equal(left[5 + LLANEROS], 1);
+  assert.equal(left[5 + INFANTES], 1);
+  await wait(2300);
+  const back = await ask(0);
+  assert.ok(!back.marches.length);
+  assert.deepEqual(back.posts[0].troops, guard);
 });
 
 for (const kind of [2, 4]) {

@@ -11,10 +11,11 @@ import { zeal } from "./lealtad.js";
 import { chill, hearth } from "./lena.js";
 import { manned } from "./minas.js";
 import { claimed } from "./obras.js";
-import { KEPT, waresFrom } from "../../reglas/generos.js";
+import { DRESSED, KEPT, waresFrom } from "../../reglas/generos.js";
 import { OUTER } from "../../reglas/lugares.js";
 import { finery, giftOf } from "../../reglas/mayores.js";
 import { street } from "../../reglas/negocios.js";
+import { armOf, forNothing, isMilitia } from "./unidades.js";
 import { placesOf } from "./tierra.js";
 
 const HOUSES = 6,
@@ -99,15 +100,19 @@ export function ledger(module) {
       hands,
       lads = false,
       mend = 0,
+      plain = 0,
       recruits = [0, 0, 0, 0],
+      saddles = recruits[2],
       training = false,
+      unpaid = 0,
       wait = 0,
     } = {},
   ) => {
+    const saved = (k) => rule(87, armOf(k)) - rule(685, k);
     const queued = [0, 0, 0, 0];
     if (training)
       for (const j of t.jobs)
-        if (j.kind === "tropa") queued[j.what - 2] += j.qty;
+        if (j.kind === "tropa") queued[armOf(j.what) - 2] += j.qty;
     const extra = recruits.map((n, i) => n + queued[i]);
     const from = lads ? LADS : MEN;
     const folk = t.folk.map((n, g) =>
@@ -138,9 +143,19 @@ export function ledger(module) {
     a[35] = (t.wagons ?? 0) + recruits[3];
     a[36] = sum(t.draw ?? []);
     a[37] = beyond(manned(t));
+    // The militia is not paid, and neither are those who are about to join it.
+    a[39] =
+      forNothing(rule, t.troops) +
+      unpaid +
+      (training
+        ? t.jobs.reduce(
+            (n, j) => n + (j.kind === "tropa" ? j.qty * saved(j.what) : 0),
+            0,
+          )
+        : 0);
     a.set(folk, 64);
     // Every new rider takes a horse out of the herd.
-    a.set(herdSlots(rule, t, recruits[2]), 96);
+    a.set(herdSlots(rule, t, saddles), 96);
     a.set(t.fire ?? [0, 0], 120);
     a.set(
       street(
@@ -153,6 +168,16 @@ export function ledger(module) {
     );
     if (t.loyalty) a.set(t.loyalty.slots, 144);
     a.set(slotsOf(rule, t), KEPT);
+    // `plain` are the recruits who come with their own clothes, as the militia.
+    a[DRESSED] -=
+      plain +
+      (training
+        ? sum(
+            t.jobs.map((j) =>
+              j.kind === "tropa" && isMilitia(rule, j.what) ? j.qty : 0,
+            ),
+          )
+        : 0);
     live(page, LIFE);
     const needed = a[55],
       at = [...a.slice(50, 55)],
@@ -946,11 +971,20 @@ export function household({
   /** What recruiting some of a kind brings, before it is done. */
   function toll(t, kind, count, lads = false) {
     const recruits = [0, 0, 0, 0];
-    recruits[kind - 2] = count;
+    recruits[armOf(kind) - 2] = count;
     const before = sums()(t, { training: true }),
-      after = sums()(t, { lads, recruits, training: true });
-    const food = count * rule()(7, kind),
-      gold = count * rule()(87, kind),
+      gold = count * rule()(685, kind),
+      unpaid = count * rule()(87, armOf(kind)) - gold,
+      after = sums()(t, {
+        lads,
+        plain: isMilitia(rule(), kind) ? count : 0,
+        recruits,
+        // The militia comes on a horse of its own.
+        saddles: count * rule()(676, kind),
+        training: true,
+        unpaid,
+      });
+    const food = count * rule()(7, armOf(kind)),
       many = count > 1;
     const left = Math.round(sum(before.hands) - sum(after.hands)),
       missing = Math.ceil(after.needed - after.covered),

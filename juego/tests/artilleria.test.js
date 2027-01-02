@@ -35,6 +35,8 @@ const town = (more = {}) => {
     levels,
     res: [500, 500, 900, 500, 500],
     troops: [4, 0, 0, 0, 1],
+    x: 130,
+    y: 185,
     ...more,
   };
 };
@@ -43,6 +45,7 @@ const board = (towns, draft = {}) =>
     clockTag: (at) => `[${at}]`,
     draft,
     each: (fn) => [0, 1, 2, 3, 4].map(fn),
+    faction: () => 2,
     has: (t, r) => t.res[r],
     pace: () => 1,
     plural,

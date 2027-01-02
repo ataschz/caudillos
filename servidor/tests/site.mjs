@@ -52,6 +52,9 @@ function addressed(mf, db, secret) {
   };
 }
 
+/** Where it is compiled. A test may ask for that of an earlier version. */
+const built = () => process.env.DIST ?? "dist";
+
 /** The compiled worker, with everything production gives it. The first world
  * begins now, unless told otherwise. `more` is for whoever also needs the pages,
  * a port or a world that is kept, and `empty` is false when the tables are
@@ -64,20 +67,22 @@ export async function site(
   more = {},
   empty = true
 ) {
-  const assets = await readdir("dist/ssr/assets");
+  const dist = built();
+  const assets = await readdir(`${dist}/ssr/assets`);
   const secret =
     bindings.DOMINIOS_AUTH_SECRET ?? randomBytes(32).toString("base64");
   const mf = new Miniflare({
+    modulesRoot: dist,
     modules: [
-      { type: "ESModule", path: "dist/ssr/index.js" },
+      { type: "ESModule", path: `${dist}/ssr/index.js` },
       ...assets
         .filter((f) => f.endsWith(".js"))
-        .map((f) => ({ type: "ESModule", path: `dist/ssr/assets/${f}` })),
+        .map((f) => ({ type: "ESModule", path: `${dist}/ssr/assets/${f}` })),
       ...assets
         .filter((f) => f.endsWith(".wasm"))
         .map((f) => ({
           type: "CompiledWasm",
-          path: `dist/ssr/assets/${f}`,
+          path: `${dist}/ssr/assets/${f}`,
         })),
     ],
     compatibilityDate: "2025-09-02",

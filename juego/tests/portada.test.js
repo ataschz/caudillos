@@ -34,4 +34,11 @@ test("what an update says is text, and its clip hangs from the root", () => {
   assert.match(page, /<video src="\/caudillos\/x\.mp4"/);
   assert.equal(page.match(/<video/g).length, 1);
   assert.match(latest([update]), /<video/);
+  update.items[1].more = [
+    ["Los pactos", "pactos"],
+    ["Todo", ""],
+  ];
+  const read = changelog([update]);
+  assert.match(read, /<a href="\/cartilla\/pactos">Los pactos<\/a>/);
+  assert.match(read, /<a href="\/cartilla">Todo<\/a>/);
 });

@@ -609,6 +609,12 @@ nav a:hover {
 .cambio li p {
   color: #d3c9b5;
 }
+.cambio .leer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 8px;
+}
 
 /* ---- Low and narrow screens ---------------------------------------------- */
 @media (max-width: 1100px) and (min-width: 761px) {

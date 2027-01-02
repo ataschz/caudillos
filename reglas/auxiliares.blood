@@ -65,7 +65,7 @@ fn turn_back(mut w: [f64], team: f64) {
     let (x,z) = way_out(w,team)
     let i: u64 = 32
     while i < w[0].to_u64() {
-        if w[i] == 4.0 && w[i+1] == team && w[i+11] <= ALLIED {
+        if w[i] == 4.0 && w[i+1] == team && (w[i+11] == ALLIED || w[i+11] == LEAVING) {
             if w[i+11] == ALLIED {
                 w[i+11] = LEAVING
                 w[i+12] = 3.0

@@ -12,7 +12,7 @@ rige: revision
 Además de los recursos de siempre hay **géneros**. Cada tierra sabe hacer uno, y ninguna los hace todos: los demás se compran, se cambian o se ganan peleando. Cuál hace cada una está en el mapa, más abajo.
 
 - **Vicios:** tabaco, aguardiente, yerba y, en el Alto Perú, coca. Ponen contenta a la gente.
-- **Tejidos:** visten a la tropa y a los reclutas.
+- **Tejidos:** visten a la tropa y a los reclutas. La [milicia](unidades) trae su ropa.
 - **Tasajo:** comida que no se pudre, para viajar o para vender lejos.
 - **Efectos de ultramar:** las armas que llegan por mar. Nadie los hace acá.
 

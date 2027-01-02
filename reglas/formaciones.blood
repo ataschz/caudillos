@@ -35,7 +35,7 @@ fn wider(v: f64) -> f64 {
     if v > 6.0 { CLOSED_GAP } else if v > 2.0 { OPEN_GAP } else { 0.0 }
 }
 /// Only infantry closes ranks.
-fn drilled(w: [f64], i: u64, k: f64) -> bool { soldier(w,i) && !gun(w,i) && (k != 2.0 || w[i] != 4.0) }
+fn drilled(w: [f64], i: u64, k: f64) -> bool { soldier(w,i) && !gun(w,i) && (k != 2.0 || (w[i] != 4.0 && closes(w,i))) }
 
 fn dress(mut w: [f64], i: u64, dt: f64) {
     let v = w[i+13]

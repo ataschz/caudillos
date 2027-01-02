@@ -10,6 +10,8 @@ buscar: curar, muertos, bajas, heridos, sanar, recuperar, enfermos, murieron, so
 
 No todos los que caen mueren. Una parte vuelve herida a su pueblo y se repone sola. Mientras tanto come, pero no cobra, no pelea ni trabaja. **Nunca se salva más de {regla(268) | parte}**: la guerra siempre cuesta gente.
 
+{rige revision} La [milicia](unidades) es distinta: muchos de los que caen solo se dispersan. Esos no ocupan lugar en el hospital y vuelven solos.
+
 ## Cómo hago
 
 ### Cómo salvar a más heridos

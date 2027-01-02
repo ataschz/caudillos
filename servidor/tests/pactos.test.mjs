@@ -352,7 +352,7 @@ describe("Pacts", { concurrency: 4 }, () => {
     const { arrive, attack, edit, look, sign, wait } = await country(t);
     await sign();
     const lend = (place, owner, origin) => [
-      "INSERT INTO auxilio (town,owner,origin,troops,since,until,due) VALUES (?1,?2,?3,'[4,0,0]',?4,0,?4)",
+      "INSERT INTO auxilio (town,owner,origin,troops,since,until,due) VALUES (?1,?2,?3,'[0,4,0]',?4,0,?4)",
       [place, owner, origin, Date.now()],
     ];
     // Nobody gets anywhere until it is time.
@@ -371,7 +371,7 @@ describe("Pacts", { concurrency: 4 }, () => {
     const victim = await look(1);
     assert.equal(heard(victim, "traicion")[0].user, "Persona0");
     assert.ok(
-      victim.marches.some((m) => m.kind === "vuelta" && m.troops[0] === 4)
+      victim.marches.some((m) => m.kind === "vuelta" && m.troops[1] === 4)
     );
     // Everybody sees it, and nobody is told against whom.
     const other = await look(3);

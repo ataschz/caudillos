@@ -1,15 +1,15 @@
 import { type Army, army } from "./artilleria";
 import { type Moving, routeOf, wild } from "./camino";
-import { rule, type Troops } from "./motor";
+import { rule } from "./motor";
 import { rescued } from "./salud";
 import { drawn } from "./suerte";
+import { count, fighters, less } from "./unidades";
 
 // Those an army leaves behind when it goes off the road: some fall ill and are
 // taken to the hospital of their town, and the others get lost and go home on
 // their own. It is only counted once, when they get somewhere.
 
 const HOUR = 3_600_000;
-const total = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
 
 /** Time that somebody spent off the roads until a moment, in milliseconds. */
 export const astray = (
@@ -27,29 +27,25 @@ export interface Strays {
   lost: Army;
 }
 
-/** Who is missing when a march gets there. Those who ride with their caudillo
- * never leave their side, and guns are not left alone. */
+/** Who is missing when a march gets there, a fair share of each unit. The party
+ * never leaves the side of its caudillo, and guns are not left alone. */
 export function strays(
-  march: Moving & {
-    trip: { astray?: number; party?: boolean };
-    troops: Army;
-  },
+  march: Moving & { trip: { astray?: number }; troops: Army },
   haste: number,
-  luck = Math.random
+  luck = Math.random,
+  party: number[] = []
 ): Strays | undefined {
-  const { trip, troops } = march;
-  const men = troops.slice(0, trip.party ? 2 : 3);
+  const men = less(fighters<number[]>(march.troops), party);
   // Nobody loses sight of himself.
-  if (total(men) < 2) {
+  if (count(men) < 2) {
     return;
   }
   const hours = (astray(march, march.arrive) * haste) / HOUR;
-  const n = drawn(rule(604, total(men), hours), luck);
+  const n = drawn(rule(604, count(men), hours), luck);
   if (!n) {
     return;
   }
-  const gone = rescued([...men, 0].slice(0, 3), n);
+  const gone = rescued(men, n);
   const ill = rescued(gone, drawn(n * rule(603, 2), luck));
-  const lost = gone.map((k, i) => k - ill[i]) as Troops;
-  return { ill: army(ill), lost: army(lost) };
+  return { ill: army(ill), lost: army(less(gone, ill)) };
 }

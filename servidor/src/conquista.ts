@@ -17,13 +17,13 @@ import {
   REMAIN,
   soldiers,
 } from "./sitio";
+import { add, less, onFootFirst, sum } from "./unidades";
 
 // A town changes hands, or is left with nobody. What hangs from it goes with it
 // or stays with whoever lost it, and a caudillo with no towns left is out.
 
 /** Those who work a rich place, among the posts of the map. */
 const CREW = 3;
-const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const nothing = (): Goods => [0, 0, 0, 0, 0];
 export const only = (r: number, n: number) =>
   nothing().map((_, k) => (k === r ? n : 0)) as Goods;
@@ -78,14 +78,9 @@ export class Conquest {
     this.m["pay"](purse, price as Goods);
     this.m["store"](purse);
     // First those who walk: the riders are of more use somewhere else.
-    let missing = needs;
-    const stay = army([0, 0, 0]);
-    for (const k of [0, 1, 2]) {
-      stay[k] = Math.min(missing, troops[k]);
-      missing -= stay[k];
-    }
+    const stay = army(onFootFirst(troops, needs, this.m["musters"](now)));
     this.change(town.id, player, stay, now);
-    return { left: troops.map((n, k) => n - stay[k]) as Army };
+    return { left: less(troops, stay) };
   }
 
   /** Nobody went in. An old city goes back to its militia, and the others stay
@@ -267,7 +262,7 @@ export class Conquest {
     town.folk = town.folk.map((n) => Math.floor(n * part));
     town.people = headcount(town.folk);
     const guns = heir ? whole(town) : army([0, 0, 0]);
-    town.troops = stay.map((n, k) => n + guns[k] + (joins[k] ?? 0)) as Army;
+    town.troops = add(add(stay, guns), joins);
     town.hands = nothing();
     town.riders = 0;
     town.barred = 0;

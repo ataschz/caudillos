@@ -151,7 +151,7 @@ export function reports({ provinces, safe, tellers }) {
         ? `No pagaron el peaje de ${place}. Se vuelven.`
         : `No te dejaron pasar por ${place}. Se vuelven.`,
       desvio: `No pasaron por ${place} y siguen por otro camino`,
-      demora: `El envío de ${safe(r.from ?? "")} a ${place} tarda más de lo que elegiste`,
+      demora: `El envío de ${safe(r.from ?? "")} a ${place} ${r.cause === undefined ? "tarda más de lo que elegiste" : "no pudo salir"}`,
       envios: "Tus envíos programados tienen camino nuevo",
       protegido:
         taken(r, place) ||

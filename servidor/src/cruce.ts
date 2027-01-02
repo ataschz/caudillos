@@ -1,19 +1,32 @@
 import { intercept } from "../../reglas/alcance.js";
 import { FIXED } from "../../reglas/lugares.js";
 import { type Army, army, barrage, GUNS, kept, teams } from "./artilleria";
+import { portions, together } from "./auxilio";
 import { type Trip, travel, type Voyage } from "./camino";
 import { Guards, type Mail, type MailWorld } from "./cruce-chasquis";
 import { delay, position, remaining } from "./cruce-enganches";
 import { bringHerd, type Drove, lendMules } from "./establo";
 import { credit } from "./generos";
-import { riding } from "./montados";
+import { walkers } from "./montados";
 import { type Allied, reckon, rule, type Troops, withMore } from "./motor";
 import type { March, Player, Post, Town } from "./mundo";
 import { type Eye, sees } from "./niebla";
 import { headcount } from "./poblacion";
 import { appetite, outfit } from "./provisiones";
 import { readWay } from "./rutas";
-import { rescued } from "./salud";
+import { type Hurt, rescued } from "./salud";
+import {
+  add,
+  count,
+  creedOf,
+  drawn,
+  fighters,
+  firearms,
+  herded,
+  less,
+  sum,
+  unitsOf,
+} from "./unidades";
 import {
   deliverFood,
   type Market,
@@ -23,12 +36,17 @@ import {
 } from "./viveres";
 
 const HOUR = 3_600_000;
-const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const cart = (m: March) => ["venta", "comercio", "abasto"].includes(m.kind);
 const armed = (m: March) =>
   sum(m.troops.slice(0, 3)) + m.hero + m.troops[GUNS] + (m.trip.allied ?? 0);
+/** Since there are units, lancers ride too. */
 const riders = (m: March) =>
-  m.troops[2] + (m.trip.mounts ?? 0) + (m.trip.allied ?? 0);
+  count(fighters(m.troops)) -
+  walkers(m.troops, m.trip.mounts) +
+  (m.trip.allied ?? 0);
+/** A column can only chase when enough of it rides: a stray lancer does not. */
+export const chases = (group: March[], attack: March) =>
+  sum(group.map(riders)) >= armed(attack) * rule(688);
 const civilians = (m: March) => m.trip.camp?.folk ?? m.trip.crew;
 const canFight = (m: March) => armed(m) || civilians(m) || m.troops[3];
 
@@ -86,7 +104,7 @@ export interface World extends MailWorld, Market {
     losses: number[],
     won: boolean,
     now: number
-  ) => number;
+  ) => { hurt?: Hurt; loose?: Hurt; saved: number[] };
   farewell: (m: March, n: number, now: number) => void;
   home: (a: Player, m: March, now: number) => void;
   hometown: (a: Player, origin: number, now: number) => Town | undefined;
@@ -114,6 +132,7 @@ export interface World extends MailWorld, Market {
     now: number
   ) => number;
   pact: (a: string, b: string) => boolean;
+  picked: (town: Town, order: { troops: unknown }) => Army;
   prepare: (m: March, now: number) => March;
   ration: (p: Post) => void;
   saddle: (town: Town, troops: Army, n: unknown) => number;
@@ -333,24 +352,28 @@ export class Crossings {
     ) {
       return this.w.refuse("Elegí tropa de esa guardia.");
     }
-    if (sum(list) >= sum(post.troops)) {
+    if (sum(list) >= count(post.troops)) {
       return this.w.refuse("Dejá al menos un soldado de guardia.");
     }
-    return { troops: army(list), party: false };
+    const troops = drawn(post.troops, list, order.unidades);
+    if (!troops) {
+      return this.w.refuse("Elegí tropa de esa guardia.");
+    }
+    return { troops: army(troops), party: false };
   }
   restore(player: Player, m: March, now: number) {
     const p = this.w.station(m.trip.fromPost ?? 0, player.id, now);
     m.trip.fromPost = undefined;
     if (
-      !(p && sum(p.troops)) ||
+      !(p && count(p.troops)) ||
       m.x !== p.x ||
       m.y !== p.y ||
-      sum(p.troops) + sum(m.troops) > rule(55, p.kind, 1)
+      count(p.troops) + count(m.troops) > rule(55, p.kind, 1)
     ) {
       this.w.home(player, m, now);
       return;
     }
-    p.troops = p.troops.map((n, i) => n + m.troops[i]) as Troops;
+    p.troops = add(p.troops, m.troops);
     storeFood(p, m.trip.food);
     this.stow(p, m);
     this.w.ration(p);
@@ -389,7 +412,7 @@ export class Crossings {
       : this.w.muster(player, town, order, now);
     const hero = order.hero === true;
     const mounts = post ? 0 : this.w.saddle(town, troops, order.caballos);
-    if (raid && (troops[GUNS] || troops[0] + troops[1] > mounts)) {
+    if (raid && (troops[GUNS] || walkers(troops, mounts) > 0)) {
       return this.w.refuse("Solo podés hostigar con tropa a caballo.");
     }
     const pace = this.w.pace(player, source, troops, hero, mounts, now);
@@ -484,7 +507,7 @@ export class Crossings {
         return this.w.refuse("Faltan víveres en el puesto.");
       }
       post.food -= load.food;
-      post.troops = post.troops.map((n, i) => n - troops[i]) as Troops;
+      post.troops = less(post.troops, troops);
       this.w.ration(post);
       this.w.shield(player, now);
     } else {
@@ -496,7 +519,7 @@ export class Crossings {
         return this.w.refuse("Faltan víveres para ir y volver.");
       }
       town.res[0] -= load.food ?? 0;
-      town.troops = town.troops.map((n, i) => n - troops[i]) as Army;
+      town.troops = less(town.troops, troops);
       this.w.leave(player, town, hero, party, now);
     }
     return load;
@@ -547,7 +570,7 @@ export class Crossings {
   schedule(town: Town, run: string, choice: unknown, now: number) {
     const troops = this.escort(town, choice, now).slice(0, 3);
     const previous = this.plan(town.owner, run);
-    if (sum(troops)) {
+    if (count(troops)) {
       this.w.write(
         "INSERT OR REPLACE INTO guardia_fija (run,owner,troops) VALUES (?,?,?)",
         run,
@@ -627,7 +650,7 @@ export class Crossings {
     ) {
       return this.w.refuse("Elegí la escolta.");
     }
-    const troops = army(choice);
+    const troops = this.w.picked(town, { troops: choice });
     this.w.spare(town, troops);
     return troops;
   }
@@ -653,7 +676,7 @@ export class Crossings {
       );
     }
     town.res[0] -= food;
-    town.troops = town.troops.map((n, k) => n - m.troops[k]) as Army;
+    town.troops = less(town.troops, m.troops);
     this.w.saveTown(town);
     m.trip.guard = true;
     m.trip.food = food;
@@ -664,7 +687,7 @@ export class Crossings {
       return;
     }
     const owner = this.w.player(m.owner);
-    if (owner && sum(m.troops)) {
+    if (owner && count(m.troops)) {
       this.w.home(
         owner,
         {
@@ -763,7 +786,9 @@ export class Crossings {
       target.trip.cut &&
       this.w.marches().get(target.trip.cut.id)?.owner === player.id;
     const raid =
-      !mutual && harass && !(group.some(riders) && Math.random() < rule(585));
+      !mutual &&
+      harass &&
+      !(chases(group, attack) && Math.random() < rule(585));
     const battle = !raid && group.some(canFight);
     const scale = Math.min(
       1,
@@ -875,8 +900,9 @@ export class Crossings {
     credit(town, spoils);
     this.w.saveTown(town);
   }
+  /** Riflemen answer whoever harasses them, no matter who goes with them. */
   private volley(a: March, group: March[], now: number) {
-    if (group.some(riders) || !group.some((m) => m.troops[0] + m.troops[1])) {
+    if (!group.some((m) => m.troops[1])) {
       return 0;
     }
     const count = sum(a.troops.slice(0, 3));
@@ -884,8 +910,8 @@ export class Crossings {
     if (!n) {
       return 0;
     }
-    const losses = rescued(a.troops.slice(0, 3), n);
-    const left = losses.map((v, i) => a.troops[i] - v) as Troops;
+    const losses = rescued(fighters(a.troops), n);
+    const left = less(fighters<Troops>(a.troops), losses);
     const player = this.w.player(a.owner);
     if (player) {
       this.w.fallen(player, a, losses, false, now);
@@ -989,7 +1015,8 @@ export class Crossings {
     const [b] = group;
     const leader = (m: March) => this.w.player(m.owner)?.leader;
     const combine = (i: number) => sum(group.map((m) => m.troops[i] ?? 0));
-    const foe: Troops = [combine(0), combine(1), combine(2)];
+    const men = group.map((m) => fighters<Troops>(m.troops));
+    const foe = together(men.map((troops) => ({ troops })));
     const ally = this.w.ally(a.owner, a.trip.allied);
     const helpers = group.map((m) => this.w.ally(m.owner, m.trip.allied));
     const allied = sum(helpers.map((h) => h?.n ?? 0));
@@ -1019,7 +1046,10 @@ export class Crossings {
         kits: [a.trip.kit, b.trip.kit],
         militia,
         moat: 0,
-        riding: riding(a.troops, a.trip.mounts),
+        creeds: [creedOf(leader(a)?.faction), creedOf(leader(b)?.faction)],
+        // Lancers bring their own horses, and riflemen get off theirs.
+        riding: 0,
+        units: [unitsOf(a.troops), unitsOf(foe)],
         allied: [
           ally,
           { n: allied, hold: sum(helpers.map((h) => h?.hold ?? 0)) },
@@ -1044,24 +1074,21 @@ export class Crossings {
       if (!player) {
         return;
       }
-      const losses = left.map((v, i) => Math.max(0, m.troops[i] - v));
-      const beds = this.w.fallen(
-        player,
-        { ...m, x: a.x, y: a.y },
-        losses,
-        won,
-        now
-      );
-      const saved = rescued(losses, beds);
+      const losses = less(fighters(m.troops), left).map((n) => Math.max(0, n));
+      const {
+        hurt,
+        loose,
+        saved = [],
+      } = this.w.fallen(player, { ...m, x: a.x, y: a.y }, losses, won, now);
       if (!won) {
         const share = rule(590);
-        const rifles = Math.floor((losses[1] - saved[1]) * share);
+        const rifles = Math.floor((firearms(losses) - firearms(saved)) * share);
         const carried = m.trip.rifles ?? 0;
         const recovered = Math.floor(carried * share);
         m.trip.rifles = carried - recovered || undefined;
         winner.trip.rifles = (winner.trip.rifles ?? 0) + rifles + recovered;
         winner.trip.horses =
-          (winner.trip.horses ?? 0) + rule(278, losses[2] - saved[2]);
+          (winner.trip.horses ?? 0) + rule(278, herded(losses) - herded(saved));
       }
       if (m.hero && !hero) {
         this.w.wounded(player, m, now);
@@ -1079,7 +1106,7 @@ export class Crossings {
       this.w.report(
         m.owner,
         now,
-        `Bajas en el cruce: ${sum(losses)}. Heridos que vuelven: ${beds}.`
+        `Bajas en el cruce: ${count(losses)}. Heridos que vuelven: ${hurt?.n ?? 0}.${loose ? ` Dispersos que se juntan otra vez: ${loose.n}.` : ""}`
       );
     };
     aftermath(
@@ -1090,14 +1117,11 @@ export class Crossings {
       result.allied[0],
       guns[0]
     );
-    const totals = [...foe, allied, combine(GUNS)];
-    const rest = [...result.foe, result.allied[1], guns[1]];
+    const stand = portions(men, result.foe);
+    const totals = [allied, combine(GUNS)];
+    const rest = [result.allied[1], guns[1]];
     for (const [j, m] of group.entries()) {
-      const share = [
-        ...m.troops.slice(0, 3),
-        helpers[j]?.n ?? 0,
-        m.troops[GUNS],
-      ].map((v, k) => {
+      const share = [helpers[j]?.n ?? 0, m.troops[GUNS]].map((v, k) => {
         const left =
           j === group.length - 1
             ? rest[k]
@@ -1108,11 +1132,11 @@ export class Crossings {
       });
       aftermath(
         m,
-        share.slice(0, 3) as Troops,
+        stand[j],
         j ? !!m.hero : result.foeHero,
         !result.won,
-        share[3],
-        share[4]
+        share[0],
+        share[1]
       );
     }
     return result.won;

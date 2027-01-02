@@ -1,5 +1,7 @@
 import { banner, editLeader, shield } from "./caudillo.js";
 import { homebound, RIDER } from "./auxiliares.js";
+import { seals } from "./sellos.js";
+import { inField, NAMED, reformed, UNITS } from "./unidades.js";
 import { isRaid } from "./naciones.js";
 import "@fontsource/unna/latin-700.css";
 import "@fontsource/archivo/latin-500.css";
@@ -123,12 +125,17 @@ import {
 } from "./tema.js";
 import { mostSize, rearrange, size } from "./tamano.js";
 import { workshop } from "./taller.js";
-import { handbook, requested, TITLE as CARTILLA } from "./cartilla.js";
+import {
+  addressOf,
+  handbook,
+  requested,
+  TITLE as CARTILLA,
+} from "./cartilla.js";
 import { chronicle } from "./cronica.js";
 import { ending } from "./epoca.js";
 import { inviting } from "./invitaciones.js";
 import { scoreboard } from "./marcador.js";
-import { newsroom } from "./novedades.js";
+import { newsroom, published } from "./novedades.js";
 import { phoneNotices, ready } from "./push.js";
 import { noticeCard } from "./tarjeta.js";
 import { installer } from "./instalar.js";
@@ -209,7 +216,7 @@ $("#hud").innerHTML = `
   <div id="hint"></div>
   <aside id="chart"><canvas id="mini" width="400" height="320"></canvas><div id="region"></div><button id="locate" data-tip="Ir a tu comandancia · H">${icon(LocateFixed, 16)}</button></aside>
  </div>
- <div id="dragbox"></div><div id="notice" role="status"></div><div id="tooltip"></div><div id="bars"></div>
+ <div id="dragbox"></div><div id="notice" role="status"></div><div id="tooltip"></div><div id="bars"></div><div id="sellos"></div>
  <div id="veil" hidden><section id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"></section></div>
  <div id="loading"><h1>Caudillos</h1><p>Comprobando sesión…</p></div>`;
 // Whoever touches the camera stops it from following the charge.
@@ -1309,11 +1316,15 @@ function update() {
         ? "Grupo · " + selected.length
         : isLeader
           ? "Caudillo"
-          : w[i + 11] < 0
-            ? k === 4
-              ? (RIDER[w[i + 11]] ?? "Lancero montado")
-              : "Vecino armado"
-            : unitName(k, civ);
+          : inField(w[i + 11])
+            ? UNITS[inField(w[i + 11]) - NAMED].title
+            : w[i + 11] < 0
+              ? k === 4
+                ? (RIDER[w[i + 11]] ?? "Lancero montado")
+                : "Vecino armado"
+              : reformed(w)
+                ? names[k]
+                : unitName(k, civ);
     const squad = $("#squad");
     squad.hidden = selected.length < 2;
     if (!squad.hidden) {
@@ -1414,8 +1425,19 @@ function update() {
   chart();
 }
 const healthBars = new Map();
+const marks = seals($("#sellos"), (ids) => select(ids));
+/** The letters of each unit, over whoever carries them. */
+function unitMarks() {
+  marks.draw(w, game.me, troops().concat(foes()), (i) => {
+    const o = world.objects.get(i);
+    if (!o) return null;
+    const [x, y] = world.screen(o.x, o.y + o.h + 0.35, o.z);
+    return x < 0 || y < 0 || x > innerWidth || y > innerHeight ? null : [x, y];
+  });
+}
 function bars() {
   banners();
+  unitMarks();
   for (const [i, el] of healthBars) {
     if (!world.objects.has(i)) {
       el.remove();
@@ -1940,6 +1962,8 @@ const news = newsroom({
   icon,
   // A match that is over has nothing to go back to but its menu.
   leave: () => (!realm.on && (!game || w[2]) ? menu() : close()),
+  addressOf,
+  updates: published(__REVISION__),
   calm: () =>
     saving === 2 ||
     !!navigator.connection?.saveData ||
@@ -2070,6 +2094,8 @@ const manual = handbook({
   modal,
   icon,
   notice,
+  // Whoever went to read more goes back to the same news.
+  from: (link) => (link.closest("#dialog.news") ? news.here() : undefined),
   leave: () => (!realm.on && (!game || w[2]) ? menu() : close()),
   ready: () => !!accounts.player?.caudillo && (realm.on || !!game) && !building,
   reading: async () => ({

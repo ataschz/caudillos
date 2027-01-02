@@ -79,16 +79,17 @@ const SEIZED_ARMS: f64 = 0.3
 /// twice as much, as for anything else. Big towns pay a lot for what they do not
 /// have, and still a round trip between two towns loses a quarter.
 const COVETED: f64 = 5.0
-/// Firearms that go with a rifleman and with a gun, in units from overseas.
-fn firearms(k: f64) -> f64 { if k == 3.0 { 1.0 } else if k == CANNON { 10.0 } else { 0.0 } }
+/// Firearms that go with each soldier and with a gun, in units from overseas.
+fn firearms(k: f64) -> f64 { let v = sort_of(k); if v > 0 { SHOULDERED[v] } else if k == 3.0 { 1.0 } else if k == CANNON { 10.0 } else { 0.0 } }
 /// And what each level of an improvement of the smithy takes.
 const REFIT: [f64; 4] = [5.0,20.0,80.0,160.0]
 
 /// A town as `live` reads it, after everything else: how much there is of each;
 /// what the craft gives an hour with everybody in it, of which ware and how many
 /// neighbours it takes; whether they chew coca, and whether the salting house
-/// keeps the meat; soldiers away from home who are dressed from here, and hours
-/// left in which nobody is asked for cloth.
+/// keeps the meat; soldiers away from home who are dressed from here, less the
+/// militia that is at home and wears its own, and hours left in which nobody is
+/// asked for cloth.
 const KEPT: u64 = 172
 const CROP: u64 = 179
 const CROP_OF: u64 = 180
@@ -108,7 +109,7 @@ const CURED: u64 = 196
 const CHEWED: u64 = 197
 
 fn crop(a: [f64], g: u64) -> f64 { if a[CROP_OF] == g.to_f64() { a[CROP]*a[STAFF]*zeal(a) } else { 0.0 } }
-fn soldiers_dressed(a: [f64]) -> f64 { a[GUARD]+a[GUARD+1]+a[GUARD+2]+a[DRESSED] }
+fn soldiers_dressed(a: [f64]) -> f64 { std.num.max(0.0,a[GUARD]+a[GUARD+1]+a[GUARD+2]+a[DRESSED]) }
 /// Gold that the army asks for besides, because there is no cloth for it.
 fn clothe(mut a: [f64], troops: f64) -> f64 {
     a[NAKED] = 0.0
@@ -256,6 +257,20 @@ test "An army wears out its cloth, and asks for more when there is none" {
     a[GUILD] = 1.0
     live(mut a)
     assert a[NAKED] == 0.5 && a[KEPT+CLOTH] == 0.0
+}
+test "The militia brings its own clothes" {
+    let a = hamlet(100.0,24.0)
+    a[KEPT+CLOTH] = 10.0
+    a[DRESSED] = 0.0-12.0
+    live(mut a)
+    assert a[FLOW+CLOTH] == 0.0-0.1
+    // With nobody of the line there is nothing to miss.
+    a[DRESSED] = 0.0-30.0
+    a[KEPT+CLOTH] = 0.0
+    live(mut a)
+    assert a[FLOW+CLOTH] == 0.0 && a[NAKED] == 0.0 && a[DISGRACE] == 0.0
+    for v in 1..4u64 { assert firearms(NAMED+v.to_f64()-1.0) == 0.0 && cloth_for(NAMED+v.to_f64()-1.0) == 0.0 }
+    assert firearms(3.0) == 1.0 && firearms(CANNON) == 10.0 && firearms(2.0) == 0.0 && cloth_for(CANNON) == 0.0
 }
 test "Dried meat keeps everybody alive, at a third of the weight" {
     let a = hamlet(100.0,0.0)

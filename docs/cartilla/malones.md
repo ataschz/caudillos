@@ -24,8 +24,9 @@ Quien recién empieza no los recibe, y quien hace mucho que no entra, tampoco. D
 ### Cómo defenderme de un malón
 
 1. Son casi todos jinetes: poné lanceros. {ir cuartel}
-2. Gastá lo que tengas de más antes de que lleguen.
-3. Si se llevan algo, podés **perseguirlos** y recuperarlo.
+2. {rige revision} Si no te alcanza, sirven los de [milicia](unidades), que salen baratos.
+3. Gastá lo que tengas de más antes de que lleguen.
+4. Si se llevan algo, podés **perseguirlos** y recuperarlo.
 
 ## Números
 
