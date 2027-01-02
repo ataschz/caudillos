@@ -92,6 +92,8 @@ Se puede sitiar desde {regla(530) | horas fijos} después de que empezaron los [
 | Una oferta sin respuesta      | Vence en {regla(550, 25) \| horas fijos}, y se puede retirar antes                                      |
 | Otro ejército espera un pacto | Hasta {regla(550, 6) \| horas fijos}                                                                    |
 
+Cuando tus carretas van a otro pueblo porque el tuyo está cerrado, lo que ahí no entra en el galpón se pierde.
+
 Con un trato esa tropa se va, y no se pueden atacar mientras dure. Si hay otros acampados, se quedan y el sitio sigue. Con ejércitos de varios, sitian juntos solo los que tienen un pacto.
 
 ## Palabras

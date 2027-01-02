@@ -32,7 +32,7 @@ Para acampar hacen falta 30 soldados. Para cerrar el cerco, el mayor de tres nú
 - **El tasajo es comida.** El pueblo pasa hambre cuando no le queda ni alimento ni tasajo.
 - **El oficio** del pueblo trabaja en proporción a lo que no está rodeado, y con el cerco cerrado para. Los negocios siguen.
 - **El campamento junta** la mitad del alimento que pierde el campo, y nunca más de lo que come.
-- **Las carretas del dueño** que vuelven y lo encuentran cerrado siguen con toda la carga a otro pueblo suyo sin cerco, primero al que las mandó. Si no tiene ninguno, las captura el campamento. En los dos casos le llega un parte con lo que llevaban.
+- **Las carretas del dueño** que vuelven y lo encuentran cerrado siguen con toda la carga a otro pueblo suyo sin cerco, primero al que las mandó. Si no tiene ninguno, las captura el campamento. En los dos casos le llega un parte con lo que llevaban. Al llegar al otro pueblo, lo que pasa el tope del galpón se pierde, como con cualquier carreta.
 - **Las carretas de otro** que llegan a un pueblo cerrado quedan para el campamento: la comida a la comida, y el resto, con los animales y los [géneros](generos.md), al botín.
 - **El chasqui atrapado** le muestra al que sitia lo que llevaba, y hay que esperar una hora para mandar otro. Vale para un pedido de ayuda, una denuncia o la propuesta de un pacto: lo que llevaba se pierde, y las dos partes se enteran.
 - **El sorteo del chasqui se puede fijar solo en las pruebas,** con `DOMINIOS_CHASQUI` en `pasa` o `cae`. No hace nada sin `DOMINIOS_SUERTE`. Ninguna de las dos va a producción, y una prueba mira que no estén en la configuración.
