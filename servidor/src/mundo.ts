@@ -74,6 +74,7 @@ import {
   FEET,
   onwards,
   type Route,
+  resting,
   roundTrip,
   routeOf,
   type Spot,
@@ -264,6 +265,7 @@ import {
 import { Log, NO_LOG } from "./registro";
 import { RENOWN, Renown } from "./respeto";
 import { PACT, Reign } from "./restaurador";
+import { strays } from "./rezagados";
 import { type Choice, readWay, WAY, type Wait, type Way } from "./rutas";
 import { FELL, type Hurt, rescued, WARDS, Wards } from "./salud";
 import { tablesOf } from "./tablas";
@@ -524,6 +526,7 @@ type Errand =
 /** The order that a chasqui takes: which army it is for, and where it has to go. */
 interface Bid {
   march?: number;
+  way?: Way;
   x: number;
   y: number;
 }
@@ -613,7 +616,7 @@ interface March {
     /** What was paid on the way, to tell it at the end. */
     tolls?: { loot: Goods; place: string; user: string }[];
     /** Where a chasqui is telling them to go, and when he reaches them. */
-    word?: { at: number; x: number; y: number };
+    word?: { at: number; way?: Way; x: number; y: number };
   };
   troops: Army;
   x: number;
@@ -6554,26 +6557,41 @@ export class Mundo {
     );
   }
 
-  /** Sends a chasqui after an army, to tell it to attack another place. */
-  private divert(player: Player, order: Record<string, unknown>, now: number) {
+  /** Who gets a new order on the way, where to and by which way. Without a word
+   * about the way, they keep the one they had. */
+  private reorder(player: Player, order: Record<string, unknown>) {
     const { x, y } = order;
     const march = natural(order.march, 1e12)
       ? this.marches().get(order.march)
       : undefined;
-    if (march?.owner !== player.id || march.kind !== "ataque") {
-      return refuse("Ese ejército ya llegó.");
+    if (march?.owner !== player.id || FREE.has(march.kind)) {
+      return refuse("Ya llegaron.");
     }
     if (!(natural(x, rule(23, 0) - 1) && natural(y, rule(23, 1) - 1))) {
       return refuse("Elegí un destino.");
     }
-    if (march.x === x && march.y === y) {
+    const choice = order.ruta === undefined ? undefined : readWay(order);
+    const isSame = march.x === x && march.y === y;
+    if (!isSame && march.kind !== "ataque") {
+      refuse("A ellos solo les podés cambiar el camino.");
+    }
+    if (isSame && !choice) {
       refuse("Ya van para ahí.");
     }
     if (march.trip.word) {
       refuse("Ya hay un chasqui en camino con otra orden.");
     }
+    return { chosen: choice ? { way: choice.way ?? {} } : {}, march, x, y };
+  }
+
+  /** Sends a chasqui after an army, to tell it to attack another place. Or after
+   * anybody, to tell them to take another way. */
+  private divert(player: Player, order: Record<string, unknown>, now: number) {
+    const { chosen, march, x, y } = this.reorder(player, order);
     const { hero, troops } = march;
-    this.aim(player, "ataque", { hero: hero > 0, troops, x, y }, now);
+    if (march.kind === "ataque") {
+      this.aim(player, "ataque", { hero: hero > 0, troops, x, y }, now);
+    }
     const towns = this.townsOf(player.id).filter(
       (t) => t.riders > sum(this.departed(t.id).map(ridersIn))
     );
@@ -6598,7 +6616,7 @@ export class Mundo {
     if (!spot) {
       return refuse("Ningún chasqui los alcanza antes de que lleguen.");
     }
-    const goal = { ...march, x, y };
+    const goal = { ...march, trip: { ...march.trip, ...chosen }, x, y };
     const way = travel([spot.x, spot.y], [x, y], this.voyage(goal, now));
     if (!this.reaches(march, goal, spot.at, way.cost)) {
       refuse(
@@ -6608,9 +6626,9 @@ export class Mundo {
       );
     }
     this.gallopTo(player, town, spot, false, now, {
-      bid: { march: march.id, x, y },
+      bid: { march: march.id, ...chosen, x, y },
     });
-    const trip = { ...march.trip, word: { at: spot.at, x, y } };
+    const trip = { ...march.trip, word: { at: spot.at, ...chosen, x, y } };
     this.sql.exec(
       "UPDATE march SET trip=? WHERE id=?",
       JSON.stringify(trip),
@@ -6657,9 +6675,15 @@ export class Mundo {
       return;
     }
     this.recount(march, now);
-    const { word, ...trip } = march.trip;
+    const { word, wait: _, ...before } = march.trip;
+    const trip = word?.way ? { ...before, way: word.way } : before;
     const { x, y } = whereabouts(march, now);
-    const goal = { ...march, x: word?.x ?? march.x, y: word?.y ?? march.y };
+    const goal = {
+      ...march,
+      trip,
+      x: word?.x ?? march.x,
+      y: word?.y ?? march.y,
+    };
     const { cost, route } = travel(
       [Math.round(x), Math.round(y)],
       [goal.x, goal.y],
@@ -7657,7 +7681,7 @@ export class Mundo {
    * written down. Those who left before there were roads are never stopped. */
   private plot(march: March) {
     this.gates?.delete(march.id);
-    const { noted: known, route } = march.trip;
+    const { noted: known, route, wait } = march.trip;
     if (!route) {
       return;
     }
@@ -7666,9 +7690,12 @@ export class Mundo {
       if (share < 0 || (post.x === march.x && post.y === march.y)) {
         continue;
       }
-      const t = Math.floor(
-        march.depart + (share / 10_000) * (march.arrive - march.depart)
-      );
+      const isWaiting = wait?.post === post.id;
+      const t = isWaiting
+        ? wait.next
+        : Math.floor(
+            march.depart + (share / 10_000) * (march.arrive - march.depart)
+          );
       const before = this.gates?.get(march.id);
       if (
         t > (post.rules?.since ?? 0) &&
@@ -7788,7 +7815,73 @@ export class Mundo {
       this.force(march, post, now);
       return;
     }
-    this.sidestep(player, march, post, now);
+    this.refused(player, march, post, now);
+  }
+
+  /** The way is closed to them, and they do what they were told to. */
+  private refused(player: Player, march: March, post: Post, now: number) {
+    const { shut } = march.trip.way ?? {};
+    if (shut === "volver") {
+      this.recount(march, now);
+      this.bar(player, march, post, "cerrado", now);
+    } else if (!(shut === "esperar" && this.linger(march, post, now))) {
+      this.sidestep(player, march, post, now);
+    }
+  }
+
+  /** They camp in front of an outpost and look again in a while, unless they
+   * have waited too long or would not have enough food to go on. */
+  private linger(march: March, post: Post, now: number) {
+    const { mud = 1, pace = 1, wait } = march.trip;
+    const since = wait?.post === post.id ? wait.since : now;
+    const stays = (rule(605, 0) * HOUR) / this.haste;
+    const left = march.arrive - now;
+    if (
+      now + stays - since > (rule(605, 1) * HOUR) / this.haste ||
+      !this.reaches(march, march, now + stays, left / (pace * mud))
+    ) {
+      return false;
+    }
+    this.recount(march, now);
+    const { arrive, recast, route } = onwards(
+      march,
+      now,
+      resting(march, now, stays / (stays + left)),
+      stays + left
+    );
+    const told = march.trip.told && Math.round(recast(march.trip.told));
+    const next = Math.round(now + stays);
+    this.sql.exec(
+      "UPDATE march SET arrive=?, trip=? WHERE id=?",
+      arrive,
+      JSON.stringify({
+        ...march.trip,
+        route,
+        told,
+        wait: { next, post: post.id, since },
+      }),
+      march.id
+    );
+    this.track(march.id);
+    return true;
+  }
+
+  /** Nobody lets them through, or they have no food for a longer way. */
+  private bar(
+    player: Player,
+    march: March,
+    post: Post,
+    kind: "cerrado" | "sinviveres",
+    now: number
+  ) {
+    this.report(player.id, now, {
+      kind,
+      place: post.name,
+      user: this.player(post.owner)?.user ?? "",
+    });
+    this.untrack(march.id, now);
+    const next = this.giveUp(player, march, now);
+    this.unload(player.id, march.id, now, next);
   }
 
   /** They go through. */
@@ -7797,7 +7890,7 @@ export class Mundo {
     this.sql.exec(
       "UPDATE march SET loot=?, trip=? WHERE id=?",
       JSON.stringify(march.loot),
-      JSON.stringify({ ...march.trip, ...more, paid }),
+      JSON.stringify({ ...march.trip, ...more, paid, wait: undefined }),
       march.id
     );
     this.track(march.id);
@@ -7879,13 +7972,20 @@ export class Mundo {
     if (player && player.shield > now) {
       this.storeHero({ ...player, shield: now });
     }
-    const { pass } = trip;
+    const { pass, way } = trip;
+    const via = way?.via && ahead(march, way.via, now);
     const there = { ...this.unpack(march, now), x: post.x, y: post.y };
     this.besiege(there, undefined, now, {
       kind,
       name,
       play,
-      trip: { fell: trip.fell, gift: trip.gift, pass, plea: trip.plea },
+      trip: {
+        fell: trip.fell,
+        gift: trip.gift,
+        pass,
+        plea: trip.plea,
+        way: way && { ...way, via },
+      },
       x,
       y,
     });
@@ -7894,12 +7994,13 @@ export class Mundo {
   /** They look for another way. If there is none, they go home. */
   private sidestep(player: Player, march: March, post: Post, now: number) {
     this.recount(march, now);
-    const { x, y } = whereabouts(march, now);
     const shun = [...(march.trip.shun ?? []), [post.x, post.y]] as [
       number,
       number,
     ][];
-    const door = doorstep(x, y, post.x, post.y);
+    const lasted = Math.max(1, march.arrive - march.depart);
+    const share = ((now - march.depart) / lasted) * 10_000;
+    const door = doorstep(routeOf(march), share, post.x, post.y);
     const { cost, route } = travel(
       door,
       [march.x, march.y],
@@ -7909,14 +8010,8 @@ export class Mundo {
     // Those who took only what they had on them do not have far to go.
     const hungry = !(march.trip.light || this.reaches(march, march, now, cost));
     if (shut || hungry) {
-      this.report(player.id, now, {
-        kind: shut ? "cerrado" : "sinviveres",
-        place: post.name,
-        user: this.player(post.owner)?.user ?? "",
-      });
-      this.untrack(march.id, now);
-      const next = this.giveUp(player, march, now);
-      this.unload(player.id, march.id, now, next);
+      const why = shut ? "cerrado" : "sinviveres";
+      this.bar(player, march, post, why, now);
       return;
     }
     const { mud = 1, pace = 0 } = march.trip;
@@ -7926,7 +8021,13 @@ export class Mundo {
     this.sql.exec(
       "UPDATE march SET arrive=?, trip=? WHERE id=?",
       arrive,
-      JSON.stringify({ ...march.trip, route: whole, shun, told }),
+      JSON.stringify({
+        ...march.trip,
+        route: whole,
+        shun,
+        told,
+        wait: undefined,
+      }),
       march.id
     );
     this.track(march.id);
@@ -9336,6 +9437,7 @@ export class Mundo {
     if (!this.survived(player, found, march, now)) {
       return;
     }
+    this.lag(player, march, now);
     const post = target ? undefined : this.postAt(march.x, march.y);
     if (isLent(march)) {
       this.lodge(player, march, target, now);
@@ -9367,6 +9469,44 @@ export class Mundo {
     } else {
       this.turnAway(player, march, target, now);
     }
+  }
+
+  /** Whoever went off the road left people behind. Nobody is lost on the way
+   * home, nor in a march that left before this was so. */
+  private lag(player: Player, march: March, now: number) {
+    const gone =
+      march.trip.tread === undefined || FREE.has(march.kind)
+        ? undefined
+        : strays(march, this.haste);
+    if (!gone) {
+      return;
+    }
+    const { ill, lost } = gone;
+    const { x: a, y: b } = whereabouts(march, (march.depart + now) / 2);
+    const [x, y] = [Math.round(a), Math.round(b)];
+    march.troops = march.troops.map((n, i) => n - ill[i] - lost[i]) as Army;
+    const home = this.homeFor(player, march.origin);
+    if (home && sum(ill)) {
+      this.tend(home.id, now);
+      const { cost } = travel([x, y], [home.x, home.y]);
+      const road = (cost * this.pace(player, ill, false) * 1000) / this.haste;
+      const level = home.levels[HOSPITAL];
+      this.wards.ill(home.id, ill, level, Math.round(road), now);
+    }
+    this.goHome(
+      player,
+      { hero: 0, origin: march.origin, x, y },
+      lost,
+      nothing(),
+      now
+    );
+    this.report(player.id, now, {
+      ill: sum(ill),
+      kind: "rezagados",
+      lost: sum(lost),
+      place: march.name || this.townAt(march.x, march.y)?.name,
+    });
+    this.note("tropa:rezagados", now);
   }
 
   /** Tells how many died of hunger on the way, and whether anybody is left. */

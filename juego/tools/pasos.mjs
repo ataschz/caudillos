@@ -515,6 +515,12 @@ for (const [i, p] of passes) {
   const of = named[i] >= 0 ? RIVERS[named[i]] : undefined;
   if (!p.river) p.river = of?.[0] ?? "";
   if (p.name) continue;
+  // A posta at the water is known by its name.
+  const house = postas.find(([x, y]) => at(x, y) === i)?.[3];
+  if (house) {
+    p.name = house.replace(/^Posta/, p.kind === FORD ? "Vado" : "Paso");
+    continue;
+  }
   const key = `${p.kind}:${p.river || `cerca de ${close(i)}`}`;
   unnamed.set(key, [...(unnamed.get(key) ?? []), i]);
 }
@@ -613,17 +619,6 @@ ${sorted.map(([i, { kind, name, river: on }]) => "  " + JSON.stringify([X(i), Y(
 const count = (fits) => sorted.filter(([i, p]) => fits(p, i)).length;
 console.log(
   `${passes.size} pasos: ${[2, 3, 4].map((s) => `${count((p, i) => size[i] === s && p.kind < 3)} en ríos de clase ${s}`).join(", ")}, ${count((p) => p.kind === BRIDGE)} puentes y ${count((p) => p.kind === PASS)} de montaña. ${count((p) => p.old)} con nombre de la historia, ${count((p) => p.needed)} para que nadie quede encerrado, ${crossings.length} cruces de caminos. ${parts().all.length} parte(s) de tierra, ${islands.length} isla(s).`,
-);
-console.log(
-  "sin río:",
-  sorted
-    .filter(([, p]) => !p.river && p.kind !== PASS)
-    .map(([i]) =>
-      place(i)
-        .map((v) => v.toFixed(2))
-        .join(","),
-    )
-    .join(" "),
 );
 const folder = process.argv[2];
 if (folder) {

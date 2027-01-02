@@ -1,7 +1,8 @@
 // The ways across the country: the same search the server does, so what the map
 // shows before sending somebody is what they will do.
 import { start } from "./motor.js";
-import { lines, stops } from "./postas.js";
+import { passes } from "./pasos.js";
+import { lines, stops as houses } from "./postas.js";
 
 const ZONES = 339_264,
   SHY = 340_000,
@@ -96,9 +97,45 @@ export const roads = lines.map(([x, y, steps]) => {
   return cells;
 });
 
-export const STOPS = ["Posta", "Vado", "Paso"];
-export { stops };
-export const stopAt = (x, y) => stops.find((s) => s[0] === x && s[1] === y);
+/** What each kind of pass of the rules is among the stops of the map. */
+const KINDS = [0, 1, 3, 4, 2];
+/** Everything with a name on the ways: column, row, kind and name, and the river
+ * if it crosses one. Kinds: 0 posta, 1 ford, 2 mountain pass, 3 canoes, 4
+ * bridge. */
+export const stops = [
+  ...houses.filter(([x, y]) => !passes.some((p) => p[0] === x && p[1] === y)),
+  ...passes.map(([x, y, kind, name, river]) => [
+    x,
+    y,
+    KINDS[kind],
+    name,
+    kind === 4 ? "" : river,
+  ]),
+];
+const places = new Map(stops.map((s) => [s[0] + s[1] * COLS, s]));
+export const stopAt = (x, y) => places.get(x + y * COLS);
+
+/** The passes that a way goes through, as stops, in order. The way has to be
+ * one that `find` gave, cell by cell. */
+export function crossings(rule, { route }) {
+  const list = [];
+  for (let n = 3; n < route.length; n += 3) {
+    const [a, b, , x, y] = route.slice(n - 3, n + 3);
+    if (!rule(601, a, b, x, y)) continue;
+    const stop = rule(600, a, b) ? stopAt(a, b) : stopAt(x, y);
+    if (stop && list.at(-1) !== stop) list.push(stop);
+  }
+  return list;
+}
+/** How much of the time, from 0 to 1, a way goes off the roads. */
+export function wild(rule, { route }) {
+  let out = 0;
+  for (let n = 3; n < route.length; n += 3) {
+    const [a, b, from, x, y, to] = route.slice(n - 3, n + 3);
+    out += ((to - from) * (2 - rule(58, a, b) - rule(58, x, y))) / 2;
+  }
+  return out / WHOLE;
+}
 
 const WATCH = 2.01; // an outpost stops whoever gets this close
 /** Share of a way at which it gets to an outpost, or -1. Whoever leaves from
