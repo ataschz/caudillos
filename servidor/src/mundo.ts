@@ -11149,26 +11149,6 @@ export class Mundo {
     return loose.map((v) => Math.floor(v * share)) as Goods;
   }
 
-  /** What a raid leaves behind in a town, besides the dead. */
-  private suffer(battle: Battle, town: Town, outcome: Outcome, now: number) {
-    if (outcome.won) {
-      const taken = this.plunder(battle, town, outcome, now);
-      town.res = town.res.map((v, r) => v - taken[r]) as Goods;
-      this.commerce.sacked(battle.owner, town, now);
-      this.humble(battle, now);
-    }
-    if (town.owner && this.isFickle(town)) {
-      town.mood = attacked(town.mood, outcome.won, now, this.tempo);
-    }
-  }
-
-  /** Whoever loses at home does not collect from anybody any more. */
-  private humble({ foeowner, owner }: Battle, now: number) {
-    if (foeowner && this.player(owner) && this.player(foeowner)) {
-      this.embassy.fell(foeowner, now);
-    }
-  }
-
   /** Whether a battle gives a city to whoever won it. Once towns can be besieged
    * nobody takes one in an afternoon. */
   private isConquest(
@@ -11182,6 +11162,22 @@ export class Mundo {
     );
   }
 
+  /** What a defence leaves in the hearts of a town. `beaten` is who lost it to
+   * another caudillo: they stop paying whoever had to protect them. */
+  private feel(
+    town: Town,
+    won: boolean,
+    beaten: Player | false | undefined,
+    now: number
+  ) {
+    if (town.owner && this.isFickle(town)) {
+      town.mood = attacked(town.mood, won, now, this.tempo);
+    }
+    if (beaten) {
+      this.embassy.fell(beaten.id, now);
+    }
+  }
+
   private afterDefence(
     battle: Battle,
     town: Town,
@@ -11191,15 +11187,21 @@ export class Mundo {
   ) {
     town.rest = now;
     const saved = conquered ? this.spared(battle, town) : undefined;
-    if (!(conquered || battle.trip.campo)) {
-      this.suffer(battle, town, outcome, now);
+    // What is fought around a circle does not reach the town.
+    const reached = !battle.trip.campo;
+    if (reached && outcome.won && !conquered) {
+      const taken = this.plunder(battle, town, outcome, now);
+      town.res = town.res.map((v, r) => v - taken[r]) as Goods;
+      this.commerce.sacked(battle.owner, town, now);
     }
     const chief = this.player(battle.foeowner);
-    this.thinOut(battle, town, outcome, conquered);
     const attacker = this.player(battle.owner);
+    if (reached) {
+      this.feel(town, outcome.won, outcome.won && attacker && chief, now);
+    }
+    this.thinOut(battle, town, outcome, conquered);
     const attackerFaction = attacker?.leader.faction;
     if (conquered) {
-      this.humble(battle, now);
       this.witness(town.x, town.y, now);
       town.riders = 0;
       this.smithy.empty(town.id);

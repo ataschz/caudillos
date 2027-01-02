@@ -10,7 +10,7 @@ buscar: saquear, conquistar, ejército, botín, invadir, marcha, cancelar, volve
 
 Mandás un ejército a un lugar que ya viste. **Los pueblos se saquean**: te llevás recursos y el pueblo sigue siendo de su dueño. **Las [ciudades históricas](ciudades) se conquistan**: pasan a tu facción.
 
-No se ataca a los de tu facción ni a quien recién empieza.
+No se ataca a quien recién empieza ni a quien tiene un [pacto](pactos) con vos. Ser de la misma facción no frena a nadie.
 
 ## Cómo hago
 

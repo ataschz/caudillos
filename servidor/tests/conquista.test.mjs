@@ -149,7 +149,7 @@ test("A caudillo moves the capital to where they are, once a week", async (t) =>
 
 test("The team sees the towns that go from hand to hand", async (t) => {
   const { edit, peek } = await open(t, {
-    rows: [town(1, 0, [0, 0, 0]), town(2, 1, [0, 0, 0])],
+    rows: [town(1, 0, [0, 0, 0, 0]), town(2, 1, [0, 0, 0, 0])],
   });
   const gives = (loser, winner, at) =>
     `INSERT INTO traspaso (town,name,loser,winner,at) VALUES (1,'Pueblo 1','persona-${loser}','persona-${winner}',${at})`;

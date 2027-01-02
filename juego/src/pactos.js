@@ -2,7 +2,7 @@
 // says about them, how one is broken and the reports. Only the two who signed
 // it know. The numbers are in reglas/pactos.blood and the reasons in
 // docs/pactos.md.
-import { ask, points } from "./ayuda.js";
+import { ask, bookLink, points } from "./ayuda.js";
 
 const POSTA = 16,
   RIDER = 6;
@@ -264,7 +264,7 @@ export function diplomacy(on) {
           "Cubre lo que es de cada uno, no a sus amigos. Si tu socio ataca un pueblo ajeno donde hay soldados tuyos, pelean igual.",
         ],
       ]),
-      { draft: on.draft, key: "pactos" },
+      { draft: on.draft, key: "pactos", page: "pactos" },
     ) +
     ask(
       "¿Cómo se termina?",
@@ -278,7 +278,7 @@ export function diplomacy(on) {
           "Si lo atacás se rompe en ese momento. No hay castigo, pero queda a la vista de todos en tu ficha.",
         ],
       ]),
-      { draft: on.draft, key: "romper" },
+      { draft: on.draft, key: "romper", page: "pactos" },
     );
   function requests() {
     const all = view().pedidos ?? [];
@@ -295,7 +295,7 @@ export function diplomacy(on) {
     const all = view();
     if (!all) return "";
     const { mandadas, recibidas, tope, vigentes } = all;
-    return `<header>${on.icon}<div><h2>Pactos</h2><small>${fmt(vigentes.length)} de ${tope}. Cada uno lo saben solo ustedes dos.</small></div></header>
+    return `<header>${on.icon}<div><h2>Pactos${bookLink("pactos")}</h2><small>${fmt(vigentes.length)} de ${tope}. Cada uno lo saben solo ustedes dos.</small></div></header>
       ${recibidas.map(received).join("")}${coming().map(danger).join("")}
       ${vigentes.length ? `<section><h3>Con quiénes tenés</h3>${vigentes.map(signed).join("")}</section>` : "<p>Todavía no tenés ninguno. Tocá en el mapa el pueblo de otro caudillo para proponerle uno.</p>"}
       ${requests()}
