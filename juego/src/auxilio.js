@@ -57,8 +57,11 @@ export function larder(rule, { back, food, go, troops }) {
 }
 /** Why they went home, for whoever lent them and for whoever had them. */
 const WHY = {
-  ataque: ["El pacto se rompió.", "El pacto se rompió."],
-  bando: ["Ya no son de la misma facción.", "Ya no son de la misma facción."],
+  ataque: ["Uno atacó al otro.", "Uno atacó al otro."],
+  bando: [
+    "Ya no tienen cómo ayudarse: no son de la misma facción.",
+    "Ya no tienen cómo ayudarse: no son de la misma facción.",
+  ],
   comida: ["Allá se quedaron sin comida.", "No quedaba comida para darles."],
   pacto: ["Terminó el pacto que tenían.", "Terminó el pacto que tenían."],
   plazo: ["Se cumplió el tiempo.", "Se cumplió el tiempo."],

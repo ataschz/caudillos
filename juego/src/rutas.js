@@ -2,7 +2,6 @@
 // takes, pays and crosses, where to go by, and what to do if it is closed. The
 // server finds the same way again, so only the choice is sent. What was chosen
 // for a destination is there the next time. It stays in this device.
-import { friendly } from "./aliados.js";
 import { bookLink } from "./ayuda.js";
 import { crossings, entrance, stops, wild } from "./caminos.js";
 import { safe } from "./game.js";
@@ -114,7 +113,7 @@ export function routes(on, store = () => localStorage) {
       modes = [
         "corta",
         ...(on.barriers(trip.trade).length ? ["barata"] : []),
-        ...(friendly().length ? ["aliada"] : []),
+        ...(on.hasAllies() ? ["aliada"] : []),
       ],
       seen = new Map();
     for (const modo of modes) {
