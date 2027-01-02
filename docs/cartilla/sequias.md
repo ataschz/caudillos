@@ -2,16 +2,20 @@
 titulo: Las sequías que se anuncian
 grupo: mapa
 orden: 90
-resumen: Deja de llover en una provincia entera. Se ve venir, y con pozos salvás casi toda la cosecha.
+resumen: Deja de llover en una provincia entera. Con pozos salvás casi toda la cosecha.
 buscar: pozos, seca, lluvia, clima, cosecha, chacra, hambre
 rige: revision
 ---
 
 ## Qué es
 
+{hasta revision} Hoy las sequías son más simples: empiezan sin avisar y duran {regla(40, 2) | horas}. Los pozos ya se pueden cavar.
+
 Cada tanto deja de llover en una provincia entera. Mientras dura, tus chacras rinden menos y tus vaquerías dan menos carne. También crece menos pasto para los animales.
 
-Les toca a todos los pueblos de la provincia por igual, y no depende de cuántos sean. Es más común en verano y en las tierras secas. Cuando termina, la provincia descansa varios días.
+Les toca a todos los pueblos de la provincia por igual.
+
+No depende de cuántos pueblos haya. Es más común en verano y en las tierras secas. Cuando termina, la provincia descansa varios días.
 
 Se anuncia antes de empezar. Te llega un parte, aparece una tarjeta en tu pueblo y la provincia se marca en el mapa.
 
@@ -24,9 +28,9 @@ Se anuncia antes de empezar. Te llega un parte, aparece una tarjeta en tu pueblo
 3. Tocá «Cavar pozos». Sirven desde que empieza hasta que vuelve a llover.
 4. Si tenés otro pueblo en esa provincia, cavá también ahí: los pozos son de cada pueblo.
 
-### Cómo pasar una sequía si no llegué a cavar
+### Cómo pasar una sequía que ya empezó
 
-1. Cavá igual: los pozos sirven desde ese momento.
+1. En el panel del pueblo, tocá «Cavar pozos». Aunque ya haya empezado, sirven desde ese momento. {ir pueblo}
 2. Mirá cuánto alimento gastás por hora y cuánto te queda.
 3. Si no te alcanza, traé alimento de otro pueblo o cambialo en el mercado. {ir mercado}
 

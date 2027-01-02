@@ -3,6 +3,7 @@ titulo: Caminos y pasos
 grupo: mapa
 resumen: Los ríos grandes se cruzan por un paso y salir del camino cuesta. Vos elegís por dónde van.
 buscar: ruta, río, vado, puente, canoas, cordillera, rezagados, cruzar, peaje, pasar por, tarda en llegar, tarda mucho, ejército lento, marcha, velocidad
+rige: revision
 ---
 
 ## Qué es
@@ -26,7 +27,7 @@ El juego se acuerda de lo que elegiste para ese destino. Los [envíos programado
 
 ### Cómo decirles qué hacer si les cierran el paso
 
-1. En el mismo renglón, buscá «Si les cierran el paso».
+1. En el mismo renglón, buscá «Si les cierran el paso». {ir mapa}
 2. Elegí si toman otro camino, si esperan o si vuelven.
 
 Un puesto que cobra no está cerrado. Si elegiste no pagar, o no alcanza el oro, buscan otro camino sin esperar.
@@ -42,7 +43,7 @@ Si ya dejaron atrás ese lugar, el chasqui no sale.
 
 ### Cómo perder menos gente en el viaje
 
-1. Elegí la ruta con menos parte fuera del camino.
+1. Elegí la ruta con menos parte fuera del camino. {ir mapa}
 2. Si vas lejos, hacé que pasen por una posta o una ciudad.
 3. Tené un [hospital](hospital): ahí se curan los que se enferman.
 
@@ -63,6 +64,11 @@ Si ya dejaron atrás ese lugar, el chasqui no sale.
 En el monte, la sierra y la costa se tarda todavía más. Quien vuelve a casa no pierde a nadie.
 
 Si son pocos, los rezagados salen por sorteo: un grupo chico a veces pierde a uno y a veces a ninguno. Después de lo más que esperan, buscan otro camino, y si no hay, vuelven.
+
+::: tuyo
+{mis_viajes}
+
+:::
 
 ## Palabras
 
