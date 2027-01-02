@@ -805,20 +805,22 @@ export class Assaults {
   /** There will be no battle, and everybody goes back to where they were. */
   callOff(battle: Battle, now: number) {
     const { m } = this;
-    const { camp: id, sent } = battle.trip.campo as Campo;
+    const { band, camp: id, march, sent } = battle.trip.campo as Campo;
     const { allied, horses, loot = nothing(), mounts, party } = battle.trip;
-    const { march } = battle.trip.campo as Campo;
     const player = m["player"](battle.owner);
     m["sql"].exec("DELETE FROM battle WHERE id=?", battle.id);
     if (!player || sent) {
       return;
     }
+    // Those who were lent are still counted in their own camps.
+    const lent = this.joined(army([]), band);
+    const own = battle.troops.map((n, k) => n - (lent[k] ?? 0)) as Army;
     const camp = this.siege.book.camp(id);
     if (camp) {
       this.siege.book.store(
         this.returned(
           camp,
-          battle.troops,
+          own,
           battle.hero,
           { allied, horses, mounts, party },
           loot
@@ -827,7 +829,7 @@ export class Assaults {
       return;
     }
     const trip = { ...march?.trip, ...battle.trip };
-    m["goHome"](player, { ...battle, trip }, battle.troops, loot, now);
+    m["goHome"](player, { ...battle, trip }, own, loot, now);
   }
 
   /** An account is about to go. What is fought over its towns ends there, and
