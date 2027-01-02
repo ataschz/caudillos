@@ -874,6 +874,78 @@ td {
   margin-bottom: 0.5em;
 }
 
+.controls,
+.roster li,
+.directory {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.controls label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: var(--apagado);
+  font-size: 13px;
+}
+.controls :is(input, select),
+#which {
+  min-width: 0;
+  font: 500 14px/1.45 var(--texto);
+  color: var(--hueso);
+  background: var(--tabla);
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  padding: 7px 10px;
+}
+.controls button,
+#older {
+  border-color: var(--ocre);
+}
+.roster li,
+.entry {
+  padding: 12px 0;
+  margin: 0;
+  align-items: center;
+  border-bottom: 1px solid var(--linea);
+  overflow-wrap: anywhere;
+}
+.roster span {
+  color: var(--apagado);
+}
+.roster button {
+  margin-left: auto;
+}
+.directory {
+  max-height: 320px;
+  overflow: auto;
+  gap: 6px;
+}
+.directory small {
+  display: block;
+}
+.directory button {
+  text-align: left;
+}
+#older {
+  margin-top: 12px;
+}
+@media (max-width: 540px) {
+  .controls label,
+  .controls button {
+    width: 100%;
+  }
+  header span[role="status"] {
+    width: 100%;
+    white-space: normal;
+  }
+  :root {
+    scroll-padding-top: 185px;
+  }
+}
+
 #suspects :is(article, details) :is(ul, ol) {
   display: grid;
   gap: 4px;

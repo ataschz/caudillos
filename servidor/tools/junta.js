@@ -1,5 +1,4 @@
-// Gathers what browsers download. The game and the admin are built first, in
-// their own folders.
+// Only game assets belong to this Worker.
 import {
   cpSync,
   mkdirSync,
@@ -16,7 +15,6 @@ mkdirSync(at("public"), { recursive: true });
 // The first thing anybody sees tells about the game, which is a step further.
 cpSync(at("../juego/dist/portada"), at("public"), { recursive: true });
 cpSync(at("../juego/dist/index.html"), at("public/jugar.html"));
-cpSync(at("../admin/dist/index.html"), at("public/panel.html"));
 cpSync(at("../juego/dist/assets"), at("public/assets"), { recursive: true });
 cpSync(at("../juego/public/caudillos"), at("public/caudillos"), {
   recursive: true,

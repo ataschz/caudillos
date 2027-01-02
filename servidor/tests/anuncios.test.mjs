@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import { endpoint, makeOwner, ownerConfig } from "./panel.mjs";
 import { answered, heard, plaza, warned } from "./plaza.mjs";
 import { listen, origin, site } from "./site.mjs";
 
@@ -233,15 +234,19 @@ test("Only the whole word calls, and never in a letter", async (t) => {
 });
 
 test("The panel gives the role and takes it away at once", async (t) => {
-  const { db, mf } = await site(t, { DOMINIOS_SUERTE: "calma" });
+  const { db, mf } = await site(t, {
+    ...ownerConfig,
+    DOMINIOS_SUERTE: "calma",
+  });
   const call = async (action, body, who, expected = 200) => {
-    const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+    const { url, from } = endpoint(action);
+    const res = await mf.dispatchFetch(url, {
       body: JSON.stringify({ name: who.name, ...body }),
       headers: {
         "cf-connecting-ip": who.name,
         "content-type": "application/json",
         cookie: who.cookie ?? "",
-        origin,
+        origin: from,
       },
       method: "POST",
     });
@@ -282,32 +287,54 @@ test("The panel gives the role and takes it away at once", async (t) => {
   const [owner, ana, beto] = await Promise.all(
     ["Gobierno", "Rosario", "Benicio"].map(join)
   );
-  await db.exec(
-    `INSERT INTO staff (user_id) SELECT id FROM "user" WHERE username='gobierno'`
-  );
+  await makeOwner(db, "Gobierno");
   const [an, be] = [await enter(ana, "?admin=true"), await enter(beto)];
   assert.equal(an.hello.settings.admin, undefined);
 
   // Only whoever opens the panel gives it, and having it does not open the panel.
-  await call("admin", { act: "dar", who: "Rosario" }, ana, 404);
-  const given = await call("admin", { act: "dar", who: "Rosario" }, owner);
+  await call(
+    "anuncio",
+    { reason: "prueba", act: "dar", who: "Rosario" },
+    ana,
+    404
+  );
+  const given = await call(
+    "anuncio",
+    { reason: "prueba", act: "dar", who: "Rosario" },
+    owner
+  );
   assert.equal(given.admin, true);
   assert.equal((await an.next(settings)).settings.admin, true);
   assert.equal(
     (await call("jugador", { who: "Rosario" }, owner)).player.admin,
     1
   );
-  await call("admin", { act: "dar", who: "Benicio" }, ana, 404);
+  await call(
+    "anuncio",
+    { reason: "prueba", act: "dar", who: "Benicio" },
+    ana,
+    404
+  );
   await call("jugadores", {}, ana, 404);
   assert.equal(
-    (await call("admin", { act: "dar", who: "Nadie" }, owner)).admin,
+    (
+      await call(
+        "anuncio",
+        { reason: "prueba", act: "dar", who: "Nadie" },
+        owner
+      )
+    ).admin,
     false
   );
   an.send({ room: "mundo", t: "decir", text: "Hola @todos" });
   assert.equal((await be.next(heard("Hola @todos"))).message.called, true);
   assert.equal((await enter(ana)).hello.settings.admin, true);
 
-  await call("admin", { act: "quitar", who: "Rosario" }, owner);
+  await call(
+    "anuncio",
+    { reason: "prueba", act: "quitar", who: "Rosario" },
+    owner
+  );
   an.send({ room: "mundo", t: "decir", text: "Chau @todos" });
   assert.equal((await an.next(settings)).settings.admin, undefined);
   assert.equal((await be.next(heard("Chau @todos"))).message.all, undefined);

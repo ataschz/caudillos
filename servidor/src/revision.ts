@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import type { Audit } from "./auditoria";
 import { clean } from "./charla";
 import type { Bindings } from "./cuentas";
 import { Refusal } from "./mundo";
@@ -117,7 +118,8 @@ export async function decide(
   staff: string,
   who: unknown,
   act: unknown,
-  said: unknown
+  said: unknown,
+  audit: Audit
 ) {
   const db: D1Database = env.DOMINIOS_DB;
   const state = typeof act === "string" ? VERDICTS[act] : undefined;
@@ -142,7 +144,8 @@ export async function decide(
     // What looked bad was not: it starts again from nothing.
     await startOver(env, id);
   }
-  await db.batch([
+  audit.detail = String(act);
+  await audit.write(
     db
       .prepare(
         "INSERT INTO vigia_fallo (user_id,verdict,note,score,rules,staff,at) SELECT user_id,?2,?3,score,rules,?4,?5 FROM vigia_caso WHERE user_id=?1"
@@ -151,7 +154,7 @@ export async function decide(
     db.prepare("UPDATE vigia_caso SET state=? WHERE user_id=?").bind(state, id),
     ...(act === "persona"
       ? [db.prepare("DELETE FROM vigia_prueba WHERE user_id=?").bind(id)]
-      : []),
-  ]);
+      : [])
+  );
   return cases(env);
 }

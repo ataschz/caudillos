@@ -167,10 +167,12 @@ function medal(p) {
     <p class="note">${none ? "No tiene medalla." : `Todos leen: «${MEDALS[kind]}${p.medal && `: ${safe(p.medal)}`}».`} Es solo de honor y dura entre temporadas. El texto es opcional.</p>`;
 }
 /** The page of one player: when they came and what they have built. */
-export function sheetPage(mine, more, data) {
+export function sheetPage(mine, more, data, owner = false) {
   if (!more) return `<p class="wait">Buscando…</p>`;
   if (!more.player) return `<p class="wait">Esa cuenta ya no existe.</p>`;
   const { player: p } = more,
+    protectedRole = p.panelRole === "owner" || p.panelRole === "admin",
+    editable = owner || !protectedRole,
     days = calendar(
       shift(data.today, -29),
       data.today,
@@ -185,10 +187,10 @@ export function sheetPage(mine, more, data) {
     total = days.reduce((n, d) => n + d.minutes, 0),
     came = days.filter((d) => d.minutes).length;
   return `<div class="sheetof"><header><h3>${safe(p.name)}</h3><small>${p.chief ? `${safe(p.chief.name)}, ${civs[p.chief.faction]?.[0] ?? ""}` : "Todavía no creó su caudillo"}</small>
-      ${p.staff ? "" : `<button data-apart="${p.apart ? "contar" : "apartar"}">${p.apart ? "Contar esta cuenta" : "No contar esta cuenta"}</button>`}<button data-admin="${p.admin ? "quitar" : "dar"}">${p.admin ? "Quitar admin" : "Hacer admin"}</button><button data-close aria-label="Cerrar">✕</button></header>
-    ${p.staff ? `<p class="note">Es del equipo: no suma en ningún número.</p>` : p.apart ? `<p class="note">Es una cuenta de prueba: no suma en ningún número.</p>` : ""}
-    ${p.admin ? `<p class="note">Es admin de la charla: puede escribir @todos o @all para llamar a todos donde esté.</p>` : ""}
-    ${p.medal === undefined ? "" : medal(p)}
+      ${p.staff || !editable ? "" : `<button data-apart="${p.apart ? "contar" : "apartar"}">${p.apart ? "Contar esta cuenta" : "No contar esta cuenta"}</button>`}${owner && !protectedRole ? `<button data-admin="${p.admin ? "quitar" : "dar"}">${p.admin ? "Retirar permiso de anuncios" : "Permitir anuncios"}</button>` : ""}<button data-close aria-label="Cerrar">✕</button></header>
+    ${p.staff ? `<p class="note">Cuenta excluida de las estadísticas.</p>` : p.apart ? `<p class="note">Es una cuenta de prueba: no suma en ningún número.</p>` : ""}
+    ${p.admin || protectedRole ? `<p class="note">Puede escribir @todos o @all para llamar a todos donde esté.</p>` : ""}
+    ${!editable || p.medal === undefined ? "" : medal(p)}
     <p>${mine ? `Juega desde el ${when(mine.born)}, hace ${count(between(mine.born, data.today), "día", "días")}. En los últimos 30 días entró ${came} y jugó ${played(total)}${came ? `, ${played(Math.round(total / came))} por día` : ""}.` : "No jugó en los últimos 30 días."}</p>
     ${
       mine

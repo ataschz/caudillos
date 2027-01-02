@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { endpoint, makeOwner, ownerConfig } from "./panel.mjs";
 import { origin, site } from "./site.mjs";
 
 const PHONE = "Mozilla/5.0 (Linux; Android 14) Mobile";
@@ -21,28 +22,32 @@ test("The old addresses lead to the new ones", async (t) => {
     `${origin}/?sala=ABCDE`,
   ]);
   assert.deepEqual(await goes(`${origin}/dominios/panel`), [
-    301,
-    `${origin}/panel`,
+    302,
+    "https://panel.caudillos.xyz/",
   ]);
   assert.deepEqual(await goes("http://caudillos.xyz/?sala=ABCDE"), [
     301,
     `${origin}/?sala=ABCDE`,
   ]);
   assert.deepEqual(await goes("https://www.caudillos.xyz/panel"), [
-    301,
-    `${origin}/panel`,
+    302,
+    "https://panel.caudillos.xyz/",
   ]);
 });
 
 test("Only the owner sees the numbers of the game", async (t) => {
-  const { db, mf } = await site(t, { DOMINIOS_SUERTE: "calma" });
+  const { db, mf } = await site(t, {
+    ...ownerConfig,
+    DOMINIOS_SUERTE: "calma",
+  });
   const call = async (action, body, who, expected = 200) => {
-    const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+    const { url, from } = endpoint(action);
+    const res = await mf.dispatchFetch(url, {
       body: JSON.stringify({ name: who?.name ?? "nobody", ...body }),
       headers: {
         "content-type": "application/json",
         cookie: who?.cookie ?? "",
-        origin,
+        origin: from,
         "user-agent": who?.agent ?? "Mozilla/5.0 (X11; Linux)",
       },
       credentials: "omit",
@@ -115,6 +120,7 @@ test("Only the owner sees the numbers of the game", async (t) => {
   await db.exec(
     `INSERT INTO staff (user_id) SELECT id FROM "user" WHERE username='owner'`
   );
+  await makeOwner(db, "owner");
   assert.equal((await call("session", {}, guest)).staff, undefined);
   assert.equal((await call("session", {}, owner)).staff, true);
 
@@ -317,11 +323,15 @@ test("Only the owner sees the numbers of the game", async (t) => {
 });
 
 test("Each link says who came, who joined and who stays", async (t) => {
-  const { db, mf } = await site(t, { DOMINIOS_SUERTE: "calma" });
+  const { db, mf } = await site(t, {
+    ...ownerConfig,
+    DOMINIOS_SUERTE: "calma",
+  });
   const call = async (action, body, cookie = "", expected = 200) => {
-    const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+    const { url, from } = endpoint(action);
+    const res = await mf.dispatchFetch(url, {
       body: JSON.stringify(body),
-      headers: { "content-type": "application/json", cookie, origin },
+      headers: { "content-type": "application/json", cookie, origin: from },
       method: "POST",
     });
     const data = await res.json();
@@ -347,6 +357,9 @@ test("Each link says who came, who joined and who stays", async (t) => {
   const owner = await join("owner");
   await db.exec(
     `INSERT INTO staff (user_id) SELECT id FROM "user" WHERE username='owner'`
+  );
+  await db.exec(
+    `INSERT INTO panel_roles SELECT id,'admin','seed',1 FROM "user" WHERE username='owner'`
   );
   const origins = async () =>
     (await call("metricas", { fresh: true, name: "owner" }, owner.cookie))
@@ -414,15 +427,19 @@ test("Each link says who came, who joined and who stays", async (t) => {
 });
 
 test("The panel knows who is here, who plays most and what they did", async (t) => {
-  const { db, mf } = await site(t, { DOMINIOS_SUERTE: "calma" });
+  const { db, mf } = await site(t, {
+    ...ownerConfig,
+    DOMINIOS_SUERTE: "calma",
+  });
   const password = randomBytes(18).toString("hex");
   const call = async (action, body, who) => {
-    const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+    const { url, from } = endpoint(action);
+    const res = await mf.dispatchFetch(url, {
       body: JSON.stringify({ name: who?.name, ...body }),
       headers: {
         "content-type": "application/json",
         cookie: who?.cookie ?? "",
-        origin,
+        origin: from,
         "user-agent": who?.agent ?? "Mozilla/5.0 (X11; Linux)",
       },
       method: "POST",
@@ -465,6 +482,9 @@ test("The panel knows who is here, who plays most and what they did", async (t) 
   const owner = await join("Owner", 0);
   await db.exec(
     `INSERT INTO staff (user_id) SELECT id FROM "user" WHERE username='owner'`
+  );
+  await db.exec(
+    `INSERT INTO panel_roles SELECT id,'admin','seed',1 FROM "user" WHERE username='owner'`
   );
   const ana = await join("Ana", 2, PHONE);
   const beto = await join("Beto", 3);
@@ -559,9 +579,10 @@ test("The panel knows who is here, who plays most and what they did", async (t) 
 test("Only what the game knows is counted, and there is an end to the errors", async (t) => {
   const { db, mf } = await site(t);
   const call = async (action, body, cookie = "") => {
-    const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+    const { url, from } = endpoint(action);
+    const res = await mf.dispatchFetch(url, {
       body: JSON.stringify({ name: "Ana", ...body }),
-      headers: { "content-type": "application/json", cookie, origin },
+      headers: { "content-type": "application/json", cookie, origin: from },
       credentials: "omit",
       method: "POST",
     });

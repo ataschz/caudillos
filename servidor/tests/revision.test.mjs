@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
+import { endpoint } from "./panel.mjs";
 import { RULES } from "./reglas-vigia.mjs";
-import { origin, site } from "./site.mjs";
+import { site } from "./site.mjs";
 
 const SCRIPT = { "user-agent": "curl/8.5" };
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -20,13 +21,14 @@ async function team(t) {
   const join = async (name) => {
     const jar = {};
     const ask = async (action, body = {}) => {
-      const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+      const { url, from } = endpoint(action);
+      const res = await mf.dispatchFetch(url, {
         body: JSON.stringify({ name, ...body }),
         headers: {
           "cf-connecting-ip": "10.0.0.1",
           "content-type": "application/json",
           cookie: Object.values(jar).join("; "),
-          origin,
+          origin: from,
           ...SCRIPT,
         },
         method: "POST",
@@ -47,7 +49,7 @@ async function team(t) {
   };
   const boss = await join("jefa");
   await db
-    .prepare("INSERT INTO staff (user_id) VALUES (?)")
+    .prepare("INSERT INTO panel_roles VALUES (?, 'admin', 'seed', 1)")
     .bind(boss.id)
     .run();
   const robot = await join("robot");
@@ -121,7 +123,7 @@ test("The team sees a case with its reasons, and nobody else does", async (t) =>
 });
 
 test("A program stays one, and the player goes on as before", async (t) => {
-  const { boss, play, robot, until } = await team(t);
+  const { boss, db, play, robot, until } = await team(t);
   await play(15);
   await until("cola");
   const { data } = await boss.ask("fallar", {
@@ -132,6 +134,14 @@ test("A program stays one, and the player goes on as before", async (t) => {
   const [{ state, verdicts }] = data.cases;
   assert.equal(state, "confirmado");
   assert.equal(verdicts[0].staff, "jefa");
+  assert.deepEqual(
+    await db
+      .prepare(
+        "SELECT actor,target,detail,result FROM panel_audit WHERE action='fallar'"
+      )
+      .first(),
+    { actor: "jefa", target: "robot", detail: "programa", result: "ok" }
+  );
   assert.equal(verdicts[0].note, "No mira el juego");
   await play(5);
   await until("confirmado");

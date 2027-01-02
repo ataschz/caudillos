@@ -2454,7 +2454,7 @@ function bindRows(back) {
       back();
     };
   if ($("#metrics"))
-    $("#metrics").onclick = () => open("/panel", "_blank", "noopener");
+    $("#metrics").onclick = () => open("https://panel.caudillos.xyz/", "_blank", "noopener");
 }
 /** How the game looks and sounds, on a sheet of its own. */
 function tuning(back) {
