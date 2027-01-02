@@ -339,6 +339,11 @@ export class Assaults {
     march.trip = trip;
     const { hero, origin, troops } = march;
     const play = march.play > 0 && !this.waiting(town.id).relief.length;
+    for (const { owner } of this.siege.besiegers(town.id)) {
+      if (owner !== player.id) {
+        this.siege.part(player.id, owner, now);
+      }
+    }
     this.clash(
       { hero, origin, owner: player.id, play, trip, troops },
       town,

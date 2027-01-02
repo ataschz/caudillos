@@ -1,6 +1,8 @@
 // biome-ignore-all lint/complexity/useLiteralKeys: this is a part of the world that lives in its own file, and TypeScript only lets another file name what is private like this.
+import { CHAPEL } from "../../reglas/mayores.js";
 import { type Army, army } from "./artilleria";
 import type { Asedio } from "./asedio";
+import { raze, wallsOf } from "./mayores";
 import { rule } from "./motor";
 import type { Goods, Mundo, Player, Town } from "./mundo";
 import { headcount } from "./poblacion";
@@ -20,7 +22,6 @@ import {
 // A town changes hands, or is left with nobody. What hangs from it goes with it
 // or stays with whoever lost it, and a caudillo with no towns left is out.
 
-const MOAT_WORKS = 0;
 /** Those who work a rich place, among the posts of the map. */
 const CREW = 3;
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
@@ -225,6 +226,8 @@ export class Conquest {
     m["wards"].empty(id);
     m["crafts"].lose(id);
     m["church"].lose(id);
+    // Or whoever builds the next chapel would find a church.
+    raze(town, CHAPEL);
     m["crossing"].guards.remove(id);
     m["withdraw"](town);
   }
@@ -563,6 +566,6 @@ export class Conquest {
   /** What a town that was just taken holds out as if it had. */
   holdsAs = () => number(AS_IF);
   /** Soldiers that the works of a town make the circle ask for, as a part more:
-   * 0.25 is a quarter more. This is where a better ditch would go. */
-  moreFor = (_town: Town) => MOAT_WORKS;
+   * 0.25 is a quarter more. */
+  moreFor = (town: Town) => wallsOf(town);
 }

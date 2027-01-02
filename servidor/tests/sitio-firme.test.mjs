@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { CHAPEL } from "../../reglas/mayores.js";
 import { GREAT } from "../../reglas/metropolis.js";
 import {
   besiege,
@@ -20,6 +21,7 @@ import {
 // catch a camp empty or take one of the great cities. And what becomes of the
 // wares of the regions.
 
+const [DEPOT, DITCH] = [5, 33];
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const source = (name) =>
   readFileSync(new URL(`../src/${name}.ts`, import.meta.url), "utf8");
@@ -227,4 +229,27 @@ test("Wares stay out of a closed town, and whoever takes it keeps them", async (
   await edit(nearly(2, 1), "UPDATE campamento SET food=1000000");
   const won = await until(0, (s) => s.towns.length === 2, 90);
   assert.ok(won.towns.find((x) => x.id === 2).wares.stock[6] >= 299);
+});
+
+test("Walls ask for more people, a vault stays shut and a church goes with its chapel", async (t) => {
+  const { ask, camp, edit, peek, until } = await open(t, { rows: TWO });
+  const { camps, hace } = await camp(0, besiege(2, [280, 0, 0]));
+  const grand = { [CHAPEL]: 3, [DEPOT]: 5, [DITCH]: 5 };
+  const levels = [CHAPEL, DEPOT, DITCH]
+    .map((place) => `'$[${place}]',10`)
+    .join();
+  await edit(
+    `UPDATE town SET grand='${JSON.stringify(grand)}', levels=json_set(levels,${levels}) WHERE id=2`
+  );
+  const [held] = (await until(0, (s) => s.cercos[0].hace > hace * 1.5, 10))
+    .cercos;
+  assert.ok(Math.abs(held.hace / hace - 1.6) < 0.05, `${held.hace} ${hace}`);
+  const offer = { camp: camps[0].id, dias: 7, op: "cerco", parte: 0 };
+  const pago = [0, 500, 0, 0, 0];
+  await ask(1, { ...offer, pago, que: "ofrecer" }, "depósito real");
+  // It changes hands with all its works but that one.
+  await edit(nearly(2, 1), "UPDATE campamento SET food=1000000");
+  await until(0, (s) => s.towns.length === 2, 90);
+  const [taken] = (await tables(peek)).town.filter((x) => x.id === 2);
+  assert.deepEqual(JSON.parse(taken.grand), { [DEPOT]: 5, [DITCH]: 5 });
 });

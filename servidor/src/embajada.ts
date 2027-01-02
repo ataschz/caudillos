@@ -11,7 +11,13 @@ import {
   shares,
 } from "./pactos";
 import type { Host } from "./pueblos";
-import { levy, type Tribute, Tributes } from "./tributo";
+import {
+  levy,
+  mostReceived,
+  type Ripe,
+  type Tribute,
+  Tributes,
+} from "./tributo";
 
 // What two caudillos do about a pact: to propose it, to answer, to end it and to
 // pay for it. Who has one with whom is in pactos.ts, and what is paid in
@@ -432,19 +438,19 @@ export class Embassy<T extends Town> {
 
   /** Which part of what is asked for each caudillo gets, so that all their
    * tributes together do not go over what they may be given. */
-  private quotas(all: (Tribute & { hours: number })[], now: number) {
+  private quotas(all: Ripe[], now: number) {
     const due = new Map<string, { asked: number; hours: number }>();
-    for (const { hours, payee, payer, share } of all) {
+    for (const { hours, part, payee, payer } of all) {
       const last = due.get(payee) ?? { asked: 0, hours: 0 };
       for (const town of hours ? this.world.townsOf(payer) : []) {
         const { gives, rates } = this.world.live(town, now);
-        last.asked += sum(levy({ gives, rates, res: town.res }, share, hours));
+        last.asked += sum(levy({ gives, rates, res: town.res }, part, hours));
       }
       due.set(payee, { ...last, hours: Math.max(hours, last.hours) });
     }
     return new Map(
       [...due].map(([payee, { asked, hours }]) => {
-        const most = asked && rule(537, this.world.makes(payee), hours);
+        const most = asked && mostReceived(this.world.makes(payee), hours);
         return [payee, asked > most ? most / asked : 1];
       })
     );
@@ -469,13 +475,13 @@ export class Embassy<T extends Town> {
         for (const { gives, rates, town } of towns) {
           const asked = levy(
             { gives, rates, res: town.res },
-            tribute.share,
+            tribute.part,
             hours
           );
-          const part = quotas.get(tribute.payee) ?? 1;
+          const quota = quotas.get(tribute.payee) ?? 1;
           const given = this.receive(
             tribute.payee,
-            asked.map((n) => n * part),
+            asked.map((n) => n * quota),
             now
           );
           town.res = town.res.map((v, r) => v - given[r]);

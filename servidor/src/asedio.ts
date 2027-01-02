@@ -110,6 +110,7 @@ const ORDERS: Record<string, boolean> = {
   levantar: false,
   licenciar: true,
   marchar: false,
+  mayor: true,
   mejorar: true,
   milicia: true,
   negocio: true,
@@ -770,6 +771,12 @@ export class Asedio {
     });
   }
 
+  /** Two that are at war have no soldiers in the towns of each other. */
+  part(one: string, other: string, now: number) {
+    this.m["recallFrom"](one, other, "ataque", now);
+    this.m["recallFrom"](other, one, "ataque", now);
+  }
+
   /** An army camps around a town, next to those who were there if they have a
    * pact with all of them. */
   private pitch(
@@ -779,7 +786,7 @@ export class Asedio {
     town: Town,
     now: number
   ) {
-    const { book, m } = this;
+    const { book } = this;
     const old = this.campOf(town.id, player.id);
     if (!this.welcomes(player, march, town, Boolean(old), now)) {
       this.back(player, march, now);
@@ -787,7 +794,7 @@ export class Asedio {
     }
     if (town.owner) {
       // Nobody besieges a town from inside.
-      m["recallFrom"](player.id, town.owner, "ataque", now);
+      this.part(player.id, town.owner, now);
     }
     if (old) {
       this.swell(old, march, now);

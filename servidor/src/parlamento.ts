@@ -3,6 +3,7 @@ import { army } from "./artilleria";
 import type { Asedio } from "./asedio";
 import { wholeLoad } from "./establo";
 import { vicesIn, vicesOf } from "./generos";
+import { vaultOf } from "./mayores";
 import { rule } from "./motor";
 import type { Goods, Mundo, Player, Town } from "./mundo";
 import type { Letter } from "./pactos";
@@ -20,6 +21,7 @@ import {
   TALKS,
   WARY,
 } from "./sitio";
+import { mostReceived } from "./tributo";
 
 // What those who besiege a town and those who are inside tell each other and
 // the others: offers to end it, calls for help, pacts between those who camp,
@@ -304,8 +306,7 @@ export class Parley {
     const carry =
       sum(camp.troops.slice(0, 3).map((n, k) => n * rule(11, k + 2))) +
       (camp.hero ? rule(11, 4) : 0);
-    const made = this.m["made"](outside.id);
-    const day = rule(537, made, DAY * this.m["haste"]);
+    const day = mostReceived(this.m["made"](outside.id));
     return { hasta: Math.floor(Math.min(carry, day)) };
   }
 
@@ -337,9 +338,15 @@ export class Parley {
     }
   }
 
+  /** What is under lock in its store does not leave it, whatever is agreed. */
   private canPay(town: Town, { paid }: Deal) {
-    if (paid.some((n, r) => n > town.res[r])) {
-      this.m.refuse(`En ${town.name} no hay con qué hacer ese pago.`);
+    const locked = vaultOf(town);
+    if (paid.some((n, r) => n && n > town.res[r] - locked)) {
+      this.m.refuse(
+        locked
+          ? `En ${town.name} no hay con qué hacer ese pago sin abrir el depósito real.`
+          : `En ${town.name} no hay con qué hacer ese pago.`
+      );
     }
   }
 

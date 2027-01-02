@@ -27,6 +27,12 @@ export interface Tribute {
   /** What it is paid for. Each thing has one of its own. */
   why: string;
 }
+/** One to collect now. */
+export interface Ripe extends Tribute {
+  hours: number;
+  /** What is really asked: the share, or less if they pay too many. */
+  part: number;
+}
 /** A town that pays, up to date. */
 interface Payer {
   gives: number[];
@@ -44,6 +50,11 @@ export const levy = (
   res.map((v, r) =>
     Math.max(0, Math.min(v, hours * rule(535, gives[r], rates[r], share)))
   );
+
+/** The most that somebody gets from others in some hours, of all goods together,
+ * when their own towns make `made` in each hour. */
+export const mostReceived = (made: number, hours = 24) =>
+  rule(537, made, hours);
 
 export class Tributes {
   private readonly host: Host;
@@ -121,20 +132,18 @@ export class Tributes {
     return Number.isFinite(t) ? { id: "", t } : undefined;
   }
 
-  /** What is left of each part that somebody gives, when all of them together
-   * are more than anybody may be made to give. */
-  private fit(payer: string) {
-    const all = this.paidBy(payer).reduce((n, t) => n + t.share, 0);
-    return Math.min(1, rule(534) / all);
-  }
-
   /** Those to collect now, with the hours since the last time. `starts` is when
-   * somebody begins to pay: nobody does while they are under protection. */
-  ripe(now: number, starts: (payer: string) => number) {
+   * somebody begins to pay: nobody does while they are under protection. All
+   * that one person pays, whatever it is for, is never more than rule 534. */
+  ripe(now: number, starts: (payer: string) => number): Ripe[] {
+    const all = new Map<string, number>();
+    for (const { payer, share } of this.list()) {
+      all.set(payer, (all.get(payer) ?? 0) + share);
+    }
     return this.list().map((t) => ({
       ...t,
-      share: t.share * this.fit(t.payer),
       hours: Math.max(0, now - Math.max(t.at, starts(t.payer))) / this.beat,
+      part: t.share * Math.min(1, rule(534) / (all.get(t.payer) || 1)),
     }));
   }
 

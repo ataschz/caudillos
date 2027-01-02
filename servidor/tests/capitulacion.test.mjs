@@ -129,5 +129,9 @@ test("Without a date for the revision there are no sieges", async (t) => {
   const state = await ask(0);
   assert.equal(state.cercos, undefined);
   await ask(0, besiege(2, [50, 0, 0]), "Todavía no se puede sitiar");
-  await ask(0, { camp: 1, op: "cerco", que: "levantar" }, "Todavía no se puede sitiar");
+  await ask(
+    0,
+    { camp: 1, op: "cerco", que: "levantar" },
+    "Todavía no se puede sitiar"
+  );
 });

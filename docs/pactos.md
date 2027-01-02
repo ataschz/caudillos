@@ -72,13 +72,13 @@ La visión del mapa nunca se comparte.
 
 Es un pacto con un tributo adentro y cuenta como uno de los 12. Lo ofrece quien propone.
 
-| Qué                                     | Cuánto                                               | Regla  |
-| --------------------------------------- | ---------------------------------------------------- | ------ |
-| Cuánto se puede ofrecer                 | 10, 20 o 30 % de la producción                       | 533    |
-| Hasta dónde se buscan caudillos fuertes | 60 leguas desde un pueblo propio                     | 532, 0 |
-| Cuántos se muestran                     | 8, primero los de pueblo más grande                  | 532, 1 |
-| Lo más que puede sacar un tributo       | 50 %. Es para la capitulación, no para la protección | 534    |
-| Lo más que se recibe por día            | Lo que uno produce en 24 horas, entre todos          | 537    |
+| Qué                                     | Cuánto                                      | Regla  |
+| --------------------------------------- | ------------------------------------------- | ------ |
+| Cuánto se puede ofrecer                 | 10, 20 o 30 % de la producción              | 533    |
+| Hasta dónde se buscan caudillos fuertes | 60 leguas desde un pueblo propio            | 532, 0 |
+| Cuántos se muestran                     | 8, primero los de pueblo más grande         | 532, 1 |
+| Lo más que pagan todos los tributos     | 50 % de la producción de quien paga         | 534    |
+| Lo más que se recibe por día            | Lo que uno produce en 24 horas, entre todos | 537    |
 
 - **Fuerte** quiere decir que tiene un pueblo más grande que el mayor de los propios. La lista sale de lo que uno ya conoce en el mapa y no muestra nada nuevo.
 - **Se cobra** una vez por hora del mundo, de lo que se produjo en esa hora.
@@ -87,7 +87,7 @@ Es un pacto con un tributo adentro y cuenta como uno de los 12. Lo ofrece quien 
 - **Hay un tope a lo que se recibe:** entre todos los tributos, lo mismo que producen los pueblos de quien cobra (regla 537). Se mide en cada cobro, así que en un día nunca pasa de lo que uno produce en 24 horas. Si no alcanza para todos, a cada uno se le cobra la misma proporción. Lo que pasa del tope se queda con quien paga. Así, juntar cuentas que pagan no rinde más que los pueblos propios.
 - **Pasa de un galpón al otro** sin carretas ni viaje. Va al primer pueblo con lugar. Lo que no entra se queda con quien paga: no se pierde ni se crea nada.
 - **Son los cinco recursos, no los [géneros](generos.md).** Los géneros son lo que a cada tierra le falta: el protector los consigue comerciando. Con el galpón sin tabaco o sin tejidos, además, quien paga perdería lealtad y pagaría más sueldos por el tributo.
-- **Con varios tributos** a la vez, cada uno cobra de lo que dejó el anterior.
+- **Con varios tributos** a la vez, cada uno cobra de lo que dejó el anterior. Entre todos nunca se llevan más del 50 % de lo que produce quien paga, sean por lo que sean (regla 534): si suman más, todos bajan en la misma proporción.
 - **Defender es de palabra.** El juego no obliga a nadie.
 - **Termina** si otro caudillo le gana un asalto en un pueblo o una ciudad a quien paga. El pacto sigue, sin tributo. Perder un puesto o una veta no lo termina. Un malón o unos bandoleros no lo terminan.
 
