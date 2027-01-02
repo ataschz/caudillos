@@ -13,6 +13,7 @@ import {
   household,
   jobsFor,
   ledger,
+  LIFE,
   mended,
   peonsFor,
   reaped,
@@ -585,13 +586,13 @@ function* later(t) {
     works = [...t.levels.slice(1, 5), 0];
   let { folk, people, res } = t;
   for (let hour = 0; hour < 200; hour++) {
-    const a = new Float64Array(e.memory.buffer, page, 172);
+    const a = new Float64Array(e.memory.buffer, page, LIFE);
     a.fill(0);
     a.set([...t.gives, ...works, ...t.hands, ...res, t.meat, t.sky, t.room]);
     a.set([rule(4, 3), people, t.mouths, ...t.troops.slice(0, 3)], 23);
     a.set([t.rations, t.wages, hour ? 1 : 0, 1], 29);
     a.set(folk, 64);
-    e.live(page, 172);
+    e.live(page, LIFE);
     folk = [...a.slice(64, 84)];
     people = a[24];
     res = [...a.slice(15, 20)];

@@ -83,18 +83,22 @@ export function horsemen(on) {
     return `<p class="riding"><b>${pace}</b>${attack ? ` ${fight.join(" ")}` : ""}</p>`;
   }
 
+  /** What some of them cost, with the arms from overseas. */
+  const bill = (t, what, price, count = 1) =>
+    on.kit?.(t, what, price, count) ?? price.map((v) => v * count);
   /** How many could learn something, with what there is. */
   function most(t, what) {
     const { price } = lesson(on.rule, what, on.faction(), on.barracks(t));
-    return Math.max(
+    let n = Math.max(
       0,
       Math.min(
         50,
         on.spare(t)[LANCER - 2],
         what === RIDER ? herdOf(t).horses : 50,
-        ...price.map((v, r) => (v ? Math.floor(on.has(t, r) / v) : 50)),
       ),
     );
+    while (n && bill(t, what, price, n).some((v, r) => v > on.has(t, r))) n--;
+    return n;
   }
   /** What lancers can become, in the window of the barracks. */
   function school(t) {
@@ -105,11 +109,12 @@ export function horsemen(on) {
       max = most(t, what),
       count = Math.max(1, Math.min(50, on.draft.alumnos ?? 1)),
       { price, seconds } = lesson(on.rule, what, on.faction(), on.barracks(t));
-    const { horses } = herdOf(t);
+    const { horses } = herdOf(t),
+      terms = on.terms?.(t, what, price, count);
     return `<form data-form="especializar" class="school"><h3>Especializar lanceros</h3>
       <p>Aprenden otro oficio y pagás solo la diferencia. Tenés ${some(lancers)} para elegir.</p>
       <div class="counter"><div role="group" aria-label="Qué aprenden">${open.map((k) => `<button type="button" data-oficio="${k}" aria-pressed="${k === what}">${k === RIDER ? "Jinetes" : "Fusileros"}</button>`).join("")}</div></div>
-      ${on.priceTag(t, price)}<small>${on.takes(t, seconds)} cada uno${what === RIDER ? `. Cada uno se queda con un caballo: tenés ${fmt(horses)}` : ""}</small>
+      ${on.priceTag(t, bill(t, what, price))}${terms ? `<p class="why">${terms}</p>` : ""}<small>${on.takes(t, seconds)} cada uno${what === RIDER ? `. Cada uno se queda con un caballo: tenés ${fmt(horses)}` : ""}</small>
       <div class="count">${less}<input type="number" name="alumnos" min="1" max="50" value="${count}" aria-label="Cuántos lanceros">${more}<button type="button" data-alumnos="${max}">Máx. ${max}</button><button class="go" ${max ? "" : "disabled"}>Especializar</button></div>
       ${what === RIDER && !horses ? `<button type="button" class="quiet" data-site="${STABLE}">Criar caballos</button>` : ""}</form>`;
   }

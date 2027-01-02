@@ -54,7 +54,7 @@ Que la lealtad llegue a 0 no avisa a nadie: la hora se saca de `value` y `grip`,
 3. En `mundo.ts`, `causes()`: de dónde sale ese dato. Antes de que cambie, `this.catchUp(id, now)` pone al día el pueblo; si no, el cambio se aplica también a las horas que ya pasaron. Si cambia solo, a una hora que nadie vigila, va además en `unchanged()`.
 4. En `juego/src/lealtad.js`: cómo se llama y qué puede hacer el jugador.
 
-**Vicios:** la causa 11 ya existe y vale 5 por cada uno, hasta 3. `vicesOf(town)` en `lealtad.ts` hoy devuelve 0: la función que los cuente va en `causes()`, en `vices:`.
+**Vicios:** la causa 11 vale 5 por cada uno, hasta 3. No pasa por `causes()`: un vicio se puede acabar a cualquier hora, así que la cuenta `ponder` con lo que `live` sabe en ese momento (`SUPPLIED`, en `reglas/generos.blood`). Si fuera un dato fijo, mirar el pueblo seguido daría otra lealtad que no mirarlo. No se pisa con `unchanged()`: ese corte parte el tramo por la capilla y el respeto, y cada pedazo sigue con lo que quedó en el galpón.
 
 ## Enganches en `mundo.ts`
 

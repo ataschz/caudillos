@@ -54,7 +54,16 @@ export function commerce(on) {
   };
   const points = (n) => fmt(Math.round(n));
   const least = () => on.rule(171);
-  const percent = (value) => Math.round(on.rule(205, value) * 100);
+  /** The great cities have a change of their own, which goes with the times. */
+  const great = (city) => !!on.great?.(city);
+  /** What is given for each one of a good. */
+  const rateOf = (city, value = known(city).value) =>
+    great(city)
+      ? on.rate(city, on.town(), good(city) === GOLD, value)
+      : on.rule(205, value);
+  const percent = (city, value) => Math.round(rateOf(city, value) * 100);
+  /** What all the carts of a market take. */
+  const fleet = (t) => on.fleet?.(t) ?? on.rule(21, t.levels[SHOP]);
   const seconds = (city) => on.travel([0], ...spot(city));
   const shopless = (t) =>
     t.levels[SHOP] ? "" : `${safe(t.name)} no tiene mercado ni carretas.`;
@@ -100,7 +109,7 @@ export function commerce(on) {
     return wording("Mandar", {
       amount,
       give,
-      got: amount * on.rule(205, known(city).value),
+      got: amount * rateOf(city),
       into: (n) => `${fmt(n)} de ${asGood(city)}`,
     });
   }
@@ -116,7 +125,7 @@ export function commerce(on) {
       return crammed({
         carts: on.carts(t),
         load: amount,
-        fleet: on.rule(21, t.levels[SHOP]),
+        fleet: fleet(t),
       });
     return "";
   }
@@ -129,7 +138,7 @@ export function commerce(on) {
       stop = unsold(city),
       // Which ways there are to choose from comes out of this trip.
       far = span(seconds(city)),
-      rate = on.rule(205, known(city).value),
+      rate = rateOf(city),
       some = counts(city);
     return `<form data-form="comerciar" class="army"><h3>Mandar carretas desde ${safe(t.name)}</h3>
       <div class="swap"><input name="amount" type="number" min="1" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${pick(on.wares, give, { hint: "Das…", only: list })}</select><span class="wide">por <output data-rate="${rate}">${fmt(amount * rate)}</output> de ${asGood(city)}</span></div>
@@ -137,9 +146,9 @@ export function commerce(on) {
       <button class="go" ${stop ? "disabled" : ""}><span data-words="comerciar">${deal(city)}</span> <small>${far} de ida</small></button>
       <p class="why">${some > 1 ? `Hoy suman reputación los próximos ${fmt(some)}. Lo que mandes de más se cambia igual.` : "Por hoy ya no suma más reputación. Se cambia igual."}</p></form>`;
   }
-  const gives = (rung) =>
+  const gives = (city, rung) =>
     [
-      `Cambian a ${percent(on.rule(204, rung))} por cada 100.`,
+      `Cambian a ${percent(city, on.rule(204, rung))} por cada 100.`,
       rung === TRUSTED ? "Te dejan abrir una casa de comercio." : "",
       rung > TRUSTED ? "Tu casa rinde más." : "",
     ]
@@ -150,10 +159,10 @@ export function commerce(on) {
       steps = RUNGS.map((_, n) => on.rule(204, n));
     const next = rung + 1;
     return `${bar(value, `${points(value)} de 100`, steps.slice(1))}
-      <p>${gives(rung)}${RUNGS[next] ? ` Desde ${steps[next]} sos <b>${RUNGS[next].toLowerCase()}</b>: ${lower(gives(next))}` : ""}</p>
+      <p>${gives(city, rung)}${RUNGS[next] ? ` Desde ${steps[next]} sos <b>${RUNGS[next].toLowerCase()}</b>: ${lower(gives(city, next))}` : ""}</p>
       <p class="epoca">${TYPICAL[city][1]}</p>
       ${on.town() ? stall(city) : ""}
-      <p class="why">También sube si la ayudás en una crisis. Baja si la atacás o si saqueás un pueblo muy cerca. Si no entrás por un tiempo, baja muy de a poco y nunca del todo.</p>`;
+      <p class="why">También sube si la ayudás en una crisis. Baja si ${great(city) ? "" : "la atacás o si "}saqueás un pueblo muy cerca. Si no entrás por un tiempo, baja muy de a poco y nunca del todo.</p>`;
   }
   const lower = (text) => text[0].toLowerCase() + text.slice(1);
 
@@ -171,8 +180,15 @@ export function commerce(on) {
       .kinds.map((kind) => beast(kind).many)
       .join(" y ");
   /** Gold for one, for what is known of whoever asks. */
-  const each = (city, kind) =>
-    on.rule(drovers(city).sells ? 335 : 336, kind, known(city).value);
+  const each = (city, kind) => {
+    const { sells } = drovers(city),
+      gold = on.rule(sells ? 335 : 336, kind, known(city).value),
+      t = on.town();
+    // Whoever lives by the fair gets the mules for less.
+    return sells && kind === MULE && t && on.cheapMules
+      ? Math.ceil(gold * (1 - on.cheapMules(t)))
+      : gold;
+  };
   /** What is in that form. */
   function herding(city) {
     const { kinds, sells } = drovers(city),
@@ -206,7 +222,7 @@ export function commerce(on) {
       ? crammed({
           carts: on.carts(t),
           load: gold,
-          fleet: on.rule(21, t.levels[SHOP]),
+          fleet: fleet(t),
           need: "el oro son",
         })
       : "";
@@ -274,7 +290,7 @@ export function commerce(on) {
       n = Math.min(houses().length + 1, on.rule(218));
     return `${what}${on.priceTag(t, price(n))}
       <p class="why">${stop}</p><button class="go" data-comercio="abrircasa" data-city="${city}" ${stop ? "disabled" : ""}>Abrir una casa <small>${hours(on.rule(216, 0))}</small></button>
-      <p class="why">No ocupa lugar en tu pueblo. Quien gobierne la ciudad le puede cobrar hasta un ${on.rule(216, 4)} %, o cerrarla con aviso. Si atacás la ciudad, la perdés.</p>`;
+      <p class="why">No ocupa lugar en tu pueblo.${great(city) ? "" : ` Quien gobierne la ciudad le puede cobrar hasta un ${on.rule(216, 4)} %, o cerrarla con aviso. Si atacás la ciudad, la perdés.`}</p>`;
   }
   /** What carts that leave now would find there. */
   const waiting = (h) =>
@@ -296,7 +312,7 @@ export function commerce(on) {
       ? crammed({
           carts: on.carts(t),
           load: least(),
-          fleet: on.rule(21, t.levels[SHOP]),
+          fleet: fleet(t),
           need: "hacen falta",
           fixed: true,
         })

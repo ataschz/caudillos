@@ -46,6 +46,8 @@ Cada marca del suelo es un bit: se pregunta con `/640%2 == 1`, nunca con `>=`. L
 
 Los pactos salen de `embassy.pacts`, que consulta `feeOf` en `mundo.ts`. **Quien tiene un pacto con el dueño pasa gratis y aunque esté cerrado para los demás**, salvo que el dueño elija otra cosa en el renglón «Con pacto» o le ponga un trato con nombre propio. A quien tiene un pacto con vos no le podés mandar una guardia a sacarle un paso: `contested` la rechaza, salvo que elijas «Romper el pacto y atacar», y si el pacto se firma con la guardia en camino, se vuelve sin pelear.
 
+Una carreta que lleva solo géneros cuenta como cargada: un paso cerrado la para, y donde se cobra paga en oro del pueblo de origen la parte que toca de lo que vale su carga, igual que los animales.
+
 Siempre pasan, aunque esté cerrado:
 
 - Los recién llegados con protección.

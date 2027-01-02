@@ -82,7 +82,9 @@ const SAVED: u64 = 141
 /// Opens the shops, and tells how many are left for the works. What they sell to people is known at once.
 fn open_shops(mut a: [f64], able: f64) -> f64 {
     for n in TAKINGS..SAVED+1 { a[n] = 0.0 }
-    let jobs = CLERKS*a[SHOPS]
+    // Those of the craft of the land take their part of what they make.
+    let paid = CLERKS*a[SHOPS]
+    let jobs = paid+CLERKS*a[GUILD]
     if jobs <= 0.0 { return able }
     let staff = std.num.min(1.0,able/jobs)
     let people = a[PEOPLE]
@@ -90,18 +92,21 @@ fn open_shops(mut a: [f64], able: f64) -> f64 {
         +SILVER*std.num.max(0.0,people-FEW)*a[SHOPS+6]+GOODS*a[SHOPS+7]
     a[STAFF] = staff
     // Nobody opens to lose money.
-    a[TAKINGS] = std.num.max(0.0,(sold-DAILY*jobs)*staff)*zeal(a)
+    a[TAKINGS] = std.num.max(0.0,(sold-DAILY*paid)*staff)*zeal(a)
     able-jobs*staff
 }
 /// Buys what is left over, once everybody has eaten.
 fn buy_spare(mut a: [f64], short: bool) {
+    a[CURED] = 0.0
     if a[SHOPS] <= 0.0 { return }
     let staff = a[STAFF]*zeal(a)
     let meat = std.num.max(0.0,std.num.min(a[NET],SALTED*a[SHOPS+4]*staff))
     let skins = std.num.max(0.0,std.num.min(a[NET+4],TANNED*a[SHOPS+5]*staff))
+    let dried = drying(a)
+    a[NET] -= meat
+    if dried { a[CURED] = meat/DRIED; meat = 0.0 }
     a[BOUGHT] = meat
     a[BOUGHT+1] = skins
-    a[NET] -= meat
     a[NET+4] -= skins
     let gold = meat*TASAJO+skins*SOLES
     a[TAKINGS] += gold

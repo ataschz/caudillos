@@ -564,3 +564,30 @@ test("By the land of allies they keep off the towns of the rest", async (t) => {
   await edit(signed(0, 2));
   assert.ok((await nearest({ modo: "aliada" })) < 1);
 });
+
+test("Carts with nothing but wares are not empty ones", async (t) => {
+  const world = await open(t, ford, revised);
+  const { ask, edit, wait } = world;
+  const id = await block(world, [10, 2]);
+  const stock = [0, 0, 500, 0, 0, 0, 0];
+  await edit([
+    "UPDATE town SET wares=? WHERE id=1",
+    [JSON.stringify({ stock })],
+  ]);
+  const wares = { generos: [0, 0, 400, 0, 0, 0, 0], goods: [0, 0, 0, 0, 0] };
+  await ask(0, send({ ...wares, ruta: through }));
+  let state = await wait(0, (s) => told("peaje")(s) && still(s));
+  const [{ loot }] = only(state, "peaje")[0].tolls;
+  const owed = Math.floor((400 * rule(633, 2)) / 10);
+  assert.deepEqual(loot, [0, 0, owed, 0, 0], "they pay what it is worth");
+  const got = (s) => Math.round(s.towns[1].wares.stock[2]);
+  assert.ok(got(state) > 390, "and all of it gets there");
+  // Closed, they do not get through.
+  await ask(1, decree(id));
+  await ask(0, {
+    ...send({ ...wares, ruta: { ...through, cierre: "volver" } }),
+    generos: [0, 0, 50, 0, 0, 0, 0],
+  });
+  state = await wait(0, (s) => told("cerrado")(s) && still(s));
+  assert.ok(got(state) < 440);
+});
