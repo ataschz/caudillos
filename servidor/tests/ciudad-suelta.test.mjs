@@ -91,7 +91,10 @@ test("The militia of a city comes back, unless its circle is closed", async (t) 
   const spent = (rest) =>
     `UPDATE town SET troops='[3,0,0,0,0]', rest=${rest} WHERE city=${city.k}`;
   // Half a day goes by in two seconds, which is less than it takes to look.
-  await edit(spent(Date.now() + 20_000));
+  await edit(
+    spent(Date.now() + 20_000),
+    "UPDATE town SET herd=json_set(herd,'$.mules',2000) WHERE id=1"
+  );
   // Whoever sees it knows who is left, and when the others are back.
   const [, l, f, j, back] = await known(ask);
   assert.deepEqual([l, f, j], [3, 0, 0]);

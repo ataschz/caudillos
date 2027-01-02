@@ -4,6 +4,7 @@ grupo: mapa
 orden: 55
 resumen: El primero que llega a un paso decide quién cruza, quién paga y quién no. El que lo quiera se lo tiene que sacar peleando.
 buscar: guardia, apostar, cerrar paso, cruzar, vado, puente, canoas, peaje, río, pacto, forzar
+rige: revision
 ---
 
 ## Qué es
@@ -25,10 +26,11 @@ Si un paso está cerrado, en el mapa dice quién lo cerró.
 1. Tocá el paso en el mapa. {ir mapa}
 2. Elegí «Guardia», cuántos soldados van y cuánta comida llevan.
 3. Cuando lleguen, tocá el paso de nuevo y elegí quién cruza y cuánto paga.
+4. {rige pelea} Desde la guardia podés [salir al cruce](cruce) y marcar **Detener chasquis**.
 
 ### Cómo sacarle un paso a otro
 
-1. Tocá el paso. Si lo estás viendo, dice quién lo tiene.
+1. Tocá el paso. Si lo estás viendo, dice quién lo tiene. {ir mapa}
 2. Con «Atacar», tu tropa pelea y vuelve a tu pueblo.
 3. Con «Quedarse con el paso», pelea y se queda de guardia.
 
@@ -36,7 +38,7 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 
 ### Cómo cruzar si te lo cerraron
 
-1. Al mandar la tropa o las carretas, mirá por dónde van y elegí otra ruta.
+1. Al mandar la tropa o las carretas, mirá por dónde van y elegí otra ruta. {ir mapa}
 2. O pedile un trato a quien lo cerró, en la [charla](charla).
 3. O decile a tu tropa que pelee.
 
@@ -62,7 +64,12 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 
 **Siempre cruzan gratis** los recién llegados, quien vuelve a su casa, las carretas vacías y los chasquis.
 
-**Los pasos de las metrópolis nunca se cierran.** Cobrar, sí. Son los de Buenos Aires, Montevideo, Asunción, Córdoba, Corrientes, Tucumán, Salta, Mendoza, La Paz, Cochabamba, Chuquisaca, Potosí, Santiago de Chile y Valparaíso.
+**Los pasos de las [metrópolis](metropolis) nunca se cierran.** Cobrar, sí.
+
+::: tuyo
+{mis_puestos}
+
+:::
 
 ## Palabras
 
@@ -70,4 +77,4 @@ En un paso de río, quien ataca empieza con media tropa todavía del otro lado. 
 
 ## De dónde sale
 
-Quien tenía un paso mandaba sobre todo lo que cruzaba. En esos años, cerrar el Paraná al comercio fue motivo de peleas. Cuántos soldados hacen falta, hasta dónde llegan y que los pasos de las ciudades más grandes queden abiertos lo decidió el juego.
+Quien tenía un paso mandaba sobre todo lo que cruzaba. En esos años, cerrar el Paraná al comercio fue motivo de peleas. Cuántos soldados hacen falta, hasta dónde llegan y que los pasos de las metrópolis queden abiertos lo decidió el juego.

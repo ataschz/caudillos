@@ -2074,13 +2074,21 @@ const manual = handbook({
   ready: () => !!accounts.player?.caudillo && (realm.on || !!game) && !building,
   reading: async () => ({
     mine: realm.on ? realm.standing : null,
+    now: realm.on ? realm.now : undefined,
     pace: accounts.realm.haste || 1,
     realm: accounts.realm.id ?? "",
+    revision: realm.on ? realm.revision : undefined,
     rule: (await getEngine()).rule,
     world: accounts.realm.name ?? "tu mundo",
   }),
   go(where) {
-    if (where === "marcador") table.open();
+    const open = {
+      cronica: () => book.index()?.catch(unread),
+      marcador: () => table.open(),
+      menu: () => menu(),
+      practica: () => configure(),
+    }[where];
+    if (open) open();
     else realm.go(where);
   },
 });
@@ -2271,11 +2279,13 @@ async function home(report = false) {
     // Whoever came for a page reads it before the news.
     const page = mode ? null : requested();
     if (page !== null) manual.open(page);
+    const history = mode ? null : requested("cronica");
     // Whoever comes back from a battle wants its report, not the news.
     if (!report && !mode && !newSeason() && !realm.elect())
       news.greet(realm.leaderLocked, realm.peace);
     // One thing at a time: with news on screen, the new chapter waits.
-    if (!report && !mode && realm.leaderLocked) book.greet();
+    if (history !== null) book.index()?.catch(unread);
+    else if (!report && !mode && realm.leaderLocked) book.greet();
   } catch (err) {
     console.error(err);
     meter.fault(err);

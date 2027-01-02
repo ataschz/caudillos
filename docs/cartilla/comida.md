@@ -10,7 +10,7 @@ buscar: alimento, hambre, hambruna, ración, consumo, madera, invierno, estació
 
 Todos comen: los vecinos, los soldados y, si no hay pasto, los animales. Cuando el pueblo crece, además, quema madera para cocinar y calentarse, sobre todo en invierno.
 
-Si se acaba el alimento, comen el [tasajo](generos) que haya guardado.
+{rige revision} Si se acaba el alimento, comen el [tasajo](generos) que haya guardado.
 
 ## Cómo hago
 
@@ -30,7 +30,7 @@ Si se acaba el alimento, comen el [tasajo](generos) que haya guardado.
 | Jinete                          | {regla(7, jinete) \| por hora}       |
 | Un cañón, con quienes lo sirven | {regla(7, canon) \| por hora}        |
 
-**Si no queda alimento ni tasajo**, por hora muere el {codigo(reglas/poblacion, STARVE) | % por hora} de la gente, {codigo(reglas/poblacion, FRAIL, 0) | veces} entre chicos y mayores, y la tropa se empieza a ir. Nunca se vacía el pueblo.
+**Si no queda nada para comer**, por hora muere el {codigo(reglas/poblacion, STARVE) | % por hora} de la gente, {codigo(reglas/poblacion, FRAIL, 0) | veces} entre chicos y mayores, y la tropa se empieza a ir. Nunca se vacía el pueblo.
 
 | Leña, por hora                               | Madera                                       |
 | -------------------------------------------- | -------------------------------------------- |

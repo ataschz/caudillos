@@ -87,6 +87,10 @@ test("Un número escrito a mano no pasa", () => {
     )[0],
     /«3»/,
   );
+  assert.match(
+    wrong(sheet("Algo.").replace("De prueba.", "Mirá [esto](prueba)."))[0],
+    /«resumen» va sin enlaces/,
+  );
   assert.deepEqual(wrong(sheet("Son {fijo dos} bandos.")), []);
   assert.deepEqual(handwritten("1. Tocá el cuartel."), []);
   // History writes its years, and nothing else.
@@ -211,7 +215,9 @@ test("Lo que es por hora o por día es más en un mundo más rápido", () => {
   const share = sheet("Cada animal come {regla(272) | por hora} por hora.");
   assert.notEqual(read(share), read(share, { paces: [2] }));
   // And a siege goes by our clock in all of them.
-  const fixed = sheet("Baja {regla(565, 3) | por hora fija} por hora.");
+  const fixed = sheet(
+    "{rige pelea} Baja {regla(565, 3) | por hora fija} por hora.",
+  );
   assert.equal(read(fixed), read(fixed, { paces: [2] }));
   assert.deepEqual(wrong(fixed), []);
   const page = compile("prueba", share),
@@ -245,7 +251,10 @@ test("El tope de la ayuda es por día del mundo, y no se duplica", () => {
     );
 });
 test("Ninguna página adelanta un capítulo de la Crónica", () => {
-  const book = reader({ pages: all, rule });
+  // As they are on the first day. What the great cities go through later waits
+  // for its own day: see the card of each of them, further down.
+  const today = begun(all, (when) => rule(...of(when)) <= 0),
+    book = reader({ pages: today, rule });
   const names = CAPITULOS.flatMap(({ titulo }, n) =>
     rule(72, n) > 0 ? [titulo] : [],
   );
@@ -262,12 +271,15 @@ test("Ninguna página adelanta un capítulo de la Crónica", () => {
     "Urquiza",
     "Asamblea",
   );
-  for (const page of all) {
+  for (const page of today) {
     const text = `${page.titulo} ${page.resumen} ${page.buscar} ${book.text(page)}`;
     for (const name of names)
       assert.ok(!text.includes(name), `${page.id}.md dice «${name}»`);
   }
 });
+
+/** What is asked in "regla(72, 19)". */
+const of = (when) => (when === "0" ? [72, 0] : when.match(/\d+/g).map(Number));
 
 // Somebody's town --------------------------------------------------------------
 const town = (levels) => ({

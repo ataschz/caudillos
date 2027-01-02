@@ -2,7 +2,7 @@
 titulo: Las obras mayores
 grupo: pueblo
 orden: 12
-resumen: Los últimos niveles de cada edificio. Tardan días, piden [géneros de otras regiones](obras-mayores-tabla) y no alcanza la temporada para todos.
+resumen: Los últimos niveles de cada edificio. Tardan días, piden géneros de otras regiones y no alcanza la temporada para todos.
 buscar: obra mayor, maestro de obra, niveles altos, nivel máximo, subir más del 10, pasar del nivel 10, especializar, cuánto tarda una obra mayor, dos obras mayores a la vez, cancelar una obra mayor
 rige: revision
 ---
@@ -29,7 +29,7 @@ Van aparte de tus cuadrillas. Mientras dura una, el pueblo sigue construyendo lo
 
 ### Cómo cancelar una obra mayor
 
-1. Tocá el edificio que está en obra.
+1. Tocá el edificio que está en obra. {ir pueblo}
 2. Tocá «Cancelar» y confirmá. Vuelve {regla(472) | parte} de lo que pagaste.
 
 ### Cómo elegir por dónde empezar
@@ -38,6 +38,7 @@ Van aparte de tus cuadrillas. Mientras dura una, el pueblo sigue construyendo lo
 2. Si vivís del comercio: el mercado, la posta o un negocio.
 3. Si salís a pelear: el cuartel, la herrería, el establo o la comandancia.
 4. Si querés más gente y más comida: las casas o una chacra.
+5. Tocá ese edificio en tu pueblo para ver qué pide. {ir pueblo}
 
 ## Números
 
@@ -50,6 +51,11 @@ Van aparte de tus cuadrillas. Mientras dura una, el pueblo sigue construyendo lo
 | Del recurso que más pide, en la última    | {regla(720, galpon, 15, piedra)} |
 
 Qué géneros pide cada edificio, cuántos y qué da en cada nivel está en [la tabla de las obras mayores](obras-mayores-tabla).
+
+::: tuyo
+{mis_mayores}
+
+:::
 
 ## Palabras
 
