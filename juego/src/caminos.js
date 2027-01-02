@@ -3,33 +3,65 @@
 import { start } from "./motor.js";
 import { lines, stops } from "./postas.js";
 
-const ZONES = 282_720,
-  TRAIL = 282_920,
-  SIZE = 290_000,
+const ZONES = 339_264,
+  SHY = 340_000,
+  TRAIL = 340_800,
+  SIZE = 348_000,
+  MOST_ZONES = 300,
   COLS = 228,
   WHOLE = 10_000;
 
-/** Finds ways with the rules of the world: `find(from, to)` gives the cost, in
- * cells of open ground, and the turns as [x, y, share]*. */
+/** Who goes, which is what leaving the road costs. */
+export const WARRIORS = 0,
+  FEET = 1,
+  WHEELS = 2;
+
+/** Finds ways with the rules of the world: `find(from, to, voyage)` gives the
+ * cost, in cells of open ground, and the turns as [x, y, share]*. The voyage is
+ * the same as in servidor/src/camino.ts: whom to go around, whom to keep off,
+ * where to go by and who goes. */
 export function pathfinder(module) {
   const blood = start(module),
     page = blood.memory.grow(Math.ceil((SIZE * 8) / 65_536)) * 65_536,
     known = new Map();
-  return (from, to, around = []) => {
-    const key = [from, to, around].join(";");
-    if (known.has(key)) return known.get(key);
-    const b = new Float64Array(blood.memory.buffer, page, SIZE);
-    b.set([around.length, ...around.flat()], ZONES);
-    const cost = Math.max(0, blood.way(page, SIZE, ...from, ...to));
-    const route = [];
-    for (let n = 0; n < b[TRAIL]; n++) {
-      const cell = b[TRAIL + 1 + n * 2];
-      route.push(
-        cell % COLS,
-        Math.floor(cell / COLS),
-        Math.round((b[TRAIL + 2 + n * 2] / (cost || 1)) * WHOLE),
-      );
+  /** Every cell and what it cost, through all the stops, or nothing. */
+  const legs = (stops, { around = [], shy = [], who = FEET }) => {
+    const b = new Float64Array(blood.memory.buffer, page, SIZE),
+      steps = [];
+    for (let n = 1; n < stops.length; n++) {
+      for (const [start, all] of [
+        [ZONES, around],
+        [SHY, shy],
+      ]) {
+        const list = all.slice(0, MOST_ZONES);
+        b.set([list.length, ...list.flat()], start);
+      }
+      blood.way(page, SIZE, ...stops[n - 1], ...stops[n], who);
+      if (!b[TRAIL]) return [];
+      const before = steps.at(-1)?.[2] ?? 0;
+      for (let k = n > 1 ? 1 : 0; k < b[TRAIL]; k++) {
+        const cell = b[TRAIL + 1 + k * 2];
+        steps.push([
+          cell % COLS,
+          Math.floor(cell / COLS),
+          before + b[TRAIL + 2 + k * 2],
+        ]);
+      }
     }
+    return steps;
+  };
+  return (from, to, voyage = {}) => {
+    const { around = [], shy = [], via = [], who = FEET } = voyage;
+    const key = [from, to, who, via, around, shy].map(String).join("|");
+    if (known.has(key)) return known.get(key);
+    let steps = legs([from, ...via, to], voyage);
+    if (!steps.length) steps = legs([from, to], { who: WARRIORS });
+    const cost = steps.at(-1)?.[2] ?? 0,
+      route = steps.flatMap(([x, y, spent]) => [
+        x,
+        y,
+        Math.round((spent / (cost || 1)) * WHOLE),
+      ]);
     if (known.size > 60) known.delete(known.keys().next().value);
     const found = { cost, route };
     known.set(key, found);

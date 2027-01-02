@@ -552,7 +552,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 59 { return riders(a,b) }
     if op == 60 { return tolls(a) }
     // Ways, sight and what stands on the map: see caminos.blood.
-    if op == 51 { return toil(a,b) }
+    if op == 51 { return toil(a,b,c) }
     if op == 52 { return halt(a,b) }
     if op == 53 { return sight(a,b) }
     if op == 54 { return timber(a,b.to_u64()%5) }
@@ -611,6 +611,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 400 && op < 410 { return retinue(op,a) }
     // Chasquis who look at the town of somebody else: see miradas.blood.
     if op >= 440 && op < 450 { return glances(op,a,b,c) }
+    // Passes, and what it costs to leave the road: see caminos.blood.
+    if op >= 600 && op < 630 { return ways(op,a,b,c,d) }
     // Rain over a province, and storms: see lluvia.blood.
     if op >= 480 && op < 490 { return skies(op,a,b,c,d) }
     // Pacts between caudillos and what some pay for them: see pactos.blood.

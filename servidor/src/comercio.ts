@@ -11,7 +11,9 @@ import {
   worthOf,
 } from "./establo";
 import { rule } from "./motor";
+import type { Manner } from "./peaje";
 import type { Host } from "./pueblos";
+import { type Choice, WAY, type Way } from "./rutas";
 
 // Trade with the historic cities: how well each caudillo is known in them, what
 // their carts change there, the houses they open and what the ruler of a city
@@ -22,7 +24,7 @@ const HOUR = 3_600_000;
  * `fisco` what its ruler decided, which only counts while they rule it, and
  * `arreos` the animals that a city still sells to somebody today. */
 export const TRADING = `CREATE TABLE IF NOT EXISTS fama (owner TEXT NOT NULL, city INTEGER NOT NULL, value REAL NOT NULL, peak REAL NOT NULL, at INTEGER NOT NULL, room REAL NOT NULL, aid REAL NOT NULL, PRIMARY KEY (owner, city));
-CREATE TABLE IF NOT EXISTS casa (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, city INTEGER NOT NULL, tier INTEGER NOT NULL, done INTEGER NOT NULL, told INTEGER NOT NULL, stock REAL NOT NULL, at INTEGER NOT NULL, town INTEGER NOT NULL, every INTEGER NOT NULL, next INTEGER NOT NULL, pass TEXT NOT NULL, why TEXT NOT NULL, seen INTEGER NOT NULL, took INTEGER NOT NULL, paid INTEGER NOT NULL, shut INTEGER NOT NULL, ruler TEXT NOT NULL, UNIQUE (owner, city));
+CREATE TABLE IF NOT EXISTS casa (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, city INTEGER NOT NULL, tier INTEGER NOT NULL, done INTEGER NOT NULL, told INTEGER NOT NULL, stock REAL NOT NULL, at INTEGER NOT NULL, town INTEGER NOT NULL, every INTEGER NOT NULL, next INTEGER NOT NULL, pass TEXT NOT NULL, ${WAY}, why TEXT NOT NULL, seen INTEGER NOT NULL, took INTEGER NOT NULL, paid INTEGER NOT NULL, shut INTEGER NOT NULL, ruler TEXT NOT NULL, UNIQUE (owner, city));
 CREATE TABLE IF NOT EXISTS fisco (city INTEGER PRIMARY KEY, owner TEXT NOT NULL, tax INTEGER NOT NULL, got INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS arreos (owner TEXT NOT NULL, city INTEGER NOT NULL, room REAL NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (owner, city));`;
 
@@ -79,7 +81,7 @@ interface House {
   next: number;
   owner: string;
   paid: number;
-  pass: string;
+  pass: Manner;
   ruler: string;
   /** When its carts were last there, what they took and what was charged. */
   seen: number;
@@ -89,6 +91,7 @@ interface House {
   told: number;
   took: number;
   town: number;
+  way: Way;
   why: "" | "carretas" | "destino" | "lleno" | "poco";
 }
 interface Purse {
@@ -132,7 +135,7 @@ export interface World<T extends Market> extends Host {
     town: T,
     trade: Errand,
     loot: number[],
-    trip: Drove & { auto?: boolean; pass: string },
+    trip: Drove & { auto?: boolean } & Choice,
     now: number
   ) => void;
   settle: (town: T, now: number) => T;
@@ -437,7 +440,7 @@ export class Commerce<T extends Market> {
   private save(house: House) {
     this.first = undefined;
     this.world.write(
-      "UPDATE casa SET told=?, stock=?, at=?, town=?, every=?, next=?, pass=?, why=?, seen=?, took=?, paid=?, shut=?, ruler=? WHERE id=?",
+      "UPDATE casa SET told=?, stock=?, at=?, town=?, every=?, next=?, pass=?, way=?, why=?, seen=?, took=?, paid=?, shut=?, ruler=? WHERE id=?",
       house.told,
       house.stock,
       house.at,
@@ -445,6 +448,7 @@ export class Commerce<T extends Market> {
       house.every,
       house.next,
       house.pass,
+      JSON.stringify(house.way),
       house.why,
       house.seen,
       house.took,
@@ -552,7 +556,7 @@ export class Commerce<T extends Market> {
 
   /** The time has come for the carts that go on their own. */
   private load(house: House, now: number) {
-    const { city, every, owner, pass } = house;
+    const { city, every, owner, pass, way } = house;
     const town = this.world.town(house.town);
     if (this.over(now) || !every) {
       house.next = 0;
@@ -583,7 +587,7 @@ export class Commerce<T extends Market> {
         town,
         { city, hold },
         only(0, 0),
-        { auto: true, pass },
+        { auto: true, pass, way },
         now
       );
       this.world.note("casa:acopio", now);
@@ -705,10 +709,10 @@ export class Commerce<T extends Market> {
   }
 
   /** Something that a city lacks goes there, to be changed for what it has. */
-  trade(owner: string, town: T, order: Order, pass: string, now: number) {
+  trade(owner: string, town: T, order: Order, choice: Choice, now: number) {
     this.inTime(now);
     if (order.animal !== undefined) {
-      this.droves(owner, town, order, pass, now);
+      this.droves(owner, town, order, choice, now);
       return;
     }
     const city = this.cityOf(order);
@@ -725,7 +729,7 @@ export class Commerce<T extends Market> {
     const load = only(give, amount);
     this.haul(town, amount);
     this.world.pay(town, load);
-    this.world.send(town, { city }, load, { pass }, now);
+    this.world.send(town, { city }, load, choice, now);
   }
 
   // Animals -------------------------------------------------------------------
@@ -756,7 +760,7 @@ export class Commerce<T extends Market> {
     owner: string,
     town: T,
     order: Order,
-    pass: string,
+    choice: Choice,
     now: number
   ) {
     const city = this.cityOf(order);
@@ -784,7 +788,7 @@ export class Commerce<T extends Market> {
       }
       // It costs nothing, but the town has to be kept without them.
       this.world.pay(town, only(0, 0));
-      const trip = { ...drove(animal, count), pass };
+      const trip = { ...drove(animal, count), ...choice };
       this.world.send(town, { animal, city }, only(0, 0), trip, now);
       return;
     }
@@ -803,7 +807,7 @@ export class Commerce<T extends Market> {
       town,
       { animal, city, price },
       only(GOLD, price * count),
-      { pass },
+      choice,
       now
     );
   }
@@ -920,7 +924,7 @@ export class Commerce<T extends Market> {
   }
 
   /** Empty carts go for what a house has made, once or every few hours. */
-  fetch(owner: string, town: T, order: Order, pass: string, now: number) {
+  fetch(owner: string, town: T, order: Order, choice: Choice, now: number) {
     this.inTime(now);
     const house = this.mine(owner, order, now);
     const { every } = order;
@@ -929,7 +933,14 @@ export class Commerce<T extends Market> {
         this.world.refuse("Elegí cada cuánto ir.");
       }
       const next = every ? now : 0;
-      Object.assign(house, { every, next, pass, town: town.id, why: "" });
+      Object.assign(house, {
+        every,
+        next,
+        pass: choice.pass,
+        town: town.id,
+        way: choice.way ?? {},
+        why: "",
+      });
       this.save(house);
       if (every) {
         this.load(house, now);
@@ -950,7 +961,7 @@ export class Commerce<T extends Market> {
       town,
       { city: house.city, hold: Math.min(has, free) },
       only(0, 0),
-      { pass },
+      choice,
       now
     );
   }
