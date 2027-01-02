@@ -20,6 +20,8 @@ import { levy, type Tribute, Tributes } from "./tributo";
 interface Person {
   id: string;
   leader: { faction: number };
+  /** Until when they are under the protection of whoever begins. */
+  shield: number;
   user: string;
 }
 interface Town {
@@ -48,6 +50,8 @@ export interface World<T extends Town> extends Host {
   known: (player: Person, now: number) => Known[];
   /** Brings a town up to date. */
   live: (town: T, now: number) => { gives: number[]; rates: number[] };
+  /** What the towns of somebody make in an hour. */
+  makes: (owner: string) => number;
   /** The soldiers that one of them lent to the other go home. */
   part: (a: string, b: string, now: number) => void;
   player: (id: string) => Person | undefined;
@@ -162,7 +166,8 @@ export class Embassy<T extends Town> {
   }
 
   /** It is over once the other one is told. Somebody always rides with it: a
-   * pact is never a trap. */
+   * pact is never a trap. Whoever knows none of their towns cannot be shown the
+   * way to one, so then the news flies and it is over at once. */
   private denounce(player: Person, user: unknown, now: number) {
     const who = this.world.found(user);
     const pact = this.pacts.of(player.id).find((p) => p.who === who?.id);
@@ -172,17 +177,15 @@ export class Embassy<T extends Town> {
     if (pact.ending) {
       this.world.refuse("Ya sale de camino un chasqui con tu denuncia.");
     }
-    const seen = this.world
+    const goals = this.world
       .known(player, now)
       .filter((p) => p[6] === who.user)
       .map(([, x, y]) => ({ x, y }));
-    const goals = seen.length ? seen : this.world.townsOf(who.id);
     const ways = this.world
       .townsOf(player.id)
       .flatMap((town) => goals.map((goal) => ({ goal, town })))
       .sort((a, b) => apart(a.goal, a.town) - apart(b.goal, b.town));
     if (!ways.length) {
-      // There is nobody to ride, or nowhere to go.
       this.finish(player.id, who.id, now);
       return;
     }
@@ -252,14 +255,14 @@ export class Embassy<T extends Town> {
 
   private accept(player: Person, id: unknown, now: number) {
     const { owner, share } = this.open(player, id);
-    const other = this.world.player(owner);
     if (this.pacts.of(player.id).length >= most()) {
       this.world.refuse(
         `Ya tenés ${most()} pactos, que es lo más que se puede.`
       );
     }
     if (this.pacts.of(owner).length >= most()) {
-      this.world.refuse(`${other?.user} ya no puede tener otro pacto.`);
+      // Nobody is told how many the other one has.
+      this.world.refuse("Este pacto no se puede firmar en este momento.");
     }
     this.pacts.sign(owner, player.id, now);
     if (share > 0) {
@@ -276,8 +279,9 @@ export class Embassy<T extends Town> {
     }
     this.world.stand(owner, player.id, now);
     this.world.changed();
-    this.tell(owner, "firmado", player.id, now, { pago: true, parte: share });
-    this.tell(player.id, "firmado", owner, now, { parte: share });
+    const terms = { espera: this.waits(owner, now), parte: share };
+    this.tell(owner, "firmado", player.id, now, { pago: true, ...terms });
+    this.tell(player.id, "firmado", owner, now, terms);
   }
 
   private decline(player: Person, id: unknown, now: number) {
@@ -333,7 +337,7 @@ export class Embassy<T extends Town> {
     this.tell(foe.id, "traicion", player.id, now);
   }
 
-  /** A place of somebody fell to another caudillo, so nobody was protecting
+  /** Another caudillo won an assault on a town of somebody, so nobody was protecting
    * them. They go on having the pact, and pay nothing. */
   fell(owner: string, now: number) {
     for (const { payee, why } of this.tributes.paidBy(owner)) {
@@ -419,10 +423,42 @@ export class Embassy<T extends Town> {
 
   // The tribute -----------------------------------------------------------------
 
+  /** When somebody will begin to pay, if they are still under the protection of
+   * whoever begins. */
+  private waits(payer: string, now: number) {
+    const shield = this.world.player(payer)?.shield ?? 0;
+    return shield > now ? shield : undefined;
+  }
+
+  /** Which part of what is asked for each caudillo gets, so that all their
+   * tributes together do not go over what they may be given. */
+  private quotas(all: (Tribute & { hours: number })[], now: number) {
+    const due = new Map<string, { asked: number; hours: number }>();
+    for (const { hours, payee, payer, share } of all) {
+      const last = due.get(payee) ?? { asked: 0, hours: 0 };
+      for (const town of hours ? this.world.townsOf(payer) : []) {
+        const { gives, rates } = this.world.live(town, now);
+        last.asked += sum(levy({ gives, rates, res: town.res }, share, hours));
+      }
+      due.set(payee, { ...last, hours: Math.max(hours, last.hours) });
+    }
+    return new Map(
+      [...due].map(([payee, { asked, hours }]) => {
+        const most = asked && rule(537, this.world.makes(payee), hours);
+        return [payee, asked > most ? most / asked : 1];
+      })
+    );
+  }
+
   /** Everything that is due, all at once. What does not fit in the stores of
-   * whoever gets it stays with whoever pays. Returns those that ended. */
+   * whoever gets it, or is more than they may get, stays with whoever pays.
+   * Returns those that ended. */
   collect(now: number): Tribute[] {
-    const all = this.tributes.ripe(now);
+    const all = this.tributes.ripe(
+      now,
+      (payer) => this.world.player(payer)?.shield ?? 0
+    );
+    const quotas = this.quotas(all, now);
     for (const payer of new Set(all.map((t) => t.payer))) {
       const towns = this.world
         .townsOf(payer)
@@ -436,7 +472,12 @@ export class Embassy<T extends Town> {
             tribute.share,
             hours
           );
-          const given = this.receive(tribute.payee, asked, now);
+          const part = quotas.get(tribute.payee) ?? 1;
+          const given = this.receive(
+            tribute.payee,
+            asked.map((n) => n * part),
+            now
+          );
           town.res = town.res.map((v, r) => v - given[r]);
           given.forEach((n, r) => {
             // The next one is paid with what this one left.
@@ -547,7 +588,15 @@ export class Embassy<T extends Town> {
       recibidas: this.pacts.sentTo(id).flatMap((p) => {
         const person = named(p.owner);
         return person
-          ? [{ ...person, id: p.id, parte: p.share, until: p.until }]
+          ? [
+              {
+                ...person,
+                espera: p.share ? this.waits(p.owner, now) : undefined,
+                id: p.id,
+                parte: p.share,
+                until: p.until,
+              },
+            ]
           : [];
       }),
       tope: most(),
@@ -563,6 +612,7 @@ export class Embassy<T extends Town> {
                 since,
                 tributo: paid && {
                   dio: paid.took.map(Math.floor),
+                  espera: this.waits(paid.payer, now),
                   parte: paid.share,
                   pago: paid.payer === id,
                   since: paid.since,

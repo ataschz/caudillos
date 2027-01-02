@@ -99,6 +99,9 @@ export class Pacts {
   /** Who has a pact with whom, read once. Every order asks. */
   private known: Map<string, Map<string, Pact>> | undefined;
   private next: number | undefined;
+  /** How many times each one betrayed somebody, by the name that everybody knows
+   * them by. Every map asks. */
+  private marks: Map<string, number> | undefined;
 
   constructor(host: Host, rush: number) {
     this.host = host;
@@ -107,6 +110,7 @@ export class Pacts {
 
   drop() {
     this.known = undefined;
+    this.marks = undefined;
     this.next = undefined;
   }
 
@@ -259,7 +263,8 @@ export class Pacts {
         b
       );
     }
-    this.drop();
+    this.known = undefined;
+    this.next = undefined;
   }
 
   /** Somebody rides to say that it is over, or was called back. What the other
@@ -285,15 +290,25 @@ export class Pacts {
    * they did, and never against whom. */
   brand(owner: string, now: number) {
     this.host.write("INSERT INTO traicion (owner,at) VALUES (?,?)", owner, now);
+    this.marks = undefined;
   }
 
-  /** How many times each one did, by the name everybody knows them by. */
-  traitors(): [user: string, times: number][] {
-    return this.host
-      .rows<{ n: number; user: string }>(
-        "SELECT user, COUNT(*) AS n FROM traicion JOIN player ON player.id=traicion.owner GROUP BY traicion.owner"
-      )
-      .map(({ n, user }) => [user, n]);
+  /** Of some caudillos, those who did and how many times. */
+  traitors(users: Iterable<string>): [user: string, times: number][] {
+    this.marks ??= new Map(
+      this.host
+        .rows<{ n: number; user: string }>(
+          "SELECT user, COUNT(*) AS n FROM traicion JOIN player ON player.id=traicion.owner GROUP BY traicion.owner"
+        )
+        .map(({ n, user }) => [user, n])
+    );
+    const all = this.marks;
+    return all.size
+      ? [...new Set(users)].flatMap((user) => {
+          const times = all.get(user);
+          return times ? [[user, times] as [string, number]] : [];
+        })
+      : [];
   }
 
   /** Some lent soldiers have to go, once they stop fighting. Or already went, if

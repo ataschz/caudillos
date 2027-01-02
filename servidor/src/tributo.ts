@@ -121,11 +121,12 @@ export class Tributes {
     return Number.isFinite(t) ? { id: "", t } : undefined;
   }
 
-  /** Those to collect now, with the hours since the last time. */
-  ripe(now: number) {
+  /** Those to collect now, with the hours since the last time. `starts` is when
+   * somebody begins to pay: nobody does while they are under protection. */
+  ripe(now: number, starts: (payer: string) => number) {
     return this.list().map((t) => ({
       ...t,
-      hours: Math.max(0, now - t.at) / this.beat,
+      hours: Math.max(0, now - Math.max(t.at, starts(t.payer))) / this.beat,
     }));
   }
 
