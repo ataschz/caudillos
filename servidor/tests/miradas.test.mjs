@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";
 import { open, row, town } from "./niebla.mjs";
+import { revised } from "./past.mjs";
 import "./workers.mjs";
 
 // Chasquis who look at a town of somebody else, on the compiled worker: what
@@ -20,8 +21,9 @@ const RES = [23_457, 23_458, 23_459, 23_461, 23_462];
 const STORES = RES.map((n) => String(n).slice(0, 3));
 
 /** Persona0 next to Persona1, of another faction, and Persona2, of their own. */
-async function neighbours(t, theirs = {}, haste = HASTE, riders = 3) {
+async function neighbours(t, theirs = {}, haste = HASTE, riders = 3, env = {}) {
   const all = await open(t, {
+    env,
     factions: [2, 3, 2, 3],
     haste,
     riders,
@@ -90,7 +92,13 @@ test("On the sly nobody learns a level nor how many soldiers", () => {
 
 describe("Chasquis in the town of somebody else", { concurrency: 4 }, () => {
   test("What they saw waits until they are back, and says no more", async (t) => {
-    const { edit, look, send, trip, wait } = await neighbours(t);
+    const { edit, look, send, trip, wait } = await neighbours(
+      t,
+      {},
+      HASTE,
+      3,
+      revised(2)
+    );
     const hides = (state) => {
       const all = JSON.stringify(state);
       assert.ok(!all.includes(JSON.stringify(LEVELS).slice(0, -1)), "levels");
@@ -165,7 +173,7 @@ describe("Chasquis in the town of somebody else", { concurrency: 4 }, () => {
     const { told } = await trip(FRIEND, "visitar", { cuantos: 3 });
     assert.equal(told.n, 1, "one is enough");
     assert.equal(told.guardia, undefined);
-    assert.ok(told.lealtad > 2, "a guest knows the number");
+    assert.equal(told.lealtad, undefined, "until the revision there is none");
     assert.deepEqual(told.obras.slice(0, 2), [
       [0, LEVELS[0]],
       [1, LEVELS[1]],
@@ -190,6 +198,13 @@ describe("Chasquis in the town of somebody else", { concurrency: 4 }, () => {
     assert.deepEqual((await look(0)).visitas.invitan, ["Persona1"]);
     const other = await trip(THEIRS, "visitar");
     assert.deepEqual(other.told.obras[0], [0, LEVELS[0]]);
+  });
+
+  test("Since the revision a guest also knows how loyal it is", async (t) => {
+    const all = await neighbours(t, {}, HASTE, 3, revised(2));
+    await all.ask(1, { aliados: true, op: "visitas", salvo: ["persona0"] });
+    const { told } = await all.trip(THEIRS, "visitar");
+    assert.ok(told.lealtad > 2, `${told.lealtad}`);
   });
 
   test("Doors that close in time stay closed", async (t) => {

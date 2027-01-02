@@ -359,12 +359,18 @@ fn escort(size: f64) -> f64 { std.num.min(5.0,1.0+std.f64.floor(size/22.0)) }
 /// Share of the harvest left by a drought, without and with wells.
 fn drought(wells: f64) -> f64 { if wells > 0.0 { 0.85 } else { 0.5 } }
 fn wells(farm: f64, r: u64) -> f64 { tidy((if r == 1 { 45.0 } else if r == 3 { 60.0 } else { 0.0 })*power(1.35,farm),10.0) }
-/// What fate brings: 1 raid, 2 smugglers. Newcomers only trade. Droughts are not
-/// of anybody: see sequias.blood.
-fn omen(roll: f64, sheltered: f64) -> f64 { if sheltered > 0.0 || roll >= 0.6 { 2.0 } else { 1.0 } }
-/// Hours: 0 warning of a raid, 1 smugglers' stay, 2 nothing any more, 3 the least
+/// What fate brings: 1 raid, 2 smugglers, 3 drought. Newcomers only trade. Since
+/// the revision droughts are not of anybody: see sequias.blood.
+fn omen(roll: f64, sheltered: f64, revised: f64) -> f64 {
+    if sheltered > 0.0 { return 2.0 }
+    if revised > 0.0 { return if roll < 0.6 { 1.0 } else { 2.0 } }
+    if roll < 0.45 { 1.0 } else if roll < 0.75 { 2.0 } else { 3.0 }
+}
+/// Hours: 0 warning of a raid, 1 smugglers' stay, 2 drought, 3 the least
 /// between two events and 4 what luck adds, 5 the first one.
-const SPANS: [f64; 6] = [8.0,12.0,0.0,21.0,22.0,3.0]
+const SPANS: [f64; 6] = [8.0,12.0,24.0,16.0,16.0,3.0]
+/// The same since the revision, when droughts have their own.
+const SPANS_REVISED: [f64; 6] = [8.0,12.0,0.0,21.0,22.0,3.0]
 /// Closest cell of the lands no caudillo rules, up to 20 away, or -1.
 fn frontier(x: f64, y: f64) -> f64 {
     let best: f64 = 401.0
@@ -538,8 +544,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 36 { return spoils(a,b.to_u64()%5) }
     if op == 37 { return drought(a) }
     if op == 38 { return wells(a,b.to_u64()%5) }
-    if op == 39 { return omen(a,b) }
-    if op == 40 { return if a < 6.0 { SPANS[a.to_u64()] } else { 0.0 } }
+    if op == 39 { return omen(a,b,c) }
+    if op == 40 { return if a >= 6.0 { 0.0 } else if b > 0.0 { SPANS_REVISED[a.to_u64()] } else { SPANS[a.to_u64()] } }
     if op == 41 { return frontier(a,b) }
     if op == 42 { return hideout(a,b,c,d,e) }
     if op == 43 { return promise(a,b,c) }
@@ -792,12 +798,12 @@ test "Raids grow with the settlement and smugglers beat the shop" {
         assert escort(size) >= 1.0 && escort(size) <= 5.0
         assert wells(n.to_f64(),3) < storage(n.to_f64())
     }
-    assert omen(0.1,1.0) == 2.0
-    assert omen(0.1,0.0) == 1.0
-    assert omen(0.59,0.0) == 1.0 && omen(0.6,0.0) == 2.0 && omen(0.99,0.0) == 2.0
+    assert omen(0.1,1.0,0.0) == 2.0 && omen(0.1,1.0,1.0) == 2.0
+    assert omen(0.1,0.0,0.0) == 1.0 && omen(0.5,0.0,0.0) == 2.0 && omen(0.99,0.0,0.0) == 3.0
+    assert omen(0.59,0.0,1.0) == 1.0 && omen(0.6,0.0,1.0) == 2.0 && omen(0.99,0.0,1.0) == 2.0
     // As many of each a day as when there was also a drought, every 16 to 32
     // hours: 45 raids and 30 smugglers of each 100.
-    let apart = SPANS[3]+SPANS[4]/2.0
+    let apart = SPANS_REVISED[3]+SPANS_REVISED[4]/2.0
     assert std.f64.abs(0.6*24.0/apart-0.45) < 0.001 && std.f64.abs(0.4*24.0/apart-0.3) < 0.001
     // A hideout is always free land at the distance asked for.
     let x = CITY_X[0].to_f64()

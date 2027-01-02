@@ -4,7 +4,7 @@ import test from "node:test";
 import { ledger } from "../../juego/src/poblacion.js";
 import { OUTER, PLACES } from "../../reglas/lugares.js";
 import { PUB, STALLS } from "../../reglas/negocios.js";
-import { past, rules } from "./past.mjs";
+import { past, revised, rules, zeal } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const PLENTY = [9000, 9000, 9000, 9000, 9000];
@@ -13,8 +13,6 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const near = (a, b) => assert.ok(Math.abs(a - b) <= 1, `${a} ${b}`);
 const rule = await rules();
-/** What a town gives for what it would, with as loyal as it is. */
-const zeal = ({ loyalty }) => rule(501, loyalty.value);
 /** The usual people, by age and sex, of a place with some soldiers. */
 const usual = (people, soldiers = 0) =>
   Array.from({ length: 10 }, (_, g) => rule(126, g, people, soldiers));
@@ -66,9 +64,9 @@ const cityRow = (id, city, more = {}) =>
     ...more,
   });
 
-async function open(t, rows, haste = 1, factions = [2, 3]) {
+async function open(t, rows, haste = 1, factions = [2, 3], more = {}) {
   const world = await past(t, { factions, rows, world: "virreinato-2" });
-  const bindings = { DOMINIOS_PRISA: String(haste) };
+  const bindings = { DOMINIOS_PRISA: String(haste), ...more };
   let now = await world.alive(bindings);
   /** Changes what is on the disk, once the world has caught up. */
   const edit = async (...queries) => {
@@ -345,27 +343,27 @@ test("Whoever works is paid, and hired hands get more out of a work", async (t) 
   await hire(0, -1, "a cuántos");
   let [town] = (await hire(0, 6)).towns;
   assert.deepEqual(town.hands, [6, 0, 0, 0, 0]);
-  near(town.rates[0], town.gives[0] * zeal(town) * 1.5 - eaten(town));
-  const gold = ({ gives, loyalty, people }, hired) =>
-    gives[2] * zeal({ loyalty }) +
-    people * DUTY -
+  near(town.rates[0], town.gives[0] * zeal(rule, town) * 1.5 - eaten(town));
+  const gold = (place, hired) =>
+    place.gives[2] * zeal(rule, place) +
+    place.people * DUTY -
     PEONS * rule(87, 0) -
     hired * rule(87, 1);
   near(town.rates[2], gold(town, 6));
   [town] = (await hire(0, 3)).towns;
-  near(town.rates[0], town.gives[0] * zeal(town) * 1.25 - eaten(town));
+  near(town.rates[0], town.gives[0] * zeal(rule, town) * 1.25 - eaten(town));
   near(town.rates[2], gold(town, 3));
   // Without spare hands nobody can be hired, and nobody is paid for it.
   const women = (n) => usual(0).map((_, g) => (g === 6 ? n : 0));
   await edit(settle(women(PEONS)), "UPDATE town SET hands='[6,0,0,0,0]'");
   [town] = (await ask({ op: "estado" })).towns;
-  near(town.rates[0], town.gives[0] * zeal(town) - eaten(town));
+  near(town.rates[0], town.gives[0] * zeal(rule, town) - eaten(town));
   near(town.rates[2], gold(town, 0));
   // And without those a work needs, everything gives less.
   await edit(settle(women(12)));
   [town] = (await ask({ op: "estado" })).towns;
-  assert.ok(town.rates[1] < town.gives[1] * zeal(town));
-  near(town.rates[1], town.gives[1] * zeal(town) * rule(85, 12, PEONS));
+  assert.ok(town.rates[1] < town.gives[1] * zeal(rule, town));
+  near(town.rates[1], town.gives[1] * zeal(rule, town) * rule(85, 12, PEONS));
 });
 
 test("The outskirts and the shops ask for fewer, and a full town keeps everybody", async (t) => {
@@ -502,7 +500,9 @@ test("It does not matter how many times somebody looks", async (t) => {
     t,
     pair.map(([x, y], i) => row(i + 1, i, { ...same, x, y })),
     1,
-    [2, 2]
+    [2, 2],
+    // With its loyalty, which changes what it gives by the hour.
+    revised(30)
   );
   await edit(
     settle(usual(120, 150), "id<3"),
