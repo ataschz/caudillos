@@ -130,13 +130,13 @@ const person = (p) =>
  * siege, and what one pays to the other. Whoever surrendered pays without a
  * pact. */
 const between = (p) =>
-  `<b>${p.siege ? "Pagos por un sitio" : p.pact === false ? "Tributo" : "Pacto"} entre ${p.between.map(safe).join(" y ")}</b>`;
+  `<b>${p.siege ? "Trato de un sitio" : p.pact === false ? "Tributo" : "Pacto"} entre ${p.between.map(safe).join(" y ")}</b>`;
 const pays = ({ tribute: t }) =>
   t
     ? `${safe(t.payer)} paga el ${Math.round(t.share * 100)} % de su producción: ${fmt(t.took)} recursos hasta ahora`
     : "";
 const pact = (p) =>
-  `<li>${between(p)} <small>desde el ${when(p.since)}${p.siege ? `. ${fmt(p.siege)} recursos de una vez, en total` : ""}${p.tribute ? `. ${pays(p)}` : ""}</small></li>`;
+  `<li>${between(p)} <small>desde el ${when(p.since)}${p.siege ? `. Pagos de una vez: ${fmt(p.siege)} recursos en total` : ""}${p.tribute ? `. ${pays(p)}` : ""}</small></li>`;
 
 /** The same as an alert, for somebody of the team to look at. */
 const signed = (
