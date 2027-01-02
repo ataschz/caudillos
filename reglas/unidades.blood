@@ -92,7 +92,7 @@ const UNTOUCHED: f64 = 1.03
 /// theirs: as with the clothing of the smithy, the triangle stays as it is. And
 /// what a fresh horse adds to the first blow of whoever rides.
 const HARDENED: f64 = 1.12
-const FRESH: f64 = 1.8
+const FRESH: f64 = 1.5
 /// What the riders of the first faction and the riflemen of the second hit harder,
 /// since before there were doctrines. It set the factions apart more than anything
 /// else, so the battles that begin with the units keep only a little of it.
@@ -260,6 +260,9 @@ fn horse_land(x: f64, y: f64) -> f64 {
 }
 /// What the doctrine of the port leaves of the price of firearms.
 const WHOLESALE: f64 = 0.86
+/// The Interior feeds its lancers for less. Now that they ride it is not for half
+/// as much, or nobody could stand before them.
+const PASTURED: f64 = 90.0
 /// What one costs in a place, of each good, next to an open port and with cloth in
 /// the store. What is added for being far from it is the `surcharge` of
 /// generos.blood, and nothing of that is here. Whoever has no place is -1.
@@ -267,6 +270,7 @@ fn outfit(k: f64, r: u64, civ: f64, x: f64, y: f64) -> f64 {
     let v = sort_of(k)
     let arm = arm_of(k)
     let base = if v > 0 { OUTFIT[v*5+r] } else { recruit(k,r,civ) }
+    if k == 2.0 && civ == 4.0 && r == 0 { return PASTURED }
     if k == 5.0 || base == 0.0 || r == 0 { return base }
     // Whoever pays for being far from the port gains with it too.
     if firearms(k) > 0.0 && civ == 0.0 { base *= WHOLESALE }
@@ -289,6 +293,11 @@ const CHASE: f64 = 0.5
 fn regather(militia: bool, civ: f64) -> f64 {
     if civ == 3.0 { return if militia { RALLY_MORE } else { RALLY_LINE } }
     if militia { RALLY } else { 0.0 }
+}
+/// So many of the same who fell, as soldiers: nobody is made up, so of a single
+/// one none comes back. A tenth of ten is one, and not a hair less.
+fn rallied(fell: f64, militia: bool, civ: f64) -> f64 {
+    std.f64.floor(fell*regather(militia,civ)+0.000000001)
 }
 
 /// What each one takes from elsewhere when he is recruited: cloth, and firearms
@@ -375,6 +384,7 @@ fn units(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 686 { return if a == 0.0 { LEAGUE } else if a == 1.0 { UNTOUCHED } else if a == 2.0 { HARDENED } else if a == 3.0 { FRESH } else if a == 4.0 { WHOLESALE } else if a == 5.0 { TOGETHER } else if a == 6.0 { DOORSTEP } else if a == 7.0 { REMOUNTED } else if a == 8.0 { STAUNCH } else if a == 9.0 { GIFTED } else { -1.0 } }
     if op == 687 { return harries(a) }
     if op == 688 { return CHASE }
+    if op == 689 { return rallied(a,b > 0.0,c) }
     -1.0
 }
 

@@ -129,6 +129,13 @@ export const FIXED = {
   tratos: { 3: EXAMPLE, 10: EXAMPLE },
   tropa: { 10: EXAMPLE, 18: AGES, 49: AGES, tres: FAMILIES },
   unidades: { dos: SEEN },
+  viveres: {
+    1: {
+      why: "la carreta de víveres puede salir del camino hasta la casilla vecina en cada extremo",
+      in: text("reglas/viveres.js"),
+      says: /a = x - 1; a <= x \+ 1[^]*b = y - 1; b <= y \+ 1/,
+    },
+  },
   zanja: { tres: SEEN },
 };
 

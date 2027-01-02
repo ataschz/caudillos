@@ -654,7 +654,8 @@ export function outposts(on) {
       return `${head}${on.state.cruce?.places.includes(-p.id) ? (on.cross?.guard(-p.id) ?? "") : ""}<p>${p.busy ? "La guardia está peleando." : `Está vacío y se viene abajo en ${on.clockTag(p.until)}`}</p>
         ${p.busy ? "" : raise(p.kind, p.x, p.y, true) + '<button class="quiet" data-pack="1">Desarmarlo</button>'}`;
     const coming = on.state.marches.filter(
-      (m) => m.kind === "abasto" && m.x === p.x && m.y === p.y,
+      (m) =>
+        m.kind === "abasto" && !m.paraColumna && m.x === p.x && m.y === p.y,
     );
     const each = daily(rule, p.troops),
       guard = p.kind === GUARDIA,

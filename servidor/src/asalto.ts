@@ -1042,11 +1042,24 @@ export class Assaults {
     const { hero, trip, troops } = march;
     const { horses = 0, mounts = 0, mules = 0 } = trip;
     let stay = troops;
+    let food = trip.food;
     if (horses + mounts + mules + hero + troops[4] && soldiers(troops) > 1) {
       // Somebody has to take the animals and the guns home.
       const one = army(onFootFirst(troops, 1, m["musters"](now)), troops[4]);
       stay = less(troops, one);
-      this.siege.back(player, { ...march, troops: one }, now);
+      // Only one group takes the food.
+      this.siege.back(
+        player,
+        {
+          ...march,
+          troops: one,
+          trip: { ...trip, food: trip.offered ? undefined : food },
+        },
+        now
+      );
+      if (!trip.offered) {
+        food = undefined;
+      }
     }
     m["lodge"](
       player,
@@ -1060,7 +1073,8 @@ export class Assaults {
           gift: host.id,
           mud: trip.mud,
           offered: trip.offered,
-          food: trip.food,
+          food,
+          dried: trip.dried,
         },
         troops: stay,
       },

@@ -27,25 +27,28 @@ export const NAMES = [
     "gauchos",
   ],
 ].flat();
-/** What one costs in all, with his horse, next to the port. */
-const spent = (k) =>
-  [0, 1, 2, 3, 4].reduce((n, r) => n + rule(673, k, r, 2, -1, -1), 0) +
-  60 * rule(676, k);
-const spentBy = (k, civ) =>
-  [0, 1, 2, 3, 4].reduce((n, r) => n + rule(673, k, r, civ, -1, -1), 0);
-export const costs = {
-  line: [2, 3, 4].map(spent),
-  kinds: NAMES.map((_, n) => spent(20 + n)),
-};
-/** With the port firearms are cheaper. */
-function costsOf(creed) {
-  if (creed !== 1) return costs;
-  const less = (k) => spentBy(k, 0) / spentBy(k, 2);
-  return {
-    line: costs.line.map((c, n) => c * less(n + 2)),
-    kinds: costs.kinds.map((c, n) => c * less(n + 20)),
-  };
-}
+/** What the horse of the herd of the town that he takes with him is worth. */
+export const HORSE = 60;
+/** What a faction spends in one, with his horse, next to the port: what the
+ * server asks for, from the same rule. */
+export const spent = (k, faction) =>
+  [0, 1, 2, 3, 4].reduce((n, r) => n + rule(673, k, r, faction, -1, -1), 0) +
+  HORSE * rule(676, k);
+/** A faction that pays what anybody does. */
+export const ANYONE = 2;
+const PORT = 0,
+  INTERIOR = 4;
+const book = [0, 1, 2, 3, 4].map((faction) => ({
+  line: [2, 3, 4].map((k) => spent(k, faction)),
+  kinds: NAMES.map((_, n) => spent(20 + n, faction)),
+}));
+export const costs = book[ANYONE];
+/** What a doctrine pays by itself, without what its faction already had. */
+const costsOf = (creed) => book[creed === 1 ? PORT : ANYONE];
+/** What a faction pays, with its doctrine or as it was without any: what it had
+ * before them, that its lancers are cheaper, is of the Interior alone. */
+export const costsFor = (faction, creed) =>
+  book[creed || faction === INTERIOR ? faction : ANYONE];
 const SIZES = [2000, 3500, 5500];
 /** Whether nobody leads them: with the word `papel` everything is measured so. */
 let paper = process.argv.includes("papel");
@@ -147,12 +150,19 @@ async function campaigns(pairs, creeds, passives = false, home = false) {
     for (const [n, ground] of GROUNDS.entries())
       for (const turned of [false, true])
         for (const lot of LOTS[n]) {
-          const sides = pair.map((creed) => ({
-            creed: creeds ? creed : 0,
-            faction: passives ? creed - 1 : 2,
-            army: home ? HOMES[creed - 1] : WAR,
-            ...buy(lot, creeds ? creed : 0, home ? HOMES[creed - 1] : WAR),
-          }));
+          const sides = pair
+            .map((creed) => ({
+              creed: creeds ? creed : 0,
+              faction: passives ? creed - 1 : 2,
+              army: home ? HOMES[creed - 1] : WAR,
+              pays: passives
+                ? costsFor(creed - 1, creeds)
+                : costsOf(creeds ? creed : 0),
+            }))
+            .map((side) => ({
+              ...side,
+              ...recruits(lot, side.army, side.pays),
+            }));
           wars.push({
             pair: pairs.indexOf(pair),
             ground,
@@ -185,25 +195,22 @@ async function campaigns(pairs, creeds, passives = false, home = false) {
     );
   });
 }
-const buy = (money, creed, army) => recruits(money, army, costsOf(creed));
-function after(side, left) {
-  const back = (loose) => rule(680, loose ? 1 : 0, side.creed - 1);
-  const fresh = buy(AGAIN, side.creed, side.army);
+/** What is left of a side for the next battle: who did not fall, who had only
+ * scattered, counted as the server does, and who is recruited since then. */
+export function after(side, left) {
+  const back = (fell, loose) =>
+    rule(689, fell, Number(loose > 0), side.creed - 1);
+  const fresh = recruits(AGAIN, side.army, side.pays);
   return {
     ...side,
     troops: side.troops.map(
-      (n, k) =>
-        left.troops[k] +
-        Math.round((n - left.troops[k]) * back(false)) +
-        fresh.troops[k],
+      (n, k) => left.troops[k] + back(n - left.troops[k], 0) + fresh.troops[k],
     ),
     kinds: Object.fromEntries(
       Object.entries(side.kinds).map(([v, n]) => [
         v,
         (left.kinds[v] ?? 0) +
-          Math.round(
-            (n - (left.kinds[v] ?? 0)) * back(rule(671, Number(v) + 19)),
-          ) +
+          back(n - (left.kinds[v] ?? 0), rule(671, Number(v) + 19)) +
           fresh.kinds[v],
       ]),
     ),

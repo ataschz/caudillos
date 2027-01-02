@@ -335,8 +335,6 @@ export function drawn(
   ]);
 }
 
-/** So that a tenth of ten is one, and not a hair less. */
-const HAIR = 1e-9;
 /** Of those who fell, who had only scattered and will gather again. Nobody is
  * made up: of a single one, none comes back. */
 export function scattered(
@@ -344,10 +342,7 @@ export function scattered(
   faction: number
 ): [number, number, number] | undefined {
   const back = split(fell).map((n, group) =>
-    Math.floor(
-      n * rule(680, Number(group >= ARMS && loose(group - ARMS)), faction) +
-        HAIR
-    )
+    rule(689, n, Number(group >= ARMS && loose(group - ARMS)), faction)
   );
   return back.some(Boolean) ? joined(back) : undefined;
 }

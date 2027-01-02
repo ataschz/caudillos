@@ -1598,3 +1598,91 @@ test("Se puede apagar la vigilancia mientras está peleando la guardia", async (
   assert.ok(!state.cruce.places.includes(-9));
   await ask(0, { op: "vigilar", post: 9, detener: true }, "con guardia");
 });
+
+test("Sin fecha se sigue viendo al chasqui ajeno que espera su hora, solo dentro de la vista propia", async (t) => {
+  const future = () =>
+    ride(1, "chasqui", {
+      depart: Date.now() + hour,
+      arrive: Date.now() + hour * 2,
+    });
+  for (const hours of [null, 73]) {
+    const { ask } = await open(t, [future()], hours);
+    const shown = (await ask(0)).map.armies.find((m) => m[0] === 1);
+    assert.equal(shown?.[7], hours === null ? "Persona1" : undefined);
+    assert.ok(!(await ask(2)).map.armies.some((m) => m[0] === 1));
+  }
+});
+
+test("Después de diecisiete cruces en un minuto todavía se puede mandar un refuerzo", async (t) => {
+  const carts = Array.from({ length: 18 }, (_, i) =>
+    ride(1 + i, "venta", { fx: a[0] + 2 })
+  );
+  const { ask } = await open(t, [
+    ...carts,
+    town(
+      5,
+      0,
+      far.map((v, i) => (i ? v : v - 5))
+    ),
+  ]);
+  const meet = (march) => ({ ...attack, march, troops: [1, 0, 0] });
+  for (let n = 1; n <= 17; n++) {
+    await ask(0, meet(n));
+  }
+  const sent = await ask(0, {
+    op: "marchar",
+    kind: "refuerzo",
+    town: 1,
+    troops: [1, 0, 0],
+    x: far[0] - 5,
+    y: far[1],
+  });
+  assert.ok(sent.marches.some((m) => m.kind === "refuerzo"));
+  await ask(0, meet(18), "muchas órdenes");
+  await ask(0);
+});
+
+test("Al reforzar quedan víveres en el puesto y el pueblo, y de lo del amigo vuelven a casa", async (t) => {
+  const { ask, edit } = await open(
+    t,
+    [
+      ride(1, "refuerzo", {
+        troops: arm(2),
+        loot: empty,
+        x: a[0] + 4,
+        y: a[1] + 1,
+      }),
+      ride(2, "refuerzo", {
+        troops: arm(2),
+        loot: empty,
+        x: far[0],
+        y: far[1],
+      }),
+      ride(3, "refuerzo", { troops: arm(2), loot: empty }),
+    ],
+    73,
+    [
+      fort(),
+      pair,
+      tripOf(1, { food: 100 }),
+      tripOf(2, { gift: "persona-2", food: 100 }),
+      tripOf(3, { food: 100 }),
+      [
+        "UPDATE march SET depart=?,arrive=?",
+        [Date.now() - 1000, Date.now() - 1],
+      ],
+      ["UPDATE post SET food=100,at=?", [Date.now() - 1000]],
+      ["UPDATE town SET res='[0,0,0,0,0]' WHERE id IN (2,3,4)", []],
+    ]
+  );
+  const end = await ask(1);
+  assert.ok(end.posts[0].food >= 195, JSON.stringify(end.posts[0]));
+  assert.ok(end.towns.find((m) => m.id === 3).res[0] >= 95);
+  const back = end.marches.find((m) => m.kind === "comercio");
+  assert.ok(back?.loot[0] >= 99, JSON.stringify(end.marches));
+  assert.ok((await ask(2)).towns[0].res[0] < 10);
+  await edit([
+    ["UPDATE march SET arrive=? WHERE id=?", [Date.now() - 1, back.id]],
+  ]);
+  assert.ok((await ask(1)).towns.find((m) => m.id === 2).res[0] >= 95);
+});
