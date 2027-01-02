@@ -148,6 +148,7 @@ const ORDERS: Record<string, boolean> = {
   tratar: false,
   vigilar: true,
   visitas: true,
+  viveres: false,
   volver: true,
 };
 const nothing = (): Goods => [0, 0, 0, 0, 0];

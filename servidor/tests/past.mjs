@@ -78,6 +78,9 @@ const HOUR = 3_600_000;
  * that is already up to date until tomorrow does not notice, however long a test
  * takes. To be written in its column `at`. */
 export const settled = () => Date.now() + 24 * HOUR;
+/** What the towns have stands still, however long a test takes: only an order, or
+ * whoever gets there, changes it. */
+export const still = () => `UPDATE town SET at=${settled()}`;
 /** And this looks twice at something that happened until now, with the same
  * hours each time: if the clock struck in between, it looks again. */
 export async function sameHour(look) {
