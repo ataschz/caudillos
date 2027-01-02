@@ -14,6 +14,7 @@ import {
 } from "../../reglas/metropolis.js";
 import { bookLink } from "./ayuda.js";
 import { FIRST_WARE, WARE_FACES, WARE_NAMES } from "./generos.js";
+import { HORSE, isBeast, MULE } from "./establo.js";
 import { crammed } from "./mercado.js";
 
 const [GOLD, HIDES] = [2, 4],
@@ -24,8 +25,12 @@ const [GOLD, HIDES] = [2, 4],
 const COINS = [
   [GOLD, "oro"],
   [HIDES, "cueros"],
+  [HORSE, "caballos"],
+  [MULE, "mulas"],
   [DRIED_MEAT, "tasajo"],
 ];
+/** "40 de oro", and "2 caballos" on their own. */
+const ofIt = (kind) => (isBeast(kind) ? "" : " de");
 /** Cities told at the market, and buyers in the panel of the craft. */
 const NEAR = 4;
 
@@ -135,8 +140,9 @@ export function metropolises(on) {
           : [good, count, on.wares[good].toLowerCase()];
     if (what === undefined) return "Hoy no te reciben nada a cambio.";
     if (much > on.has(t, what))
-      return `Hacen falta ${fmt(much)} de ${name}, y en ${on.safe(t.name)} tenés ${fmt(on.has(t, what))}.`;
-    const load = Math.max(much, count);
+      return `Hacen falta ${fmt(much)}${ofIt(what)} ${name}, y en ${on.safe(t.name)} tenés ${fmt(on.has(t, what))}.`;
+    // Animals walk, and what they pay for comes back in the carts.
+    const load = isBeast(what) ? count : Math.max(much, count);
     return load > on.carts(t)
       ? crammed({ carts: on.carts(t), fleet: on.fleet(t), load })
       : "";
@@ -161,7 +167,7 @@ export function metropolises(on) {
       stop = check(city);
     const deal =
       kind === "c"
-        ? `<span>Pagás ${fmt(costs)} de</span><select name="paga" aria-label="Con qué pagás">${ways.map((w) => `<option value="${w.kind}" ${w === pay ? "selected" : ""}>${w.name}</option>`).join("")}</select>`
+        ? `<span>Pagás ${fmt(costs)}${ofIt(pay?.kind)}</span><select name="paga" aria-label="Con qué pagás">${ways.map((w) => `<option value="${w.kind}" ${w === pay ? "selected" : ""}>${w.name}</option>`).join("")}</select>`
         : `<span class="wide">Te pagan ${fmt(gets)} de oro</span>`;
     return `<form data-form="lonja" class="army"><h3>Mandar carretas desde ${on.safe(t.name)}</h3>
       <div class="swap"><select name="trato" class="wide" aria-label="Qué hacer">${all.map((b) => `<option value="${b.id}" ${b.id === it.id ? "selected" : ""}>${label(b)}</option>`).join("")}</select>

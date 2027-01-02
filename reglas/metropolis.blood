@@ -13,7 +13,7 @@ namespace dominios
 /// What a town has for living near one: 1 a better change in its mercado, 2 a
 /// sooner Cabildo and smithy, 3 bigger carts, 4 mules, 5 deals from farther, 6
 /// more gold for what it sells, 7 a sooner hospital, 8 cheaper riders, 9 cheaper
-/// riflemen, 10 cheaper guns and mules, and 11 the fair of Salta, which is 4 and,
+/// firearms of every kind, 10 cheaper guns and mules, and 11 the fair of Salta, which is 4 and,
 /// in its part, 6.
 const PERKS: u64 = 11
 const FAIR_PERK: f64 = 11.0
@@ -26,9 +26,9 @@ const PERK: [f64; 12] = [0.0,0.08,0.2,0.25,0.25,0.5,0.15,0.25,0.25,0.25,0.25,0.2
 /// that it takes for gold, 1 food and 2 hides, 8 what it adds to the change of
 /// plain goods, 9 what a hide is worth for what comes from overseas and 10 the
 /// part of their price that it asks for its wares.
-const TIMES: u64 = 53
+const TIMES: u64 = 55
 const TIME_WIDTH: u64 = 11
-const TIME: [f64; 583] = [
+const TIME: [f64; 605] = [
     // Buenos Aires: two blockades with the great years of the hides in between,
     // and the one of Brazil before them.
     1.0,0.0, 1.0,1.0, 68.0,51.0,1.0, 2.0,0.0,1.25,1.0,
@@ -63,9 +63,12 @@ const TIME: [f64; 583] = [
     12.0,8.0, 10.0,1.0, 2.0,21.0,0.5, 1.0,0.0,1.0,1.0,
     12.0,12.0, 5.0,0.75, 2.0,21.0,1.0, 0.0,0.0,1.0,1.0,
     12.0,28.0, 5.0,1.0, 2.0,21.0,1.0, 1.0,0.15,1.0,1.0,
-    // Corrientes: the yerba, until the wars on Rosas.
+    // Corrientes: the yerba, which a blockade of the river holds up, until the
+    // wars on Rosas. Horses and mules pay for it then: see `coin`.
     4.0,0.0, 5.0,1.0, 1.0,18.0,1.0, 0.0,0.0,1.0,1.0,
     4.0,17.0, 5.0,1.0, 5.0,18.0,1.0, 0.0,0.0,1.0,1.0,
+    4.0,20.0, 5.0,0.5, 5.0,18.0,0.5, 0.0,0.0,1.0,1.0,
+    4.0,22.0, 5.0,1.0, 5.0,18.0,1.0, 0.0,0.0,1.0,1.0,
     4.0,24.0, 5.0,0.5, 5.0,18.0,0.5, 0.0,0.0,1.0,1.0,
     // Asunción, which Francia shut.
     15.0,0.0, 0.0,0.0, 5.0,18.0,1.0, 0.0,0.0,1.0,0.95,
@@ -166,12 +169,17 @@ fn asks_for(n: f64, g: u64, now: f64, name: f64) -> f64 {
     // There are few ports, and they live off this.
     WORTH[g]*(if g == IMPORTS { 1.0 } else { MARGIN*said(row,10) })/deal_of(name)
 }
-/// What each unit counts as when somebody pays with it: 2 gold, 4 hides, or dried
-/// meat as 12. Hides are only worth more where nothing can be sold again.
+/// The chapter from which Corrientes, at war, takes animals for its yerba.
+const MOUNTED_WAR: f64 = 24.0
+/// What each unit counts as when somebody pays with it: 2 gold, 4 hides, 5 horses,
+/// 6 mules, or dried meat as 12. Hides are only worth more where nothing can be
+/// sold again. Animals are worth what they are in a deal, which is less than what
+/// any fair asks for them.
 fn coin(n: f64, g: u64, now: f64, with: f64) -> f64 {
     let row = era(n,now)
     if with == 2.0 { return if n == 15.0 && said(row,5) == 0.0 { 0.0 } else { 1.0 } }
     if with == 4.0 { return if g == IMPORTS { said(row,9) } else { 1.0 } }
+    if with == 5.0 || with == 6.0 { return if n == 4.0 && g == YERBA && now >= MOUNTED_WAR { value_of(with) } else { 0.0 } }
     if with == 12.0 { return WORTH[JERKY] }
     0.0
 }
@@ -251,11 +259,11 @@ test "Each of them has a time for every day, in order, and none is ever empty" {
         for g in 0..WARES { assert !(listed(said(i,4),g) && listed(said(i,5),g)) || g == CLOTH }
     }
 }
-test "No chapter changes more than two of them, but for the birth of Bolivia" {
+test "No chapter changes more than two of them, but for the birth of Bolivia and the blockade of Brazil" {
     for c in 1..CHAPTERS {
         let many: u64 = 0
         for i in 0..TIMES { if said(i,1) == c.to_f64() { many += 1 } }
-        assert many <= 2 || (many == 3 && c == 18)
+        assert many <= 2 || (many == 3 && (c == 18 || c == 20))
     }
 }
 test "What is shut trades nothing, and Salta has no mules without its fair" {
@@ -279,6 +287,23 @@ test "Nobody makes gold with the animals, even with all the help that there is" 
         let kind = HORSE+k.to_f64()
         assert pays(kind,100.0)*best < asks(kind,100.0)*(1.0-PERK[4])
     }
+}
+test "Corrientes takes animals for its yerba once it is at war, and nobody gains by that" {
+    for k in 5..7u64 {
+        let kind = k.to_f64()
+        for c in 0..CHAPTERS { for i in 0..GREAT { for g in 0..WARES {
+            let n = GREAT_ONES[i]
+            let taken = coin(n,g,c.to_f64(),kind)
+            assert if n == 4.0 && g == YERBA && c >= 24 { taken == value_of(kind) } else { taken == 0.0 }
+        } } }
+        // Buying the animals for that costs more than paying with the gold.
+        for r in 0..4u64 { assert asks(kind,RUNGS[r])*(1.0-PERK[4]) > value_of(kind) }
+    }
+    assert said(era(4.0,24.0),1) == MOUNTED_WAR && daily(4.0,YERBA,24.0,false) > 0.0
+}
+test "The blockade of the river holds up Corrientes" {
+    assert daily(4.0,YERBA,20.0,false)*2.0 == daily(4.0,YERBA,19.0,false)
+    assert daily(4.0,YERBA,21.0,false) == daily(4.0,YERBA,20.0,false) && daily(4.0,YERBA,22.0,false) == daily(4.0,YERBA,19.0,false)
 }
 test "What comes from overseas is cut only in a blockade, and never everywhere" {
     for c in 0..CHAPTERS {
